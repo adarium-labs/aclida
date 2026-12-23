@@ -19,6 +19,10 @@
 --    - Parsed_Argument: A positional argument with position index
 --    - Parse_Tree: Root container holding all parsed elements
 --
+--  The texts of the nodes (names, values) are UTF-8 (ADR-0045, decision
+--  O-U5c-5): they are held by the private type Parse_Text and read back by
+--  the Get_Name and Get_Value functions, which return UTF_8_String.
+--
 --  The AST enables:
 --    - Type-safe access to parsed values
 --    - Iteration over options and arguments
@@ -37,6 +41,8 @@
 --      - Parsed_Argument(2, "file2.txt")
 
 with Ada.Containers;
+with Aclida.UTF_8;
+with Aclida.CLI.Parsing.Tokens;
 with Aclida_Cli_Config;
 with SPARK.Containers.Formal.Vectors;
 
@@ -47,14 +53,36 @@ is
    use type Ada.Containers.Count_Type;
 
    ---------------------------------------------------------------------------
+   --  Parse Texts (ADR-0045, decision O-U5c-5)
+   ---------------------------------------------------------------------------
+
+   --  The text of a node: the private carrier of the token text, stored as
+   --  UTF-8. A node component of this type is read back only through
+   --  Text_Value (or the Get_* functions below).
+   subtype Parse_Text is Aclida.CLI.Parsing.Tokens.Token_Text.Text;
+
+   --  The empty text (a value that is absent or empty, as an empty string)
+   Empty_Parse_Text : constant Parse_Text := Aclida.CLI.Parsing.Tokens.Token_Text.Empty_Text;
+
+   --  The UTF-8 text of a node text, with lower bound 1
+   function Text_Value (Item : Parse_Text) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Parsing.Tokens.Token_Text.Value (Item))
+   with Post => Text_Value'Result'First = 1;
+
+   --  The node text holding the octets of Item
+   function To_Parse_Text (Item : Aclida.UTF_8.UTF_8_String) return Parse_Text
+   is (Aclida.CLI.Parsing.Tokens.Token_Text.To_Text (Item))
+   with Post => Text_Value (To_Parse_Text'Result) = Item;
+
+   ---------------------------------------------------------------------------
    --  Unknown Parameter Types (FUNC-PARSE-007) @relation(FUNC-PARSE-007)
    ---------------------------------------------------------------------------
 
    --  A single unknown parameter captured in Collector mode.
    --  @relation(FUNC-PARSE-007)
    type Unknown_Parameter is record
-      Name          : String_Type;   --  Option name (without leading dashes)
-      Value         : String_Type;   --  Associated value (Empty_String if flag)
+      Name          : Parse_Text;    --  Option name (without leading dashes)
+      Value         : Parse_Text;    --  Associated value (empty if flag)
       Is_Long       : Boolean;       --  True if --long-form, False if -x short
       Position      : Natural;       --  Token index where it appeared
       --  Argv location of the option word (or of the positional token)
@@ -63,6 +91,33 @@ is
       --  (FUNC-PARSE-023, amended): Name holds the token, Value is empty
       Is_Positional : Boolean := False;
    end record;
+
+   --  Name and value of an unknown parameter (UTF-8, lower bound 1)
+   function Get_Name (Param : Unknown_Parameter) return Aclida.UTF_8.UTF_8_String
+   is (Text_Value (Param.Name))
+   with Post => Get_Name'Result'First = 1;
+
+   function Get_Value (Param : Unknown_Parameter) return Aclida.UTF_8.UTF_8_String
+   is (Text_Value (Param.Value))
+   with Post => Get_Value'Result'First = 1;
+
+   --  Create an unknown parameter (replaces the aggregate and the field writes)
+   --  @relation(FUNC-PARSE-007)
+   function Make_Unknown
+     (Name          : Aclida.UTF_8.UTF_8_String;
+      Value         : Aclida.UTF_8.UTF_8_String;
+      Is_Long       : Boolean;
+      Position      : Natural;
+      Loc           : Source_Loc := No_Loc;
+      Is_Positional : Boolean := False) return Unknown_Parameter
+   with
+     Post =>
+       Get_Name (Make_Unknown'Result) = Name
+       and then Get_Value (Make_Unknown'Result) = Value
+       and then Make_Unknown'Result.Is_Long = Is_Long
+       and then Make_Unknown'Result.Position = Position
+       and then Make_Unknown'Result.Loc = Loc
+       and then Make_Unknown'Result.Is_Positional = Is_Positional;
 
    --  Maximum number of unknown parameters in Collector mode
    --  @relation(FUNC-PARSE-007)
@@ -74,8 +129,8 @@ is
    --  predefined "=".
    --  @relation(FUNC-PARSE-007)
    function Unknown_Params_Equal (Left, Right : Unknown_Parameter) return Boolean
-   is (Left.Name = Right.Name
-       and then Left.Value = Right.Value
+   is (Get_Name (Left) = Get_Name (Right)
+       and then Get_Value (Left) = Get_Value (Right)
        and then Left.Is_Long = Right.Is_Long
        and then Left.Position = Right.Position);
 
@@ -119,8 +174,8 @@ is
    --  these boundaries.
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025)
    type Parsed_Option is record
-      Name            : String_Type;  --  Option name (without dashes)
-      Value           : String_Type;  --  Option value
+      Name            : Parse_Text;   --  Option name (without dashes)
+      Value           : Parse_Text;   --  Option value
       Is_Long         : Boolean;      --  True if long option (--name)
       --  True if a value token was present, even an empty one
       --  (FUNC-PARSE-030); False only for the bare occurrence of an
@@ -140,6 +195,16 @@ is
       Tag             : Natural := 0;
    end record;
 
+   --  Get option name (UTF-8, lower bound 1)
+   function Get_Name (Opt : Parsed_Option) return Aclida.UTF_8.UTF_8_String
+   is (Text_Value (Opt.Name))
+   with Post => Get_Name'Result'First = 1;
+
+   --  Get option value (empty string if no value)
+   function Get_Value (Opt : Parsed_Option) return Aclida.UTF_8.UTF_8_String
+   is (Text_Value (Opt.Value))
+   with Post => Get_Value'Result'First = 1;
+
    --  Create a parsed option from name and value.
    --
    --  @param Name            Option name (without dashes)
@@ -154,8 +219,8 @@ is
    --          token is present, whatever its length)
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-027) @relation(FUNC-DIAG-001) @relation(FUNC-PARSE-030)
    function Make_Option
-     (Name            : String_Type;
-      Value           : String_Type;
+     (Name            : Aclida.UTF_8.UTF_8_String;
+      Value           : Aclida.UTF_8.UTF_8_String;
       Is_Long         : Boolean := True;
       Is_Continuation : Boolean := False;
       Position        : Natural := 0;
@@ -167,7 +232,9 @@ is
        Make_Option'Result.Has_Value
        and then Make_Option'Result.Is_Continuation = Is_Continuation
        and then Make_Option'Result.Position = Position
-       and then Make_Option'Result.Tag = Tag;
+       and then Make_Option'Result.Tag = Tag
+       and then Get_Name (Make_Option'Result) = Name
+       and then Get_Value (Make_Option'Result) = Value;
 
    --  Create a parsed option without value: the BARE occurrence of an
    --  optional-value option (--color with no attached value), which binds
@@ -180,7 +247,7 @@ is
    --  @return The parsed option record (Has_Value = False)
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-029)
    function Make_Option_No_Value
-     (Name     : String_Type;
+     (Name     : Aclida.UTF_8.UTF_8_String;
       Is_Long  : Boolean := True;
       Position : Natural := 0;
       Name_Loc : Source_Loc := No_Loc;
@@ -191,15 +258,8 @@ is
        and then not Make_Option_No_Value'Result.Is_Continuation
        and then Make_Option_No_Value'Result.Position = Position
        and then Make_Option_No_Value'Result.Value_Loc = No_Loc
-       and then Make_Option_No_Value'Result.Tag = Tag;
-
-   --  Get option name
-   function Get_Name (Opt : Parsed_Option) return String_Type
-   is (Opt.Name);
-
-   --  Get option value (empty string if no value)
-   function Get_Value (Opt : Parsed_Option) return String_Type
-   is (Opt.Value);
+       and then Make_Option_No_Value'Result.Tag = Tag
+       and then Get_Name (Make_Option_No_Value'Result) = Name;
 
    ---------------------------------------------------------------------------
    --  Parsed Flag Type
@@ -209,15 +269,20 @@ is
    --  A Node_Flag is always exactly one occurrence (FUNC-PARSE-025); a negated
    --  long flag (--no-name) has Present = False.
    type Parsed_Flag is record
-      Name     : String_Type;  --  Flag name (without dashes)
-      Is_Long  : Boolean;      --  True if long flag (--name)
-      Present  : Boolean;      --  True if flag was present
+      Name     : Parse_Text;  --  Flag name (without dashes)
+      Is_Long  : Boolean;     --  True if long flag (--name)
+      Present  : Boolean;     --  True if flag was present
       --  Token index of the flag token (0 when not recorded); used for
       --  Collector-mode out-of-scope reporting @relation(FUNC-PARSE-027)
       Position : Natural;
       --  Argv location of the flag word (ADR-0030)
       Loc      : Source_Loc := No_Loc;
    end record;
+
+   --  Get flag name (UTF-8, lower bound 1)
+   function Get_Name (Flag : Parsed_Flag) return Aclida.UTF_8.UTF_8_String
+   is (Text_Value (Flag.Name))
+   with Post => Get_Name'Result'First = 1;
 
    --  Create a parsed flag.
    --
@@ -229,16 +294,16 @@ is
    --  @return The parsed flag record
    --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-027) @relation(FUNC-DIAG-001)
    function Make_Flag
-     (Name     : String_Type;
+     (Name     : Aclida.UTF_8.UTF_8_String;
       Is_Long  : Boolean := True;
       Present  : Boolean := True;
       Position : Natural := 0;
       Loc      : Source_Loc := No_Loc) return Parsed_Flag
-   with Post => Make_Flag'Result.Present = Present and then Make_Flag'Result.Position = Position;
-
-   --  Get flag name
-   function Get_Name (Flag : Parsed_Flag) return String_Type
-   is (Flag.Name);
+   with
+     Post =>
+       Make_Flag'Result.Present = Present
+       and then Make_Flag'Result.Position = Position
+       and then Get_Name (Make_Flag'Result) = Name;
 
    ---------------------------------------------------------------------------
    --  Parsed Argument Type
@@ -247,17 +312,19 @@ is
    --  Represents a positional argument with its position index.
    type Parsed_Argument is record
       Position : Positive;    --  1-based position index
-      Value    : String_Type; --  Argument value
+      Value    : Parse_Text;  --  Argument value
       Loc      : Source_Loc := No_Loc;  --  Argv location (ADR-0030)
    end record;
 
-   --  Create a parsed argument
-   function Make_Argument (Position : Positive; Value : String_Type; Loc : Source_Loc := No_Loc) return Parsed_Argument
-   with Post => Make_Argument'Result.Position = Position;
+   --  Get argument value (UTF-8, lower bound 1)
+   function Get_Value (Arg : Parsed_Argument) return Aclida.UTF_8.UTF_8_String
+   is (Text_Value (Arg.Value))
+   with Post => Get_Value'Result'First = 1;
 
-   --  Get argument value
-   function Get_Value (Arg : Parsed_Argument) return String_Type
-   is (Arg.Value);
+   --  Create a parsed argument
+   function Make_Argument
+     (Position : Positive; Value : Aclida.UTF_8.UTF_8_String; Loc : Source_Loc := No_Loc) return Parsed_Argument
+   with Post => Make_Argument'Result.Position = Position and then Get_Value (Make_Argument'Result) = Value;
 
    ---------------------------------------------------------------------------
    --  AST Node (Variant Record)
@@ -295,20 +362,20 @@ is
    is (Left.Kind = Right.Kind
        and then (case Left.Kind is
                    when Node_Option   =>
-                     Left.Option_Data.Name = Right.Option_Data.Name
-                     and then Left.Option_Data.Value = Right.Option_Data.Value
+                     Get_Name (Left.Option_Data) = Get_Name (Right.Option_Data)
+                     and then Get_Value (Left.Option_Data) = Get_Value (Right.Option_Data)
                      and then Left.Option_Data.Is_Long = Right.Option_Data.Is_Long
                      and then Left.Option_Data.Has_Value = Right.Option_Data.Has_Value
                      and then Left.Option_Data.Is_Continuation = Right.Option_Data.Is_Continuation
                      and then Left.Option_Data.Position = Right.Option_Data.Position,
                    when Node_Flag     =>
-                     Left.Flag_Data.Name = Right.Flag_Data.Name
+                     Get_Name (Left.Flag_Data) = Get_Name (Right.Flag_Data)
                      and then Left.Flag_Data.Is_Long = Right.Flag_Data.Is_Long
                      and then Left.Flag_Data.Present = Right.Flag_Data.Present
                      and then Left.Flag_Data.Position = Right.Flag_Data.Position,
                    when Node_Argument =>
                      Left.Arg_Data.Position = Right.Arg_Data.Position
-                     and then Left.Arg_Data.Value = Right.Arg_Data.Value,
+                     and then Get_Value (Left.Arg_Data) = Get_Value (Right.Arg_Data),
                    when others        => True));
 
    --  Create an option node
@@ -428,7 +495,7 @@ is
    with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes, Post => Tree.Flag_Count = Tree.Flag_Count'Old + 1;
 
    --  Add a positional argument to the parse tree
-   procedure Add_Argument (Tree : in out Parse_Tree; Value : String_Type; Loc : Source_Loc := No_Loc)
+   procedure Add_Argument (Tree : in out Parse_Tree; Value : Aclida.UTF_8.UTF_8_String; Loc : Source_Loc := No_Loc)
    with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes, Post => Tree.Argument_Count = Tree.Argument_Count'Old + 1;
 
    --  Mark stdio presence
@@ -495,13 +562,13 @@ is
    ---------------------------------------------------------------------------
 
    --  Check if an option with given name exists
-   function Has_Option (Tree : Parse_Tree; Name : String_Type) return Boolean;
+   function Has_Option (Tree : Parse_Tree; Name : Aclida.UTF_8.UTF_8_String) return Boolean;
 
    --  Check if a flag with given name is present
-   function Has_Flag (Tree : Parse_Tree; Name : String_Type) return Boolean;
+   function Has_Flag (Tree : Parse_Tree; Name : Aclida.UTF_8.UTF_8_String) return Boolean;
 
    --  Get positional argument by index (1-based)
-   function Get_Argument (Tree : Parse_Tree; Index : Positive) return String_Type
-   with Pre => Index <= Tree.Argument_Count;
+   function Get_Argument (Tree : Parse_Tree; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   with Pre => Index <= Tree.Argument_Count, Post => Get_Argument'Result'First = 1;
 
 end Aclida.CLI.Parsing.AST;

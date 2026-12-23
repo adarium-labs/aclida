@@ -625,22 +625,21 @@ is
         (Status         => Resolution_Success,
          Path           => Path,
          Remaining_Args => Remaining_Args,
-         Error_Name     => Unknown_Command_Name (To_String_Type ("")),
+         Error_Name     => (Text => Aclida.UTF_8_Storage.To_Stored ("")),
          Error_Position => 0);
    end Resolution_Success_Result;
-
-   function Error_Result_Text
-     (Status : Resolution_Status; Name : String_Type; Position : Natural) return Resolution_Result
-   is (Status         => Status,
-       Path           => Path_Vectors.Empty_Vector (Max_Path_Depth),
-       Remaining_Args => 0,
-       Error_Name     => Unknown_Command_Name (Name),
-       Error_Position => Position);
 
    function Resolution_Error_Result
      (Status : Resolution_Status; Name : Aclida.UTF_8.UTF_8_String := ""; Position : Natural := 0)
       return Resolution_Result
-   is (Error_Result_Text (Status, To_String_Type (Name), Position));
+   is (Status         => Status,
+       Path           => Path_Vectors.Empty_Vector (Max_Path_Depth),
+       Remaining_Args => 0,
+       Error_Name     => (Text => Aclida.UTF_8_Storage.To_Stored (Name)),
+       Error_Position => Position);
+
+   function Get_Error_Name (Result : Resolution_Result) return Aclida.UTF_8.UTF_8_String
+   is (if Result.Status = Resolution_Unknown_Cmd then Aclida.UTF_8_Storage.Value (Result.Error_Name.Text) else "");
 
    ---------------------------------------------------------------------------
    --  Command Resolution
@@ -674,11 +673,11 @@ is
       --  If not implicit root, first argument must match root name
       if not Implicit_Root then
          declare
-            First_Arg : constant String_Type := AST.Get_Argument (Tree, 1);
+            First_Arg : constant Aclida.UTF_8.UTF_8_String := AST.Get_Argument (Tree, 1);
             Root_Cmd  : constant Command := Get_Command (Registry, Command_Id (Registry.Root_Id));
          begin
-            if not Matches_Text (Root_Cmd, First_Arg) then
-               return Error_Result_Text (Resolution_Unknown_Cmd, First_Arg, 1);
+            if not Matches_Text (Root_Cmd, To_String_Type (First_Arg)) then
+               return Resolution_Error_Result (Resolution_Unknown_Cmd, First_Arg, 1);
             end if;
             Arg_Index := 2;  --  Start from second argument
          end;
@@ -694,7 +693,7 @@ is
       --  Resolve each argument as a subcommand (Normal and Hybrid modes)
       while Arg_Index <= Limit and then Path_Vectors.Length (Path) < Max_Path_Depth loop
          declare
-            Arg_Name : constant String_Type := AST.Get_Argument (Tree, Arg_Index);
+            Arg_Name : constant String_Type := To_String_Type (AST.Get_Argument (Tree, Arg_Index));
          begin
             --  Try to find matching subcommand
             Found_Id := Find_Text (Registry, Command_Id (Current_Id), Arg_Name);

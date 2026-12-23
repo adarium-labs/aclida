@@ -32,6 +32,8 @@ with Aclida.CLI.Parsing.Parser.Test_Seam;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Containers.String_Vectors;
 
+with Aclida_Parse_Support;
+
 package body Aclida_Delimiter_Dispatch_Tests is
 
    function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
@@ -392,14 +394,14 @@ package body Aclida_Delimiter_Dispatch_Tests is
       pragma Unreferenced (T);
       Tree : AST.Parse_Tree := AST.Empty_Tree;
    begin
-      AST.Add_Argument (Tree, +"a");
-      AST.Add_Argument (Tree, +"b");
+      AST.Add_Argument (Tree, "a");
+      AST.Add_Argument (Tree, "b");
       AST.Mark_Delimiter (Tree);
       Assert (Tree.Has_Delimiter, "Mark_Delimiter sets Has_Delimiter");
       Assert (Tree.Delimiter_Index = 2, "first -- recorded after 2 positionals, got" & Tree.Delimiter_Index'Image);
-      AST.Add_Argument (Tree, +"c");
+      AST.Add_Argument (Tree, "c");
       AST.Mark_Delimiter (Tree);
-      AST.Add_Argument (Tree, +"d");
+      AST.Add_Argument (Tree, "d");
       Assert
         (Tree.Delimiter_Index = 2,
          "a later Mark_Delimiter must not move the position, got" & Tree.Delimiter_Index'Image);
@@ -451,7 +453,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert
         (Tree.Argument_Count = 4,
          "a -- b -- c: 4 positionals (second -- is an operand), got" & Tree.Argument_Count'Image);
-      Assert (AST.Get_Argument (Tree, 3) = +"--", "a -- b -- c: 3rd positional is the literal --");
+      Assert (Aclida_Parse_Support.Argument_Text (Tree, 3) = +"--", "a -- b -- c: 3rd positional is the literal --");
       Assert (Tree.Delimiter_Index = 1, "a -- b -- c: Delimiter_Index = 1");
       Assert (AST.Command_Word_Limit (Tree) = 1, "a -- b -- c: Command_Word_Limit = 1");
    end Test_Second_Delimiter_Is_Operand;

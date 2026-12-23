@@ -25,6 +25,8 @@ with Aclida.Errors;
 with Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 
+with Aclida_Parse_Support;
+
 package body Aclida_Run_Core_Tests is
 
    package Args renames Aclida.CLI.Arguments;
@@ -316,7 +318,7 @@ package body Aclida_Run_Core_Tests is
       Root_Calls := Root_Calls + 1;
       Seen_Unknown := Ctx.Unknown_Parameter_Count (Context);
       if Seen_Unknown >= 1 then
-         Seen_Name := Ctx.Get_Unknown_Parameter (Context, 1).Name;
+         Seen_Name := Aclida_Parse_Support.Name_Text (Ctx.Get_Unknown_Parameter (Context, 1));
          Seen_Long := Ctx.Get_Unknown_Parameter (Context, 1).Is_Long;
       end if;
    end Record_Unknown;

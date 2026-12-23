@@ -37,6 +37,8 @@ with Aclida.CLI.Value_Source;
 
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 
+with Aclida_Parse_Support;
+
 package body Aclida_Optional_Value_Tests is
 
    package Ari renames Aclida.CLI.Arity;
@@ -215,7 +217,7 @@ package body Aclida_Optional_Value_Tests is
          end loop;
       end if;
       Assert (False, "the parse tree has no option node #" & Nth'Image);
-      return AST.Make_Option_No_Value (+"none");
+      return Aclida_Parse_Support.Make_Opt_No_Value (+"none");
    end Option_Node;
 
    ---------------------------------------------------------------------------
@@ -293,11 +295,13 @@ package body Aclida_Optional_Value_Tests is
       Assert (Args.Implicit_Count (A) = 1, "029 A: one implicit value");
       Assert (Args.Get_Implicit_Value (A, 1) = "x", "029 A: the implicit value is 'x'");
       Assert (Args.Get_Default_Hint (A) = "the user name", "029 A / HELP-020: the default hint is stored verbatim");
-      Assert (Args.Get_Default_Display (A) = +"the user name", "029 A / HELP-020: the display falls back to the hint");
+      Assert
+        (Args.Get_Default_Display (A) = To_String_Type ("the user name"),
+         "029 A / HELP-020: the display falls back to the hint");
       --  B
       Assert (Args.Is_Optional_Value (B) and then Args.Implicit_Count (B) = 1, "029 B: one implicit value");
       Assert (Args.Get_Implicit_Value (B, 1) = "x", "029 B: the implicit value is 'x'");
-      Assert (Args.Get_Default_Value_As_String (B) = +"d", "029 B: the default is 'd' (independent of 'x')");
+      Assert (Args.Get_Default_Value_As_String (B) = "d", "029 B: the default is 'd' (independent of 'x')");
       Assert (Args.Get_Default_Hint (B) = "", "029 B: no default hint");
       --  C
       Assert (Args.Is_Optional_Value (C) and then Args.Implicit_Count (C) = 2, "029 C: two implicit values");
@@ -308,7 +312,7 @@ package body Aclida_Optional_Value_Tests is
       Assert (Args.Get_Delimiters (C) = ",", "029 C: the delimiters are stored");
       --  D
       Assert (Args.Is_Optional_Value (D) and then Args.Implicit_Count (D) = 2, "029 D: two implicit values");
-      Assert (Args.Get_Default_Value_As_String (D) = +"c", "029 D: the defaults are 'c'");
+      Assert (Args.Get_Default_Value_As_String (D) = "c", "029 D: the defaults are 'c'");
       Assert (Args.Get_Default_Hint (D) = "", "029 D: no default hint");
    end Test_String_Overloads_Declare;
 
@@ -386,7 +390,7 @@ package body Aclida_Optional_Value_Tests is
          Assert (Args.Get_Default_Hint (Step) = "automatic", "029: fixed-point Default_Hint is stored");
          Assert (Args.Is_Optional_Value (Bytes) and then Args.Implicit_Count (Bytes) = 2, "029: modular declaration");
          Assert
-           (Args.Get_Implicit_Value_As_String (Bytes) = +"7,9",
+           (Args.Get_Implicit_Value_As_String (Bytes) = To_String_Type ("7,9"),
             "029: modular implicit values joined with the canonical delimiter");
       end;
    end Test_Numeric_Generics_Declare;
@@ -432,7 +436,7 @@ package body Aclida_Optional_Value_Tests is
    begin
       Assert_Zero_Implicit (Name, "029-D16a strings, overload C");
       Assert_Zero_Implicit (Tags, "029-D16a strings, overload D");
-      Assert (Args.Get_Default_Value_As_String (Tags) = +"c", "029-D16a: the default is kept with no implicit value");
+      Assert (Args.Get_Default_Value_As_String (Tags) = "c", "029-D16a: the default is kept with no implicit value");
       Assert_Zero_Implicit (Level, "029-D16a integers");
       Assert_Zero_Implicit (Ratio, "029-D16a floats");
       Assert_Zero_Implicit (Step, "029-D16a fixed point");
@@ -461,8 +465,9 @@ package body Aclida_Optional_Value_Tests is
       Assert
         (Args.Get_Implicit_Value_As_String (New_Color) = To_String_Type (Color_Args.Representation_Of (Always)),
          "one value");
-      Assert (Args.Get_Implicit_Value_As_String (Tags) = +"a,b", "two values joined with ','");
-      Assert (Args.Get_Implicit_Value_As_String (Multi) = +"a;b", "joined with the canonical delimiter ';'");
+      Assert (Args.Get_Implicit_Value_As_String (Tags) = To_String_Type ("a,b"), "two values joined with ','");
+      Assert
+        (Args.Get_Implicit_Value_As_String (Multi) = To_String_Type ("a;b"), "joined with the canonical delimiter ';'");
       Assert (not Args.Is_Optional_Value (Plain), "Create_Option is not an optional-value option");
       Assert (Args.Implicit_Count (Plain) = 0, "Create_Option: no implicit value");
       Assert (Args.Get_Implicit_Value_As_String (Plain) = Empty_String, "Create_Option: '' (none)");
@@ -718,10 +723,12 @@ package body Aclida_Optional_Value_Tests is
       pragma Unreferenced (T);
       Word_Loc : constant Aclida.CLI.Parsing.Source_Loc := (Arg => 2, First => 0, Last => 0);
       Bare     : constant AST.Parsed_Option :=
-        AST.Make_Option_No_Value (+"color", Is_Long => True, Position => 4, Name_Loc => Word_Loc);
-      Short    : constant AST.Parsed_Option := AST.Make_Option_No_Value (+"c", Is_Long => False);
+        Aclida_Parse_Support.Make_Opt_No_Value (+"color", Is_Long => True, Position => 4, Name_Loc => Word_Loc);
+      Short    : constant AST.Parsed_Option := Aclida_Parse_Support.Make_Opt_No_Value (+"c", Is_Long => False);
    begin
-      Assert (Bare.Name = +"color" and then Bare.Is_Long, "Make_Option_No_Value: name and long form");
+      Assert
+        (Aclida_Parse_Support.Name_Text (Bare) = To_String_Type ("color") and then Bare.Is_Long,
+         "Make_Option_No_Value: name and long form");
       Assert (not Bare.Has_Value, "Make_Option_No_Value: Has_Value is False");
       Assert (not Bare.Is_Continuation, "Make_Option_No_Value: start of an occurrence");
       Assert (Bare.Position = 4, "Make_Option_No_Value: Position is recorded");
@@ -764,7 +771,9 @@ package body Aclida_Optional_Value_Tests is
       declare
          Opt : constant AST.Parsed_Option := Option_Node (Result.Tree);
       begin
-         Assert (Opt.Name = +"color" and then Opt.Is_Long, "029-AC4: the option node is --color");
+         Assert
+           (Aclida_Parse_Support.Name_Text (Opt) = To_String_Type ("color") and then Opt.Is_Long,
+            "029-AC4: the option node is --color");
          Assert (not Opt.Has_Value, "029-AC4: the bare occurrence has no value");
          Assert (not Opt.Is_Continuation, "029-AC4: the bare occurrence starts an occurrence");
          Assert (Opt.Position > 0, "029-AC4: the option token position is recorded");
@@ -773,7 +782,8 @@ package body Aclida_Optional_Value_Tests is
       end;
       Assert (Result.Tree.Option_Count = 1, "029-AC4: one option node");
       Assert
-        (Result.Tree.Argument_Count = 1 and then AST.Get_Argument (Result.Tree, 1) = +"never",
+        (Result.Tree.Argument_Count = 1
+         and then Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("never"),
          "029-AC4: 'never' is left to the rest of the command line");
    end Test_Parser_Bare_Long_Does_Not_Consume;
 
@@ -793,8 +803,14 @@ package body Aclida_Optional_Value_Tests is
          begin
             Assert (Opt.Has_Value, "029: " & Line & " carries a value");
             Assert
-              (Opt.Value = +Expected,
-               "029: " & Line & " carries '" & Expected & "', got '" & To_UTF_8 (Opt.Value) & "'");
+              (Aclida_Parse_Support.Value_Text (Opt) = +Expected,
+               "029: "
+               & Line
+               & " carries '"
+               & Expected
+               & "', got '"
+               & To_UTF_8 (Aclida_Parse_Support.Value_Text (Opt))
+               & "'");
          end;
          Assert (Result.Tree.Option_Count = 1, "029: " & Line & ": one option node");
          Assert (Result.Tree.Argument_Count = 0, "029: " & Line & ": no positional");
@@ -826,15 +842,17 @@ package body Aclida_Optional_Value_Tests is
       Assert (Par.Is_Success (Empty), "empty: --color= parses");
       Assert (Par.Is_Success (Bare), "bare: --color parses");
 
-      Assert (not AST.Has_Option (Absent.Tree, +"color"), "absent: no --color option node");
+      Assert (not Aclida_Parse_Support.Option_Present (Absent.Tree, +"color"), "absent: no --color option node");
 
-      Assert (AST.Has_Option (Empty.Tree, +"color"), "empty: --color= has an option node");
+      Assert (Aclida_Parse_Support.Option_Present (Empty.Tree, +"color"), "empty: --color= has an option node");
       Assert (Option_Node (Empty.Tree).Has_Value, "empty: --color= carries a value (Has_Value True)");
-      Assert (Option_Node (Empty.Tree).Value = Empty_String, "empty: --color= carries the empty value");
+      Assert
+        (Aclida_Parse_Support.Value_Text (Option_Node (Empty.Tree)) = Empty_String,
+         "empty: --color= carries the empty value");
 
-      Assert (AST.Has_Option (Bare.Tree, +"color"), "bare: --color has an option node");
+      Assert (Aclida_Parse_Support.Option_Present (Bare.Tree, +"color"), "bare: --color has an option node");
       Assert (not Option_Node (Bare.Tree).Has_Value, "bare: --color carries no value (Has_Value False)");
-      Assert (Option_Node (Bare.Tree).Value = Empty_String, "bare: --color value is empty");
+      Assert (Aclida_Parse_Support.Value_Text (Option_Node (Bare.Tree)) = Empty_String, "bare: --color value is empty");
 
       --  Separate empty element after a required-value option (statement 48).
       declare
@@ -854,7 +872,9 @@ package body Aclida_Optional_Value_Tests is
                Assert (Par.Is_Success (Required), "separate empty: --name '' parses");
                Assert (Required.Tree.Option_Count = 1, "separate empty: one option node");
                Assert (Option_Node (Required.Tree).Has_Value, "separate empty: --name '' carries a value");
-               Assert (Option_Node (Required.Tree).Value = Empty_String, "separate empty: the value is ''");
+               Assert
+                 (Aclida_Parse_Support.Value_Text (Option_Node (Required.Tree)) = Empty_String,
+                  "separate empty: the value is ''");
                Assert (Required.Tree.Argument_Count = 0, "separate empty: the element is the value, not a positional");
             end;
          end;
@@ -871,7 +891,8 @@ package body Aclida_Optional_Value_Tests is
             Assert (Par.Is_Success (Bare_Sep), "separate empty: --color '' parses");
             Assert (not Option_Node (Bare_Sep.Tree).Has_Value, "separate empty: bare --color takes no value");
             Assert
-              (Bare_Sep.Tree.Argument_Count = 1 and then AST.Get_Argument (Bare_Sep.Tree, 1) = Empty_String,
+              (Bare_Sep.Tree.Argument_Count = 1
+               and then Aclida_Parse_Support.Argument_Text (Bare_Sep.Tree, 1) = Empty_String,
                "separate empty: '' is left as a positional");
          end;
       end;
@@ -892,11 +913,13 @@ package body Aclida_Optional_Value_Tests is
         (not Option_Node (Bare.Tree).Has_Value and then not Option_Node (Bare.Tree).Is_Long,
          "029-AC5: -c last in its cluster is a bare occurrence");
       Assert
-        (Bare.Tree.Argument_Count = 1 and then AST.Get_Argument (Bare.Tree, 1) = +"never",
+        (Bare.Tree.Argument_Count = 1
+         and then Aclida_Parse_Support.Argument_Text (Bare.Tree, 1) = To_String_Type ("never"),
          "029-AC5: the next word is not consumed");
       Assert (Par.Is_Success (Attached), "029-AC5: -cv parses");
       Assert
-        (Option_Node (Attached.Tree).Has_Value and then Option_Node (Attached.Tree).Value = +"v",
+        (Option_Node (Attached.Tree).Has_Value
+         and then Aclida_Parse_Support.Value_Text (Option_Node (Attached.Tree)) = To_String_Type ("v"),
          "029-AC5: -cv attaches the rest of the cluster 'v'");
       Assert (Attached.Tree.Flag_Count = 0, "029-AC5: -cv sets no flag");
    end Test_Parser_Short_Cluster;
@@ -1017,7 +1040,7 @@ package body Aclida_Optional_Value_Tests is
          Root.Add_Option (App, New_Color);
          Assert_Usage_Error (Root.Run (App, Argv ("--color never")), "029-AC4 without positional");
          Assert
-           (Unexpected_Calls = 1 and then Unexpected_Param = +"never",
+           (Unexpected_Calls = 1 and then Unexpected_Param = To_String_Type ("never"),
             "029-AC4: 'unexpected argument 'never'' is reported once");
       end;
    end Test_AC4_No_Greedy_Capture;
@@ -1037,7 +1060,7 @@ package body Aclida_Optional_Value_Tests is
          Root.Add_Option (App, Opt);
          Assert_Usage_Error (Root.Run (App, Argv ("--opt next")), "029-D16a: 'next' is not a value of a bare --opt");
          Assert
-           (Unexpected_Calls = 1 and then Unexpected_Param = +"next",
+           (Unexpected_Calls = 1 and then Unexpected_Param = To_String_Type ("next"),
             "029-D16a: 'next' is reported as an unexpected operand");
       end;
       Reset_Spies;

@@ -21,7 +21,6 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Strings;
 with Advanced_Parsing_Types;
-with String_Types; use String_Types;
 
 package Advanced_Parsing_Handlers is
 

@@ -24,6 +24,9 @@
 --    - Stdio: Single dash "-" indicating stdin/stdout
 --    - End_Of_Input: Sentinel marking end of token sequence
 --
+--  The text of a token is UTF-8 (ADR-0045, decision O-U5c-5): it is held by
+--  the private component type Token_Text.Text and read back by Get_Value.
+--
 --  The token vector uses SPARK.Containers.Formal.Vectors for SPARK
 --  compatibility and formal verification support.
 --
@@ -36,7 +39,9 @@
 --     Variadic_Sep("++"), Long_Option("output"), Option_Value("result.txt")]
 
 with SPARK.Containers.Formal.Vectors;
+with Aclida.UTF_8;
 with Aclida_Cli_Config;
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Parsing.Tokens
   with SPARK_Mode
@@ -60,11 +65,51 @@ is
       End_Of_Input);  --  Sentinel token marking sequence end
 
    ---------------------------------------------------------------------------
+   --  Token Text (ADR-0045, decision O-U5c-5)
+   ---------------------------------------------------------------------------
+
+   --  The text of a token: a private type, stored as UTF-8. It is declared in
+   --  a nested package, as Option_Text is: a private component of the visible
+   --  Token record cannot be instantiated before its full view, and the token
+   --  vector instance must stay in the visible part.
+   package Token_Text is
+
+      type Text is private;
+
+      --  The empty text
+      Empty_Text : constant Text;
+
+      --  The text, with lower bound 1
+      function Value (Item : Text) return Aclida.UTF_8.UTF_8_String
+      with Post => Value'Result'First = 1;
+
+      --  The text holding the octets of Item
+      function To_Text (Item : Aclida.UTF_8.UTF_8_String) return Text
+      with Post => Value (To_Text'Result) = Item;
+
+   private
+
+      type Text is record
+         Stored : Aclida.UTF_8_Storage.Stored_String;
+      end record;
+
+      Empty_Text : constant Text := (Stored => Aclida.UTF_8_Storage.To_Stored (""));
+
+      function Value (Item : Text) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.UTF_8_Storage.Value (Item.Stored));
+
+      function To_Text (Item : Aclida.UTF_8.UTF_8_String) return Text
+      is ((Stored => Aclida.UTF_8_Storage.To_Stored (Item)));
+
+   end Token_Text;
+
+   ---------------------------------------------------------------------------
    --  Token Record Type
    ---------------------------------------------------------------------------
 
    --  Represents a single token from the command-line input.
-   --  The Kind field classifies the token, and Value holds the raw text.
+   --  The Kind field classifies the token, and Value holds the UTF-8 text
+   --  (read back by Get_Value).
    --
    --  For options, Value contains:
    --    - Short_Option: the option character (e.g., "v" for -v)
@@ -77,7 +122,8 @@ is
    --    - End_Of_Input: empty string
    type Token is record
       Kind  : Token_Kind;
-      Value : String_Type;
+      --  The UTF-8 text of the token (private type: see Token_Text)
+      Value : Token_Text.Text := Token_Text.Empty_Text;
       --  Argv element and code-point range of the token (ADR-0030)
       Loc   : Source_Loc := No_Loc;
       --  Command level of the element (0 = root), set by the level-aware
@@ -86,62 +132,78 @@ is
       Level : Natural := 0;
    end record;
 
+   --  Get the token value (lower bound 1).
+   function Get_Value (T : Token) return Aclida.UTF_8.UTF_8_String
+   is (Token_Text.Value (T.Value))
+   with Post => Get_Value'Result'First = 1;
+
    --  Equality comparison for tokens (declared before vector instantiation):
-   --  compares Kind and Value only.  Loc and Level are NOT compared, so it
+   --  compares Kind and the text only.  Loc and Level are NOT compared, so it
    --  differs from the predefined "=".
    function Tokens_Equal (Left, Right : Token) return Boolean
-   is (Left.Kind = Right.Kind and then Left.Value = Right.Value);
+   is (Left.Kind = Right.Kind and then Get_Value (Left) = Get_Value (Right));
 
    --  Default token value (End_Of_Input with empty value)
-   Null_Token : constant Token := (Kind => End_Of_Input, Value => Empty_String, others => <>);
+   Null_Token : constant Token := (Kind => End_Of_Input, Value => Token_Text.Empty_Text, others => <>);
 
    ---------------------------------------------------------------------------
    --  Token Constructors
    ---------------------------------------------------------------------------
 
-   --  Create an Argument token from a string value
-   function Make_Argument (Value : String_Type) return Token
-   is ((Kind => Argument, Value => Value, others => <>))
-   with Post => Make_Argument'Result.Kind = Argument;
+   --  The UTF-8 text of one option character: the character itself when it is
+   --  ASCII; U+FFFD for an octet above 127, which is not a code point of its own
+   --  (the substitution of Aclida.CLI.Text_Seam, applied to one octet).
+   function Short_Option_Text (Opt : Character_Type) return Aclida.UTF_8.UTF_8_String
+   is (if Character'Pos (Opt) < 128
+       then [1 => Opt]
+       else [1 => Character'Val (16#EF#), 2 => Character'Val (16#BF#), 3 => Character'Val (16#BD#)])
+   with Post => Short_Option_Text'Result'First = 1;
 
-   --  Create a Short_Option token from an option character
+   --  Create an Argument token from a string value
+   function Make_Argument (Value : Aclida.UTF_8.UTF_8_String) return Token
+   is ((Kind => Argument, Value => Token_Text.To_Text (Value), others => <>))
+   with Post => Make_Argument'Result.Kind = Argument and then Get_Value (Make_Argument'Result) = Value;
+
+   --  Create a Short_Option token from an option character. An octet of 128 or
+   --  more produces U+FFFD (one per octet); it is replaced by Short_Names in
+   --  sub-lot S4.
    function Make_Short_Option (Opt : Character_Type) return Token
-   is ((Kind => Short_Option, Value => From_Character (Opt), others => <>))
+   is ((Kind => Short_Option, Value => Token_Text.To_Text (Short_Option_Text (Opt)), others => <>))
    with Post => Make_Short_Option'Result.Kind = Short_Option;
 
    --  Create a Long_Option token from an option name (without dashes)
-   function Make_Long_Option (Name : String_Type) return Token
-   is ((Kind => Long_Option, Value => Name, others => <>))
-   with Post => Make_Long_Option'Result.Kind = Long_Option;
+   function Make_Long_Option (Name : Aclida.UTF_8.UTF_8_String) return Token
+   is ((Kind => Long_Option, Value => Token_Text.To_Text (Name), others => <>))
+   with Post => Make_Long_Option'Result.Kind = Long_Option and then Get_Value (Make_Long_Option'Result) = Name;
 
    --  Create an Option_Value token
-   function Make_Option_Value (Value : String_Type) return Token
-   is ((Kind => Option_Value, Value => Value, others => <>))
-   with Post => Make_Option_Value'Result.Kind = Option_Value;
+   function Make_Option_Value (Value : Aclida.UTF_8.UTF_8_String) return Token
+   is ((Kind => Option_Value, Value => Token_Text.To_Text (Value), others => <>))
+   with Post => Make_Option_Value'Result.Kind = Option_Value and then Get_Value (Make_Option_Value'Result) = Value;
 
    --  Create a Flag token from an option name
-   function Make_Flag (Name : String_Type) return Token
-   is ((Kind => Flag, Value => Name, others => <>))
-   with Post => Make_Flag'Result.Kind = Flag;
+   function Make_Flag (Name : Aclida.UTF_8.UTF_8_String) return Token
+   is ((Kind => Flag, Value => Token_Text.To_Text (Name), others => <>))
+   with Post => Make_Flag'Result.Kind = Flag and then Get_Value (Make_Flag'Result) = Name;
 
    --  Create the Delimiter token ("--")
    function Make_Delimiter return Token
-   is ((Kind => Delimiter, Value => To_String_Type ("--"), others => <>))
+   is ((Kind => Delimiter, Value => Token_Text.To_Text ("--"), others => <>))
    with Post => Make_Delimiter'Result.Kind = Delimiter;
 
    --  Create the Variadic_Sep token ("++")
    function Make_Variadic_Sep return Token
-   is ((Kind => Variadic_Sep, Value => To_String_Type ("++"), others => <>))
+   is ((Kind => Variadic_Sep, Value => Token_Text.To_Text ("++"), others => <>))
    with Post => Make_Variadic_Sep'Result.Kind = Variadic_Sep;
 
    --  Create the Stdio token ("-")
    function Make_Stdio return Token
-   is ((Kind => Stdio, Value => To_String_Type ("-"), others => <>))
+   is ((Kind => Stdio, Value => Token_Text.To_Text ("-"), others => <>))
    with Post => Make_Stdio'Result.Kind = Stdio;
 
    --  Create the End_Of_Input sentinel token
    function Make_End_Of_Input return Token
-   is ((Kind => End_Of_Input, Value => Empty_String, others => <>))
+   is ((Kind => End_Of_Input, Value => Token_Text.Empty_Text, others => <>))
    with Post => Make_End_Of_Input'Result.Kind = End_Of_Input;
 
    ---------------------------------------------------------------------------
@@ -168,13 +230,9 @@ is
    function Is_End (T : Token) return Boolean
    is (T.Kind = End_Of_Input);
 
-   --  Get the token value.
-   function Get_Value (T : Token) return String_Type
-   is (T.Value);
-
-   --  Get the token value length
+   --  Get the token value length (octets of the UTF-8 text)
    function Value_Length (T : Token) return Natural
-   is (Length (T.Value));
+   is (Get_Value (T)'Length);
 
    ---------------------------------------------------------------------------
    --  Token Vector Type

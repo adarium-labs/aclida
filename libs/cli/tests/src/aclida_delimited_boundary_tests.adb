@@ -19,6 +19,8 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.Containers.String_Vectors;
 with String_Types; use String_Types;
 
+with Aclida_Parse_Support;
+
 package body Aclida_Delimited_Boundary_Tests is
 
    use AUnit.Assertions;
@@ -213,7 +215,7 @@ package body Aclida_Delimited_Boundary_Tests is
          end loop;
       end if;
       Assert (False, "the parse tree has no option node #" & Nth'Image);
-      return AST.Make_Option (To_String_Type ("none"), To_String_Type ("none"));
+      return Aclida_Parse_Support.Make_Opt (To_String_Type ("none"), To_String_Type ("none"));
    end Nth_Option;
 
    --  One variadic option --include with Max_Values = Include_Max and comma

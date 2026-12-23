@@ -27,6 +27,8 @@ with Aclida.CLI.Parsing.Tokens;
 with Aclida_Occurrence_Test_Support;
 with String_Types; use String_Types;
 
+with Aclida_Parse_Support;
+
 package body Aclida_CLI_Parsing_Parser_Tests is
 
    --  The UTF-8 text of a value: ill-formed octets become U+FFFD (the seam of ADR-0045 U2).
@@ -80,7 +82,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
      (Name : String := "o"; Value : String := "v"; Long : Boolean := True; Cont : Boolean := False; Pos : Natural := 1)
       return AST.AST_Node
    is (AST.Make_Option_Node
-         (AST.Make_Option
+         (Aclida_Parse_Support.Make_Opt
             (To_String_Type (Name),
              To_String_Type (Value),
              Is_Long         => Long,
@@ -90,10 +92,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    function Flag_Node
      (Name : String := "f"; Long : Boolean := True; Present : Boolean := True; Pos : Natural := 1) return AST.AST_Node
    is (AST.Make_Flag_Node
-         (AST.Make_Flag (To_String_Type (Name), Is_Long => Long, Present => Present, Position => Pos)));
+         (Aclida_Parse_Support.Make_Flag_T
+            (To_String_Type (Name), Is_Long => Long, Present => Present, Position => Pos)));
 
    function Arg_Node (Pos : Positive := 1; Value : String := "a") return AST.AST_Node
-   is (AST.Make_Argument_Node (AST.Make_Argument (Pos, To_String_Type (Value))));
+   is (AST.Make_Argument_Node (Aclida_Parse_Support.Make_Arg (Pos, To_String_Type (Value))));
 
    --  Every comparison of the option variant, each condition both ways.
    procedure Test_Nodes_Equal_Option (T : in out Parser_Test) is
@@ -109,7 +112,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert
         (not AST.Nodes_Equal
                (Opt_Node (Value => ""),
-                AST.Make_Option_Node (AST.Make_Option_No_Value (To_String_Type ("o"), Position => 1))),
+                AST.Make_Option_Node (Aclida_Parse_Support.Make_Opt_No_Value (To_String_Type ("o"), Position => 1))),
          "Has_Value differs");
       Assert (not AST.Nodes_Equal (Base, Opt_Node (Cont => True)), "Is_Continuation differs");
       Assert (not AST.Nodes_Equal (Base, Opt_Node (Pos => 2)), "Position differs");
@@ -146,11 +149,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       function Param
         (Name : String := "n"; Value : String := "v"; Long : Boolean := True; Pos : Natural := 1)
          return AST.Unknown_Parameter
-      is ((Name     => To_String_Type (Name),
-           Value    => To_String_Type (Value),
-           Is_Long  => Long,
-           Position => Pos,
-           others   => <>));
+      is (Aclida_Parse_Support.Make_Unknown_T
+            (Name => To_String_Type (Name), Value => To_String_Type (Value), Is_Long => Long, Position => Pos));
 
       Base : constant AST.Unknown_Parameter := Param;
    begin
@@ -171,7 +171,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("file.txt");
    begin
       Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional argument");
-      Assert (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("file.txt"), "Argument should be 'file.txt'");
+      Assert
+        (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("file.txt"),
+         "Argument should be 'file.txt'");
    end Test_Single_Positional;
 
    procedure Test_Multiple_Positionals (T : in out Parser_Test) is
@@ -180,9 +182,12 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("input.txt output.txt");
    begin
       Assert (Result.Tree.Argument_Count = 2, "Should have 2 positional arguments");
-      Assert (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("input.txt"), "First argument should be 'input.txt'");
       Assert
-        (AST.Get_Argument (Result.Tree, 2) = To_String_Type ("output.txt"), "Second argument should be 'output.txt'");
+        (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("input.txt"),
+         "First argument should be 'input.txt'");
+      Assert
+        (Aclida_Parse_Support.Argument_Text (Result.Tree, 2) = To_String_Type ("output.txt"),
+         "Second argument should be 'output.txt'");
    end Test_Multiple_Positionals;
 
    procedure Test_Empty_Input (T : in out Parser_Test) is
@@ -205,7 +210,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("-v");
    begin
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("v")), "Should have flag 'v'");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("v")), "Should have flag 'v'");
    end Test_Short_Flag;
 
    procedure Test_Short_Option_With_Value (T : in out Parser_Test) is
@@ -214,7 +219,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("-o=output.txt");
    begin
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
-      Assert (AST.Has_Option (Result.Tree, To_String_Type ("o")), "Should have option 'o'");
+      Assert (Aclida_Parse_Support.Option_Present (Result.Tree, To_String_Type ("o")), "Should have option 'o'");
       Assert
         (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("o")) = To_String_Type ("output.txt"),
          "Option value should be 'output.txt'");
@@ -226,9 +231,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("-v -f -x");
    begin
       Assert (Result.Tree.Flag_Count = 3, "Should have 3 flags");
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("v")), "Should have flag 'v'");
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("f")), "Should have flag 'f'");
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("x")), "Should have flag 'x'");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("v")), "Should have flag 'v'");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("f")), "Should have flag 'f'");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("x")), "Should have flag 'x'");
    end Test_Multiple_Short_Flags;
 
    procedure Test_Combined_Short_Flags (T : in out Parser_Test) is
@@ -237,9 +242,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("-vfx");
    begin
       Assert (Result.Tree.Flag_Count = 3, "Should have 3 flags (combined)");
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("v")), "Should have flag 'v'");
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("f")), "Should have flag 'f'");
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("x")), "Should have flag 'x'");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("v")), "Should have flag 'v'");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("f")), "Should have flag 'f'");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("x")), "Should have flag 'x'");
    end Test_Combined_Short_Flags;
 
    procedure Test_Builtin_Help_Version_Bundle (T : in out Parser_Test) is
@@ -252,13 +257,13 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --  Root_Command.Run can dispatch built-in help/version even when they
       --  are bundled with each other or with user flags.
       Assert (Forward.Tree.Flag_Count = 2, "-hV must produce 2 flag nodes");
-      Assert (AST.Has_Flag (Forward.Tree, To_String_Type ("h")), "-hV must expose flag 'h'");
-      Assert (AST.Has_Flag (Forward.Tree, To_String_Type ("V")), "-hV must expose flag 'V'");
+      Assert (Aclida_Parse_Support.Flag_Present (Forward.Tree, To_String_Type ("h")), "-hV must expose flag 'h'");
+      Assert (Aclida_Parse_Support.Flag_Present (Forward.Tree, To_String_Type ("V")), "-hV must expose flag 'V'");
 
       --  Order does not matter: "-Vh" must surface the same two flags.
       Assert (Reversed.Tree.Flag_Count = 2, "-Vh must produce 2 flag nodes");
-      Assert (AST.Has_Flag (Reversed.Tree, To_String_Type ("h")), "-Vh must expose flag 'h'");
-      Assert (AST.Has_Flag (Reversed.Tree, To_String_Type ("V")), "-Vh must expose flag 'V'");
+      Assert (Aclida_Parse_Support.Flag_Present (Reversed.Tree, To_String_Type ("h")), "-Vh must expose flag 'h'");
+      Assert (Aclida_Parse_Support.Flag_Present (Reversed.Tree, To_String_Type ("V")), "-Vh must expose flag 'V'");
    end Test_Builtin_Help_Version_Bundle;
 
    ---------------------------------------------------------------------------
@@ -271,7 +276,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--verbose");
    begin
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("verbose")), "Should have flag 'verbose'");
+      Assert
+        (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("verbose")), "Should have flag 'verbose'");
    end Test_Long_Flag;
 
    procedure Test_Long_Option_With_Equals (T : in out Parser_Test) is
@@ -280,7 +286,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--output=file.txt");
    begin
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
-      Assert (AST.Has_Option (Result.Tree, To_String_Type ("output")), "Should have option 'output'");
+      Assert
+        (Aclida_Parse_Support.Option_Present (Result.Tree, To_String_Type ("output")), "Should have option 'output'");
       Assert
         (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("output")) = To_String_Type ("file.txt"),
          "Option value should be 'file.txt'");
@@ -315,11 +322,13 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
       Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional argument");
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("verbose")), "Should have verbose flag");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("verbose")), "Should have verbose flag");
       Assert
         (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("o")) = To_String_Type ("output.txt"),
          "Output option value should be 'output.txt'");
-      Assert (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("input.txt"), "First argument should be 'input.txt'");
+      Assert
+        (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("input.txt"),
+         "First argument should be 'input.txt'");
    end Test_Mixed_Options_And_Args;
 
    procedure Test_Complex_Command (T : in out Parser_Test) is
@@ -343,9 +352,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Result.Tree.Has_Delimiter, "Should have delimiter");
       Assert (Result.Tree.Argument_Count = 3, "Should have 3 positional arguments after delimiter");
-      Assert (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("-v"), "First arg after delimiter should be '-v'");
       Assert
-        (AST.Get_Argument (Result.Tree, 2) = To_String_Type ("--verbose"),
+        (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("-v"),
+         "First arg after delimiter should be '-v'");
+      Assert
+        (Aclida_Parse_Support.Argument_Text (Result.Tree, 2) = To_String_Type ("--verbose"),
          "Second arg after delimiter should be '--verbose'");
    end Test_Delimiter_Forces_Positional;
 
@@ -409,7 +420,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert (Result.Tree.Has_Variadic_Sep, "Should have variadic separator");
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag (v)");
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option (output)");
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("v")), "Should have verbose flag");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("v")), "Should have verbose flag");
       Assert
         (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("output")) = To_String_Type ("result.txt"),
          "Output option value should be 'result.txt'");
@@ -433,8 +444,12 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Result.Tree.Option_Count = 2, "Should have 2 option entries");
          Assert (Result.Tree.Argument_Count = 2, "Should have 2 positional arguments after ++");
          Assert (Result.Tree.Has_Variadic_Sep, "Should have variadic separator marker");
-         Assert (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("baz"), "First positional arg should be 'baz'");
-         Assert (AST.Get_Argument (Result.Tree, 2) = To_String_Type ("qux"), "Second positional arg should be 'qux'");
+         Assert
+           (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("baz"),
+            "First positional arg should be 'baz'");
+         Assert
+           (Aclida_Parse_Support.Argument_Text (Result.Tree, 2) = To_String_Type ("qux"),
+            "Second positional arg should be 'qux'");
       end;
    end Test_Variadic_Option_Before_Sep;
 
@@ -575,7 +590,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       begin
          Assert (Par.Is_Success (Result), "Space-separated --port 3000 should succeed");
          Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
-         Assert (AST.Has_Option (Result.Tree, To_String_Type ("port")), "Should have 'port' option");
+         Assert
+           (Aclida_Parse_Support.Option_Present (Result.Tree, To_String_Type ("port")), "Should have 'port' option");
          Assert
            (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("port")) = To_String_Type ("3000"),
             "Port value should be '3000'");
@@ -657,7 +673,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert
            (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("name")) = To_String_Type ("test"),
             "Name value should be 'test' (equals syntax)");
-         Assert (AST.Has_Flag (Result.Tree, To_String_Type ("v")), "Should have verbose flag");
+         Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("v")), "Should have verbose flag");
       end;
    end Test_Mixed_Equals_And_Space_Syntax;
 
@@ -758,9 +774,12 @@ package body Aclida_CLI_Parsing_Parser_Tests is
            (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("output")) = To_String_Type ("result.txt"),
             "Output value should be 'result.txt'");
          Assert (Result.Tree.Argument_Count = 2, "Should have 2 positional arguments");
-         Assert (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("input1.txt"), "First arg should be 'input1.txt'");
          Assert
-           (AST.Get_Argument (Result.Tree, 2) = To_String_Type ("input2.txt"), "Second arg should be 'input2.txt'");
+           (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("input1.txt"),
+            "First arg should be 'input1.txt'");
+         Assert
+           (Aclida_Parse_Support.Argument_Text (Result.Tree, 2) = To_String_Type ("input2.txt"),
+            "Second arg should be 'input2.txt'");
       end;
    end Test_Space_Sep_With_Positional_Args;
 
@@ -773,9 +792,13 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--output=file.txt --input=in.txt");
    begin
-      Assert (AST.Has_Option (Result.Tree, To_String_Type ("output")), "Should have 'output' option");
-      Assert (AST.Has_Option (Result.Tree, To_String_Type ("input")), "Should have 'input' option");
-      Assert (not AST.Has_Option (Result.Tree, To_String_Type ("config")), "Should not have 'config' option");
+      Assert
+        (Aclida_Parse_Support.Option_Present (Result.Tree, To_String_Type ("output")), "Should have 'output' option");
+      Assert
+        (Aclida_Parse_Support.Option_Present (Result.Tree, To_String_Type ("input")), "Should have 'input' option");
+      Assert
+        (not Aclida_Parse_Support.Option_Present (Result.Tree, To_String_Type ("config")),
+         "Should not have 'config' option");
    end Test_Has_Option_Query;
 
    procedure Test_Option_Node_Value_Query (T : in out Parser_Test) is
@@ -796,9 +819,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--verbose -d");
    begin
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("verbose")), "Should have 'verbose' flag");
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("d")), "Should have 'd' flag");
-      Assert (not AST.Has_Flag (Result.Tree, To_String_Type ("quiet")), "Should not have 'quiet' flag");
+      Assert
+        (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("verbose")), "Should have 'verbose' flag");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("d")), "Should have 'd' flag");
+      Assert
+        (not Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("quiet")), "Should not have 'quiet' flag");
    end Test_Has_Flag_Query;
 
    procedure Test_Get_Argument_Query (T : in out Parser_Test) is
@@ -806,9 +831,15 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("first.txt second.txt third.txt");
    begin
-      Assert (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("first.txt"), "First argument should match");
-      Assert (AST.Get_Argument (Result.Tree, 2) = To_String_Type ("second.txt"), "Second argument should match");
-      Assert (AST.Get_Argument (Result.Tree, 3) = To_String_Type ("third.txt"), "Third argument should match");
+      Assert
+        (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("first.txt"),
+         "First argument should match");
+      Assert
+        (Aclida_Parse_Support.Argument_Text (Result.Tree, 2) = To_String_Type ("second.txt"),
+         "Second argument should match");
+      Assert
+        (Aclida_Parse_Support.Argument_Text (Result.Tree, 3) = To_String_Type ("third.txt"),
+         "Third argument should match");
    end Test_Get_Argument_Query;
 
    ---------------------------------------------------------------------------
@@ -858,7 +889,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Result.Tree.Option_Count = 2, "Should have 2 option entries");
          Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
          Assert (Result.Tree.Argument_Count = 0, "Should have 0 positional arguments");
-         Assert (AST.Has_Flag (Result.Tree, To_String_Type ("v")), "Should have verbose flag");
+         Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("v")), "Should have verbose flag");
       end;
    end Test_Variadic_Option_Followed_By_Flag;
 
@@ -880,7 +911,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Result.Tree.Option_Count = 2, "Should have 2 option entries");
          Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional argument after delimiter");
          Assert
-           (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("output.txt"), "Positional arg should be 'output.txt'");
+           (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("output.txt"),
+            "Positional arg should be 'output.txt'");
       end;
    end Test_Variadic_Option_Followed_By_Positional;
 
@@ -912,7 +944,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          end loop;
       end if;
       Assert (False, "the parse tree has no option node #" & Nth'Image);
-      return AST.Make_Option (To_String_Type ("none"), To_String_Type ("none"));
+      return Aclida_Parse_Support.Make_Opt (To_String_Type ("none"), To_String_Type ("none"));
    end Nth_Option;
 
    --  Tokenize an argv with Tokenize_Args_Leveled (-m takes a value) and
@@ -932,10 +964,10 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Make_Option_Empty_Value_Has_Value (T : in out Parser_Test) is
       --@covers llr_8_parse.48
       pragma Unreferenced (T);
-      Empty_Opt : constant AST.Parsed_Option := AST.Make_Option (To_String_Type ("name"), Empty_String);
+      Empty_Opt : constant AST.Parsed_Option := Aclida_Parse_Support.Make_Opt (To_String_Type ("name"), Empty_String);
    begin
       Assert (Empty_Opt.Has_Value, "030: Make_Option with an empty value has Has_Value = True");
-      Assert (Empty_Opt.Value = Empty_String, "030: the value is ''");
+      Assert (Aclida_Parse_Support.Value_Text (Empty_Opt) = Empty_String, "030: the value is ''");
    end Test_Make_Option_Empty_Value_Has_Value;
 
    --  --name= : the attached empty value is a value (030 AC2).
@@ -954,7 +986,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Par.Is_Success (Result), "030-AC2: --name= parses");
          Assert (Result.Tree.Option_Count = 1, "030-AC2: one option node");
          Assert (Nth_Option (Result.Tree).Has_Value, "030-AC2: --name= has a value");
-         Assert (Nth_Option (Result.Tree).Value = Empty_String, "030-AC2: the value is ''");
+         Assert (Aclida_Parse_Support.Value_Text (Nth_Option (Result.Tree)) = Empty_String, "030-AC2: the value is ''");
       end;
    end Test_Long_Option_Equals_Empty_Has_Value;
 
@@ -978,7 +1010,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
             Assert (Par.Is_Success (Result), Label & ": no missing-value error");
             Assert (Result.Tree.Option_Count = 1, Label & ": one option node");
             Assert (Nth_Option (Result.Tree).Has_Value, Label & ": the occurrence carries a value");
-            Assert (Nth_Option (Result.Tree).Value = Empty_String, Label & ": the value is ''");
+            Assert
+              (Aclida_Parse_Support.Value_Text (Nth_Option (Result.Tree)) = Empty_String, Label & ": the value is ''");
             Assert (Result.Tree.Argument_Count = 0, Label & ": the empty element is not a positional");
          end;
       end Check;
@@ -1001,10 +1034,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Par.Is_Success (Result), "030-AC4: --pair """" b parses");
          Assert (Result.Tree.Option_Count = 2, "030-AC4: two values in the occurrence");
          Assert
-           (Nth_Option (Result.Tree, 1).Value = Empty_String and then not Nth_Option (Result.Tree, 1).Is_Continuation,
+           (Aclida_Parse_Support.Value_Text (Nth_Option (Result.Tree, 1)) = Empty_String
+            and then not Nth_Option (Result.Tree, 1).Is_Continuation,
             "030-AC4: the first value is '' (start of the occurrence)");
          Assert
-           (Nth_Option (Result.Tree, 2).Value = To_String_Type ("b")
+           (Aclida_Parse_Support.Value_Text (Nth_Option (Result.Tree, 2)) = To_String_Type ("b")
             and then Nth_Option (Result.Tree, 2).Is_Continuation,
             "030-AC4: the second value is 'b' (continuation)");
       end;
@@ -1022,7 +1056,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : Par.Parse_Result;
    begin
       for I in 1 .. Count loop
-         Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
+         Tok.Append (Tokens, Aclida_Parse_Support.Tok_Argument (To_String_Type ("arg")));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
       Result := Par_Seam.Parse (Tokens);
@@ -1038,7 +1072,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : Par.Parse_Result;
    begin
       for I in 1 .. Count loop
-         Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
+         Tok.Append (Tokens, Aclida_Parse_Support.Tok_Argument (To_String_Type ("arg")));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
       Result := Par_Seam.Parse (Tokens);
@@ -1059,7 +1093,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result  : Par.Parse_Result;
    begin
       for I in 1 .. Count loop
-         Tok.Append (Tokens, Tok.Make_Long_Option (To_String_Type ("unknown")));
+         Tok.Append (Tokens, Aclida_Parse_Support.Tok_Long_Option (To_String_Type ("unknown")));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
       Result := Par.Parse_With_Options (Tokens, Options, Par.Mode_Collector);
@@ -1085,7 +1119,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result_With_Options : Par.Parse_Result;
    begin
       for I in 1 .. Count loop
-         Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
+         Tok.Append (Tokens, Aclida_Parse_Support.Tok_Argument (To_String_Type ("arg")));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
 
@@ -1110,7 +1144,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Options : Par.Option_Vector (Par.Max_Options);
    begin
       for I in 1 .. Count loop
-         Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
+         Tok.Append (Tokens, Aclida_Parse_Support.Tok_Argument (To_String_Type ("arg")));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
 
@@ -1139,7 +1173,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Options : Par.Option_Vector (Par.Max_Options);
    begin
       for I in 1 .. Count loop
-         Tok.Append (Tokens, Tok.Make_Long_Option (To_String_Type ("unknown")));
+         Tok.Append (Tokens, Aclida_Parse_Support.Tok_Long_Option (To_String_Type ("unknown")));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
       declare
@@ -1203,7 +1237,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
          Assert (Par.Is_Success (Result), "B8: --name=v on a value option still succeeds");
-         Assert (AST.Has_Option (Result.Tree, To_String_Type ("name")), "B8: option name is bound");
+         Assert
+           (Aclida_Parse_Support.Option_Present (Result.Tree, To_String_Type ("name")), "B8: option name is bound");
          Assert
            (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("name")) = To_String_Type ("v"),
             "B8: the attached value is kept");
@@ -1233,10 +1268,10 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          begin
             Assert (Par.Is_Success (Result), "T6: --no-color parses");
             Assert
-              (AST.Has_Flag (Result.Tree, To_String_Type ("no-color")),
+              (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("no-color")),
                "T6: color-then-no-color: --no-color sets no-color");
             Assert
-              (not AST.Has_Flag (Result.Tree, To_String_Type ("color")),
+              (not Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("color")),
                "T6: color-then-no-color: --no-color does not negate color");
          end;
       end;
@@ -1250,10 +1285,10 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          begin
             Assert (Par.Is_Success (Result), "T6: --no-color parses (reverse order)");
             Assert
-              (AST.Has_Flag (Result.Tree, To_String_Type ("no-color")),
+              (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("no-color")),
                "T6: no-color-then-color: --no-color sets no-color");
             Assert
-              (not AST.Has_Flag (Result.Tree, To_String_Type ("color")),
+              (not Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("color")),
                "T6: no-color-then-color: --no-color does not negate color");
          end;
       end;
@@ -1274,7 +1309,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       begin
          Assert (Par.Is_Success (Result), "T6: --no-colour parses when only colour is declared");
          Assert (Result.Tree.Flag_Count = 1, "T6: the negation is recorded as one flag occurrence");
-         Assert (not AST.Has_Flag (Result.Tree, To_String_Type ("colour")), "T6: a negated colour is not present");
+         Assert
+           (not Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("colour")),
+            "T6: a negated colour is not present");
       end;
    end Test_No_Prefix_Still_Negates_Counterpart;
 

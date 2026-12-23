@@ -32,6 +32,8 @@ with Aclida.CLI.Value_Source;
 
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 
+with Aclida_Parse_Support;
+
 package body Aclida_Option_Arity_Tests is
 
    package Ari renames Aclida.CLI.Arity;
@@ -247,8 +249,8 @@ package body Aclida_Option_Arity_Tests is
    procedure Test_Make_Option_Defaults_Start_Of_Occurrence (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: AST record-constructor defaults are not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
-      Opt    : constant AST.Parsed_Option := AST.Make_Option (+"files", +"a");
-      No_Val : constant AST.Parsed_Option := AST.Make_Option_No_Value (+"files");
+      Opt    : constant AST.Parsed_Option := Aclida_Parse_Support.Make_Opt (+"files", +"a");
+      No_Val : constant AST.Parsed_Option := Aclida_Parse_Support.Make_Opt_No_Value (+"files");
    begin
       Assert (not Opt.Is_Continuation, "Make_Option defaults to the start of an occurrence");
       Assert (Opt.Position = 0, "Make_Option defaults Position to 0");
@@ -261,9 +263,10 @@ package body Aclida_Option_Arity_Tests is
       --@covers none: AST node field plumbing is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
       Cont : constant AST.Parsed_Option :=
-        AST.Make_Option (+"files", +"b", Is_Long => True, Is_Continuation => True, Position => 3);
-      Flg  : constant AST.Parsed_Flag := AST.Make_Flag (+"verbose", Is_Long => True, Present => False, Position => 5);
-      Dflt : constant AST.Parsed_Flag := AST.Make_Flag (+"v", Is_Long => False);
+        Aclida_Parse_Support.Make_Opt (+"files", +"b", Is_Long => True, Is_Continuation => True, Position => 3);
+      Flg  : constant AST.Parsed_Flag :=
+        Aclida_Parse_Support.Make_Flag_T (+"verbose", Is_Long => True, Present => False, Position => 5);
+      Dflt : constant AST.Parsed_Flag := Aclida_Parse_Support.Make_Flag_T (+"v", Is_Long => False);
    begin
       Assert (Cont.Is_Continuation, "Is_Continuation is recorded");
       Assert (Cont.Position = 3, "Option Position is recorded");
@@ -275,13 +278,16 @@ package body Aclida_Option_Arity_Tests is
    procedure Test_Nodes_Equal_Compares_New_Fields (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: AST node equality plumbing is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
-      Start_Node : constant AST.AST_Node := AST.Make_Option_Node (AST.Make_Option (+"f", +"a", Position => 1));
-      Same_Node  : constant AST.AST_Node := AST.Make_Option_Node (AST.Make_Option (+"f", +"a", Position => 1));
+      Start_Node : constant AST.AST_Node :=
+        AST.Make_Option_Node (Aclida_Parse_Support.Make_Opt (+"f", +"a", Position => 1));
+      Same_Node  : constant AST.AST_Node :=
+        AST.Make_Option_Node (Aclida_Parse_Support.Make_Opt (+"f", +"a", Position => 1));
       Cont_Node  : constant AST.AST_Node :=
-        AST.Make_Option_Node (AST.Make_Option (+"f", +"a", Is_Continuation => True, Position => 1));
-      Moved_Node : constant AST.AST_Node := AST.Make_Option_Node (AST.Make_Option (+"f", +"a", Position => 2));
-      Flag_1     : constant AST.AST_Node := AST.Make_Flag_Node (AST.Make_Flag (+"v", Position => 1));
-      Flag_2     : constant AST.AST_Node := AST.Make_Flag_Node (AST.Make_Flag (+"v", Position => 2));
+        AST.Make_Option_Node (Aclida_Parse_Support.Make_Opt (+"f", +"a", Is_Continuation => True, Position => 1));
+      Moved_Node : constant AST.AST_Node :=
+        AST.Make_Option_Node (Aclida_Parse_Support.Make_Opt (+"f", +"a", Position => 2));
+      Flag_1     : constant AST.AST_Node := AST.Make_Flag_Node (Aclida_Parse_Support.Make_Flag_T (+"v", Position => 1));
+      Flag_2     : constant AST.AST_Node := AST.Make_Flag_Node (Aclida_Parse_Support.Make_Flag_T (+"v", Position => 2));
    begin
       Assert (AST.Nodes_Equal (Start_Node, Same_Node), "identical option nodes are equal");
       Assert (not AST.Nodes_Equal (Start_Node, Cont_Node), "Is_Continuation participates in equality");
@@ -328,7 +334,9 @@ package body Aclida_Option_Arity_Tests is
       begin
          Assert (Shape (Tree) = "FTA", "--files a b c (max 2): start, continuation, positional; got " & Shape (Tree));
          Assert (Tree.Option_Count = 2, "two option values");
-         Assert (Tree.Argument_Count = 1 and then AST.Get_Argument (Tree, 1) = +"c", "'c' is a positional");
+         Assert
+           (Tree.Argument_Count = 1 and then Aclida_Parse_Support.Argument_Text (Tree, 1) = +"c",
+            "'c' is a positional");
       end;
    end Test_Parser_Stops_At_Max_Values;
 

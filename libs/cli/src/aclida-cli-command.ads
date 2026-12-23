@@ -52,7 +52,6 @@ with Aclida_Cli_Config;
 with Aclida.CLI.Arguments;
 with Aclida.UTF_8;
 private with Aclida.UTF_8_Storage;
-private with String_Types;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Prerequisites;
@@ -667,11 +666,24 @@ is
    function Resolution_Success_Result (Path : Command_Path; Remaining_Args : Natural) return Resolution_Result
    with Post => Resolution_Success_Result'Result.Status = Resolution_Success;
 
-   --  Create error result
+   --  Name of the unknown command of a result, as UTF-8 text (lower bound 1).
+   --  It is the name of a Resolution_Unknown_Cmd result and the empty text for
+   --  every other status (ADR-0045, O-U5c-5).
+   function Get_Error_Name (Result : Resolution_Result) return Aclida.UTF_8.UTF_8_String
+   with
+     Post =>
+       Get_Error_Name'Result'First = 1
+       and then (if Result.Status /= Resolution_Unknown_Cmd then Get_Error_Name'Result'Length = 0);
+
+   --  Create error result. For Resolution_Unknown_Cmd, Get_Error_Name returns Name.
    function Resolution_Error_Result
      (Status : Resolution_Status; Name : Aclida.UTF_8.UTF_8_String := ""; Position : Natural := 0)
       return Resolution_Result
-   with Pre => Status /= Resolution_Success, Post => Resolution_Error_Result'Result.Status = Status;
+   with
+     Pre  => Status /= Resolution_Success,
+     Post =>
+       Resolution_Error_Result'Result.Status = Status
+       and then (if Status = Resolution_Unknown_Cmd then Get_Error_Name (Resolution_Error_Result'Result) = Name);
 
    --  Check if resolution succeeded
    function Is_Resolved (Result : Resolution_Result) return Boolean
@@ -722,9 +734,11 @@ private
    function Entry_From_Style (Item : Exit_Code_Entry) return Boolean
    is (Item.From_Style);
 
-   --  Full view of the unknown command name: the exact bytes of the input, not
-   --  converted to UTF-8 (O-U5b-14).  No operation is offered on it.
-   type Unknown_Command_Name is new String_Types.String_Type;
+   --  Full view of the unknown command name: the UTF-8 text in private storage
+   --  (ADR-0045, O-U5c-5).  Read back by Get_Error_Name.
+   type Unknown_Command_Name is record
+      Text : Aclida.UTF_8_Storage.Stored_String;
+   end record;
 
    --  Storage of the declared exit codes (KI-051, K1b): unbounded.  The bound
    --  is the Max_Exit_Codes precondition of Add_Exit_Code; the public

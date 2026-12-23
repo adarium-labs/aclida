@@ -61,6 +61,8 @@ with Aclida.CLI.Suggestions;
 
 with Aclida_Value_Support;
 
+with Aclida_Parse_Support;
+
 package body Aclida_Integration_Tests is
 
    use type Ada.Containers.Count_Type;
@@ -1467,8 +1469,9 @@ package body Aclida_Integration_Tests is
       Assert (Par.Is_Success (Result), "a triple-dash word must parse as a positional, not an error");
       Assert (Result.Tree.Argument_Count = 1, "the positional must be preserved in the parse tree");
       Assert
-        (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("---invalid"),
-         "the positional value must be the original word, got: " & As_UTF_8 (AST.Get_Argument (Result.Tree, 1)));
+        (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("---invalid"),
+         "the positional value must be the original word, got: "
+         & As_UTF_8 (Aclida_Parse_Support.Argument_Text (Result.Tree, 1)));
    end Test_Parser_Error_Recovery;
 
    procedure Test_Context_All_Accessors (T : in out AUnit.Test_Cases.Test_Case'Class) is

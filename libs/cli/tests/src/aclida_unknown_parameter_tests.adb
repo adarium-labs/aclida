@@ -21,6 +21,8 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida_Occurrence_Test_Support;
 with String_Types; use String_Types;
 
+with Aclida_Parse_Support;
+
 package body Aclida_Unknown_Parameter_Tests is
 
    use AUnit.Assertions;
@@ -193,7 +195,9 @@ package body Aclida_Unknown_Parameter_Tests is
         Par.Parse_With_Options (Lex_Result.Tokens, Options, Par.Mode_Permissive);
    begin
       Assert (Par.Is_Success (Result), "Permissive mode should succeed even with unknown --unknown");
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("verbose")), "Known flag --verbose should be parsed");
+      Assert
+        (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("verbose")),
+         "Known flag --verbose should be parsed");
    end Test_Permissive_Ignores_Unknown_Long_Option;
 
    --  @relation(FUNC-PARSE-007)
@@ -206,7 +210,7 @@ package body Aclida_Unknown_Parameter_Tests is
         Par.Parse_With_Options (Lex_Result.Tokens, Options, Par.Mode_Permissive);
    begin
       Assert (Par.Is_Success (Result), "Permissive mode should succeed even with unknown -x");
-      Assert (AST.Has_Flag (Result.Tree, To_String_Type ("v")), "Known flag -v should be parsed");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("v")), "Known flag -v should be parsed");
    end Test_Permissive_Ignores_Unknown_Short_Option;
 
    --  @relation(FUNC-PARSE-007)
@@ -255,8 +259,11 @@ package body Aclida_Unknown_Parameter_Tests is
       Assert (AST.Unknown_Count (Result.Tree) = 1, "Should have collected 1 unknown parameter");
 
       Collected := AST.Get_Unknown (Result.Tree, 1);
-      Assert (To_Latin_1 (Collected.Name) = "unknown", "Collected unknown name should be 'unknown'");
-      Assert (To_Latin_1 (Collected.Value) = "foo", "Collected unknown value should be 'foo'");
+      Assert
+        (To_Latin_1 (Aclida_Parse_Support.Name_Text (Collected)) = "unknown",
+         "Collected unknown name should be 'unknown'");
+      Assert
+        (To_Latin_1 (Aclida_Parse_Support.Value_Text (Collected)) = "foo", "Collected unknown value should be 'foo'");
    end Test_Collector_Stores_Unknown_With_Equals_Value;
 
    --  @relation(FUNC-PARSE-007)
@@ -329,11 +336,11 @@ package body Aclida_Unknown_Parameter_Tests is
       pragma Unreferenced (T);
       Context   : Ctx.Execution_Context := Ctx.Create_Context;
       Param     : constant AST.Unknown_Parameter :=
-        (Name     => To_String_Type ("custom-opt"),
-         Value    => To_String_Type ("custom-val"),
-         Is_Long  => True,
-         Position => 3,
-         others   => <>);
+        (Aclida_Parse_Support.Make_Unknown_T
+           (Name     => To_String_Type ("custom-opt"),
+            Value    => To_String_Type ("custom-val"),
+            Is_Long  => True,
+            Position => 3));
       Retrieved : AST.Unknown_Parameter;
    begin
       Ctx.Add_Unknown_Parameter (Context, Param);
@@ -341,8 +348,11 @@ package body Aclida_Unknown_Parameter_Tests is
       Assert (Ctx.Unknown_Parameter_Count (Context) = 1, "Context should have 1 unknown parameter");
 
       Retrieved := Ctx.Get_Unknown_Parameter (Context, 1);
-      Assert (To_Latin_1 (Retrieved.Name) = "custom-opt", "Retrieved unknown name should match");
-      Assert (To_Latin_1 (Retrieved.Value) = "custom-val", "Retrieved unknown value should match");
+      Assert
+        (To_Latin_1 (Aclida_Parse_Support.Name_Text (Retrieved)) = "custom-opt", "Retrieved unknown name should match");
+      Assert
+        (To_Latin_1 (Aclida_Parse_Support.Value_Text (Retrieved)) = "custom-val",
+         "Retrieved unknown value should match");
       Assert (Retrieved.Is_Long, "Retrieved unknown Is_Long should be True");
       Assert (Retrieved.Position = 3, "Retrieved unknown Position should be 3");
    end Test_Context_Add_And_Retrieve_Unknown;
@@ -366,14 +376,17 @@ package body Aclida_Unknown_Parameter_Tests is
       pragma Unreferenced (T);
       Tree      : AST.Parse_Tree := AST.Empty_Tree;
       Param     : constant AST.Unknown_Parameter :=
-        (Name => To_String_Type ("test-opt"), Value => Empty_String, Is_Long => True, Position => 1, others => <>);
+        (Aclida_Parse_Support.Make_Unknown_T
+           (Name => To_String_Type ("test-opt"), Value => Empty_String, Is_Long => True, Position => 1));
       Retrieved : AST.Unknown_Parameter;
    begin
       AST.Add_Unknown (Tree, Param);
       Assert (AST.Unknown_Count (Tree) = 1, "Parse tree should have 1 unknown after adding");
 
       Retrieved := AST.Get_Unknown (Tree, 1);
-      Assert (To_Latin_1 (Retrieved.Name) = "test-opt", "Retrieved unknown name should be 'test-opt'");
+      Assert
+        (To_Latin_1 (Aclida_Parse_Support.Name_Text (Retrieved)) = "test-opt",
+         "Retrieved unknown name should be 'test-opt'");
       Assert (Retrieved.Is_Long, "Retrieved unknown Is_Long should be True");
    end Test_AST_Add_Unknown;
 

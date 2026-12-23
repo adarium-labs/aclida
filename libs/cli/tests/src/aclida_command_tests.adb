@@ -1180,6 +1180,34 @@ package body Aclida_Command_Tests is
       end;
    end Test_Unknown_Command_Status_And_Position;
 
+   --  The name of an unknown command is read back as UTF-8, byte for byte; a successful resolution has none.
+   procedure Test_Get_Error_Name_Keeps_UTF_8_Bytes (T : in out Command_Test) is
+      --@covers llr_1_cmd.66
+      pragma Unreferenced (T);
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Args     : Cmd.Alias_Vector := Aclida.Containers.String_Vectors.Empty_Vector (Cmd.Max_Aliases);
+      No_Args  : constant Cmd.Alias_Vector := Aclida.Containers.String_Vectors.Empty_Vector (Cmd.Max_Aliases);
+      --  "héllo" as its UTF-8 octets: h, C3 A9 (é), l, l, o
+      Hello    : constant String := "h" & Character'Val (16#C3#) & Character'Val (16#A9#) & "llo";
+      use type Cmd.Resolution_Status;
+   begin
+      Aclida.Containers.String_Vectors.Append (Args, Hello);
+      declare
+         Unknown : constant Cmd.Resolution_Result := Cmd.Resolve_Arguments (R, Args, Implicit_Root => False);
+      begin
+         Assert (Unknown.Status = Cmd.Resolution_Unknown_Cmd, "The non-ASCII word is an unknown command");
+         Assert (Cmd.Get_Error_Name (Unknown) = Hello, "The unknown command name keeps its UTF-8 octets");
+      end;
+
+      declare
+         Success : constant Cmd.Resolution_Result := Cmd.Resolve_Arguments (R, No_Args);
+      begin
+         Assert (Cmd.Is_Resolved (Success), "No argument resolves to the root command");
+         Assert (Cmd.Get_Error_Name (Success) = "", "A successful resolution has an empty error name");
+      end;
+   end Test_Get_Error_Name_Keeps_UTF_8_Bytes;
+
    --  A non-ASCII sub-command is found by its UTF-8 name, through the shared lookup.
    procedure Test_Non_ASCII_Subcommand_Found (T : in out Command_Test) is
       --@covers none: registry navigation is not cited by a test-verified LLR
@@ -1221,6 +1249,8 @@ package body Aclida_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Exit_Code_Message_Non_ASCII", Test_Exit_Code_Message_Non_ASCII'Access));
       S.Add_Test
         (Caller.Create ("Test_Unknown_Command_Status_And_Position", Test_Unknown_Command_Status_And_Position'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Get_Error_Name_Keeps_UTF_8_Bytes", Test_Get_Error_Name_Keeps_UTF_8_Bytes'Access));
       S.Add_Test (Caller.Create ("Test_Non_ASCII_Subcommand_Found", Test_Non_ASCII_Subcommand_Found'Access));
       S.Add_Test (Caller.Create ("Test_Initialize_Root_Resets_Registry", Test_Initialize_Root_Resets_Registry'Access));
       S.Add_Test (Caller.Create ("Test_Registry_Holds_Max_Commands", Test_Registry_Holds_Max_Commands'Access));

@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 943 (hlr 130, llr 813)
-status: approved=89, draft=5, implemented=847, retired=2
+statements: 944 (hlr 130, llr 814)
+status: approved=89, draft=5, implemented=848, retired=2
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 335, Approved -> retired: 1, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -966,6 +966,7 @@ violations: 0
 | `llr_1_cmd.63` | implemented | human decision 2026-11-24, P7e-2b (command graph closed, clap/cobra): one operation owns the attachment of a command. Add_Command leaves the public API (a command is never registered without a parent except the root), Set_Parent is removed, and Initialize_Root creates the root. The dumper's cycle guard and path cap rest on this statement (llr_21_command_ir_json_dump.5, .24). |
 | `llr_1_cmd.64` | implemented | human decision 2026-11-24, P7e-2b: the depth cap of the walk gave a false negative beyond 16 levels. The walk terminates because a parent's ID is always lower than its child's (llr_1_cmd.63). |
 | `llr_1_cmd.65` | implemented | human decision 2026-11-24, D-j and Q7 (validate and return a Result at the public entry points of Off units): the root command cannot be a topic. Set_Mode returns an error result for Mode_Topic instead of storing it; the dispatch branch that handled a root topic is removed, the root never reaches it. The Pre form decided earlier is superseded. |
+| `llr_1_cmd.66` | implemented | O-U5c, revue Terra r1 S2a: the unknown command name is read back from the result as UTF-8 for the diagnostic; the accessor is total and empty outside Resolution_Unknown_Cmd. |
 | `llr_20_shell.51` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — the names, aliases, display name, usage example and application name are developer-provided, so bounding them lets GNATprove show the concatenations of the install instructions and of the collision message free of run-time errors. Verified by test; the class-wide contracts are discharged by GNATprove, but the trace chain's PROOF layer anchors only plain Post aspects, not Post'Class. |
 | `llr_20_shell.52` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — the number of registered backends is developer-provided and now bounded, which is what lets Register append to the formal vector without a precondition on the caller. |
 | `llr_20_shell.53` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — Name is no longer abstract and defaults to the empty name, so an empty name or alias must be refused or it would match the empty selector value and list an empty candidate. |

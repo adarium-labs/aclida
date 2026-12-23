@@ -21,6 +21,8 @@ with Aclida.CLI.Parsing.Tokens;
 with Aclida.Containers.String_Vectors;
 with String_Types; use String_Types;
 
+with Aclida_Parse_Support;
+
 package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  The UTF-8 text of a value: ill-formed octets become U+FFFD (the seam of ADR-0045 U2).
@@ -63,12 +65,12 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
          & String'(" but got ")
          & Tok.Token_Kind'Image (T.Kind));
       Assert
-        (As_UTF_8 (Tok.Get_Value (T)) = Expected_Value,
+        (As_UTF_8 (Aclida_Parse_Support.Value_Text (T)) = Expected_Value,
          Message
          & String'(": Expected value '")
          & Expected_Value
          & String'("' but got '")
-         & As_UTF_8 (Tok.Get_Value (T))
+         & As_UTF_8 (Aclida_Parse_Support.Value_Text (T))
          & String'("'"));
    end Assert_Token;
 
@@ -100,6 +102,18 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert_Token (Result.Tokens, 1, Tok.Argument, "hello", "First token");
       Assert_Token (Result.Tokens, 2, Tok.End_Of_Input, "", "End marker");
    end Test_Single_Positional_Argument;
+
+   --  A short option built from an octet above 127 carries U+FFFD (EF BF BD), one per octet.
+   procedure Test_Short_Option_Octet_Above_127_Is_U_FFFD (T : in out Lexer_Test) is
+      --@covers none: llr_8_parse.1 tokenizes short options; no LLR states the text of such a token
+      pragma Unreferenced (T);
+      Tk : constant Tok.Token := Tok.Make_Short_Option (Character'Val (16#80#));
+   begin
+      Assert (Tk.Kind = Tok.Short_Option, "The token is a short option");
+      Assert
+        (Tok.Get_Value (Tk) = Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#),
+         "The octet 80 is carried as U+FFFD (EF BF BD)");
+   end Test_Short_Option_Octet_Above_127_Is_U_FFFD;
 
    procedure Test_Multiple_Positional_Arguments (T : in out Lexer_Test) is
       --@covers none: positional-argument tokenization is llr_8_parse.2, review-verified
@@ -440,7 +454,8 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert_Token_Count (Result.Tokens, 1, "With escape");
       --  \n should become actual newline
       Assert
-        (As_UTF_8 (Tok.Get_Value (Tok.Element (Result.Tokens, 1))) = String'("hello") & ASCII.LF & String'("world"),
+        (As_UTF_8 (Aclida_Parse_Support.Value_Text (Tok.Element (Result.Tokens, 1)))
+         = String'("hello") & ASCII.LF & String'("world"),
          "Newline escape should be converted");
    end Test_Escaped_Characters;
 
@@ -1367,6 +1382,9 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    begin
       --  Positional argument tests
       Result.Add_Test (Caller.Create ("Test_Single_Positional_Argument", Test_Single_Positional_Argument'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("Test_Short_Option_Octet_Above_127_Is_U_FFFD", Test_Short_Option_Octet_Above_127_Is_U_FFFD'Access));
       Result.Add_Test (Caller.Create ("Test_Multiple_Positional_Arguments", Test_Multiple_Positional_Arguments'Access));
       Result.Add_Test (Caller.Create ("Test_Positional_With_Special_Chars", Test_Positional_With_Special_Chars'Access));
 

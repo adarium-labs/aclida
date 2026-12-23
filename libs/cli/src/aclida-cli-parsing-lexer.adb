@@ -5,9 +5,26 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.Text_Seam;
+with Aclida.UTF_8;
+
 package body Aclida.CLI.Parsing.Lexer
   with SPARK_Mode
 is
+
+   --  The UTF-8 text of a String_Type value: Text_Seam.Message_Text_Of, which is
+   --  total and returns a well-formed text unchanged (ADR-0045, A-U5b-23).
+   function Utf8_Of (Item : String_Type) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Text_Seam.Message_Text_Of (Item));
+
+   function Make_Argument (Value : String_Type) return Tok.Token
+   is (Tok.Make_Argument (Utf8_Of (Value)));
+
+   function Make_Option_Value (Value : String_Type) return Tok.Token
+   is (Tok.Make_Option_Value (Utf8_Of (Value)));
+
+   function Make_Long_Option (Name : String_Type) return Tok.Token
+   is (Tok.Make_Long_Option (Utf8_Of (Name)));
 
    --  Character_Type counterparts of common ASCII control characters, used
    --  whenever we build a String_Type via the "&" operator (which is only
@@ -279,7 +296,7 @@ is
       if Eq_Pos = 0 then
          --  No value, just the option name
          Opt_Name := Slice (Arg, Name_Start, Arg_Len);
-         Append_Token (Result_Tokens, Tok.Make_Long_Option (Opt_Name), Appended);
+         Append_Token (Result_Tokens, Make_Long_Option (Opt_Name), Appended);
          Success := Appended;
       else
          --  Eq_Pos is relative to the slice starting at Name_Start
@@ -293,12 +310,12 @@ is
             else
                Opt_Value := Empty_String;
             end if;
-            Append_Token (Result_Tokens, Tok.Make_Long_Option (Opt_Name), Appended);
+            Append_Token (Result_Tokens, Make_Long_Option (Opt_Name), Appended);
             if not Appended then
                Success := False;
                return;
             end if;
-            Append_Token (Result_Tokens, Tok.Make_Option_Value (Opt_Value), Appended);
+            Append_Token (Result_Tokens, Make_Option_Value (Opt_Value), Appended);
             Success := Appended;
          end;
       end if;
@@ -323,7 +340,7 @@ is
       Success := True;
 
       if not Is_Valid_Short_Option_Char (First_Opt) then
-         Append_Token (Result_Tokens, Tok.Make_Option_Value (Arg), Appended);
+         Append_Token (Result_Tokens, Make_Option_Value (Arg), Appended);
          Success := Appended;
          return;
       end if;
@@ -344,9 +361,9 @@ is
       begin
          if Element (Remainder, 1) = '=' then
             if Rem_Len > 1 then
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (Slice (Remainder, 2, Rem_Len)), Appended);
+               Append_Token (Result_Tokens, Make_Option_Value (Slice (Remainder, 2, Rem_Len)), Appended);
             else
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (Empty_String), Appended);
+               Append_Token (Result_Tokens, Make_Option_Value (Empty_String), Appended);
             end if;
             Success := Appended;
             return;
@@ -362,7 +379,7 @@ is
                pragma Loop_Invariant (Tok.Length (Result_Tokens) >= Start_Length);
             end loop;
          else
-            Append_Token (Result_Tokens, Tok.Make_Option_Value (Remainder), Appended);
+            Append_Token (Result_Tokens, Make_Option_Value (Remainder), Appended);
             Success := Appended;
          end if;
       end;
@@ -420,9 +437,9 @@ is
 
          if Opt_Char = '=' and then not (Pos = 2 and then Is_Known_Option ('=')) then
             if Pos < Arg_Len then
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos + 1, Arg_Len)), Appended);
+               Append_Token (Result_Tokens, Make_Option_Value (Slice (Arg, Pos + 1, Arg_Len)), Appended);
             else
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (Empty_String), Appended);
+               Append_Token (Result_Tokens, Make_Option_Value (Empty_String), Appended);
             end if;
             Success := Appended;
             return;
@@ -430,9 +447,9 @@ is
 
          if not Is_Valid_Short_Option_Char (Opt_Char) then
             if Pos > 2 then
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos, Arg_Len)), Appended);
+               Append_Token (Result_Tokens, Make_Option_Value (Slice (Arg, Pos, Arg_Len)), Appended);
             else
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (Arg), Appended);
+               Append_Token (Result_Tokens, Make_Option_Value (Arg), Appended);
             end if;
             Success := Appended;
             return;
@@ -451,12 +468,12 @@ is
          if Requires_Value (Opt_Char) then
             if Pos + 1 <= Arg_Len and then Element (Arg, Pos + 1) = '=' then
                if Pos + 1 < Arg_Len then
-                  Append_Token (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos + 2, Arg_Len)), Appended);
+                  Append_Token (Result_Tokens, Make_Option_Value (Slice (Arg, Pos + 2, Arg_Len)), Appended);
                else
-                  Append_Token (Result_Tokens, Tok.Make_Option_Value (Empty_String), Appended);
+                  Append_Token (Result_Tokens, Make_Option_Value (Empty_String), Appended);
                end if;
             elsif Pos < Arg_Len then
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos + 1, Arg_Len)), Appended);
+               Append_Token (Result_Tokens, Make_Option_Value (Slice (Arg, Pos + 1, Arg_Len)), Appended);
             else
                Appended := True;
             end if;
@@ -480,10 +497,10 @@ is
       --  An explicitly quoted empty word is a present argument holding ""
       --  (B7/llr_8_parse.48).
       if Length (Arg) = 0 then
-         Append_Token (Result_Tokens, Tok.Make_Argument (Empty_String), Appended);
+         Append_Token (Result_Tokens, Make_Argument (Empty_String), Appended);
          Success := Appended;
       elsif Context.State = State_After_Delimiter then
-         Append_Token (Result_Tokens, Tok.Make_Argument (Arg), Appended);
+         Append_Token (Result_Tokens, Make_Argument (Arg), Appended);
          Success := Appended;
       elsif Is_Delimiter_String (Arg) then
          Append_Token (Result_Tokens, Tok.Make_Delimiter, Appended);
@@ -501,12 +518,12 @@ is
       elsif Is_Long_Option_String (Arg) then
          Process_Long_Option (Arg, Context, Result_Tokens, Success);
       elsif Looks_Like_Negative_Number (Arg) then
-         Append_Token (Result_Tokens, Tok.Make_Argument (Arg), Appended);
+         Append_Token (Result_Tokens, Make_Argument (Arg), Appended);
          Success := Appended;
       elsif Is_Short_Option_String (Arg) then
          Process_Short_Options (Arg, Context, Result_Tokens, Success);
       else
-         Append_Token (Result_Tokens, Tok.Make_Argument (Arg), Appended);
+         Append_Token (Result_Tokens, Make_Argument (Arg), Appended);
          Success := Appended;
       end if;
    end Process_Argument;
@@ -623,7 +640,7 @@ is
                --  A lone value token after a consumed prefix ("-=" of "-=" & 80) covers the value's
                --  suffix of the element, not the element (the empty value sits on the last character).
                declare
-                  Value_Len   : constant Natural := Code_Point_Length (T.Value);
+                  Value_Len   : constant Natural := Code_Point_Length (To_String_Type (Tok.Get_Value (T)));
                   Value_First : constant Natural := (if Value_Len = 0 then CP_Len else CP_Len - Value_Len + 1);
                begin
                   T.Loc :=
@@ -632,10 +649,11 @@ is
                      else (Arg => Index, First => 0, Last => 0));
                end;
             elsif T.Kind = Tok.Long_Option then
-               T.Loc := (Arg => Index, First => 1, Last => 2 + Code_Point_Length (T.Value));
+               T.Loc := (Arg => Index, First => 1, Last => 2 + Code_Point_Length (To_String_Type (Tok.Get_Value (T))));
             elsif T.Kind = Tok.Option_Value and then Tok.Element (Tokens, From).Kind = Tok.Long_Option then
                declare
-                  Eq : constant Positive := 3 + Code_Point_Length (Tok.Element (Tokens, From).Value);
+                  Eq : constant Positive :=
+                    3 + Code_Point_Length (To_String_Type (Tok.Get_Value (Tok.Element (Tokens, From))));
                begin
                   T.Loc :=
                     (if Eq < CP_Len
@@ -720,7 +738,7 @@ is
          begin
             if Context.State = State_After_Delimiter then
                --  After --, all args (including empty strings) are positional
-               Append_Token (Result.Tokens, Tok.Make_Argument (Arg), Appended);
+               Append_Token (Result.Tokens, Make_Argument (Arg), Appended);
                if not Appended then
                   Fail_Overflow (I);
                   return Result;
@@ -752,7 +770,7 @@ is
                      return Result;
                   end if;
                elsif Looks_Like_Negative_Number (Arg) then
-                  Append_Token (Result.Tokens, Tok.Make_Argument (Arg), Appended);
+                  Append_Token (Result.Tokens, Make_Argument (Arg), Appended);
                   if not Appended then
                      Fail_Overflow (I);
                      return Result;
@@ -769,7 +787,7 @@ is
                      return Result;
                   end if;
                else
-                  Append_Token (Result.Tokens, Tok.Make_Argument (Arg), Appended);
+                  Append_Token (Result.Tokens, Make_Argument (Arg), Appended);
                   if not Appended then
                      Fail_Overflow (I);
                      return Result;
@@ -778,7 +796,7 @@ is
             else
                --  An empty element is a value wherever a value is expected
                --  (FUNC-PARSE-030): '-m ""', '--name ""', a positional "".
-               Append_Token (Result.Tokens, Tok.Make_Argument (Empty_String), Appended);
+               Append_Token (Result.Tokens, Make_Argument (Empty_String), Appended);
                if not Appended then
                   Fail_Overflow (I);
                   return Result;

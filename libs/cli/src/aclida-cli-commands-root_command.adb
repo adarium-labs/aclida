@@ -4054,7 +4054,7 @@ package body Aclida.CLI.Commands.Root_Command is
             exit when Cmd.Is_Topic_Mode (Cmd.Get_Command (Root_Cmd.Registry, Leaf_Id));
             Found :=
               Aclida.CLI.Command_Lookup.Find_Subcommand_Text
-                (Root_Cmd.Registry, Leaf_Id, AST.Get_Argument (Result.Tree, Words + 1));
+                (Root_Cmd.Registry, Leaf_Id, To_String_Type (AST.Get_Argument (Result.Tree, Words + 1)));
             exit when Found = Cmd.No_Command;
             Cmd.Path_Vectors.Append (Path, Cmd.Command_Id (Found));
             Words := Words + 1;
@@ -5265,11 +5265,15 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Node.Kind = AST.Node_Option then
          return
-           String_Types."&" (String'(if Node.Option_Data.Is_Long then "--" else "-"), AST.Get_Name (Node.Option_Data));
+           String_Types."&"
+             (String'(if Node.Option_Data.Is_Long then "--" else "-"),
+              To_String_Type (AST.Get_Name (Node.Option_Data)));
       elsif Node.Flag_Data.Is_Long and then not Node.Flag_Data.Present then
-         return String_Types."&" (String'("--no-"), AST.Get_Name (Node.Flag_Data));
+         return String_Types."&" (String'("--no-"), To_String_Type (AST.Get_Name (Node.Flag_Data)));
       else
-         return String_Types."&" (String'(if Node.Flag_Data.Is_Long then "--" else "-"), AST.Get_Name (Node.Flag_Data));
+         return
+           String_Types."&"
+             (String'(if Node.Flag_Data.Is_Long then "--" else "-"), To_String_Type (AST.Get_Name (Node.Flag_Data)));
       end if;
    end Node_Spelling;
 
@@ -5279,11 +5283,11 @@ package body Aclida.CLI.Commands.Root_Command is
    function Node_Bare_Name (Node : AST.AST_Node) return String_Type is
    begin
       if Node.Kind = AST.Node_Option then
-         return AST.Get_Name (Node.Option_Data);
+         return To_String_Type (AST.Get_Name (Node.Option_Data));
       elsif Node.Flag_Data.Is_Long and then not Node.Flag_Data.Present then
-         return String_Types."&" (String'("no-"), AST.Get_Name (Node.Flag_Data));
+         return String_Types."&" (String'("no-"), To_String_Type (AST.Get_Name (Node.Flag_Data)));
       else
-         return AST.Get_Name (Node.Flag_Data);
+         return To_String_Type (AST.Get_Name (Node.Flag_Data));
       end if;
    end Node_Bare_Name;
 
@@ -5319,7 +5323,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  they bind to a user declaration visible there, or are unknown options
       --  (llr_8_parse.40, llr_1_cmd.58).
       function Is_Builtin (Flag : AST.Parsed_Flag; Level : Positive) return Boolean is
-         Name : constant String_Type := AST.Get_Name (Flag);
+         Name : constant String_Type := To_String_Type (AST.Get_Name (Flag));
       begin
          if Flag.Is_Long then
             return
@@ -5403,7 +5407,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      Start_Target :=
                        Bind_Target
                          (Level,
-                          AST.Get_Name (Node.Option_Data),
+                          To_String_Type (AST.Get_Name (Node.Option_Data)),
                           Node.Option_Data.Is_Long,
                           Want_Flag => False,
                           Negated   => False);
@@ -5420,7 +5424,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Start_Target :=
                     Bind_Target
                       (Level,
-                       AST.Get_Name (Node.Flag_Data),
+                       To_String_Type (AST.Get_Name (Node.Flag_Data)),
                        Node.Flag_Data.Is_Long,
                        Want_Flag => True,
                        Negated   => not Node.Flag_Data.Present);
@@ -5506,7 +5510,8 @@ package body Aclida.CLI.Commands.Root_Command is
                begin
                   for K in 1 .. Assign_Count loop
                      declare
-                        Positional_Value : constant String_Type := AST.Get_Argument (Parse_Tree, Next_Positional_Index);
+                        Positional_Value : constant String_Type :=
+                          To_String_Type (AST.Get_Argument (Parse_Tree, Next_Positional_Index));
                         Value_Loc        : constant Source_Loc :=
                           AST.Get_Argument_Loc (Parse_Tree, Next_Positional_Index);
                      begin
@@ -5917,8 +5922,10 @@ package body Aclida.CLI.Commands.Root_Command is
          --  the other built-in is help.
          function Is_Version_Spelling (Flag : AST.Parsed_Flag) return Boolean
          is (if Flag.Is_Long
-             then String_Types."=" (AST.Get_Name (Flag), To_String_Type (Builtin_Version_Long))
-             else String_Types."=" (AST.Get_Name (Flag), From_Character (Builtin_Version_Short_Name (Root_Cmd))));
+             then String_Types."=" (To_String_Type (AST.Get_Name (Flag)), To_String_Type (Builtin_Version_Long))
+             else
+               String_Types."="
+                 (To_String_Type (AST.Get_Name (Flag)), From_Character (Builtin_Version_Short_Name (Root_Cmd))));
 
          --  The name the context records for a built-in flag node: the spelling read, as a literal (a long
          --  built-in is "help" or "version"; a short one is "h" or "?" for help, "V" for version), so no AST
@@ -5928,7 +5935,7 @@ package body Aclida.CLI.Commands.Root_Command is
              then (if Is_Version_Spelling (Flag) then Builtin_Version_Long else Builtin_Help_Long)
              elsif Is_Version_Spelling (Flag)
              then "V"
-             elsif String_Types."=" (AST.Get_Name (Flag), From_Character ('?'))
+             elsif String_Types."=" (To_String_Type (AST.Get_Name (Flag)), From_Character ('?'))
              then "?"
              else "h");
 
@@ -5948,7 +5955,9 @@ package body Aclida.CLI.Commands.Root_Command is
                     Has_Token    => True,
                     Token        =>
                       Lexed_Text
-                        (Lexed_Argv, AST.Get_Value (Node.Option_Data), Token_Origin (Node.Option_Data.Value_Loc)));
+                        (Lexed_Argv,
+                         To_String_Type (AST.Get_Value (Node.Option_Data)),
+                         Token_Origin (Node.Option_Data.Value_Loc)));
             end if;
          end Occurrence_State;
       begin
@@ -5968,7 +5977,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   if not Skip_Continuations and then Target in 1 .. Root_Cmd.Custom_Args.Count then
                      Bind_Option_Value
                        (Target,
-                        AST.Get_Value (Node.Option_Data),
+                        To_String_Type (AST.Get_Value (Node.Option_Data)),
                         Node.Option_Data.Name_Loc,
                         Node.Option_Data.Value_Loc);
                   end if;
@@ -5993,7 +6002,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Value            => "",
                            Raw              => "true",
                            Is_Continuation  => False,
-                           Label            => To_String_Type ("--") & AST.Get_Name (Node.Flag_Data));
+                           Label            => To_String_Type ("--") & To_String_Type (AST.Get_Name (Node.Flag_Data)));
                      end if;
 
                   elsif Target in 1 .. Root_Cmd.Custom_Args.Count then
@@ -6079,7 +6088,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            if Node.Option_Data.Has_Value then
                               Bind_Option_Value
                                 (Target,
-                                 AST.Get_Value (Node.Option_Data),
+                                 To_String_Type (AST.Get_Value (Node.Option_Data)),
                                  Node.Option_Data.Name_Loc,
                                  Node.Option_Data.Value_Loc);
                            else
@@ -7020,7 +7029,7 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd : Root_Command_Access; Tree : AST.Parse_Tree; Node_Target : Node_Target_Array; Position : Positive)
       return Diag.Diagnostic
    is
-      Token      : constant String_Type := AST.Get_Argument (Tree, Position);
+      Token      : constant String_Type := To_String_Type (AST.Get_Argument (Tree, Position));
       Loc        : constant Source_Loc := AST.Get_Argument_Loc (Tree, Position);
       D          : Diag.Diagnostic :=
         Diag.Error
@@ -8168,7 +8177,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         then
                            declare
                               First_Arg : constant String_Type :=
-                                AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args);
+                                To_String_Type (AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args));
                            begin
                               --  A word that does not look like an option, or the empty word
                               --  (llr_8_parse.56: an empty word is never an option)
@@ -8369,12 +8378,13 @@ package body Aclida.CLI.Commands.Root_Command is
                            for P in First_Surplus_Index .. Parse_Result.Tree.Argument_Count loop
                               Ctx.Add_Unknown_Parameter
                                 (Context,
-                                 (Name          => AST.Get_Argument (Parse_Result.Tree, P),
-                                  Value         => Empty_String,
-                                  Is_Long       => False,
-                                  Position      => P,
-                                  Loc           => AST.Get_Argument_Loc (Parse_Result.Tree, P),
-                                  Is_Positional => True));
+                                 AST.Make_Unknown
+                                   (Name          => AST.Get_Argument (Parse_Result.Tree, P),
+                                    Value         => "",
+                                    Is_Long       => False,
+                                    Position      => P,
+                                    Loc           => AST.Get_Argument_Loc (Parse_Result.Tree, P),
+                                    Is_Positional => True));
                            end loop;
                         end if;
 
@@ -8387,18 +8397,23 @@ package body Aclida.CLI.Commands.Root_Command is
                               if Node_Target (I) = OUT_OF_SCOPE_TARGET then
                                  declare
                                     Node      : constant AST.AST_Node := AST.Element (Parse_Result.Tree.Nodes, I);
-                                    Collected : AST.Unknown_Parameter;
+                                    Bare_Name : constant Aclida.UTF_8.UTF_8_String :=
+                                      Aclida.CLI.Text_Seam.Message_Text_Of (Node_Bare_Name (Node));
+                                    Collected : constant AST.Unknown_Parameter :=
+                                      (if Node.Kind = AST.Node_Option
+                                       then
+                                         AST.Make_Unknown
+                                           (Name     => Bare_Name,
+                                            Value    => AST.Get_Value (Node.Option_Data),
+                                            Is_Long  => Node.Option_Data.Is_Long,
+                                            Position => Node.Option_Data.Position)
+                                       else
+                                         AST.Make_Unknown
+                                           (Name     => Bare_Name,
+                                            Value    => "",
+                                            Is_Long  => Node.Flag_Data.Is_Long,
+                                            Position => Node.Flag_Data.Position));
                                  begin
-                                    Collected.Name := Node_Bare_Name (Node);
-                                    if Node.Kind = AST.Node_Option then
-                                       Collected.Is_Long := Node.Option_Data.Is_Long;
-                                       Collected.Value := AST.Get_Value (Node.Option_Data);
-                                       Collected.Position := Node.Option_Data.Position;
-                                    else
-                                       Collected.Is_Long := Node.Flag_Data.Is_Long;
-                                       Collected.Value := Empty_String;
-                                       Collected.Position := Node.Flag_Data.Position;
-                                    end if;
                                     Ctx.Add_Unknown_Parameter (Context, Collected);
                                  end;
                               end if;
@@ -8493,14 +8508,18 @@ package body Aclida.CLI.Commands.Root_Command is
                            else Empty_String);
 
                         Help_Wanted : constant Boolean :=
-                          AST.Has_Flag (Parse_Result.Tree, Help_Long_Str)
+                          AST.Has_Flag (Parse_Result.Tree, Aclida.CLI.Text_Seam.Message_Text_Of (Help_Long_Str))
                           or else (String_Types.Length (Resolved_Help_Short_Str) > 0
-                                   and then AST.Has_Flag (Parse_Result.Tree, Resolved_Help_Short_Str));
+                                   and then AST.Has_Flag
+                                              (Parse_Result.Tree,
+                                               Aclida.CLI.Text_Seam.Message_Text_Of (Resolved_Help_Short_Str)));
 
                         Version_Wanted : constant Boolean :=
-                          AST.Has_Flag (Parse_Result.Tree, Version_Long_Str)
+                          AST.Has_Flag (Parse_Result.Tree, Aclida.CLI.Text_Seam.Message_Text_Of (Version_Long_Str))
                           or else (String_Types.Length (Version_Short_Str) > 0
-                                   and then AST.Has_Flag (Parse_Result.Tree, Version_Short_Str));
+                                   and then AST.Has_Flag
+                                              (Parse_Result.Tree,
+                                               Aclida.CLI.Text_Seam.Message_Text_Of (Version_Short_Str)));
                      begin
                         if Help_Wanted then
                            Term.Emit
@@ -8707,7 +8726,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               if Length (Names) > 0 then
                                  Names := Names & To_String_Type (", ");
                               end if;
-                              Names := Names & Quoted (AST.Get_Argument (Parse_Result.Tree, P));
+                              Names := Names & Quoted (To_String_Type (AST.Get_Argument (Parse_Result.Tree, P)));
                            end loop;
                            D :=
                              Diag.Warning
@@ -8784,7 +8803,8 @@ package body Aclida.CLI.Commands.Root_Command is
                               if Cmd.Is_Deprecated (Path_Cmd) then
                                  declare
                                     Loc  : constant Source_Loc := AST.Get_Argument_Loc (Parse_Result.Tree, K - 1);
-                                    Word : constant String_Type := AST.Get_Argument (Parse_Result.Tree, K - 1);
+                                    Word : constant String_Type :=
+                                      To_String_Type (AST.Get_Argument (Parse_Result.Tree, K - 1));
                                     D    : Diag.Diagnostic :=
                                       Diag.Warning
                                         ("deprecated-command",

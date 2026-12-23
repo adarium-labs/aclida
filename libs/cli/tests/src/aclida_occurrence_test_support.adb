@@ -12,6 +12,8 @@ with Ada.Environment_Variables;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Command.Options;
 
+with Aclida_Parse_Support;
+
 package body Aclida_Occurrence_Test_Support is
 
    package Arity renames Aclida.CLI.Arity;
@@ -144,8 +146,8 @@ package body Aclida_Occurrence_Test_Support is
          declare
             First : constant AST.Unknown_Parameter := Ctx.Get_Unknown_Parameter (Context, 1);
          begin
-            Handler_Unknown_Name := First.Name;
-            Handler_Unknown_Value := First.Value;
+            Handler_Unknown_Name := Aclida_Parse_Support.Name_Text (First);
+            Handler_Unknown_Value := Aclida_Parse_Support.Value_Text (First);
          end;
       end if;
       View_X_Found := Ctx.On_Command_Line (View);
@@ -293,8 +295,8 @@ package body Aclida_Occurrence_Test_Support is
          declare
             Node : constant AST.AST_Node := AST.Element (Tree.Nodes, I);
          begin
-            if Node.Kind = AST.Node_Option and then Node.Option_Data.Name = Name then
-               return Node.Option_Data.Value;
+            if Node.Kind = AST.Node_Option and then Aclida_Parse_Support.Name_Text (Node.Option_Data) = Name then
+               return Aclida_Parse_Support.Value_Text (Node.Option_Data);
             end if;
          end;
       end loop;

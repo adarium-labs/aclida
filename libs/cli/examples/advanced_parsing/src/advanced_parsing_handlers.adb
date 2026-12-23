@@ -99,9 +99,9 @@ package body Advanced_Parsing_Handlers is
             declare
                Param : constant AST.Unknown_Parameter := Ctx.Get_Unknown_Parameter (Context, I);
             begin
-               IO.Put ("  [" & Img (I) & "] " & (if Param.Is_Long then "--" else "-") & To_Latin_1 (Param.Name));
-               if Length (Param.Value) > 0 then
-                  IO.Put ("=" & To_Latin_1 (Param.Value));
+               IO.Put ("  [" & Img (I) & "] " & (if Param.Is_Long then "--" else "-") & AST.Get_Name (Param));
+               if AST.Get_Value (Param) /= "" then
+                  IO.Put ("=" & AST.Get_Value (Param));
                end if;
                IO.New_Line;
             end;

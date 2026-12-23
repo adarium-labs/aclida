@@ -12,6 +12,8 @@
 --    @relation(FUNC-PARSE-027)
 
 with Aclida.CLI.Arity;
+with Aclida.CLI.Text_Seam;
+with Aclida.UTF_8;
 
 package body Aclida.CLI.Parsing.Parser
   with SPARK_Mode
@@ -208,7 +210,7 @@ is
    end Peek_Next;
 
    function Matches_Option (Token : Tok.Token; Opt : Option_Def) return Boolean is
-      Token_Value : constant String_Type := Token.Value;
+      Token_Value : constant String_Type := To_String_Type (Tok.Get_Value (Token));
    begin
       case Token.Kind is
          when Tok.Short_Option =>
@@ -237,7 +239,7 @@ is
       Success : out Boolean;
       Error   : out Parse_Diagnostic)
    is
-      Token_Value : constant String_Type := Token.Value;
+      Token_Value : constant Aclida.UTF_8.UTF_8_String := Tok.Get_Value (Token);
 
       --  The capacity is checked in the node-producing branches only: a full
       --  tree is a defined parse error before any Add_*, never a failing
@@ -275,7 +277,7 @@ is
                   Reject_Overflow;
                   return;
                end if;
-               AST.Add_Argument (Tree, To_String_Type ("-"), Token.Loc);
+               AST.Add_Argument (Tree, "-", Token.Loc);
 
             when Tok.End_Of_Input                                                     =>
                Context.State := State_Done;
@@ -301,7 +303,7 @@ is
                   Opt         : constant AST.Parsed_Option :=
                     AST.Make_Option
                       (Token_Value,
-                       Value_Token.Value,
+                       Tok.Get_Value (Value_Token),
                        Is_Long   => False,
                        Name_Loc  => Token.Loc,
                        Value_Loc => Value_Token.Loc);
@@ -332,7 +334,7 @@ is
                   Opt         : constant AST.Parsed_Option :=
                     AST.Make_Option
                       (Token_Value,
-                       Value_Token.Value,
+                       Tok.Get_Value (Value_Token),
                        Is_Long   => True,
                        Name_Loc  => Token.Loc,
                        Value_Loc => Value_Token.Loc);
@@ -476,7 +478,9 @@ is
          --  An exact long-name match, as opposed to the "no-" negation
          --  synthesis (T6/llr_8_parse.12).
          function Is_Exact_Long (Def : Option_Def) return Boolean
-         is (Token.Kind = Tok.Long_Option and then not Is_Empty (Def.Long_Name) and then Token.Value = Def.Long_Name);
+         is (Token.Kind = Tok.Long_Option
+             and then not Is_Empty (Def.Long_Name)
+             and then To_String_Type (Tok.Get_Value (Token)) = Def.Long_Name);
       begin
          for I in Option_Vectors.First_Index (Options) .. Option_Vectors.Last_Index (Options) loop
             declare
@@ -552,7 +556,7 @@ is
       while Context.Current_Index <= Tok.Last_Index (Tokens) and then Context.State /= State_Done loop
          declare
             Current_Token : constant Tok.Token := Tok.Element (Tokens, Context.Current_Index);
-            Token_Value   : constant String_Type := Current_Token.Value;
+            Token_Value   : constant String_Type := To_String_Type (Tok.Get_Value (Current_Token));
          begin
             --  After delimiter, everything is positional
             if Context.State = State_After_Delimiter then
@@ -562,14 +566,14 @@ is
                         Fail_Overflow (Natural (Context.Current_Index));
                         return Result;
                      end if;
-                     AST.Add_Argument (Result.Tree, Token_Value, Current_Token.Loc);
+                     AST.Add_Argument (Result.Tree, Tok.Get_Value (Current_Token), Current_Token.Loc);
 
                   when Tok.Stdio                                                            =>
                      if not Room_For_Node then
                         Fail_Overflow (Natural (Context.Current_Index));
                         return Result;
                      end if;
-                     AST.Add_Argument (Result.Tree, To_String_Type ("-"), Current_Token.Loc);
+                     AST.Add_Argument (Result.Tree, "-", Current_Token.Loc);
 
                   when Tok.End_Of_Input                                                     =>
                      Context.State := State_Done;
@@ -610,8 +614,8 @@ is
                               AST.Add_Option
                                 (Result.Tree,
                                  AST.Make_Option
-                                   (Token_Value,
-                                    Value_Token.Value,
+                                   (Tok.Get_Value (Current_Token),
+                                    Tok.Get_Value (Value_Token),
                                     Is_Long,
                                     Position  => Opt_Pos,
                                     Name_Loc  => Current_Token.Loc,
@@ -630,7 +634,7 @@ is
                            AST.Add_Option
                              (Result.Tree,
                               AST.Make_Option_No_Value
-                                (Token_Value,
+                                (Tok.Get_Value (Current_Token),
                                  Is_Long,
                                  Position => Opt_Pos,
                                  Name_Loc => Current_Token.Loc,
@@ -651,8 +655,8 @@ is
                                  AST.Add_Option
                                    (Result.Tree,
                                     AST.Make_Option
-                                      (Token_Value,
-                                       Next_Tok.Value,
+                                      (Tok.Get_Value (Current_Token),
+                                       Tok.Get_Value (Next_Tok),
                                        Is_Long,
                                        Position  => Opt_Pos,
                                        Name_Loc  => Current_Token.Loc,
@@ -671,7 +675,10 @@ is
                                  if Opt_Def.Is_Variadic then
                                     declare
                                        Taken : Natural :=
-                                         Ari.Field_Count_Up_To (Next_Tok.Value, Opt_Def.Delimiters, Opt_Def.Max_Values);
+                                         Ari.Field_Count_Up_To
+                                           (To_String_Type (Tok.Get_Value (Next_Tok)),
+                                            Opt_Def.Delimiters,
+                                            Opt_Def.Max_Values);
                                     begin
                                        while Taken < Opt_Def.Max_Values
                                          and then Context.Current_Index < Tok.Last_Index (Tokens)
@@ -688,8 +695,8 @@ is
                                              AST.Add_Option
                                                (Result.Tree,
                                                 AST.Make_Option
-                                                  (Token_Value,
-                                                   Lookahead.Value,
+                                                  (Tok.Get_Value (Current_Token),
+                                                   Tok.Get_Value (Lookahead),
                                                    Is_Long,
                                                    Is_Continuation => True,
                                                    Position        => Opt_Pos,
@@ -700,7 +707,9 @@ is
                                              declare
                                                 Added : constant Natural :=
                                                   Ari.Field_Count_Up_To
-                                                    (Lookahead.Value, Opt_Def.Delimiters, Opt_Def.Max_Values);
+                                                    (To_String_Type (Tok.Get_Value (Lookahead)),
+                                                     Opt_Def.Delimiters,
+                                                     Opt_Def.Max_Values);
                                              begin
                                                 --  Saturating addition: no overflow obligation for the prover. The
                                                 --  loop guard (Taken < Max_Values) ends the run at the cap.
@@ -755,7 +764,10 @@ is
                         --  so lookups like Has_Flag ("v") still resolve.
                         declare
                            Is_Negated : constant Boolean := Is_Long and then Token_Value /= Opt_Def.Long_Name;
-                           Flag_Name  : constant String_Type := (if Is_Long then Opt_Def.Long_Name else Token_Value);
+                           Flag_Name  : constant Aclida.UTF_8.UTF_8_String :=
+                             (if Is_Long
+                              then Aclida.CLI.Text_Seam.Message_Text_Of (Opt_Def.Long_Name)
+                              else Tok.Get_Value (Current_Token));
                         begin
                            if not Room_For_Node then
                               Fail_Overflow (Natural (Context.Current_Index));
@@ -800,23 +812,15 @@ is
                      when Mode_Collector  =>
                         --  Collect the unknown parameter for later retrieval @relation(FUNC-PARSE-007)
                         declare
-                           Collected : AST.Unknown_Parameter;
-                        begin
-                           Collected.Name := Token_Value;
-                           Collected.Is_Long := Current_Token.Kind = Tok.Long_Option;
-                           Collected.Position := Natural (Context.Current_Index);
-                           Collected.Loc := Current_Token.Loc;
-
+                           Collected_Position : constant Natural := Natural (Context.Current_Index);
                            --  Capture =value if present (Option_Value token from lexer split)
+                           Collected_Value    : constant Aclida.UTF_8.UTF_8_String :=
+                             (if Next_Is_Value (Tokens, Context.Current_Index)
+                              then Tok.Get_Value (Peek_Next (Tokens, Context.Current_Index))
+                              else "");
+                        begin
                            if Next_Is_Value (Tokens, Context.Current_Index) then
-                              declare
-                                 Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
-                              begin
-                                 Collected.Value := Value_Token.Value;
-                              end;
                               Context.Current_Index := Context.Current_Index + 1;
-                           else
-                              Collected.Value := Empty_String;
                            end if;
 
                            if AST.Unknown_Count (Result.Tree) >= AST.MAX_UNKNOWN_PARAMETERS then
@@ -832,7 +836,14 @@ is
                                     Position => Natural (Context.Current_Index)));
                               return Result;
                            end if;
-                           AST.Add_Unknown (Result.Tree, Collected);
+                           AST.Add_Unknown
+                             (Result.Tree,
+                              AST.Make_Unknown
+                                (Name     => Tok.Get_Value (Current_Token),
+                                 Value    => Collected_Value,
+                                 Is_Long  => Current_Token.Kind = Tok.Long_Option,
+                                 Position => Collected_Position,
+                                 Loc      => Current_Token.Loc));
                         end;
                   end case;
                end if;

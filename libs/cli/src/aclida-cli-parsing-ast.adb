@@ -10,13 +10,34 @@ package body Aclida.CLI.Parsing.AST
 is
 
    ---------------------------------------------------------------------------
+   --  Unknown Parameter Implementation
+   ---------------------------------------------------------------------------
+
+   function Make_Unknown
+     (Name          : Aclida.UTF_8.UTF_8_String;
+      Value         : Aclida.UTF_8.UTF_8_String;
+      Is_Long       : Boolean;
+      Position      : Natural;
+      Loc           : Source_Loc := No_Loc;
+      Is_Positional : Boolean := False) return Unknown_Parameter is
+   begin
+      return
+        (Name          => To_Parse_Text (Name),
+         Value         => To_Parse_Text (Value),
+         Is_Long       => Is_Long,
+         Position      => Position,
+         Loc           => Loc,
+         Is_Positional => Is_Positional);
+   end Make_Unknown;
+
+   ---------------------------------------------------------------------------
    --  Parsed Option Implementation
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-027)
    function Make_Option
-     (Name            : String_Type;
-      Value           : String_Type;
+     (Name            : Aclida.UTF_8.UTF_8_String;
+      Value           : Aclida.UTF_8.UTF_8_String;
       Is_Long         : Boolean := True;
       Is_Continuation : Boolean := False;
       Position        : Natural := 0;
@@ -25,8 +46,8 @@ is
       Tag             : Natural := 0) return Parsed_Option is
    begin
       return
-        (Name            => Name,
-         Value           => Value,
+        (Name            => To_Parse_Text (Name),
+         Value           => To_Parse_Text (Value),
          Is_Long         => Is_Long,
          Has_Value       => True,
          --  a value token is present, even empty (FUNC-PARSE-030)
@@ -39,15 +60,15 @@ is
 
    --  @relation(FUNC-PARSE-029)
    function Make_Option_No_Value
-     (Name     : String_Type;
+     (Name     : Aclida.UTF_8.UTF_8_String;
       Is_Long  : Boolean := True;
       Position : Natural := 0;
       Name_Loc : Source_Loc := No_Loc;
       Tag      : Natural := 0) return Parsed_Option is
    begin
       return
-        (Name            => Name,
-         Value           => Empty_String,
+        (Name            => To_Parse_Text (Name),
+         Value           => Empty_Parse_Text,
          Is_Long         => Is_Long,
          Has_Value       => False,
          Is_Continuation => False,
@@ -63,23 +84,23 @@ is
 
    --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-027)
    function Make_Flag
-     (Name     : String_Type;
+     (Name     : Aclida.UTF_8.UTF_8_String;
       Is_Long  : Boolean := True;
       Present  : Boolean := True;
       Position : Natural := 0;
       Loc      : Source_Loc := No_Loc) return Parsed_Flag is
    begin
-      return (Name => Name, Is_Long => Is_Long, Present => Present, Position => Position, Loc => Loc);
+      return (Name => To_Parse_Text (Name), Is_Long => Is_Long, Present => Present, Position => Position, Loc => Loc);
    end Make_Flag;
 
    ---------------------------------------------------------------------------
    --  Parsed Argument Implementation
    ---------------------------------------------------------------------------
 
-   function Make_Argument (Position : Positive; Value : String_Type; Loc : Source_Loc := No_Loc) return Parsed_Argument
-   is
+   function Make_Argument
+     (Position : Positive; Value : Aclida.UTF_8.UTF_8_String; Loc : Source_Loc := No_Loc) return Parsed_Argument is
    begin
-      return (Position => Position, Value => Value, Loc => Loc);
+      return (Position => Position, Value => To_Parse_Text (Value), Loc => Loc);
    end Make_Argument;
 
    ---------------------------------------------------------------------------
@@ -112,7 +133,7 @@ is
       Tree.Flag_Count := Tree.Flag_Count + 1;
    end Add_Flag;
 
-   procedure Add_Argument (Tree : in out Parse_Tree; Value : String_Type; Loc : Source_Loc := No_Loc) is
+   procedure Add_Argument (Tree : in out Parse_Tree; Value : Aclida.UTF_8.UTF_8_String; Loc : Source_Loc := No_Loc) is
       Position : constant Node_Total := Tree.Argument_Count + 1;
    begin
       --  The node first, then its count: the count never exceeds the nodes.
@@ -148,13 +169,13 @@ is
    --  Parse Tree Query Operations
    ---------------------------------------------------------------------------
 
-   function Has_Option (Tree : Parse_Tree; Name : String_Type) return Boolean is
+   function Has_Option (Tree : Parse_Tree; Name : Aclida.UTF_8.UTF_8_String) return Boolean is
    begin
       for I in First_Index (Tree.Nodes) .. Last_Index (Tree.Nodes) loop
          declare
             Node : constant AST_Node := Element (Tree.Nodes, I);
          begin
-            if Node.Kind = Node_Option and then Node.Option_Data.Name = Name then
+            if Node.Kind = Node_Option and then Get_Name (Node.Option_Data) = Name then
                return True;
             end if;
          end;
@@ -162,13 +183,13 @@ is
       return False;
    end Has_Option;
 
-   function Has_Flag (Tree : Parse_Tree; Name : String_Type) return Boolean is
+   function Has_Flag (Tree : Parse_Tree; Name : Aclida.UTF_8.UTF_8_String) return Boolean is
    begin
       for I in First_Index (Tree.Nodes) .. Last_Index (Tree.Nodes) loop
          declare
             Node : constant AST_Node := Element (Tree.Nodes, I);
          begin
-            if Node.Kind = Node_Flag and then Node.Flag_Data.Name = Name and then Node.Flag_Data.Present then
+            if Node.Kind = Node_Flag and then Get_Name (Node.Flag_Data) = Name and then Node.Flag_Data.Present then
                return True;
             end if;
          end;
@@ -176,18 +197,18 @@ is
       return False;
    end Has_Flag;
 
-   function Get_Argument (Tree : Parse_Tree; Index : Positive) return String_Type is
+   function Get_Argument (Tree : Parse_Tree; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
       for I in First_Index (Tree.Nodes) .. Last_Index (Tree.Nodes) loop
          declare
             Node : constant AST_Node := Element (Tree.Nodes, I);
          begin
             if Node.Kind = Node_Argument and then Node.Arg_Data.Position = Index then
-               return Node.Arg_Data.Value;
+               return Get_Value (Node.Arg_Data);
             end if;
          end;
       end loop;
-      return Empty_String;  --  Should not happen with precondition
+      return "";  --  Should not happen with precondition
    end Get_Argument;
 
    function Get_Argument_Loc (Tree : Parse_Tree; Index : Positive) return Source_Loc is

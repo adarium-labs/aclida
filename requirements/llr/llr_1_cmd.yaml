@@ -1349,3 +1349,16 @@ description:
       status: implemented
       origin: synthesized
       decision: "human decision 2026-11-24, D-j and Q7 (validate and return a Result at the public entry points of Off units): the root command cannot be a topic. Set_Mode returns an error result for Mode_Topic instead of storing it; the dispatch branch that handled a root topic is removed, the root never reaches it. The Pre form decided earlier is superseded."
+  66:
+    text: |-
+      When Resolve_Command or Resolve_Arguments returns Resolution_Unknown_Cmd, the framework shall return from Get_Error_Name the exact well-formed UTF-8 text of the unmatched command word; when the result contains no unknown command, it shall return empty UTF-8 text.
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Get_Error_Name
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "O-U5c, revue Terra r1 S2a: the unknown command name is read back from the result as UTF-8 for the diagnostic; the accessor is total and empty outside Resolution_Unknown_Cmd."
