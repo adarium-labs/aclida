@@ -206,3 +206,40 @@ Défaut préexistant (avec `String_Type`, même concaténation), pas créé par 
 (question neutre sur ce contrat) ; résultat ajouté ici avant tout envoi au parent (règle 18).
 
 **Sans réponse.** La Pre reste (A) ; la revue et le gate de P2 continuent ; B se ferait en un commit avant clôture.
+
+**A-U5d-P2-2 (humain via parent, 2026-12-23) : option A.** La précondition publique `Path'Length <= Natural'Last - 5`
+de `Shortcuts.Create` reste.
+
+## Q-U5d-P3-1 (2026-12-23) — `Generate_Install_Instructions` d'un backend : procédure `out` devenue fonction
+
+**Projet et lot.** Aclida (framework CLI Ada/SPARK), lot U5d, sous-lot P3 : pile de complétion des shells
+(`Aclida.CLI.Completion.Shells`, `.Backend`, les quatre backends, `.Registry`, `.Detect`, `.Install`) de
+`String_Type` à `UTF_8_String` (ADR-0045). Commit e6177a2b (sur `feat/utf8-u5d-help-completion`, non poussé).
+
+**Comportement.** Le primitif public `Shell_Backend.Generate_Install_Instructions` était une procédure
+`(Self; App_Name : String_Type; Instructions : out String_Type)`. Avec `UTF_8_String` (sous-type non contraint de
+`String`), un paramètre `out` prend les bornes de l'objet passé : l'appelant doit donc déclarer un objet dont la
+longueur est déjà connue, ce qui est impossible ici. Une affectation dans le corps lèverait `Constraint_Error` pour
+tout texte plus long que l'initialiseur. Le primitif est donc devenu une fonction :
+`function Generate_Install_Instructions (Self; App_Name : UTF_8_String) return UTF_8_String`.
+
+**Déjà décidé.** Les textes publics sont en `UTF_8_String` (ADR-0045, A9). Le registre (`Find_Collision`) stocke son
+paramètre `out` en `Stored_String` pour la même raison. Précédent O-U5b-3 : collections publiques en
+`Aclida.Containers.String_Vectors` (`Shell_Name_Array` y passe aussi, car un tableau non contraint d'éléments
+`UTF_8_String` n'est pas du Ada légal).
+
+**Options.**
+- **A (retenue dans le commit).** Garder la fonction. Coût : le contrat SPARK du primitif change. Les opérations
+  dérivées de `Backend` étaient des procédures pour éviter une obligation `Always_Terminates` qu'un dispatch ne peut
+  pas prouver ; la fonction peut demander une annotation. À vérifier par `gmake prove` (non lancé ici, interdit).
+  Réversible par un commit.
+- **B.** Garder la procédure avec un paramètre `out` de type `String_Type` pour ce seul primitif. Coût : un profil
+  public encore en `String_Type`, contraire à la règle des profils publics UTF-8. Le même choix vaut pour le
+  paramètre `Instructions`.
+
+**Avis.** Orchestrateur : A, car B laisse un profil public hors règle et A ne change que la forme. Avis Codex
+aveugle : non demandé dans ce lot (question de forme de contrat, à trancher humainement).
+
+**Sans réponse.** A reste : la fonction est committée, les tests passent (3287, 0 échec), `gmake pre-review` passe
+sauf `TREE` (fichiers `workflow/*` et `.serena` non committés) et les 5 `NEEDS-EVIDENCE` hérités de
+`list_layout.adb`. La preuve SPARK du primitif reste à vérifier.

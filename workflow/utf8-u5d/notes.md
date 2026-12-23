@@ -89,6 +89,10 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
 19. Messages au parent TOUJOURS par send_agent_prompt avec `notifyOnFinish: false` (jalons, questions, blocages, prêt
     à merger). Ne pas répondre aux simples résumés du parent (sans « Parent — »).
 20. Avant de lire un avis Codex, écrire MA position ici (comparaison aveugle).
+21. (parent 2026-12-23) Une revue sans P0/P1 n'est pas un refus ; les P2 se corrigent SANS BLOQUER : le sous-lot
+    suivant peut démarrer, la correction des P2 est vérifiée au round suivant ou à la revue du sous-lot suivant.
+22. (leçon P2 fix r1) Chaque packet codeur exige build/test au PREMIER PLAN dans le tour, jamais de fin de tour
+    pendant qu'une commande tourne (un codeur a fini sur un test en arrière-plan au log vide).
 
 ## Journal
 - 2026-12-22 : lancement. Lecture CLAUDE.md/AGENTS.md, migration-plan, report U5b, notes U5b, handoff parent O-P-1.
@@ -266,8 +270,23 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   → pas d'item backlog.
 - (archivé) Terra r3 P2 d9be2452 : SHIPS, F4 ACCEPTED, aucun finding. P2 revue close (3 rounds, refus P0/P1 : 0).
   P2 attend seulement son gate VPS (runner 4bd218c5 @427dc1fb ; delta ultérieur = commentaires/docs).
-- Runner P2 Haiku 4bd218c5-9ed5-4581-9325-b94d2bd46ec3 (VPS build-dev test-cli e2e prove prove-diff-cli @427dc1fb).
-- Prochain écrivain : P3 (pile shells) après le verdict P2 ; Q-U5d-P2-2 envoyée au parent après l'avis Terra.
+- (archivé) Runner P2 4bd218c5 : VPS run 71795734 @427dc1fb, state=ok gate_rc=0 ; build-dev 0, test-cli 0
+  (3284/3284), e2e 0, prove 0, prove-diff-cli 0 (111 = 111, NEW 0). Vérifié par moi (final.rc 0, report).
+  P2 = oracle-passed ; commits postérieurs 26c87133, 5416d16f, 3edde737 = commentaires/docs, couverts au gate P3.
+- (archivé) Codeur P3 d81b1da7 : commit e6177a2b (40 fichiers ; pile shells UTF-8) ; tests 3287/3287 ; exemples
+  custom_shell, completion_demo OK ; pre-review : TREE + 5 NEEDS-EVIDENCE P1 ; réservés intacts (23 corps de tests
+  comparés à c60a125f). Choix : octets d'environnement restent String_Type (Stored_String exige UTF-8) ;
+  accumulateurs via Aclida.UTF_8_Storage ; Shell_Name_Array → String_Vectors.Vector (O-U5b-3) ; unité privée
+  nouvelle Ascii_Text (Lower/Upper/Trim ASCII, SPARK On) ; To_Upper anystrings → Ascii_Text.Upper ; bogue zsh
+  Escape_Colon (ajout octet par octet) corrigé. ÉCART : primitif public `Generate_Install_Instructions` procédure
+  → fonction SANS avis Codex → Q-U5d-P3-1 (texte du codeur, à réécrire : il signe « Orchestrateur : A »).
+
+## Position Q-U5d-P3-1 (écrite AVANT l'avis Astra)
+- Préférence B' (option non listée par le codeur) : garder la PROCÉDURE avec un `out` d'un type porteur privé
+  (même patron que Callback_Text, A-U5d-1 humain), pour conserver la justification SPARK documentée (dispatch +
+  Always_Terminates) et la forme du primitif redéfini par les utilisateurs (backends tiers) ; la fonction (A)
+  change la forme de redéfinition pour tout backend utilisateur. B (String_Type) rejetée. À trancher par l'humain
+  (API publique), après avis Astra.
 - (archivé) Runner P1 0e36375d : VPS run 8fe5f673 @364276a8, state=ok gate_rc=0 ; build-dev 0, test-cli 0
   (3277/3277), e2e 0, prove 0, prove-diff-cli 0 (111 = 111, NEW 0). Vérifié par moi (final.rc 0, report local).
   P1 = oracle-passed.
