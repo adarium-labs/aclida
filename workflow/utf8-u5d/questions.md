@@ -182,3 +182,27 @@ comportement. Les expressions d'appel i18n (`I18n_Calls.Tr_Text` / `Tr_Template`
 dont le `Default => To_String_Type ("Shortcut '") & Tok & ...`, Remove ~3182-3213) gardent leurs arguments tels
 quels ; si `Tok` change de type et casse la concaténation du Default : conversion sur `Tok` seul. Au rebase sur U5c
 (mergé avant), prendre les expressions Tr_* de U5c telles quelles ; la conversion locale sur `Tok` disparaît.
+
+## Q-U5d-P2-2 (2026-12-23) — nouvelle précondition publique sur `Shortcuts.Create`
+
+**Projet et lot.** Aclida (framework CLI Ada/SPARK), lot U5d : passage de l'aide, de la complétion, de la
+sérialisation et des raccourcis de `libs/cli` de `String_Type` à `UTF_8_String` (ADR-0045). Sous-lot P2 : raccourcis
+(`Aclida.CLI.Shortcuts`, paquet PUBLIC).
+
+**Comportement.** `Shortcuts.Create (Path, …)` construit un magasin de raccourcis sur fichier et forme en interne le
+texte `"file:" & Path`. Avec un `Path` de longueur proche de `Natural'Last`, cette concaténation déborde → erreur
+d'exécution (contraire à AoRTE). Le sous-lot P2 (commit 4f134815) a ajouté `Pre => Path'Length <= Natural'Last - 5`.
+Défaut préexistant (avec `String_Type`, même concaténation), pas créé par la migration.
+
+**Déjà décidé.** Bornes exprimées par précondition, jamais par garde/troncature (règle AoRTE). Précédent : A-U5d-P1-2
+(humain, même nature) pour `Help.Layout.Pad_Right`.
+
+**Options.**
+- **A (recommandée).** Garder la Pre ajoutée (contrat public plus strict ; aucun appelant réel concerné : chemins de
+  fichiers). Coût nul (déjà fait, testé). Réversible.
+- **B.** La retirer (contrat d'origine), défaut AoRTE noté au backlog preuve (Track 3). Coût : un petit commit.
+
+**Avis.** Orchestrateur : A (même raisonnement qu'A-U5d-P1-2). Pas d'avis Codex séparé : application directe du
+précédent humain A-U5d-P1-2 — si tu exiges un avis Codex aveugle, je le fais avant le merge.
+
+**Sans réponse.** La Pre reste (A) ; la revue et le gate de P2 continuent ; B se ferait en un commit avant clôture.

@@ -243,8 +243,16 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
 - Refus P1 : 0. Prochain : revue Terra r1 aveugle + runner VPS (build-dev test-cli e2e prove prove-diff-cli).
 
 ## Agents en vol
-- Codeur P2 : à lancer après le runner/revue P1 ou en parallèle ? → un seul écrivain : P2 attend la fin de revue P1
-  (corrections éventuelles dans le même worktree).
+- (archivé) Terra r1 P1 3753dd0c (diff 08574204..b870ebac) : SHIPS ; F1 P2 (test multi-octet manquant pour
+  Measure_Definition_Width, aclida_help_pipeline_tests.adb:619) → ajouté en étape 0 du packet P2. Refus P1 : 0.
+- (archivé) Codeur P2 v2 1134e3f8 : commits 25e71107 (test F1 P1), 1397919d (Callback_Text), 4f134815 (API
+  Shortcuts UTF-8 + exemples), 57da5ee9 (format), 0f5035b7 (covers). Tests locaux 3284/3284 ; exemples OK ;
+  pre-review : TREE (mes notes) + 5 NEEDS-EVIDENCE P1 (îlots Off préexistants) ; sites U5c et expressions Tr_*
+  intacts (auto-revue 6-7). Écart : Pre publique `Shortcuts.Create` `Path'Length <= Natural'Last - 5` → Q-U5d-P2-2
+  (humain ; non bloquante, défaut A). root_command garde String_Type en interne (conversions aux appels).
+- (archivé) Runner P1 0e36375d : VPS run 8fe5f673 @364276a8, state=ok gate_rc=0 ; build-dev 0, test-cli 0
+  (3277/3277), e2e 0, prove 0, prove-diff-cli 0 (111 = 111, NEW 0). Vérifié par moi (final.rc 0, report local).
+  P1 = oracle-passed.
 
 ## Prochaine action
 Plan v2 envoyé au parent (c732ad93). Q-U5d-1 envoyée (671bb76e) : P2 attend la réponse (défaut proposé : A).
