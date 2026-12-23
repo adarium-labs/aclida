@@ -45,6 +45,7 @@ with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
+private with Aclida.CLI.Parsing.Boundary_Cuts;
 private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Parsing.Lexer
@@ -287,23 +288,37 @@ private
       Success       : out Boolean)
    with Pre => Arg'Length >= 2 and then Arg (Arg'First) = '-' and then Arg (Arg'First + 1) /= '-';
 
+   --  Start - 1 is a boundary of Input (a sequence starts there, or it is the
+   --  end of Input): the whitespace skipped is ASCII, so the result, when
+   --  there is one, is a boundary as well.
    function Skip_Whitespace (Input : Aclida.UTF_8.UTF_8_String; Start : Positive) return Natural
    with
-     Pre  => Start >= 1,
+     Pre  =>
+       Input'Length < Natural'Last
+       and then Start - 1 <= Input'Length
+       and then Boundary_Cuts.Is_Boundary (Input, Start - 1),
      Post =>
        Skip_Whitespace'Result = 0
-       or else (Skip_Whitespace'Result >= Start and then Skip_Whitespace'Result <= Input'Length);
+       or else (Skip_Whitespace'Result >= Start
+                and then Skip_Whitespace'Result <= Input'Length
+                and then Boundary_Cuts.Is_Boundary (Input, Skip_Whitespace'Result - 1));
 
-   --  The word starting at Start_Pos: Word is its decoded text, held in the
-   --  private storage of the lexer (no String_Type); Had_Word is True whenever
-   --  a word was present, independently of its decoded length (an explicitly
-   --  quoted empty word).
+   --  The word starting at Start_Pos, a boundary of Input (the octet before
+   --  it ends a sequence): Word is its decoded text, held in the private
+   --  storage of the lexer (no String_Type); Had_Word is True whenever a
+   --  word was present, independently of its decoded length (an explicitly
+   --  quoted empty word).  The word ends at a boundary of Input.
    procedure Extract_Word
      (Input     : Aclida.UTF_8.UTF_8_String;
       Start_Pos : Positive;
       End_Pos   : out Natural;
       Word      : out Aclida.UTF_8_Storage.Stored_String;
       Had_Word  : out Boolean)
-   with Pre => Start_Pos <= Input'Length;
+   with
+     Pre  =>
+       Input'Length < Natural'Last
+       and then Start_Pos <= Input'Length
+       and then Boundary_Cuts.Is_Boundary (Input, Start_Pos - 1),
+     Post => End_Pos <= Input'Length and then Boundary_Cuts.Is_Boundary (Input, End_Pos);
 
 end Aclida.CLI.Parsing.Lexer;

@@ -788,8 +788,28 @@ private
    --  Par.Option_Vector is unchanged.  The predefined equality of Option_Def is
    --  the one that instantiates the store, so it must be directly visible.
    use type Par.Option_Def;
+
+   --  Field-wise equality of two definitions, the texts compared by their
+   --  octets (as Same_Alias does): an equivalence the formal vector proves
+   --  from the fields, where the predefined equality hides the stored texts.
+   function Same_Option (Left, Right : Par.Option_Def) return Boolean
+   is (Left.Short_Name = Right.Short_Name
+       and then Left.Requires_Value = Right.Requires_Value
+       and then Left.Is_Variadic = Right.Is_Variadic
+       and then Left.Max_Values = Right.Max_Values
+       and then Left.Level = Right.Level
+       and then Left.Inherited = Right.Inherited
+       and then Left.Optional_Value = Right.Optional_Value
+       and then Left.Tag = Right.Tag
+       and then Par.Long_Name (Left) = Par.Long_Name (Right)
+       and then Par.Description (Left) = Par.Description (Right)
+       and then Par.Delimiters (Left) = Par.Delimiters (Right));
+
    package Option_Store_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Par.Option_Def);
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type   => Positive,
+        Element_Type => Par.Option_Def,
+        "="          => Same_Option);
 
    subtype Option_Store is Option_Store_Vectors.Vector;
 

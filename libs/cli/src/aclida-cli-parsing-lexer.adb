@@ -5,9 +5,27 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8_Lemmas;
+
 package body Aclida.CLI.Parsing.Lexer
   with SPARK_Mode
 is
+
+   --  The sequence that follows a well-formed sequence of S starts one.  The
+   --  lemma is static ghost: proved, never run.
+   procedure Lemma_Next_Start (S : Aclida.UTF_8.UTF_8_String; Offset : Natural)
+   with
+     Ghost  => Static,
+     Global => null,
+     Pre    =>
+       Offset < S'Length
+       and then Aclida.UTF_8.Sequence_Width_At (S, Offset) > 0
+       and then Aclida.UTF_8.Sequence_Width_At (S, Offset) < S'Length - Offset,
+     Post   => Aclida.UTF_8.Sequence_Width_At (S, Offset + Aclida.UTF_8.Sequence_Width_At (S, Offset)) > 0
+   is
+   begin
+      Aclida.UTF_8_Lemmas.Lemma_Next_Sequence (S, Offset);
+   end Lemma_Next_Start;
 
    --  Number of code points of a UTF-8 text: one per sequence, each sequence
    --  of Aclida.UTF_8.Sequence_Width_At octets (well-formed by the subtype).
@@ -16,6 +34,12 @@ is
       Offset : Natural := 0;
    begin
       while Offset < S'Length loop
+         pragma Loop_Invariant (Count <= Offset);
+         pragma Loop_Invariant (Aclida.UTF_8.Sequence_Width_At (S, Offset) > 0);
+         pragma Loop_Variant (Increases => Offset);
+         if Offset + Aclida.UTF_8.Sequence_Width_At (S, Offset) < S'Length then
+            Lemma_Next_Start (S, Offset);
+         end if;
          Offset := Offset + Aclida.UTF_8.Sequence_Width_At (S, Offset);
          Count := Count + 1;
       end loop;
@@ -44,19 +68,33 @@ is
    --  lexer reads its text octet by octet: every character it tests is ASCII,
    --  and an ASCII octet never belongs to a multi-octet sequence.
    function Byte (S : Aclida.UTF_8.UTF_8_String; I : Positive) return Character
-   is (S (S'First + I - 1))
+   is (S (S'First + (I - 1)))
    with Pre => I <= S'Length;
 
    --  The octets From .. To of S, 1-based and inclusive; empty when To < From.
+   --  The cut is made between two boundaries of S, so it is well-formed text.
    function Part (S : Aclida.UTF_8.UTF_8_String; From : Positive; To : Natural) return Aclida.UTF_8.UTF_8_String
-   is (if To < From then "" else S (S'First + From - 1 .. S'First + To - 1))
-   with Pre => To <= S'Length;
+   with
+     Pre  =>
+       To <= S'Length
+       and then (To < From
+                 or else (Boundary_Cuts.Is_Boundary (S, From - 1) and then Boundary_Cuts.Is_Boundary (S, To))),
+     Post =>
+       Part'Result'Length = (if To < From then 0 else To - From + 1)
+       and then (if To >= From then Part'Result = S (S'First + (From - 1) .. S'First + (To - 1)))
+   is
+   begin
+      if To < From then
+         return "";
+      end if;
+      return Boundary_Cuts.Cut (S, From - 1, To);
+   end Part;
 
    --  Find position of character in string, returns 0 if not found (1-indexed).
    --  No loop invariant: -gnata evaluates it at run time, and the scan is a
    --  plain octet loop (llr_8_parse.55).
    function Find_Char (S : Aclida.UTF_8.UTF_8_String; C : Character_Type) return Natural
-   with Post => Find_Char'Result <= S'Length
+   with Post => Find_Char'Result <= S'Length and then (if Find_Char'Result > 0 then Byte (S, Find_Char'Result) = C)
    is
       S_Len : constant Natural := S'Length;
    begin
@@ -188,8 +226,11 @@ is
       Pos       : Natural := Start;
    begin
       while Pos <= Input_Len and then Is_Whitespace (Byte (Input, Pos)) loop
+         --  Whitespace is ASCII: the offset after it is a boundary.
+         Boundary_Cuts.Lemma_Boundary_After_ASCII (Input, Pos - 1);
          Pos := Pos + 1;
          pragma Loop_Invariant (Pos >= Start and then Pos <= Input_Len + 1);
+         pragma Loop_Invariant (Boundary_Cuts.Is_Boundary (Input, Pos - 1));
       end loop;
 
       if Pos > Input_Len then
@@ -212,19 +253,49 @@ is
    is
       Input_Len  : constant Natural := Input'Length;
       Pos        : Natural := Start_Pos;
-      --  Built octet by octet: a multi-octet sequence is copied whole (no
-      --  ASCII octet of it is special), so the word is well-formed whenever
-      --  Input is.  It is stored once complete.
       --  The decoded word: one octet per input octet at most, so Input_Len
-      --  octets hold it.  Octets are appended one at a time (no String
-      --  accumulation: a constrained String would fix the length).
-      Buffer     : String (1 .. Input_Len);
+      --  octets hold it.  It is built by appending whole sequences of Input,
+      --  or ASCII octets: it is well-formed whenever Input is.  It is stored
+      --  once complete.
+      Buffer     : String (1 .. Input_Len) := [others => ' '];
       Result_Len : Natural := 0;
 
-      procedure Add_Octet (Octet : Character_Type) is
+      --  Text appended: the word never holds more octets than Input.
+      procedure Add_Text (Text : Aclida.UTF_8.UTF_8_String)
+      with
+        Pre  =>
+          Text'Length <= Input_Len - Result_Len
+          and then Result_Len <= Input_Len
+          and then Aclida.UTF_8.Is_Well_Formed (Buffer (1 .. Result_Len)),
+        Post =>
+          Result_Len = Result_Len'Old + Text'Length and then Aclida.UTF_8.Is_Well_Formed (Buffer (1 .. Result_Len))
+      is
+         Before : constant String := Buffer (1 .. Result_Len)
+         with Ghost;
       begin
-         Result_Len := Result_Len + 1;
-         Buffer (Result_Len) := Octet;
+         Boundary_Cuts.Lemma_Same_Content (Before, Buffer (1 .. Result_Len));
+         for K in 1 .. Text'Length loop
+            Buffer (Result_Len + K) := Text (Text'First + (K - 1));
+            pragma Loop_Invariant (for all J in 1 .. Result_Len => Buffer (J) = Before (J));
+            pragma Loop_Invariant (for all J in 1 .. K => Buffer (Result_Len + J) = Text (Text'First + (J - 1)));
+         end loop;
+         Boundary_Cuts.Lemma_Append (Before, Text, Buffer (1 .. Result_Len + Text'Length));
+         Result_Len := Result_Len + Text'Length;
+      end Add_Text;
+
+      --  One ASCII octet appended.
+      procedure Add_Octet (Octet : Character_Type)
+      with
+        Pre  =>
+          Character'Pos (Octet) < 128
+          and then Result_Len < Input_Len
+          and then Aclida.UTF_8.Is_Well_Formed (Buffer (1 .. Result_Len)),
+        Post => Result_Len = Result_Len'Old + 1 and then Aclida.UTF_8.Is_Well_Formed (Buffer (1 .. Result_Len))
+      is
+         Text : constant String (1 .. 1) := [Octet];
+      begin
+         Boundary_Cuts.Lemma_ASCII_Octet (Text);
+         Add_Text (Text);
       end Add_Octet;
 
       In_Quote : Boolean := False;
@@ -244,6 +315,7 @@ is
       --  position, even when its decoded text is empty (an explicitly
       --  quoted empty word, B7/llr_8_parse.48).
       if Is_Whitespace (Byte (Input, Pos)) then
+         Boundary_Cuts.Lemma_Boundary_At_Start (Input);
          return;
       end if;
       Had_Word := True;
@@ -251,45 +323,65 @@ is
       while Pos <= Input_Len loop
          C := Byte (Input, Pos);
 
-         if Escaped then
-            case C is
-               when 'n'    =>
-                  Add_Octet (LF_CT);
+         if Character'Pos (C) >= 128 then
+            --  A sequence starts here, and nothing in it is special (not an
+            --  escape, a quote or whitespace): it is copied whole.
+            declare
+               Width : constant Positive := Aclida.UTF_8.Sequence_Width_At (Input, Pos - 1);
+            begin
+               if Pos - 1 + Width < Input_Len then
+                  Lemma_Next_Start (Input, Pos - 1);
+               end if;
+               Add_Text (Boundary_Cuts.Cut (Input, Pos - 1, Pos - 1 + Width));
+               Escaped := False;
+               Pos := Pos + Width;
+            end;
+         else
+            if Escaped then
+               case C is
+                  when 'n'    =>
+                     Add_Octet (LF_CT);
 
-               when 't'    =>
-                  Add_Octet (HT_CT);
+                  when 't'    =>
+                     Add_Octet (HT_CT);
 
-               when 'r'    =>
-                  Add_Octet (CR_CT);
+                  when 'r'    =>
+                     Add_Octet (CR_CT);
 
-               when others =>
+                  when others =>
+                     Add_Octet (C);
+               end case;
+               Escaped := False;
+            elsif C = '\' and then (not In_Quote or else Quote_Ch = '"') then
+               Escaped := True;
+            elsif In_Quote then
+               if C = Quote_Ch then
+                  --  A closing quote ends the quoted fragment, not the word:
+                  --  the word continues until unquoted whitespace or end of
+                  --  input (T4).
+                  In_Quote := False;
+               else
                   Add_Octet (C);
-            end case;
-            Escaped := False;
-         elsif C = '\' and then (not In_Quote or else Quote_Ch = '"') then
-            Escaped := True;
-         elsif In_Quote then
-            if C = Quote_Ch then
-               --  A closing quote ends the quoted fragment, not the word:
-               --  the word continues until unquoted whitespace or end of
-               --  input (T4).
-               In_Quote := False;
+               end if;
+            elsif C = '"' or else C = ''' then
+               In_Quote := True;
+               Quote_Ch := C;
+            elsif Is_Whitespace (C) then
+               exit;
             else
                Add_Octet (C);
             end if;
-         elsif C = '"' or else C = ''' then
-            In_Quote := True;
-            Quote_Ch := C;
-         elsif Is_Whitespace (C) then
-            exit;
-         else
-            Add_Octet (C);
+
+            --  An ASCII octet: the offset after it is a boundary.
+            Boundary_Cuts.Lemma_Boundary_After_ASCII (Input, Pos - 1);
+            Pos := Pos + 1;
          end if;
 
-         Pos := Pos + 1;
-
          pragma Loop_Invariant (Pos >= Start_Pos + 1);
+         pragma Loop_Invariant (Boundary_Cuts.Is_Boundary (Input, Pos - 1));
+         pragma Loop_Invariant (Aclida.UTF_8.Is_Well_Formed (Buffer (1 .. Result_Len)));
          pragma Loop_Invariant (Pos <= Input_Len + 1);
+         pragma Loop_Invariant (Result_Len <= Pos - Start_Pos);
       end loop;
 
       End_Pos := Pos - 1;
@@ -315,6 +407,9 @@ is
       Eq_Pos     : Natural;
       Appended   : Boolean;
    begin
+      --  The name starts after the second '-', an ASCII octet.
+      Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, 1);
+
       --  Find '=' in the option name part (positions 3..Arg_Len)
       Eq_Pos := Find_Char (Part (Arg, Name_Start, Arg_Len), '=');
 
@@ -328,6 +423,8 @@ is
          declare
             Abs_Eq : constant Positive := Name_Start + Eq_Pos - 1;
          begin
+            --  The '=' is an ASCII octet: the value starts right after it.
+            Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, Abs_Eq - 1);
             Append_Token (Result_Tokens, Tok.Make_Long_Option (Part (Arg, Name_Start, Abs_Eq - 1)), Appended);
             if not Appended then
                Success := False;
@@ -376,11 +473,16 @@ is
          return;
       end if;
 
+      --  The cluster letter is a valid short option character, hence ASCII:
+      --  the rest of the element starts right after it.
+      Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, 1);
+
       declare
          Remainder : constant Aclida.UTF_8.UTF_8_String := Part (Arg, 3, Arg_Len);
          Rem_Len   : constant Natural := Remainder'Length;
       begin
          if Byte (Remainder, 1) = '=' then
+            Boundary_Cuts.Lemma_Boundary_After_ASCII (Remainder, 0);
             if Rem_Len > 1 then
                Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Remainder, 2, Rem_Len)), Appended);
             else
@@ -454,10 +556,14 @@ is
       end if;
 
       while Pos <= Arg_Len loop
+         --  The octet before Pos is ASCII: the prefix '-', or a valid short
+         --  option character already read.
+         pragma Loop_Invariant (Pos >= 2 and then Aclida.UTF_8.Octet_At (Arg, Pos - 2) <= 127);
          Opt_Char := Byte (Arg, Pos);
 
          if Opt_Char = '=' and then not (Pos = 2 and then Is_Known_Option ('=')) then
             if Pos < Arg_Len then
+               Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, Pos - 1);
                Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos + 1, Arg_Len)), Appended);
             else
                Append_Token (Result_Tokens, Tok.Make_Option_Value (""), Appended);
@@ -468,6 +574,7 @@ is
 
          if not Is_Valid_Short_Option_Char (Opt_Char) then
             if Pos > 2 then
+               Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, Pos - 2);
                Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos, Arg_Len)), Appended);
             else
                Append_Token (Result_Tokens, Tok.Make_Option_Value (Arg), Appended);
@@ -489,11 +596,13 @@ is
          if Requires_Value (Opt_Char) then
             if Pos + 1 <= Arg_Len and then Byte (Arg, Pos + 1) = '=' then
                if Pos + 1 < Arg_Len then
+                  Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, Pos);
                   Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos + 2, Arg_Len)), Appended);
                else
                   Append_Token (Result_Tokens, Tok.Make_Option_Value (""), Appended);
                end if;
             elsif Pos < Arg_Len then
+               Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, Pos - 1);
                Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos + 1, Arg_Len)), Appended);
             else
                Appended := True;
@@ -572,6 +681,7 @@ is
          return Result;
       end if;
 
+      Boundary_Cuts.Lemma_Boundary_At_Start (Input);
       Pos := Skip_Whitespace (Input, 1);
 
       while Pos /= 0 and then Pos <= Input'Length loop
@@ -596,6 +706,8 @@ is
          Pos := Skip_Whitespace (Input, End_Pos + 1);
 
          pragma Loop_Invariant (Pos = 0 or else Pos > End_Pos);
+         pragma
+           Loop_Invariant (Pos = 0 or else (Pos <= Input'Length and then Boundary_Cuts.Is_Boundary (Input, Pos - 1)));
       end loop;
 
       Tok.Append (Result.Tokens, Tok.Make_End_Of_Input);

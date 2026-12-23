@@ -49,16 +49,41 @@ is
    is (To_String_Type ("the option '") & Option_Name & To_String_Type ("' is not defined"))
    with Pre => Length (Option_Name) <= MAX_DIAGNOSTIC_TOKEN_LENGTH + 2;
 
-   --  Decimal image without a leading space; the capacity diagnostics must
-   --  read "limit 1000 tokens", never "limit  1000" (llr_8_parse.50).
-   function Decimal_Image (Value : Natural) return Aclida.UTF_8.UTF_8_String is
-      Raw   : constant String := Natural'Image (Value);
-      First : Positive := Raw'First;
+   --  ASCII octets are well-formed UTF-8: each one is its own sequence.
+   procedure Lemma_ASCII_Well_Formed (Text : String)
+   with
+     Ghost  => Static,
+     Global => null,
+     Pre    => (for all C of Text => Character'Pos (C) <= 127),
+     Post   => Aclida.UTF_8.Is_Well_Formed (Text)
+   is
    begin
-      while First <= Raw'Last and then Raw (First) = ' ' loop
-         First := First + 1;
+      null;
+   end Lemma_ASCII_Well_Formed;
+
+   --  Decimal image without a leading space; the capacity diagnostics must
+   --  read "limit 1000 tokens", never "limit  1000" (llr_8_parse.50).  Natural
+   --  has at most ten decimal digits: they are written right to left into a
+   --  zero-padded buffer, and the leading zeros are skipped.
+   function Decimal_Image (Value : Natural) return Aclida.UTF_8.UTF_8_String
+   with Post => Decimal_Image'Result'Length in 1 .. 10 and then (for all C of Decimal_Image'Result => C in '0' .. '9')
+   is
+      Buffer : String (1 .. 10) := [others => '0'];
+      Rest   : Natural := Value;
+      First  : Positive := 1;
+   begin
+      for Index in reverse 1 .. 10 loop
+         Buffer (Index) := Character'Val (Character'Pos ('0') + Rest mod 10);
+         Rest := Rest / 10;
+         pragma Loop_Invariant (for all J in 1 .. 10 => Buffer (J) in '0' .. '9');
       end loop;
-      return Raw (First .. Raw'Last);
+      while First < 10 and then Buffer (First) = '0' loop
+         First := First + 1;
+         pragma Loop_Invariant (First in 1 .. 10);
+         pragma Loop_Variant (Increases => First);
+      end loop;
+      Lemma_ASCII_Well_Formed (Buffer (First .. 10));
+      return Buffer (First .. 10);
    end Decimal_Image;
 
    --  The diagnostic of an exhausted parse-tree capacity; it names the limit.
@@ -68,8 +93,19 @@ is
        & To_String_Type (String'(" nodes)")));
 
    --  The diagnostic of an exhausted collector capacity; it names the limit.
-   function Too_Many_Unknown_Message return Aclida.UTF_8.UTF_8_String
-   is ("too many unknown parameters (limit " & Decimal_Image (AST.MAX_UNKNOWN_PARAMETERS) & ")");
+   --  Every octet is ASCII (a literal and decimal digits), so the text is
+   --  well-formed UTF-8 whatever its pieces: it is built as a String, and the
+   --  ASCII lemma states the predicate before it is returned.
+   function Too_Many_Unknown_Message return Aclida.UTF_8.UTF_8_String is
+      Head    : constant String := "too many unknown parameters (limit ";
+      Image   : constant Aclida.UTF_8.UTF_8_String := Decimal_Image (AST.MAX_UNKNOWN_PARAMETERS);
+      Message : constant String := Head & Image & ")";
+   begin
+      pragma Assert (for all C of Head => Character'Pos (C) <= 127);
+      pragma Assert (for all C of Image => Character'Pos (C) <= 127);
+      Lemma_ASCII_Well_Formed (Message);
+      return Message;
+   end Too_Many_Unknown_Message;
 
    ---------------------------------------------------------------------------
    --  Option Definition Implementation
@@ -217,7 +253,10 @@ is
             return
               Long_Name (Opt) /= ""
               and then (Token_Value = Long_Name (Opt)
-                        or else (not Opt.Requires_Value and then Token_Value = "no-" & Long_Name (Opt)));
+                        or else (not Opt.Requires_Value
+                                 and then Token_Value'Length >= 3
+                                 and then Token_Value (Token_Value'First .. Token_Value'First + 2) = "no-"
+                                 and then Token_Value (Token_Value'First + 3 .. Token_Value'Last) = Long_Name (Opt)));
 
          when others           =>
             return False;
