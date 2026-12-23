@@ -275,3 +275,10 @@ recommandation, en ajoutant le constructeur public (besoin propre aux backends d
 
 **Sans réponse.** Le commit A reste en place ; le gate VPS en cours dira si A crée un nouvel échec de preuve ; la
 revue de P3 attend la décision ; P4 (sérialisation) avance en parallèle.
+
+**A-U5d-P3-1 (humain via parent, 2026-12-23) : option B'.** `Generate_Install_Instructions` reste une procédure,
+`App_Name : UTF_8_String`, `Instructions : out Install_Instructions_Text` (type privé) avec `Value (T) return
+UTF_8_String` et un constructeur public depuis `UTF_8_String` ; même patron que Callback_Text. Codeur neuf pour
+l'appliquer sur P3 (redéfinition intégrée, consommateurs, exemple custom_shell, tests), puis gate VPS + revue Terra.
+Le runner 6d156227 sur la forme A finit (mesure informative). Au rapport : changement d'API pris par le codeur sans
+avis Codex, corrigé.

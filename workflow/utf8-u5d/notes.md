@@ -287,7 +287,15 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   seule redéfinition intégrée (Builtin_Backend, builtins.adb:71) ; custom_shell hérite du défaut. CONCORDANT avec ma
   position (+ constructeur) → Q-U5d-P3-1 bis envoyée au parent (API publique).
 - Runner P3 Haiku 6d156227-f14a-4b44-95cf-2c3d814b65fd (VPS build-dev test-cli e2e prove prove-diff-cli @9a3988cc).
-- Revue Terra P3 r1 : APRÈS la décision Q-U5d-P3-1 (éviter une revue à refaire). P4 : après P3 (un écrivain).
+- A-U5d-P3-1 = B' (humain) → codeur P3-fix neuf APRÈS le codeur P4 (un seul écrivain ; 2 agents max), puis
+  gate VPS + revue Terra P3 r1 sur e6177a2b..fix. Runner 6d156227 (forme A) : mesure informative.
+- (archivé) Codeur P4 99b7fae6 : c6ab9be4 (To_Json_String UTF-8, Emit_Quoted, tests .12), 466f5f06 (format) ; tests
+  3287/3287 ; décodeur `Aclida.UTF_8.Case_Mapping.Decode` (case_mapping.ads:51, sans allocation, appel
+  serialization.adb:165) ; accumulateur Stored_String. Écarts : Test_Non_Scalar_Ingress_Replaced supprimé (entrée
+  impossible sous prédicat) → remplacé par Test_Empty_Text_Unchanged ; borne AoRTE théorique : sortie ≤ 6 × entrée,
+  Append déborde pour une entrée ≈ 357 Mo (corps Off) → à juger en revue (Pre publique ? → humain) ; `Document : out
+  String_Type` de Serialize_To_JSON inchangé → D4. Revue P4 : après le codeur B' (2 agents max).
+  Dump_Options/Dump_Input textes et To_Wide adb:1320 → D4 (agrégat réservé de Make_Dump_Input).
 
 ## Position Q-U5d-P3-1 (écrite AVANT l'avis Astra)
 - Préférence B' (option non listée par le codeur) : garder la PROCÉDURE avec un `out` d'un type porteur privé
