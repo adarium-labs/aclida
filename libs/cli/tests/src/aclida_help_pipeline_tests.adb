@@ -2337,6 +2337,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  quoted once.
    --  @relation(FUNC-HELP-021)
    procedure Test_Delimiter_Annotation_Multibyte (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.20
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := Make_Test_Root;
       E_Acute : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];

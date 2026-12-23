@@ -65,34 +65,10 @@ is
    ---------------------------------------------------------------------------
 
    --  Count ASCII spaces, as UTF-8 text.
-   function Spaces (Count : Natural) return UTF8_Text with SPARK_Mode => Off is
+   function Spaces (Count : Natural) return UTF8_Text is
    begin
       return [1 .. Count => ' '];
    end Spaces;
-
-   --  Position of the first Pattern in Source at or after From, 0 if none.
-   --  The slice Source (From .. Source'Last) is null when From is past the
-   --  end, and Index then returns 0.
-   function Index_From (Source : UTF8_Text; Pattern : UTF8_Text; From : Positive) return Natural with SPARK_Mode => Off
-   is
-   begin
-      return Ada.Strings.Fixed.Index (Source (From .. Source'Last), Pattern);
-   end Index_From;
-
-   --  A UTF-8 continuation octet: 10xxxxxx.  A code point starts at every
-   --  other octet of a well-formed UTF-8 text.
-   function Is_Continuation (C : Character) return Boolean
-   is (Character'Pos (C) in 16#80# .. 16#BF#);
-
-   --  Last index of the code point that starts at From in Text.
-   function Sequence_End (Text : UTF8_Text; From : Positive) return Positive with SPARK_Mode => Off is
-      Last : Positive := From;
-   begin
-      while Last < Text'Last and then Is_Continuation (Text (Last + 1)) loop
-         Last := Last + 1;
-      end loop;
-      return Last;
-   end Sequence_End;
 
    --  Append an annotation line to Buf, indented by Indent spaces and
    --  terminated by an LF code point.
@@ -118,6 +94,14 @@ is
       Str_S : constant Aclida.Style.Style_Type := Context.Styles.String_Value;
 
       Text_Len : constant Natural := Text'Length;
+
+      --  Position of the first Pattern in Source at or after From, 0 if none.
+      --  The slice Source (From .. Source'Last) is null when From is past the
+      --  end, and Index then returns 0.
+      function Index_From (Source : UTF8_Text; Pattern : UTF8_Text; From : Positive) return Natural is
+      begin
+         return Ada.Strings.Fixed.Index (Source (From .. Source'Last), Pattern);
+      end Index_From;
 
       --  Style classification for a value fragment: numeric-looking
       --  fragments (start with a digit / '+' / '-') use Num, everything
@@ -282,54 +266,49 @@ is
    --  in the translated "values separated by {0}" (ctxt
    --  "annotation"); the parentheses stay outside the catalogue
    --  (FUNC-HELP-021, tech spec §4.13).  Code-point based: the code points
-   --  are counted by Decode_Run and cut at their UTF-8 sequence boundaries.
+   --  are the Decode_Run of the UTF-8 delimiters.
    --  @relation(FUNC-HELP-021)
-   function Delimiters_Annotation (Delimiters : UTF8_Text) return UTF8_Text with SPARK_Mode => Off is
-      Wide   : constant Wide_Wide_String := Aclida.UTF_8.Case_Mapping.Decode_Run (Delimiters);
-      Joined : Store.Stored_String;
-      Pos    : Positive := Delimiters'First;
+   function Delimiters_Annotation (Delimiters : String_Type) return String_Type with SPARK_Mode => Off is
+      Wide   : constant Wide_Wide_String := Aclida.UTF_8.Case_Mapping.Decode_Run (Seam.Message_Text_Of (Delimiters));
+      Joined : String_Type := Empty_String;
+
+      function Quote (C : Wide_Wide_Character) return String_Type
+      is (To_String_Type ("'") & From_Wide_Wide_String ([1 => C]) & To_String_Type ("'"));
    begin
       for K in Wide'Range loop
-         declare
-            Stop   : constant Positive := Sequence_End (Delimiters, Pos);
-            Quoted : constant UTF8_Text := "'" & Delimiters (Pos .. Stop) & "'";
-            Before : constant UTF8_Text := Store.Value (Joined);
-         begin
-            if K = Wide'First then
-               Joined := Store.To_Stored (Quoted);
-            elsif K < Wide'Last then
-               Joined :=
-                 Store.To_Stored
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "{0}, {1}",
-                       Ctxt    => "annotation",
-                       Params  => [1 => I18n_Calls.To_Param (Before), 2 => I18n_Calls.To_Param (Quoted)],
-                       Default => Before & ", " & Quoted));
-            else
-               Joined :=
-                 Store.To_Stored
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "{0} or {1}",
-                       Ctxt    => "annotation",
-                       Params  => [1 => I18n_Calls.To_Param (Before), 2 => I18n_Calls.To_Param (Quoted)],
-                       Default => Before & " or " & Quoted));
-            end if;
-            Pos := Stop + 1;
-         end;
+         if K = Wide'First then
+            Joined := Quote (Wide (K));
+         elsif K < Wide'Last then
+            Joined :=
+              To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "{0}, {1}",
+                    Ctxt    => "annotation",
+                    Params  =>
+                      [1 => I18n_Calls.To_Param (Seam.Message_Text_Of (Joined)),
+                       2 => I18n_Calls.To_Param (Seam.Message_Text_Of (Quote (Wide (K))))],
+                    Default => Seam.Message_Text_Of (Joined & To_String_Type (", ") & Quote (Wide (K)))));
+         else
+            Joined :=
+              To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "{0} or {1}",
+                    Ctxt    => "annotation",
+                    Params  =>
+                      [1 => I18n_Calls.To_Param (Seam.Message_Text_Of (Joined)),
+                       2 => I18n_Calls.To_Param (Seam.Message_Text_Of (Quote (Wide (K))))],
+                    Default => Seam.Message_Text_Of (Joined & To_String_Type (" or ") & Quote (Wide (K)))));
+         end if;
       end loop;
-
-      declare
-         Listed : constant UTF8_Text := Store.Value (Joined);
-      begin
-         return
-           "("
-           & I18n_Calls.Tr_Template
+      return
+        To_String_Type ("(")
+        & To_String_Type
+            (I18n_Calls.Tr_Template
                (Msgid   => "values separated by {0}",
                 Ctxt    => "annotation",
-                Params  => [1 => I18n_Calls.To_Param (Listed)],
-                Default => "values separated by " & Listed)
-           & ")";
-      end;
+                Params  => [1 => I18n_Calls.To_Param (Seam.Message_Text_Of (Joined))],
+                Default => Seam.Message_Text_Of (To_String_Type ("values separated by ") & Joined)))
+        & To_String_Type (")");
    end Delimiters_Annotation;
 
    --  Dispatch on Annotation_Kind. Field values of the Help types are
@@ -356,7 +335,7 @@ is
 
          when Aclida.CLI.Help.Annot_Delimiters              =>
             --  @relation(FUNC-HELP-021)
-            Append_Annotation_Line (Buf, Ann_Indent, Delimiters_Annotation (Seam.Message_Text_Of (Ann.Text)));
+            Append_Annotation_Line (Buf, Ann_Indent, Seam.Message_Text_Of (Delimiters_Annotation (Ann.Text)));
 
          when Aclida.CLI.Help.Annot_Allowed_Values          =>
             Render_Allowed_Values (Buf, Ann_Indent, Seam.Message_Text_Of (Ann.Text), Context);
