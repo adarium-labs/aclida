@@ -55,7 +55,7 @@
 --    * D7 (uniform \uXXXX): To_Json_String escapes ALL non-ASCII code points
 --      as \uXXXX (surrogate pairs above 0xFFFF; scalars only, see item 7) on
 --      every backend, so output is pure-ASCII UTF-8 and byte-identical across
---      all four STRING_TYPE backends.  Total function, never raises
+--      platforms.  Total function, never raises
 --      (REQ-IRJSON-009; amendment of the uxstring raw-UTF-8 clause owned by
 --      DOC-PIVOT).
 --    * D8 (self-exclusion): the "__dump-registry" subcommand's captured Id is
@@ -79,9 +79,11 @@
 --    * SPARK verification level for this slice is NONE (REQ-IRJSON-001); the
 --      package is declared SPARK_Mode (Off), following the house pattern for
 --      emitter-style units (cf. Aclida.CLI.Environment).  Backend portability
---      of the String_Type machinery still applies: opaque Character_Type via
---      'Val/'Pos only, String_Types operators, qualified literals wherever
---      String/String_Type overloads could ambiguous-resolve under uxstring.
+--      of the String_Type machinery still applies to the text the sub-programs
+--      hold as String_Type: opaque Character_Type via 'Val/'Pos only,
+--      String_Types operators, qualified literals wherever String/String_Type
+--      overloads could ambiguous-resolve. To_Json_String takes and returns
+--      Aclida.UTF_8.UTF_8_String (ADR-0045).
 --
 --  External Effects: None (pure computation; no I/O, no environment access)
 --  Thread Safety:   Read-only over its inputs; safe as long as the captured
@@ -156,6 +158,7 @@ with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Value_Providers;
 with Aclida.Errors;
 with Aclida.Results;
+with Aclida.UTF_8;
 with String_Types; use String_Types;
 --  NOTE: Aclida.CLI.Command is NOT withed: this is a child package of
 --  Aclida.CLI.Command, so the parent's declarations are directly visible
@@ -671,36 +674,30 @@ package Aclida.CLI.Command.Serialization is
       Outcome  : out Aclida.CLI.Callback_Outcome.Outcome)
    with Pre => Natural (Root_Id) <= Cmd.Command_Count (Registry);
 
-   --  Escape one string for embedding in a JSON document (D7).
+   --  Escape one UTF-8 text for embedding in a JSON document (D7, ADR-0045).
    --
-   --  Per Character_Type code point (opaque Character_Type'Pos/'Val only,
-   --  no backend assumptions):
+   --  Per code point, each well-formed sequence of Value decoded in turn with
+   --  Aclida.UTF_8.Case_Mapping.Decode (no buffer proportional to Value):
    --    1. Structural escaping, always: '"' -> \", '\' -> \\.
    --    2. Control characters: 0x08 -> \b, 0x0C -> \f, 0x0A -> \n,
    --       0x0D -> \r, 0x09 -> \t.
    --    3. Cp < 0x20 (remaining) -> \u00XX (lowercase hex digits).
-   --    4. Cp in 0x20..0x7E -> literal ASCII character.
-   --    5. Cp in 0x7F..0xFFFF -> \uXXXX (uniform policy: ALL non-ASCII is
-   --       escaped on every backend, so output is pure-ASCII UTF-8 and
-   --       byte-identical across all four STRING_TYPE backends; amendment
-   --       of the REQ-IRJSON-009 uxstring raw-UTF-8 clause, see tech spec
-   --       §4.3 and the D7 Design Note).
+   --    4. Cp in 0x20..0x7E -> literal ASCII character ('/' included).
+   --    5. Cp in 0x7F..0xFFFF -> \uXXXX, lowercase hex digits (uniform policy:
+   --       ALL non-ASCII is escaped, so the output is pure-ASCII UTF-8).
    --    6. Cp in 0x10000..0x10FFFF -> surrogate pair of two \uXXXX escapes.
-   --    7. A surrogate or Cp > 0x10FFFF cannot occur here: the conversion
-   --       Conversion_Boundary.To_Wide (To_Wide_Wide_String of anystrings,
-   --       pin 914f551) yields scalars only. Per back end: standard and
-   --       wide_string replace invalid input at the conversion; wide_wide_string
-   --       and uxstring keep a private String_Type; vss constructs it from
-   --       scalars. Not a property of every String_Type (docs/text-model.md
-   --       section 9.6).
    --
-   --  Total function: never raises, never truncates (REQ-IRJSON-009).
+   --  Value is well-formed UTF-8 by its type (UTF_8_String), so no code point
+   --  is a surrogate or above U+10FFFF and no replacement step exists.
+   --  Byte-identical to the former String_Type output for well-formed text.
    --
-   --  @param Value Arbitrary string content (descriptions, epilogues, names).
-   --  @return Escaped, normalized text safe to embed inside JSON quotes.
+   --  Total function: never raises for content, never truncates (REQ-IRJSON-009).
+   --
+   --  @param Value UTF-8 text (descriptions, epilogues, names).
+   --  @return Escaped text safe to embed inside JSON quotes.
    --
    --  @relation(REQ-IRJSON-009) @relation(REQ-IRJSON-010)
-   function To_Json_String (Value : String_Type) return String_Type;
+   function To_Json_String (Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
 private
 

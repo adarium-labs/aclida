@@ -39,10 +39,10 @@
 --      with its OpenCLI 0.1 meaning; every other key of an OpenCLI object
 --      is x-aclida-<kebab-case>; keys inside an x-aclida-* value are
 --      camelCase.
---    * D7 (uniform \uXXXX): To_Json_String normalizes every non-ASCII
+--    * D7 (uniform \uXXXX): To_Json_String escapes every non-ASCII
 --      code point to a lowercase \uXXXX escape (surrogate pairs above
---      0xFFFF): the output is pure-ASCII
---      UTF-8, byte-identical on all four STRING_TYPE backends.
+--      0xFFFF): the output is pure-ASCII UTF-8, byte-identical on every
+--      platform (REQ-IRJSON-009, ADR-0045).
 --    * D8 (self-exclusion): excluded command Ids are skip-those-ids;
 --      the walker never name-matches — @relation(REQ-IRJSON-008).
 --
@@ -80,7 +80,9 @@ with Aclida.CLI.Validation.Descriptions;
 with Aclida.CLI.Value_Providers.Handle;
 with Aclida.CLI.Value_Providers.Handle.Callbacks;
 with Aclida.CLI.Value_Source;
+with Aclida.UTF_8.Case_Mapping;
 with Aclida.UTF_8.Simple_Case;
+with Aclida.UTF_8_Storage;
 
 package body Aclida.CLI.Command.Serialization
   with SPARK_Mode => Off
@@ -125,8 +127,8 @@ is
    Quote_Char : constant String (1 .. 1) := (1 => '"');
 
    --  @relation(REQ-IRJSON-009) @relation(REQ-IRJSON-010)
-   function To_Json_String (Value : String_Type) return String_Type is
-      Out_Buf : String_Type := Empty_String;
+   function To_Json_String (Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+      Out_Buf : Aclida.UTF_8_Storage.Stored_String;
 
       Quote_Escape : constant String (1 .. 2) := ('\', '"');
       Slash_Escape : constant String (1 .. 2) := ('\', '\');
@@ -137,9 +139,9 @@ is
       T_Escape     : constant String (1 .. 2) := ('\', 't');
       U_Prefix     : constant String (1 .. 2) := ('\', 'u');
 
-      procedure Put (Text : String) is
+      procedure Put (Text : Aclida.UTF_8.UTF_8_String) is
       begin
-         Out_Buf := Out_Buf & Text;
+         Aclida.UTF_8_Storage.Append (Out_Buf, Text);
       end Put;
 
       --  One lowercase \uXXXX escape (D7).
@@ -154,15 +156,15 @@ is
          Put (U_Prefix & Hex);
       end Put_U;
 
-      --  Code points on every backend: Element walks the UTF-8 bytes of the
-      --  standard backend, which escaped each byte of a non-ASCII character
-      --  (an em dash came out as three escapes, one per byte) instead of its code point.
-      Code_Points : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Value);
+      --  Position of the next sequence of Value: each sequence is decoded
+      --  to its code point, one at a time, with no buffer proportional to Value.
+      Position : Positive := Value'First;
 
    begin
-      for Code_Point of Code_Points loop
+      while Position <= Value'Last loop
          declare
-            Cp : constant Natural := Wide_Wide_Character'Pos (Code_Point);
+            Point : constant Aclida.UTF_8.Case_Mapping.Decoded := Aclida.UTF_8.Case_Mapping.Decode (Value, Position);
+            Cp    : constant Natural := Point.Code_Point;
          begin
             if Cp = 16#22# then
                Put (Quote_Escape);
@@ -185,9 +187,8 @@ is
             elsif Cp <= 16#FFFF# then
                Put_U (Cp);
             else
-               --  Above the BMP: Conversion_Boundary.To_Wide yields scalars only
-               --  (anystrings pin 914f551, docs/text-model.md section 9.6): invalid
-               --  input is replaced at the conversion, so no non-scalar reaches here.
+               --  Above the BMP: Value is well-formed UTF-8 (its type), so Cp is a
+               --  scalar in 16#10000# .. 16#10FFFF#; the surrogate pair follows.
                declare
                   Offset : constant Natural := Cp - 16#10000#;
                begin
@@ -195,9 +196,10 @@ is
                   Put_U (16#DC00# + Offset mod 16#400#);
                end;
             end if;
+            Position := Position + Point.Step;
          end;
       end loop;
-      return Out_Buf;
+      return Aclida.UTF_8_Storage.Value (Out_Buf);
    end To_Json_String;
 
    ---------------------------------------------------------------------------
@@ -928,7 +930,7 @@ is
       procedure Emit_Quoted (Value : String_Type) is
       begin
          App_T (Quote_Char);
-         App_S (To_Json_String (Value));
+         App_S (To_String_Type (To_Json_String (Seam.Message_Text_Of (Value))));
          App_T (Quote_Char);
       end Emit_Quoted;
 

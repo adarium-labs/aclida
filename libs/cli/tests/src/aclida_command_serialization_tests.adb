@@ -1655,7 +1655,7 @@ package body Aclida_Command_Serialization_Tests is
    procedure Test_Non_Ascii_Normalization (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(REQ-IRJSON-009)
-   procedure Test_Non_Scalar_Ingress_Replaced (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Empty_Text_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Escaping_Test) return AUnit.Message_String is
@@ -1684,130 +1684,93 @@ package body Aclida_Command_Serialization_Tests is
             ("Non-ASCII normalized to lowercase \\uXXXX (surrogate pairs too)")));    --  @relation(REQ-IRJSON-009)
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Non_Scalar_Ingress_Replaced'Access,
-          AUnit.Format
-            ("Non-scalar characters enter as U+FFFD and escape to \\ufffd")));    --  @relation(REQ-IRJSON-009)
+         (Test_Empty_Text_Unchanged'Access,
+          AUnit.Format ("Empty text escapes to empty text")));    --  @relation(REQ-IRJSON-009)
    end Register_Tests;
 
    procedure Test_Identity_And_Structural_Escapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.12
       pragma Unreferenced (T);
-      Plain   : constant String_Type := To_String_Type ("plain ascii 123 !?/");
-      Quoted  : constant String_Type := To_String_Type ("a" & '"' & "b");
-      Slashed : constant String_Type := To_String_Type ("a\b");
    begin
       Assert
-        (To_Latin_1 (Ser.To_Json_String (Plain)) = "plain ascii 123 !?/",
-         "Printable ASCII (incl. spaces) must pass through unchanged");
+        (Ser.To_Json_String ("plain ascii 123 !?/") = "plain ascii 123 !?/",
+         "Printable ASCII (incl. spaces and '/') must pass through unchanged");
 
       --  Structural escaping so text can be embedded inside JSON quotes.
-      Assert (To_Latin_1 (Ser.To_Json_String (Quoted)) = "a\""b", "Double quote must escape to backslash-quote");
-      Assert (To_Latin_1 (Ser.To_Json_String (Slashed)) = "a\\b", "Backslash must escape to two backslashes");
+      Assert (Ser.To_Json_String ("a" & '"' & "b") = "a\""b", "Double quote must escape to backslash-quote");
+      Assert (Ser.To_Json_String ("a\b") = "a\\b", "Backslash must escape to two backslashes");
    end Test_Identity_And_Structural_Escapes;
 
    procedure Test_Control_Char_Escapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.12
       pragma Unreferenced (T);
-      NL  : constant String_Type := To_String_Type ("a" & ASCII.LF & "b");
-      Tab : constant String_Type := To_String_Type ("a" & ASCII.HT & "b");
-      CR  : constant String_Type := To_String_Type ("a" & ASCII.CR & "b");
-      BS  : constant String_Type := To_String_Type ("a" & ASCII.BS & "b");
-      FF  : constant String_Type := To_String_Type ("a" & ASCII.FF & "b");
-      SOH : constant String_Type := To_String_Type ("a" & Character'Val (16#01#) & "b");
+
+      Hex_Digits : constant String := "0123456789abcdef";
+
+      --  The escape of the control code point Cp (U+0000 .. U+001F).
+      function Escape_Of (Cp : Natural) return String is
+      begin
+         if Cp = 16#08# then
+            return "\b";
+         elsif Cp = 16#09# then
+            return "\t";
+         elsif Cp = 16#0A# then
+            return "\n";
+         elsif Cp = 16#0C# then
+            return "\f";
+         elsif Cp = 16#0D# then
+            return "\r";
+         else
+            return "\u00" & Hex_Digits (Cp / 16 + 1) & Hex_Digits (Cp mod 16 + 1);
+         end if;
+      end Escape_Of;
    begin
-      Assert (To_Latin_1 (Ser.To_Json_String (NL)) = "a\nb", "Newline must escape to backslash-n");
-      Assert (To_Latin_1 (Ser.To_Json_String (Tab)) = "a\tb", "Tab must escape to backslash-t");
-      Assert (To_Latin_1 (Ser.To_Json_String (CR)) = "a\rb", "Carriage return must escape to backslash-r");
-      Assert (To_Latin_1 (Ser.To_Json_String (BS)) = "a\bb", "Backspace must escape to backslash-b");
-      Assert (To_Latin_1 (Ser.To_Json_String (FF)) = "a\fb", "Form feed must escape to backslash-f");
-      --  Remaining control code points escape as lowercase hex \u00XX.
-      Assert (To_Latin_1 (Ser.To_Json_String (SOH)) = "a" & "\u0001" & "b", "0x01 must escape to lowercase \\u0001");
+      --  Every control code point U+0000 .. U+001F, between two letters.
+      for Cp in 16#00# .. 16#1F# loop
+         declare
+            Input : constant Aclida.UTF_8.UTF_8_String := "a" & Character'Val (Cp) & "b";
+         begin
+            Assert
+              (Ser.To_Json_String (Input) = "a" & Escape_Of (Cp) & "b",
+               "control code point" & Integer'Image (Cp) & " must escape to its JSON form");
+         end;
+      end loop;
    end Test_Control_Char_Escapes;
 
    procedure Test_Non_Ascii_Normalization (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.12
       pragma Unreferenced (T);
-      E_Acute : constant String_Type :=
-        String_Types.Get_Value (String_Types.From_UTF_8 (Character'Val (16#C3#) & Character'Val (16#A9#)));
-      Del     : constant String_Type := String_Types.From_Character (Character_Type'Val (16#7F#));
+      E_Acute_Utf8 : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Del_Utf8     : constant Aclida.UTF_8.UTF_8_String := String'(1 => Character'Val (16#7F#));
+      Emoji_Utf8   : constant Aclida.UTF_8.UTF_8_String :=
+        Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
+      Em_Dash_Utf8 : constant Aclida.UTF_8.UTF_8_String :=
+        "a" & Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#94#) & "b";
    begin
       --  Uniform policy (D7): every non-ASCII code point becomes a lowercase
-      --  \uXXXX escape on every backend; the output stays pure-ASCII UTF-8.
+      --  \uXXXX escape; the output stays pure-ASCII UTF-8.
       Assert
-        (To_Latin_1 (Ser.To_Json_String (E_Acute)) = "\u00e9", "0xE9 must normalize to the lowercase \\uXXXX escape");
+        (Ser.To_Json_String (E_Acute_Utf8) = "\u00e9",
+         "U+00E9 must normalize to the lowercase \u00e9 escape");
+      Assert (Ser.To_Json_String (Del_Utf8) = "\u007f", "DEL (0x7F) must normalize to the \u007f escape");
+
+      --  Astral code point: U+1F600 -> high surrogate D83D, low surrogate DE00.
       Assert
-        (To_Latin_1 (Ser.To_Json_String (Del)) = "\u007f", "DEL (0x7F) must normalize to the lowercase \\uXXXX escape");
+        (Ser.To_Json_String (Emoji_Utf8) = "\ud83d\ude00",
+         "U+1F600 must escape as the lowercase surrogate pair \ud83d\ude00");
 
-      --  Astral code points use a surrogate pair. The code point is built
-      --  from its code point (From_Wide_Wide_String), so the standard backend
-      --  (UTF-8 bytes) runs it too; only a 16-bit Character_Type (wide_string)
-      --  holds no astral code point as one character and skips it.
-      if Character_Type'Size /= 16 then
-         declare
-            Emoji : constant String_Type :=
-              From_Wide_Wide_String (Wide_Wide_String'(1 => Wide_Wide_Character'Val (16#1F600#)));
-         begin
-            --  0x1F600 -> high surrogate 0xD83D, low surrogate 0xDE00.
-            Assert
-              (To_Latin_1 (Ser.To_Json_String (Emoji)) = "\ud83d\ude00",
-               "An astral code point must escape as a surrogate pair");
-         end;
-      end if;
-
-      --  Text decoded from UTF-8 escapes one code point at a time on every
-      --  backend (the standard backend stores UTF-8 bytes: an em dash was
-      --  emitted as three escapes, one per byte, KI-013).
-      declare
-         Em_Dash_Text : constant String_Type :=
-           Get_Value
-             (From_UTF_8 ("a" & Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#94#) & "b"));
-         Emoji_Bytes  : constant String :=
-           Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
-      begin
-         Assert
-           (To_Latin_1 (Ser.To_Json_String (Em_Dash_Text)) = "a\u2014b",
-            "an em dash decoded from UTF-8 must be one \\u2014 escape, got "
-            & To_Latin_1 (Ser.To_Json_String (Em_Dash_Text)));
-         --  U+1F600 only where the backend can hold it (not wide_string)
-         --  Scoped warning control: on narrow backends this guard is
-         --  statically False, so -gnatwc must be off for the guard only.
-         pragma Warnings (Off, "-gnatwc");
-         if Natural (Character_Type'Pos (Character_Type'Last)) >= 16#1F600# then
-            Assert
-              (To_Latin_1 (Ser.To_Json_String (Get_Value (From_UTF_8 (Emoji_Bytes)))) = "\ud83d\ude00",
-               "U+1F600 decoded from UTF-8 must be a surrogate pair");
-         end if;
-         pragma Warnings (On, "-gnatwc");
-      end;
+      --  One escape per code point, not one per UTF-8 byte (KI-013).
+      Assert
+        (Ser.To_Json_String (Em_Dash_Utf8) = "a\u2014b",
+         "an em dash must be one \u2014 escape, not one per byte");
    end Test_Non_Ascii_Normalization;
 
-   procedure Test_Non_Scalar_Ingress_Replaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Empty_Text_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.12
       pragma Unreferenced (T);
-      --  A runtime value: a static 16#D800# would be rejected at compile time
-      --  by the 8-bit Character_Type of the standard back end.
-      Surrogate_Position : constant Natural := Natural'Value ("55296");
-      Above_Plane        : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#110000#);
-      Replacement        : constant String := Character'Val (16#5C#) & "ufffd";
    begin
-      --  anystrings stores U+FFFD for a non-scalar at construction
-      --  (docs/text-model.md section 9.6), so the serializer never meets one.
-      --  A surrogate reaches From_Character only where Character_Type holds
-      --  16#D800# (16 bits or more); the standard back end cannot build it.
-      pragma Warnings (Off, "-gnatwc");
-      if Character_Type'Size >= 16 then
-         Assert
-           (To_Latin_1 (Ser.To_Json_String (String_Types.From_Character (Character_Type'Val (Surrogate_Position))))
-            = Replacement,
-            "a surrogate built by From_Character must escape to the replacement escape");
-      end if;
-      pragma Warnings (On, "-gnatwc");
-
-      --  Above U+10FFFF: built through From_Wide_Wide_String, so every back end runs it.
-      Assert
-        (To_Latin_1 (Ser.To_Json_String (From_Wide_Wide_String (Wide_Wide_String'(1 => Above_Plane)))) = Replacement,
-         "a code point above U+10FFFF must escape to the replacement escape");
-   end Test_Non_Scalar_Ingress_Replaced;
+      Assert (Ser.To_Json_String ("") = "", "Empty text must escape to empty text");
+   end Test_Empty_Text_Unchanged;
 
    ---------------------------------------------------------------------------
    --  Suite 9: structural validity + golden + overload equivalence

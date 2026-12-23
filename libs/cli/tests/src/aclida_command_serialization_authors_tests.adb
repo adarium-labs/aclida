@@ -420,9 +420,6 @@ package body Aclida_Command_Serialization_Authors_Tests is
    procedure Test_Author_Strings_Escaped_Uniformly (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.12
       pragma Unreferenced (T);
-      Accent      : constant String_Type :=
-        String_Types.Get_Value (String_Types.From_UTF_8 (Character'Val (16#C3#) & Character'Val (16#89#)));
-      Elodie      : constant String_Type := String_Types."&" (Accent, To_String_Type ("lodie"));
       Elodie_Utf8 : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#89#) & "lodie";
       Reg_Holder  : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
       Reg         : Cmd.Command_Registry renames Reg_Holder.Ref.all;
@@ -440,37 +437,29 @@ package body Aclida_Command_Serialization_Authors_Tests is
       --  Escaping identity: the facet element spelling is To_Json_String of
       --  the planted author, exactly like every other emitted string.
       Assert
-        (Doc_Contains (Doc, Quoted (To_Latin_1 (Ser.To_Json_String (Elodie)))),
+        (Doc_Contains (Doc, Quoted (Ser.To_Json_String (Elodie_Utf8))),
          "The facet element must equal To_Json_String of the author");
 
-      --  Astral code points escape as surrogate pairs. The code point is built
-      --  from its code point (From_Wide_Wide_String), so the standard backend
-      --  (UTF-8 bytes) runs it too; only a 16-bit Character_Type (wide_string)
-      --  holds no astral code point as one character and skips it.
-      if Character_Type'Size /= 16 then
-         declare
-            Emoji       : constant String_Type :=
-              From_Wide_Wide_String (Wide_Wide_String'(1 => Wide_Wide_Character'Val (16#1F600#)));
-            Astral      : constant String_Type := String_Types."&" (To_String_Type ("Emoji Author "), Emoji);
-            Astral_Utf8 : constant Aclida.UTF_8.UTF_8_String :=
-              "Emoji Author "
-              & Character'Val (16#F0#)
-              & Character'Val (16#9F#)
-              & Character'Val (16#98#)
-              & Character'Val (16#80#);
-            Input2      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
-            Doc2        : String_Type;
-         begin
-            Ser.Set_Authors (Input2, Words_Of (Astral_Utf8));
-            Doc2 := Document (Input2);
-            Assert
-              (Doc_Contains (Doc2, Quoted (To_Latin_1 (Ser.To_Json_String (Astral)))),
-               "An astral author code point must escape as a lowercase surrogate pair");
-            Assert
-              (Doc_Contains (Doc2, Quoted ("Emoji Author \ud83d\ude00")),
-               "0x1F600 must escape as \ud83d\ude00 (high 0xD83D, low 0xDE00)");
-         end;
-      end if;
+      --  Astral code points escape as surrogate pairs (U+1F600 -> 0xD83D, 0xDE00).
+      declare
+         Astral_Utf8 : constant Aclida.UTF_8.UTF_8_String :=
+           "Emoji Author "
+           & Character'Val (16#F0#)
+           & Character'Val (16#9F#)
+           & Character'Val (16#98#)
+           & Character'Val (16#80#);
+         Input2 : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
+         Doc2   : String_Type;
+      begin
+         Ser.Set_Authors (Input2, Words_Of (Astral_Utf8));
+         Doc2 := Document (Input2);
+         Assert
+           (Doc_Contains (Doc2, Quoted (Ser.To_Json_String (Astral_Utf8))),
+            "An astral author code point must escape as a lowercase surrogate pair");
+         Assert
+           (Doc_Contains (Doc2, Quoted ("Emoji Author \ud83d\ude00")),
+            "0x1F600 must escape as \ud83d\ude00 (high 0xD83D, low 0xDE00)");
+      end;
    end Test_Author_Strings_Escaped_Uniformly;
 
    --  Root-only: with subcommands registered, the facet occurs exactly once
