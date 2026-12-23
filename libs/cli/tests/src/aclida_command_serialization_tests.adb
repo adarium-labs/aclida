@@ -1657,6 +1657,9 @@ package body Aclida_Command_Serialization_Tests is
    --  @relation(REQ-IRJSON-009)
    procedure Test_Empty_Text_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-IRJSON-009)
+   procedure Test_Text_Ending_At_Natural_Last (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Escaping_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -1686,6 +1689,10 @@ package body Aclida_Command_Serialization_Tests is
         (T,
          (Test_Empty_Text_Unchanged'Access,
           AUnit.Format ("Empty text escapes to empty text")));    --  @relation(REQ-IRJSON-009)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Text_Ending_At_Natural_Last'Access,
+          AUnit.Format ("Text ending at Natural'Last escapes without overflow")));    --  @relation(REQ-IRJSON-009)
    end Register_Tests;
 
    procedure Test_Identity_And_Structural_Escapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1771,6 +1778,27 @@ package body Aclida_Command_Serialization_Tests is
         (Ser.To_Json_String ([1 .. 3 => Character'Val (0)]) = "\u0000\u0000\u0000",
          "Three NUL octets must escape to 18 octets (six per octet)");
    end Test_Empty_Text_Unchanged;
+
+   procedure Test_Text_Ending_At_Natural_Last (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.12
+      pragma Unreferenced (T);
+      Last : constant Positive := Natural'Last;
+
+      One_Plain  : constant String (Last .. Last) := (others => 'a');
+      One_Quote  : constant String (Last .. Last) := (others => '"');
+      Two_Bytes  : constant String (Last - 1 .. Last) := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Three_Mid  : constant String (Last - 2 .. Last) :=
+        Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#94#);
+      Four_Bytes : constant String (Last - 3 .. Last) :=
+        Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
+   begin
+      --  The last sequence ends at Natural'Last: stepping past it must not be computed.
+      Assert (Ser.To_Json_String (One_Plain) = "a", "one octet at Natural'Last must escape to itself");
+      Assert (Ser.To_Json_String (One_Quote) = "\""", "a quote at Natural'Last must escape to backslash-quote");
+      Assert (Ser.To_Json_String (Two_Bytes) = "\u00e9", "a two-octet sequence ending at Natural'Last");
+      Assert (Ser.To_Json_String (Three_Mid) = "\u2014", "a three-octet sequence ending at Natural'Last");
+      Assert (Ser.To_Json_String (Four_Bytes) = "\ud83d\ude00", "a four-octet sequence ending at Natural'Last");
+   end Test_Text_Ending_At_Natural_Last;
 
    ---------------------------------------------------------------------------
    --  Suite 9: structural validity + golden + overload equivalence
