@@ -316,3 +316,37 @@ continuent.
 `To_Json_String` ; documentation de totalité restreinte à ce domaine ; LLR llr_21_command_ir_json_dump.12 amendée en
 conséquence avec `meta.decision` si son texte promet la totalité sans borne ; appelant `Emit_Quoted` vérifié. P4
 débloqué après correctif + revue Terra r2.
+
+## Q-U5d-P4-2 (2026-12-23) — l'appel `Emit_Quoted` ne peut pas établir la précondition de `To_Json_String`
+
+**Projet et lot.** Aclida (framework CLI Ada/SPARK), lot U5d, sous-lot P4 (dump IR, `Aclida.CLI.Command.Serialization`).
+Après A-U5d-P4-1, `To_Json_String` porte la précondition publique `Value'Length <= Natural'Last / 6`. Le correctif
+(commits c05d4aaa, 46ad251f) est en place ; la suite cli passe (3289 tests, 0 échec).
+
+**Ce qui pose problème.** Le seul appelant de production est `Emit_Quoted`
+(`libs/cli/src/aclida-cli-command-serialization.adb:928`) :
+`App_S (To_String_Type (To_Json_String (Seam.Message_Text_Of (Value))))`. Pour que la précondition tienne, il faut
+connaître une borne de longueur sur `Seam.Message_Text_Of (Value)`. Or son contrat ne dit que
+`Message_Text_Of'Result'First = 1` (`libs/cli/src/aclida-cli-text_seam.ads:117-118`). Il rend les octets tels quels
+pour un texte bien formé, même au-delà de `MAX_INPUT_LENGTH`. Aucun contrat existant ne borne donc la longueur de
+l'argument de `Emit_Quoted`. Remonter la borne jusqu'à `Serialize_To_JSON` demanderait une précondition publique
+nouvelle sur `Serialize_To_JSON` ou sur le registre : API publique non prévue par le plan.
+
+**Ce que j'ai fait.** Aucune garde, aucune troncature, `Emit_Quoted` inchangé. Le build passe. Une entrée dépassant
+`Natural'Last / 6` octets (≈ 358 Mio sur 32 bits) lèverait la précondition à l'exécution. L'unité est en
+`SPARK_Mode Off` : GNATprove ne donne aucun verdict sur cet appel (`gmake prove-unit` : 0 finding, sans portée ici).
+
+**Options.**
+- **A.** Précondition publique sur `Serialize_To_JSON` (ou sur le registre) qui propage la borne à toute la
+  sérialisation. Garantie statique, mais changement d'API publique non prévu : coût de signature et de propagation,
+  réversible.
+- **B.** Accepter l'obligation non établie : la borne reste une précondition d'exécution ; inscrire le point au backlog
+  preuve. Coût nul ; le domaine borné reste documenté (spec et LLR .12).
+- **C.** Borner la sortie de `Message_Text_Of` par contrat (postcondition) : modifie `aclida-cli-text_seam.ads`, hors
+  périmètre de ce lot.
+
+**Recommandation.** B pour ce lot : l'entrée dépassant 358 Mio est hors de portée réaliste, et A ou C sont des
+décisions d'API ou de contrat à arbitrer séparément. A si vous voulez une garantie statique sur tout le chemin.
+
+**Sans réponse.** Le code reste en l'état : compilation et tests verts, précondition d'exécution sur l'appel. P4 reste
+en attente de la revue Terra r2, qui devra trancher ce point.

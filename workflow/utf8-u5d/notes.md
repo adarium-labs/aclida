@@ -329,7 +329,21 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   garde-fou), a02a9617 (F2 P3 : note UTF-8 de backend.ads). Tests 3289/3289. Écarts mineurs : ctx_patch au lieu de
   Serena ; attente de verrou > 600 s (gate U5c) passée en arrière-plan par l'outil puis attendue ; binaire de tests
   non reconstruit après format (forme seule). Revue P5 : groupée avec le correctif P4 après Q-U5d-P4-1.
-- P4 : en attente de Q-U5d-P4-1 (humain) ; correctif Haiku neuf après la réponse.
+- (archivé) Codeur fix r1 P4 f776d9cc : F1 CONFIRMED c05d4aaa (Pre `Value'Length <= Natural'Last / 6`, doc), 46ad251f
+  (LLR .12 + meta.decision A-U5d-P4-1) ; tests 3289 ; validate-reqs 0, trace-check 0 ; prove-unit 0 (unité Off). Écart :
+  gmake format avait régénéré docs/requirements-migration-map.md (miroir de la meta.decision) → revert ; à régénérer
+  dans un commit docs (D5 ou correctif suivant). Q-U5d-P4-2 : Emit_Quoted (adb:928) ne peut pas établir la Pre
+  (Message_Text_Of sans borne de longueur, text_seam.ads:117-118).
+## Position Q-U5d-P4-2 (écrite AVANT l'avis Terra r2)
+- B du codeur (« 358 Mio hors de portée réaliste ») est contraire à la règle 16 (AoRTE : pas d'« inatteignable en
+  pratique »). Fond : le dump IR entier n'a aucune borne globale de taille (Document lui-même peut déborder) ;
+  défaut PRÉEXISTANT, hors périmètre U5d (borne globale = décision d'API/capacité, piste KI-045 « capacités »).
+  Préférence : garder la Pre locale (A-U5d-P4-1), documenter l'obligation non établie de Emit_Quoted comme défaut
+  préexistant, l'inscrire au backlog avec destinataire KI-045 / Track 3 → décision HUMAINE (exception à la règle 16).
+  C (Post de longueur sur Message_Text_Of) ne résout rien (aucune borne en amont non plus).
+- P4 : A-U5d-P4-1 = A (humain) → codeur fix r1 P4 Haiku f776d9cc-db28-4f28-8d07-b90d445dec49 (Pre Natural'Last / 6,
+  doc, LLR .12 + meta.decision, Emit_Quoted), 2026-12-23. Ensuite : Terra r2 P4 (delta) + revue P5 (c4d0c2cf,
+  0a422216) dans le même relecteur, puis gate VPS commun.
 - A-U5d-P3-1 = B' (humain) → codeur P3-fix neuf APRÈS le codeur P4 (un seul écrivain ; 2 agents max), puis
   gate VPS + revue Terra P3 r1 sur e6177a2b..fix. Runner 6d156227 (forme A) : mesure informative.
 - (archivé) Codeur P4 99b7fae6 : c6ab9be4 (To_Json_String UTF-8, Emit_Quoted, tests .12), 466f5f06 (format) ; tests
