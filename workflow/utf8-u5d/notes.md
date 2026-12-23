@@ -315,6 +315,19 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   3288/3288 ; backend.ads public inchangé ; Ascii_Text.ads (enfant privé) modifiée.
 - (ancien) Codeur Sonnet 5.5 P3-proof (8 NEW, depuis e59819b5), 2026-12-23. Ensuite :
   gate VPS (prove-diff cli NEW = 0) + Terra r1 P3 sur c60a125f-relatif e6177a2b..fin (une seule revue).
+- Runner P3 v2 Haiku e48d4f8e-fb41-4bd9-bcab-c312b4198dcf (VPS @12905fba) ; Terra r1 P3
+  65db4c52-0b80-4cce-a04e-9f2895df2a09 (e6177a2b + 7d25dbd7 + 9e547c70), 2026-12-23.
+- Terra r1 P3 : DO NOT SHIP ; F1 P1 install.ads:145 surcharge Backend de Resolve_Install_Path_From_Environment migrée
+  en UTF-8 « contre la décision » → REFUTED par moi (la contrainte ne visait que la surcharge Shell appelée par le
+  test réservé Test_Home_Raw_Octets) envoyé au même relecteur pour ACCEPTED/MAINTAINED ; F2 P2 backend.ads:35
+  commentaire String_Type/ADR-0006 périmé → CONFIRMED, au prochain codeur. Arbitrage du même relecteur : F1
+  ACCEPTED (le test réservé passe Shells.Bash → surcharge Shell inchangée), VERDICT SHIPS. Refus P3 : 0. F2 en
+  attente (prochain codeur, non bloquant, règle 21).
+- (archivé) Codeur P5 92c82f73 : c4d0c2cf (engine:577-578 Decode_Run direct ; with Conversion_Boundary gardé pour
+  Partial :575), 0a422216 (Test_Bash_Multibyte_Delimiter, U+2192, llr_20_shell.29, runtime_tests — non discriminant,
+  garde-fou), a02a9617 (F2 P3 : note UTF-8 de backend.ads). Tests 3289/3289. Écarts mineurs : ctx_patch au lieu de
+  Serena ; attente de verrou > 600 s (gate U5c) passée en arrière-plan par l'outil puis attendue ; binaire de tests
+  non reconstruit après format (forme seule). Revue P5 : groupée avec le correctif P4 après Q-U5d-P4-1.
 - P4 : en attente de Q-U5d-P4-1 (humain) ; correctif Haiku neuf après la réponse.
 - A-U5d-P3-1 = B' (humain) → codeur P3-fix neuf APRÈS le codeur P4 (un seul écrivain ; 2 agents max), puis
   gate VPS + revue Terra P3 r1 sur e6177a2b..fix. Runner 6d156227 (forme A) : mesure informative.
