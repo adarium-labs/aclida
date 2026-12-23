@@ -219,29 +219,27 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   arguments.adb:627, :703 attribués à U5c (S2b). Écarts plan v2 (2 passages Backend/Serialization/Engine ; conversions
   autour de Tr contre Astra 252abe29) ACCEPTÉS par le parent, à lister au rapport.
 
-## Agents en vol
-- Codeur P1 Haiku 247c0094-d7d9-45ca-8755-c134175936b0 (Layout/List_Layout/Renderer), lancé 2026-12-23. Refus P1 : 0.
-  Tour 1 : rien livré, propose P1a Layout / P1b List_Layout (+To_Wide 262) / P1c Renderer (+To_Wide 191, Render,
-  frontière root_command) ; faits : Serena sans index (find_referencing_symbols vide) ; `Decode_Run` = remplaçant de
-  To_Wide ; sondes ASCII octet équivalentes en UTF-8 ; frontières To_String_Type / Text_Seam.Message_Text_Of.
-  Découpage accepté (planification), même codeur relancé pour P1a→P1c d'affilée ; comptage de points de code pour
-  Pad_Right : si aucune fonction publique de common → Q-U5d-P1-1 (rien ajouté à common).
-  Parent 2026-12-23 : root_command.adb a aussi des sites réservés U5c (~1313, ~1325, ~1339, 1516-1553, 1597-1630,
-  1850-1854, définitions lexer/parser ~1880-3975 à 14a155d4 ; utf8-u5c notes.md § Liste réservée) ; Pad_Right :
-  chercher dans Aclida.UTF_8 public et enfants avant question. Relayé au codeur (steer).
-  Tour 2 : rien livré ; Q-U5d-P1-1 (questions.md) : aucun compte de points de code exécutable public dans common
-  (Steps_To ghost ; vendorisé interdit aux clients, ADR-0045 § 8 ; Decode_Run'Length exact seulement si canonique).
-  Seul site `Renderer.Render` dans root_command = l. 3450, DANS la plage réservée U5c → P1c garde `Render` en
-  String_Type (conversion en sortie côté renderer), root_command intact (planification, accepté). Codeur archivé.
+## Avis Astra 26fa0ebb (Q-U5d-P1-1, aveugle, lu APRÈS ma position)
+- Utiliser la surcharge publique existante `Aclida.Terminal.Display_Width (UTF_8_String)` (points de code, boucle
+  Scalar_Count à pile constante ; spec On, corps Off, pas de Post numérique → justification par inspection, comme
+  aujourd'hui avec anystrings). Seul Pad_Right appelle Code_Point_Length ; Visible_Width gardé ailleurs ; découpes
+  sur espace/LF en indices d'octets ; Hanging_Wrap recopie des tranches UTF-8 complètes. Decode_Run écarté (tampon
+  Run'Length larges). Contrat actuel trop faible (débordement à Width = Positive'Last) → renforcement à valider.
+- Comparaison : divergence sur le moyen (moi : compteur local d'octets non-continuation) levée en me ralliant
+  (réutilisation, aucune API nouvelle ; dépendance aclida_terminal déjà dans libs/cli/alire.toml:49). O-U5d-3.
+  Réserve : « v1 approximation of columns » — si Display_Width passe un jour aux colonnes réelles, Pad_Right
+  changera d'unité (à noter au rapport). Renforcement de la Pre → Q-U5d-P1-2 (humain, contrat public).
 
-## Position Q-U5d-P1-1 (écrite AVANT l'avis Astra)
-- Option E non listée par le codeur : compte = nombre d'octets hors 16#80#..16#BF# (non-continuation) ; exact sur
-  UTF-8 bien formé ; fonction d'expression SPARK sans allocation (pas de Wide_Wide_String : Decode_Run alloue
-  4 × longueur sur la pile, risque AoRTE sur gros textes) ; Post de Pad_Right prouvable simplement (espaces ASCII).
-  Placement : dans libs/cli (pas d'API common nouvelle) ; si la Pre publique de Pad_Right doit la nommer, une
-  fonction visible dans Help.Layout (ajout public mineur → à juger : conséquence mécanique ou question humaine).
-  Long terme, une fonction publique de common (A) serait plus propre mais demande une décision humaine.
-- B rejetée (outil de mise en casse détourné, allocation, preuve de canonicité à établir) ; C, D rejetées.
+## Agents en vol
+- Codeur P1 (neuf, voir ci-dessous), 2026-12-23.
+- (archivé) Codeur P2 Haiku 2e1f647f : rien de code ; Q-U5d-P2-1 (commit 636dd4ce) : les built-ins `shortcut
+  add/remove/list` de root_command.adb ~3115-3300 appellent l'API Shortcuts/Callbacks ; P2 ne compile pas sans y
+  toucher ; ces lignes sont dans la plage grossière « ~1880-3975 » du parent mais PAS dans la liste détaillée U5c
+  (utf8-u5c notes.md l. 155, 217-245 : built-ins 1313/1325/1339, 1516-1553, 1850-1854). Coordination U5c → parent.
+  Sites hors plage identifiés : Bind_Shortcuts 596-724, enregistrement 10646-10742, sérialisation 480-530,
+  2381-2400 ; tests d'autres unités (`Make (To_String_Type (...))`) adaptés mécaniquement. Refus P2 : 0.
+- (archivé) Codeur P1 Haiku 247c0094 : 2 tours sans code (découpage P1a/b/c accepté ; Q-U5d-P1-1 → O-U5d-3 ;
+  Render reste String_Type car root_command l. 3450 réservé). Refus P1 : 0.
 
 ## Prochaine action
 Plan v2 envoyé au parent (c732ad93). Q-U5d-1 envoyée (671bb76e) : P2 attend la réponse (défaut proposé : A).
