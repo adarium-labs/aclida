@@ -281,6 +281,14 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   Escape_Colon (ajout octet par octet) corrigé. ÉCART : primitif public `Generate_Install_Instructions` procédure
   → fonction SANS avis Codex → Q-U5d-P3-1 (texte du codeur, à réécrire : il signe « Orchestrateur : A »).
 
+- (archivé) Astra 818c028b (Q-U5d-P3-1, lu APRÈS ma position) : procédure + porteur privé `Install_Instructions_Text`
+  avec `Value` ET un constructeur public (backends utilisateurs) ; la fonction risque un nouvel échec de preuve
+  (dispatch Display_Name/Usage_Example dans une fonction, ADR-0038) ; commentaire de backend.ads:62 périmé ; une
+  seule redéfinition intégrée (Builtin_Backend, builtins.adb:71) ; custom_shell hérite du défaut. CONCORDANT avec ma
+  position (+ constructeur) → Q-U5d-P3-1 bis envoyée au parent (API publique).
+- Runner P3 Haiku 6d156227-f14a-4b44-95cf-2c3d814b65fd (VPS build-dev test-cli e2e prove prove-diff-cli @9a3988cc).
+- Revue Terra P3 r1 : APRÈS la décision Q-U5d-P3-1 (éviter une revue à refaire). P4 : après P3 (un écrivain).
+
 ## Position Q-U5d-P3-1 (écrite AVANT l'avis Astra)
 - Préférence B' (option non listée par le codeur) : garder la PROCÉDURE avec un `out` d'un type porteur privé
   (même patron que Callback_Text, A-U5d-1 humain), pour conserver la justification SPARK documentée (dispatch +

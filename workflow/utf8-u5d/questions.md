@@ -243,3 +243,35 @@ aveugle : non demandé dans ce lot (question de forme de contrat, à trancher hu
 **Sans réponse.** A reste : la fonction est committée, les tests passent (3287, 0 échec), `gmake pre-review` passe
 sauf `TREE` (fichiers `workflow/*` et `.serena` non committés) et les 5 `NEEDS-EVIDENCE` hérités de
 `list_layout.adb`. La preuve SPARK du primitif reste à vérifier.
+
+## Q-U5d-P3-1 bis (2026-12-23, orchestrateur) — réécriture de Q-U5d-P3-1 après avis Codex aveugle
+
+Remplace la rubrique « Avis » de Q-U5d-P3-1 ci-dessus (rédigée par le codeur, qui y prêtait à l'orchestrateur la
+position A). **Projet et lot** : Aclida, lot U5d (passage de l'aide, de la complétion, de la sérialisation et des
+raccourcis de libs/cli de `String_Type` à `UTF_8_String`, ADR-0045), sous-lot P3 (pile des shells de complétion).
+
+**Comportement.** Le type étiqueté PUBLIC `Aclida.CLI.Completion.Shells.Backend` a un primitif dispatchant
+`Generate_Install_Instructions`, redéfinissable par un backend d'utilisateur (ADR-0038). Avant : procédure
+`(Self; App_Name : String_Type; Instructions : out String_Type)`. Un `out UTF_8_String` garde les bornes de la variable
+de l'appelant, qui ne connaît pas la longueur du texte → échec possible à l'exécution. Le commit e6177a2b l'a changé
+en fonction `return UTF_8_String`. Son corps par défaut (hérité par l'exemple custom_shell) fait deux appels
+dispatchants (`Display_Name`, `Usage_Example`) : ADR-0038 consigne que GNATprove ne sait pas établir la terminaison
+d'une fonction qui dispatche ainsi (raison du choix historique de la procédure).
+
+**Options.**
+- **A (commit actuel).** Fonction `return UTF_8_String`. Commode ; tout backend utilisateur redéfini doit devenir
+  une fonction ; risque concret de nouvel échec de preuve (`prove-diff`) sur le corps par défaut. Coût : nul si la
+  preuve passe, sinon correction ou retour en arrière.
+- **B' (recommandée).** Procédure conservée, `App_Name : UTF_8_String`, `Instructions : out
+  Install_Instructions_Text` (type PRIVÉ), avec deux opérations publiques : `Value (T) return UTF_8_String` (lecture)
+  et un constructeur depuis `UTF_8_String` (pour qu'un backend utilisateur produise sa réponse). Même patron que
+  `Callback_Text` (A-U5d-1) plus le constructeur. Garde la forme historique justifiée par la preuve ; rupture de
+  source limitée aux types. Coût modéré : 1 type, 2 opérations, adaptation de l'unique redéfinition intégrée
+  (Builtin_Backend), des consommateurs et des tests. Réversible.
+- **C.** Garder `out String_Type` pour ce seul primitif : rejetée (profil public hors ADR-0045).
+
+**Avis.** Orchestrateur (position écrite avant l'avis) : procédure + porteur privé. Astra aveugle 818c028b : même
+recommandation, en ajoutant le constructeur public (besoin propre aux backends d'utilisateurs). Concordants.
+
+**Sans réponse.** Le commit A reste en place ; le gate VPS en cours dira si A crée un nouvel échec de preuve ; la
+revue de P3 attend la décision ; P4 (sérialisation) avance en parallèle.
