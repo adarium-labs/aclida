@@ -308,6 +308,14 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   Natural'Last / 6 (U+0000 → 6 octets ; Append Pre) ; fix = Pre publique → Q-U5d-P4-1 (humain). Avis : suppression de
   Test_Non_Scalar_Ingress_Replaced justifiée ; décodage 1-4 octets, échappements, minuscules, paires conformes ;
   aucun réservé touché.
+- (archivé) Codeur Sonnet P3-proof bfe4c95d : 9e547c70 ; les 8 FIXÉS (Trim réécrit ; Join rebasé + Lemma_Join ;
+  Aliases Clear ; Find_Collision invariants ; Within_Name_Bound opaque supprimée → Pre explicite ; Lemma_Lower_Well_Formed
+  dans Ascii_Text ; Collision_Error lemmes de concaténation) ; lemmes `Ghost => Static` (convention failure_cut ;
+  Ghost simple → erreur d'édition de liens) ; prove-unit 0 sur ascii_text, backend, registry (= base) ; tests
+  3288/3288 ; backend.ads public inchangé ; Ascii_Text.ads (enfant privé) modifiée.
+- (ancien) Codeur Sonnet 5.5 P3-proof (8 NEW, depuis e59819b5), 2026-12-23. Ensuite :
+  gate VPS (prove-diff cli NEW = 0) + Terra r1 P3 sur c60a125f-relatif e6177a2b..fin (une seule revue).
+- P4 : en attente de Q-U5d-P4-1 (humain) ; correctif Haiku neuf après la réponse.
 - A-U5d-P3-1 = B' (humain) → codeur P3-fix neuf APRÈS le codeur P4 (un seul écrivain ; 2 agents max), puis
   gate VPS + revue Terra P3 r1 sur e6177a2b..fix. Runner 6d156227 (forme A) : mesure informative.
 - (archivé) Codeur P4 99b7fae6 : c6ab9be4 (To_Json_String UTF-8, Emit_Quoted, tests .12), 466f5f06 (format) ; tests
