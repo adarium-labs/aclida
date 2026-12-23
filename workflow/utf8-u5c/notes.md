@@ -264,8 +264,8 @@ Snippet 650.
   consommateur qui conserve/renvoie le résultat typé. S5d sans objet → plan mis à jour.
 
 ## Prochaine action
-Attendre l'annonce du merge FORMAT par le parent → rebase sur main (codeur), puis S1 (codeur Haiku : 3 cherry-picks
-séparés, build/test sous flock -j2) et runner VPS prove + prove-diff-cli (mesure 1). Aucun agent en vol.
-- 2026-12-23 A-U5c-1 (humain) : générateur = extension de tools/ucd (src + regenerate.sh seulement ; pas de .gpr ni
-  alire.toml) ; packet S4 : rejouer regenerate.sh, tables de casse libs/common identiques (git diff vide). Liste
-  réservée relayée à U5d par le parent.
+- S1 code fait (codeur Haiku 2e0c4dee, archivé) : 37fddafb (12e83d49), ad61ade2 (d07478a5), 50cbefaa (d8ddcacc ; d'abord
+  sauté à tort par le codeur, réappliqué sur consigne). Vérifié par moi : diff main..HEAD hors workflow = lexer.ad?
+  seuls ; build cli RC 0 ; tests 3273 OK / 0 échec (sur ad61ade2, 50cbefaa = blancs seuls, build RC 0). Sign-off en
+  double (trailer source + -s, même identité) : sans effet DCO.
+- En vol : runner Haiku VPS `prove prove-diff-cli` (mesure 1), DETACH=1 sur la branche.

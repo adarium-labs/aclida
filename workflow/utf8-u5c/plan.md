@@ -6,8 +6,8 @@ Découpage arrêté après avis Astra aveugle eb73e16f (notes.md § Avis Astra ;
 
 | Sous-lot | Contenu | Fichiers (principaux) | Dépend de | Oracle | Statut |
 |---|---|---|---|---|---|
-| S0 | Planification, exploration, avis Astra, questions | workflow/utf8-u5c/* | — | — | in-progress |
-| S1 | 3 cherry-picks séparés 12e83d49, d07478a5, d8ddcacc (contrats lexer), adaptation minimale | parsing-lexer.ad? | merge FORMAT + rebase | build, test-cli ; VPS `prove` + `prove-diff-cli` NEW = 0 (mesure 1) | todo |
+| S0 | Planification, exploration, avis Astra, questions | workflow/utf8-u5c/* | — | — | oracle-passed |
+| S1 | 3 cherry-picks séparés 12e83d49, d07478a5, d8ddcacc (contrats lexer), adaptation minimale | parsing-lexer.ad? | merge FORMAT + rebase | build, test-cli ; VPS `prove` + `prove-diff-cli` NEW = 0 (mesure 1) | in-progress |
 | S2a | parsing-tokens + parsing-ast en UTF-8 (représentation privée, getters UTF-8 'First = 1), appelants, tests | parsing-tokens.ads, parsing-ast.ad?, appelants, tests | S1 | build, test-cli, prove-unit diag | todo |
 | S2b | parsing-lexer + parsing-parser en UTF-8 (noms courts historiques gardés) ; `Resolution_Result.Error_Name` typé + accesseur (A-U5b-15) ; seams ; tests ; 2 sites `Conversion_Boundary.To_Wide` d'arguments (attribution parent) | lexer.ad?, parser.ad?, seams, command.ad?, arguments.ad?, tests lexer/parser/posix | S2a | build, test-cli, prove-unit lexer (Gold) | todo |
 | S2c | Commit correctif Assign_Locations : double coordonnée scalaires/octets ; tests valeur attachée, séparateur présent/absent, valeur vide, positions de diagnostic, non-ASCII | parsing-lexer.adb, tests lexer | S2b | build, test-cli | todo |
