@@ -380,3 +380,8 @@ sous-lot U5d ». Concordants sur le diagnostic et le périmètre.
 **Sans réponse.** Le correctif interne de `To_Json_String` (finding F1 maintenu : incrément de `Position` en fin de
 chaîne indexée à `Natural'Last`) avance (codeur Sonnet, escalade après 2 refus) ; seul l'item de documentation et de
 backlog attend.
+
+**A-U5d-P4-2 (humain via parent, 2026-12-23) : option A.** Pre locale de `To_Json_String` gardée ; la spec de
+`Serialize_To_JSON` et la LLR llr_21.12 documentent que la totalité vaut pour un document représentable
+(`meta.decision`) ; défaut de capacité du dump au backlog, destinataire KI-045 / Track 3 ; exception AoRTE explicite et
+tracée au rapport de merge.

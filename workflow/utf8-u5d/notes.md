@@ -91,10 +91,15 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
 20. Avant de lire un avis Codex, écrire MA position ici (comparaison aveugle).
 21. (parent 2026-12-23) Une revue sans P0/P1 n'est pas un refus ; les P2 se corrigent SANS BLOQUER : le sous-lot
     suivant peut démarrer, la correction des P2 est vérifiée au round suivant ou à la revue du sous-lot suivant.
-23. (parent 2026-12-23, leçon U5c S2b 26 NEW) Tout packet codeur qui touche du code SPARK exige `gmake prove-unit
-    UNIT=<fichier>` en diagnostic local sous flock avant commit, avec rapport des findings sur les lignes
-    modifiées ; verdict = prove-diff de la crate au VPS. Réparation de preuve P3 (8 NEW) : Sonnet 5.5 d'emblée
-    (décision orchestrateur, annoncée au parent : preuve SPARK, Haiku a produit ces régressions).
+23. (parent 2026-12-23, RÉÉCRITE le même jour) PAS de `gmake prove-unit` local dans les packets : il lance une
+    preuve à froid de style, aclida_terminal et toute libs/cli (~1 h 30, verrou heavy tenu, mesuré par U5c).
+    Diagnostic de preuve = `prove` + `prove-diff-cli` au VPS (DETACH=1) après CHAQUE sous-lot qui touche du SPARK.
+    Réparation de preuve P3 (8 NEW) : Sonnet 5.5 d'emblée (décision orchestrateur, annoncée au parent).
+24. (HUMAIN, accord permanent A-P-Repr, 2026-12-23, lots U5c/U5d) Une précondition publique de REPRÉSENTABILITÉ
+    (borne de longueur qui exclut un débordement à l'exécution) se décide par consensus orchestrateur + Codex
+    aveugle, SANS question humaine, à trois conditions : aucun appelant réel touché, un test, cas listé au rapport
+    de merge (§ décisions sans l'humain). Tout autre changement de contrat public reste une question humaine.
+    (Q-U5d-P4-2 n'en relève pas : c'est une exception à l'AoRTE / un contrat de capacité, pas une Pre locale.)
 22. (leçon P2 fix r1) Chaque packet codeur exige build/test au PREMIER PLAN dans le tour, jamais de fin de tour
     pendant qu'une commande tourne (un codeur a fini sur un test en arrière-plan au log vide).
 
@@ -339,6 +344,12 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   déborde pour une chaîne d'un octet indexée à Natural'Last) → REFUS P4 = 2/2 → ESCALADE Sonnet 5.5 neuf (règle 3).
   Avis Emit_Quoted : concordant avec ma position (dump sans borne globale, préexistant, hors U5d) → Q-U5d-P4-2 bis.
 - Runner P4+P5 Haiku 4f4e62ca-2847-4298-9bcf-23df770b4d30 (VPS @a54ac2c5), 2026-12-23.
+- (archivé) Codeur Sonnet P4 fix r2 b8b41dbe : d23c479f (`exit when Point.Step > Value'Last - Position` avant
+  l'incrément), 780bad77 (Test_Text_Ending_At_Natural_Last : 1-4 octets finissant à Natural'Last), docs(cli) spec
+  Serialize_To_JSON, b5d696dd (LLR .12 + meta.decision A-U5d-P4-2 + miroir migration-map) ; tableau de toutes les
+  expressions d'index/longueur ; tests 3290 ; validate-reqs 0, trace-check 0. (ancien :) escalade après 2 refus P4 ;
+  + (steer) A-U5d-P4-2 = A (humain) : doc Serialize_To_JSON + LLR .12 meta.decision + miroir migration-map commité ;
+  prove-unit retiré de son GATE (règle 23 réécrite).
 ## Position Q-U5d-P4-2 (écrite AVANT l'avis Terra r2)
 - B du codeur (« 358 Mio hors de portée réaliste ») est contraire à la règle 16 (AoRTE : pas d'« inatteignable en
   pratique »). Fond : le dump IR entier n'a aucune borne globale de taille (Document lui-même peut déborder) ;
