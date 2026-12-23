@@ -195,8 +195,14 @@ is
      Pre  => Left'Length <= Max_Joined_Length and then Right'Length <= Max_Joined_Length,
      Post => Join'Result'Length = Left'Length + Right'Length;
 
-   function Generate_Install_Instructions
-     (Self : Shell_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   function Value (Item : Install_Instructions_Text) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Stored));
+
+   function To_Install_Instructions_Text (Text : Aclida.UTF_8.UTF_8_String) return Install_Instructions_Text
+   is (Install_Instructions_Text'(Stored => Aclida.UTF_8_Storage.To_Stored (Text)));
+
+   procedure Generate_Install_Instructions
+     (Self : Shell_Backend; App_Name : Aclida.UTF_8.UTF_8_String; Instructions : out Install_Instructions_Text)
    is
       Display : constant Aclida.UTF_8.UTF_8_String := Display_Name (Shell_Backend'Class (Self));
       Example : constant Aclida.UTF_8.UTF_8_String := Usage_Example (Shell_Backend'Class (Self), App_Name);
@@ -207,7 +213,7 @@ is
       Broken  : constant Aclida.UTF_8.UTF_8_String := Join (Colon, LF_S);
       Indent  : constant Aclida.UTF_8.UTF_8_String := Join (Broken, "  ");
    begin
-      return Join (Indent, Example);
+      Instructions := To_Install_Instructions_Text (Join (Indent, Example));
    end Generate_Install_Instructions;
 
    function Version_Env_Vars (Self : Shell_Backend) return Shell_Name_Array is

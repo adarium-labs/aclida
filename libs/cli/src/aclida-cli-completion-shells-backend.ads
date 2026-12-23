@@ -86,6 +86,8 @@
 with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
 
+private with Aclida.UTF_8_Storage;
+
 package Aclida.CLI.Completion.Shells.Backend
   with SPARK_Mode => On
 is
@@ -128,6 +130,23 @@ is
    ---------------------------------------------------------------------------
    --  Shell Backend Interface
    ---------------------------------------------------------------------------
+
+   ---------------------------------------------------------------------------
+   --  Install Instructions Text
+   ---------------------------------------------------------------------------
+
+   --  Install_Instructions_Text - Text returned by Generate_Install_Instructions
+   --  (ADR-0045 A9). Its full view is one Stored_String. A backend builds its
+   --  answer with To_Install_Instructions_Text; Value reads it back.
+   type Install_Instructions_Text is private;
+
+   --  The UTF-8 text of Item, a copy of its octets.
+   function Value (Item : Install_Instructions_Text) return Aclida.UTF_8.UTF_8_String
+   with Global => null;
+
+   --  Install_Instructions_Text holding a copy of Text.
+   function To_Install_Instructions_Text (Text : Aclida.UTF_8.UTF_8_String) return Install_Instructions_Text
+   with Global => null, Post => Value (To_Install_Instructions_Text'Result) = Text;
 
    --  Abstract base type for every shell backend.  Concrete backends extend
    --  this type and override the abstract primitives.  The type is 'limited'
@@ -305,11 +324,13 @@ is
    --  @param App_Name     The application binary name.
    --  @param Instructions Output: multi-line instruction text.
    --  @relation(FUNC-SHELL-009)
-   --  A function, not a procedure with an out parameter: an out parameter of
-   --  the unconstrained UTF-8 type takes the bounds of its actual object, which
-   --  an Ada caller cannot size before the call (ADR-0045).
-   function Generate_Install_Instructions
-     (Self : Shell_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   --  A procedure with an Install_Instructions_Text out parameter: the text is
+   --  built by the backend with To_Install_Instructions_Text, and read with
+   --  Value. An out parameter of the unconstrained UTF-8 type would take the
+   --  bounds of its actual object, which an Ada caller cannot size before the
+   --  call (ADR-0045).
+   procedure Generate_Install_Instructions
+     (Self : Shell_Backend; App_Name : Aclida.UTF_8.UTF_8_String; Instructions : out Install_Instructions_Text)
    with Pre'Class => App_Name'Length <= Max_Text_Length, Global => null, Extensions_Visible => True;
 
    ---------------------------------------------------------------------------
@@ -412,6 +433,10 @@ is
      (Self : Shell_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
 private
+
+   type Install_Instructions_Text is record
+      Stored : Aclida.UTF_8_Storage.Stored_String;
+   end record;
 
    type Shell_Backend is abstract tagged limited null record;
 

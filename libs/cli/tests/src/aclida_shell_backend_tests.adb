@@ -289,6 +289,14 @@ package body Aclida_Shell_Backend_Tests is
    function Unsupported_Message
      (Self : Unsupported_Toy_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
+   --  Redefines the install instructions with the constructor (U5d P3, B').
+   type Constructed_Install_Backend is new Toy_Backend with null record;
+   overriding
+   procedure Generate_Install_Instructions
+     (Self         : Constructed_Install_Backend;
+      App_Name     : Aclida.UTF_8.UTF_8_String;
+      Instructions : out Backend.Install_Instructions_Text);
+
    overriding
    function Name (Self : Second_Toy_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
@@ -682,6 +690,7 @@ package body Aclida_Shell_Backend_Tests is
    Toy_Object         : aliased Toy_Backend;
    Second_Object      : aliased Second_Toy_Backend;
    Aliasless_Object   : aliased Aliasless_Backend;
+   Constructed_Object : aliased Constructed_Install_Backend;
    Bash_Clone_Object  : aliased Bash_Clone_Backend;
    Alias_Clash_Object : aliased Alias_Clash_Backend;
    Unsupported_Object : aliased Unsupported_Toy_Backend;
@@ -786,6 +795,8 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Backend_Convenience_Totals (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.32
    procedure Test_Matches_Name_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   procedure Test_Constructed_Install_Text_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.39
    procedure Test_New_Root_Registers_Builtins_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.42
@@ -879,6 +890,8 @@ package body Aclida_Shell_Backend_Tests is
       Add (Test_Backend_Dispatching_Primitives'Access, "Backend: dispatching primitives (.32)");
       Add (Test_Backend_Convenience_Totals'Access, "Backend: convenience totals (.32)");
       Add (Test_Matches_Name_Case_Insensitive'Access, "Backend: Matches_Name case-insensitive (.32)");
+      Add
+        (Test_Constructed_Install_Text_Round_Trip'Access, "Backend: redefined install text round-trips UTF-8 (U5d P3)");
       Add (Test_New_Root_Registers_Builtins_In_Order'Access, "Root pre-registers the four built-ins (.39)");
       Add (Test_Register_Appends_In_Order'Access, "Register appends in order (.42)");
       Add (Test_Registry_Equality_Compares_Slots'Access, "Registry equality compares the handle slots");
@@ -986,10 +999,24 @@ package body Aclida_Shell_Backend_Tests is
    end Version_Ok;
 
    function Install_Text
-     (B : Backend.Shell_Backend_Access; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+     (B : Backend.Shell_Backend_Access; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
+      Text : Backend.Install_Instructions_Text;
    begin
-      return B.Generate_Install_Instructions (App_Name);
+      B.Generate_Install_Instructions (App_Name, Text);
+      return Backend.Value (Text);
    end Install_Text;
+
+   overriding
+   procedure Generate_Install_Instructions
+     (Self         : Constructed_Install_Backend;
+      App_Name     : Aclida.UTF_8.UTF_8_String;
+      Instructions : out Backend.Install_Instructions_Text)
+   is
+      Accented : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#A9#);
+   begin
+      Instructions := Backend.To_Install_Instructions_Text (App_Name & Accented & Character'Val (10) & "done");
+   end Generate_Install_Instructions;
 
    function Find_Handle
      (Reg : Registry.Shell_Backend_Registry; Value : Aclida.UTF_8.UTF_8_String)
@@ -1037,6 +1064,23 @@ package body Aclida_Shell_Backend_Tests is
       Assert (not Matches (Backend_Class, "toy2"), "Matches_Name must reject a prefix-extended name");
       Assert (not Matches (Backend_Class, "notoy"), "Matches_Name must reject an unrelated name with a shared prefix");
    end Test_Matches_Name_Case_Insensitive;
+
+   procedure Test_Constructed_Install_Text_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.32
+      pragma Unreferenced (T);
+      Constructed : Constructed_Install_Backend renames Constructed_Object;
+      Class_Ref   : constant Backend.Shell_Backend_Access := Constructed_Object'Access;
+      Text        : Backend.Install_Instructions_Text;
+      Via_Class   : Backend.Install_Instructions_Text;
+      Expected    : constant Aclida.UTF_8.UTF_8_String :=
+        "myapp" & Character'Val (16#C3#) & Character'Val (16#A9#) & Character'Val (10) & "done";
+   begin
+      Constructed.Generate_Install_Instructions ("myapp", Text);
+      Assert (Backend.Value (Text) = Expected, "a redefined backend must return its text verbatim");
+      Class_Ref.Generate_Install_Instructions ("myapp", Via_Class);
+      Assert (Backend.Value (Via_Class) = Expected, "dispatch must reach the redefinition");
+      Assert (Install_Text (Class_Ref, "myapp") = Expected, "Install_Text must read the constructed text");
+   end Test_Constructed_Install_Text_Round_Trip;
 
    ---------------------------------------------------------------------------
    --  Registry: pre-registration, append, result, non-ownership

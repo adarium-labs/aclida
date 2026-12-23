@@ -69,9 +69,8 @@ package body Aclida.CLI.Completion.Shells.Builtins is
    is (Aclida.CLI.Completion.Shells.Format_Output (Self.Kind, Result));
 
    overriding
-   function Generate_Install_Instructions
-     (Self : Builtin_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
-   is (Aclida.CLI.Completion.Shells.Generate_Install_Instructions (Self.Kind, App_Name));
+   procedure Generate_Install_Instructions
+     (Self : Builtin_Backend; App_Name : Aclida.UTF_8.UTF_8_String; Instructions : out Install_Instructions_Text);
 
    ---------------------------------------------------------------------------
    --  Detection Descriptors
@@ -136,6 +135,16 @@ package body Aclida.CLI.Completion.Shells.Builtins is
    begin
       Supported := Aclida.CLI.Completion.Shells.Is_Version_Supported (Self.Kind, Version);
    end Is_Version_Supported;
+
+   overriding
+   procedure Generate_Install_Instructions
+     (Self : Builtin_Backend; App_Name : Aclida.UTF_8.UTF_8_String; Instructions : out Install_Instructions_Text)
+   is
+      Text : constant Aclida.UTF_8.UTF_8_String :=
+        Aclida.CLI.Completion.Shells.Generate_Install_Instructions (Self.Kind, App_Name);
+   begin
+      Instructions := To_Install_Instructions_Text (Text);
+   end Generate_Install_Instructions;
 
    ---------------------------------------------------------------------------
    --  Library-level instances (immutable, framework-owned)
