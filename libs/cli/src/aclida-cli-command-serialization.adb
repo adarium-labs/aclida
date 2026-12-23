@@ -126,6 +126,8 @@ is
    --  where Ada's doubled-quote inside literal would be too noisy).
    Quote_Char : constant String (1 .. 1) := (1 => '"');
 
+   --  Never raises within the precondition of the spec (Value'Length <=
+   --  Natural'Last / 6): the escaped text is at most six times Value'Length octets.
    --  @relation(REQ-IRJSON-009) @relation(REQ-IRJSON-010)
    function To_Json_String (Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
       Out_Buf : Aclida.UTF_8_Storage.Stored_String;

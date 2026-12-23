@@ -1766,6 +1766,10 @@ package body Aclida_Command_Serialization_Tests is
       pragma Unreferenced (T);
    begin
       Assert (Ser.To_Json_String ("") = "", "Empty text must escape to empty text");
+      --  Precondition bound (llr_21.12): each octet expands to at most six, U+0000 being the worst case.
+      Assert
+        (Ser.To_Json_String ([1 .. 3 => Character'Val (0)]) = "\u0000\u0000\u0000",
+         "Three NUL octets must escape to 18 octets (six per octet)");
    end Test_Empty_Text_Unchanged;
 
    ---------------------------------------------------------------------------

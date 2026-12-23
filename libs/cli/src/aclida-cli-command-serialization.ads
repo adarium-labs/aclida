@@ -55,9 +55,9 @@
 --    * D7 (uniform \uXXXX): To_Json_String escapes ALL non-ASCII code points
 --      as \uXXXX (surrogate pairs above 0xFFFF; scalars only, see item 7) on
 --      every backend, so output is pure-ASCII UTF-8 and byte-identical across
---      platforms.  Total function, never raises
---      (REQ-IRJSON-009; amendment of the uxstring raw-UTF-8 clause owned by
---      DOC-PIVOT).
+--      platforms.  Never raises for inputs of at most Natural'Last / 6 octets
+--      (its precondition; REQ-IRJSON-009; amendment of the uxstring raw-UTF-8
+--      clause owned by DOC-PIVOT).
 --    * D8 (self-exclusion): the "__dump-registry" subcommand's captured Id is
 --      registered by the caller via Add_Excluded_Command (with pre-captured
 --      name); the serializer skip-those-ids and never name-matches
@@ -691,13 +691,19 @@ package Aclida.CLI.Command.Serialization is
    --  is a surrogate or above U+10FFFF and no replacement step exists.
    --  Byte-identical to the former String_Type output for well-formed text.
    --
-   --  Total function: never raises for content, never truncates (REQ-IRJSON-009).
+   --  Precondition: Value'Length <= Natural'Last / 6. Each octet of Value
+   --  yields at most six octets (U+0000 becomes \u0000), so the escaped text
+   --  always fits a Natural-length result. Within this domain the function
+   --  never raises for content and never truncates (REQ-IRJSON-009); a longer
+   --  Value is outside its contract.
    --
-   --  @param Value UTF-8 text (descriptions, epilogues, names).
+   --  @param Value UTF-8 text (descriptions, epilogues, names), at most
+   --               Natural'Last / 6 octets.
    --  @return Escaped text safe to embed inside JSON quotes.
    --
    --  @relation(REQ-IRJSON-009) @relation(REQ-IRJSON-010)
-   function To_Json_String (Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
+   function To_Json_String (Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   with Pre => Value'Length <= Natural'Last / 6;
 
 private
 
