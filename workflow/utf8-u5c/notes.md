@@ -363,3 +363,28 @@ Snippet 650.
   S'Length, conséquence du type). To_Wide d'arguments.adb (Canonical_Delimiter, Get_Implicit_Value_As_String) GARDÉS :
   `Conversion_Boundary.To_Wide` n'accepte que String_Type → reportés en S3c avec les To_Wide de diagnostics (même
   mécanisme de décodage). Revue Terra r1 S2b + runner preuve sur la branche lancés.
+- Terra r1 S2b 9256a6ff (archivé) : SHIPS, 0 finding.
+- Preuve S2b (runner 1da9b82b, archivé) : run b818e6b803ff4e718fd2baef1ce2755d sur 05465e99 : prove RC 0 (2527 s),
+  prove-diff-cli RC 1 : 121 / baseline 111, FIXED 16, NEW 26. Détail : lexer.adb 34:19, 39:67 (overflow S'First + I),
+  39:34 (predicate), 213:35 ×6 (overflow Result_Len + 1, inlinés 244-273), 214:18 ×6 (index), 286:47 ×3 (Buffer init,
+  range, predicate ; invariant l. 278) ; parser.adb 61:14 (predicate), 72:46/72:91 (Decimal_Image, range/predicate),
+  220:86 (range "no-" & Long_Name (Opt), Pre parser.ads:429) ; spark-containers-parameter_checks.ads 46/49/52 (Post,
+  instanciation aclida-cli-command.ads:791). S2b NON clos : sous-lot S2b-proof (après S2c, même fichier lexer).
+- Parent 2026-12-23 : (1) aucun S3 avant prove-diff-cli NEW = 0 au VPS sur S2 complet (S2a-c + correctif) ;
+  (2) packets SPARK : `flock … gmake prove-unit UNIT=<fichier>` en diagnostic local avant commit (verdict = VPS) ;
+  correctif de preuve : Sonnet d'emblée possible (annoncer), lemmes isolés en petites unités privées si saturation.
+  Ajouté au packet S2c par steer.
+- S2c codeur 8235f90e : correctif écrit (Assign_Locations UTF_8_String, Pos code points + Byte_Pos octets par
+  Sequence_Width_At ; Code_Point_Count local via Sequence_Width_At), 4 tests (3279/0). Aucun test rouge possible :
+  défaut LATENT (Is_Valid_Short_Option_Char ASCII, donc octets = code points avant le `=`) — classification à faire
+  confirmer par Terra (règle). Observation : un positionnel seul reçoit Loc 0 .. 0 (Last = From). Tests `--@covers
+  none` : aucune LLR des positions de tokens dans llr_8_parse.yaml → arbitrage (LLR dérivée ?) via Terra.
+  prove-unit local = preuve à froid de la crate entière (> 1 h 30, 7/22 443 VC) : arrêté sur ma décision ;
+  `UNIT=` exige le chemin depuis la racine. Leçon : prove-unit local inutilisable sans cache chaud → le signaler au
+  parent ; diagnostic de preuve = VPS.
+- S2c commit 65b84754 (3279/0, format reflow lexer, prove-unit arrêté, aucun processus de preuve restant).
+- Position orchestrateur (AVANT avis Terra S2c) : (a) défaut LATENT : Assign_Locations est un sous-programme de
+  corps, appelé par le seul lexer après filtrage ASCII des noms courts → aucun appelant ne peut l'atteindre avec un
+  octet non ASCII avant le `=` ; correctif préparatoire, tests de non-régression suffisants. (b) Trace : les
+  positions de tokens (ADR-0030, legacy FUNC-PARSE-027) méritent une LLR dérivée dans llr_8_parse.yaml (Loc en code
+  points, valeur attachée lue au bon octet), à créer dans S2c (amend) si aucune LLR existante ne les énonce.
