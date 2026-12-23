@@ -56,6 +56,11 @@ coordination par le parent uniquement).
   Questions en français, autoportantes, options + recommandation.
 - P7. Agent muet : .rc, git log, ps, puis relance. Pas de handoff à 120k ; vers ~800k, HANDOFF complet ici + parent.
 
+- P8. (humain A-P-Repr, 2026-12-23, lots U5c/U5d) Une précondition publique de REPRÉSENTABILITÉ (borne de longueur
+  qui exclut un débordement à l'exécution) se décide par consensus orchestrateur + Codex aveugle, sans question
+  humaine, si : aucun appelant réel touché, un test, cas listé au rapport (§ décisions sans l'humain). Tout autre
+  changement de contrat public reste une question humaine.
+
 ## Règles permanentes (recopiées de workflow/utf8-u5b/notes.md l. 19-108)
 1. Délégation (humain 2026-12-14) : revue Codex à l'aveugle avant toute décision (Astra `codex/gpt-6.2-astra`
    thinking high pour la conception ; Terra, profil Reviewer `codex/gpt-5.6-terra`, pour classification/atteignabilité),
@@ -414,3 +419,11 @@ Snippet 650.
 - O-U5c-9 (consensus, Terra concordant avec ma position) : contrats PRIVÉS (partie privée lexer.ads:188) :
   Extract_Word Pre `Boundary_Cuts.Is_Boundary (Input, Start_Pos - 1)` ; Skip_Whitespace Post résultat non nul =
   frontière ; copie par séquences entières + invariant de frontière ; lemme de concaténation/coupe. Pas de question.
+- Parent 2026-12-23 : consigne prove-unit local RETIRÉE ; diagnostic = prove + prove-diff-cli au VPS (DETACH=1) après chaque sous-lot SPARK ; pas de seed du cache local.
+- Codeur preuve r2 Sonnet cd5be7e6 (archivé) : runs 9d6070b0 (96/111, NEW 4) puis
+  6421a6d1985b4b82b4c25ad1f02752d8 sur 6ee89528 : prove RC 0 (3709 s), prove-diff-cli RC 0, 88 / baseline 111,
+  NEW 0, FIXED 23 — vérifié par moi (remote-gate-wait) ; arbre 6ee89528 = HEAD 4e484ee0 (git diff vide). Commit
+  de preuve squashé : 23f4aed8. Assertion_Policy retirés (grep vide). Contrats privés Skip_Whitespace/Extract_Word
+  (Pre `Input'Length < Natural'Last`, frontière ; Post frontière) ; lemmes Lemma_Append, Lemma_Boundary_At_Start,
+  Lemma_Same_Content, Lemma_ASCII_Octet ; copie par séquences dans Extract_Word.
+- Revue Terra r2 du commit de preuve 23f4aed8 lancée.
