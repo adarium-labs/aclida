@@ -9,6 +9,19 @@ package body Aclida.CLI.Parsing.Lexer
   with SPARK_Mode
 is
 
+   --  Number of code points of a UTF-8 text: one per sequence, each sequence
+   --  of Aclida.UTF_8.Sequence_Width_At octets (well-formed by the subtype).
+   function Code_Point_Count (S : Aclida.UTF_8.UTF_8_String) return Natural is
+      Count  : Natural := 0;
+      Offset : Natural := 0;
+   begin
+      while Offset < S'Length loop
+         Offset := Offset + Aclida.UTF_8.Sequence_Width_At (S, Offset);
+         Count := Count + 1;
+      end loop;
+      return Count;
+   end Code_Point_Count;
+
    --  Character_Type counterparts of common ASCII control characters, used
    --  whenever Extract_Word builds a word octet by octet.  Constructed from
    --  Universal_Integer code points (HT=9, LF=10, CR=13).
@@ -634,16 +647,25 @@ is
    --  Index) produced, their level and their code-point range: the whole
    --  element for a single token; "--name" / "value" for "--name=value";
    --  one character per short option of a cluster and the rest for its
-   --  attached value.  Short option characters are ASCII, so their byte
-   --  and code-point positions coincide.
+   --  attached value.  Two coordinates walk Arg: Pos is the code point
+   --  (what Source_Loc records, ADR-0030) and Byte_Pos the octet index of
+   --  that same code point (what the '=' test reads).  Code point 1 is the
+   --  prefix, so both start after it.  Short option names are ASCII, one
+   --  octet each, so a short option advances Pos by one and Byte_Pos by the
+   --  width of its code point.
    procedure Assign_Locations
-     (Tokens : in out Tok.Token_Vector; From : Positive; Arg : String_Type; Index : Positive; Level : Natural)
+     (Tokens : in out Tok.Token_Vector;
+      From   : Positive;
+      Arg    : Aclida.UTF_8.UTF_8_String;
+      Index  : Positive;
+      Level  : Natural)
    with SPARK_Mode => Off
    is
-      Last   : constant Natural := Natural (Tok.Last_Index (Tokens));
-      CP_Len : constant Natural := Code_Point_Length (Arg);
+      Last     : constant Natural := Natural (Tok.Last_Index (Tokens));
+      CP_Len   : constant Natural := Code_Point_Count (Arg);
       use type Tok.Token_Kind;
-      Pos    : Positive := 2;
+      Pos      : Positive := 2;
+      Byte_Pos : Positive := (if Arg'Length = 0 then 1 else 1 + Aclida.UTF_8.Sequence_Width_At (Arg, 0));
    begin
       for K in From .. Last loop
          declare
@@ -654,7 +676,7 @@ is
                --  A lone value token after a consumed prefix ("-=" of "-=" & 80) covers the value's
                --  suffix of the element, not the element (the empty value sits on the last character).
                declare
-                  Value_Len   : constant Natural := Code_Point_Length (To_String_Type (Tok.Get_Value (T)));
+                  Value_Len   : constant Natural := Code_Point_Count (Tok.Get_Value (T));
                   Value_First : constant Natural := (if Value_Len = 0 then CP_Len else CP_Len - Value_Len + 1);
                begin
                   T.Loc :=
@@ -663,11 +685,10 @@ is
                      else (Arg => Index, First => 0, Last => 0));
                end;
             elsif T.Kind = Tok.Long_Option then
-               T.Loc := (Arg => Index, First => 1, Last => 2 + Code_Point_Length (To_String_Type (Tok.Get_Value (T))));
+               T.Loc := (Arg => Index, First => 1, Last => 2 + Code_Point_Count (Tok.Get_Value (T)));
             elsif T.Kind = Tok.Option_Value and then Tok.Element (Tokens, From).Kind = Tok.Long_Option then
                declare
-                  Eq : constant Positive :=
-                    3 + Code_Point_Length (To_String_Type (Tok.Get_Value (Tok.Element (Tokens, From))));
+                  Eq : constant Positive := 3 + Code_Point_Count (Tok.Get_Value (Tok.Element (Tokens, From)));
                begin
                   T.Loc :=
                     (if Eq < CP_Len
@@ -677,9 +698,13 @@ is
             elsif T.Kind = Tok.Short_Option then
                T.Loc := (Arg => Index, First => Pos, Last => Pos);
                Pos := Pos + 1;
+               --  The name is ASCII, but its width is read, not assumed.
+               Byte_Pos := Byte_Pos + Aclida.UTF_8.Sequence_Width_At (Arg, Byte_Pos - 1);
             else
-               if Pos <= Length (Arg) and then Element (Arg, Pos) = '=' then
+               --  The '=' is read at its octet index; the value's location stays in code points.
+               if Byte_Pos <= Arg'Length and then Byte (Arg, Byte_Pos) = '=' then
                   Pos := Pos + 1;
+                  Byte_Pos := Byte_Pos + 1;
                end if;
                T.Loc :=
                  (if Pos <= CP_Len
@@ -815,8 +840,7 @@ is
                   return Result;
                end if;
             end if;
-            --  Assign_Locations still works on String_Type (positions, S2c)
-            Assign_Locations (Result.Tokens, From, To_String_Type (Arg), I, Level);
+            Assign_Locations (Result.Tokens, From, Arg, I, Level);
          end;
       end loop;
 

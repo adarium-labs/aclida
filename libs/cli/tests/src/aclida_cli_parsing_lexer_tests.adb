@@ -1371,6 +1371,89 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert_Loc (Result.Tokens, 2, 1, 4, 6, "O4: value token");
    end Test_Location_Vector_O4;
 
+   --  S2c: a short flag followed by '=' and a multibyte value. The lexer reads
+   --  the '=' at its octet index (3 here) while Source_Loc keeps counting code
+   --  points: the value starts at code point 4.
+   procedure Test_Location_Short_Flag_Multibyte_Value (T : in out Lexer_Test) is
+      --@covers llr_8_parse.67
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Eacute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Args   : Vector := Empty_Vector (2);
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, Utf8 (Argv ("-v=" & Eacute)));
+      Result := Tokenize_Args (Args);
+      Assert (Is_Success (Result), "S2c short: Tokenize_Args should succeed");
+      Assert_Loc (Result.Tokens, 1, 1, 2, 2, "S2c short: flag token");
+      Assert_Loc (Result.Tokens, 2, 1, 4, 4, "S2c short: value after '=' at code point 4");
+      Assert (Tok.Get_Value (Tok.Element (Result.Tokens, 2)) = Eacute, "S2c short: value octets exact");
+   end Test_Location_Short_Flag_Multibyte_Value;
+
+   --  S2c: a multibyte long name and a multibyte value: the name spans code
+   --  points 1 .. 6 of "--café=x", and the value 値 sits at code point 8.
+   procedure Test_Location_Long_Multibyte_Name_And_Value (T : in out Lexer_Test) is
+      --@covers llr_8_parse.67
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Eacute       : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Cjk          : constant String := Character'Val (16#E5#) & Character'Val (16#80#) & Character'Val (16#A4#);
+      Name_Args    : Vector := Empty_Vector (2);
+      Value_Args   : Vector := Empty_Vector (2);
+      Name_Result  : Tokenize_Result;
+      Value_Result : Tokenize_Result;
+   begin
+      Append_String (Name_Args, Utf8 (Argv ("--caf" & Eacute & "=x")));
+      Name_Result := Tokenize_Args (Name_Args);
+      Assert (Is_Success (Name_Result), "S2c long: multibyte name should succeed");
+      Assert_Loc (Name_Result.Tokens, 1, 1, 1, 6, "S2c long: multibyte name token");
+      Assert_Loc (Name_Result.Tokens, 2, 1, 8, 8, "S2c long: value after multibyte name");
+
+      Append_String (Value_Args, Utf8 (Argv ("--name=" & Cjk)));
+      Value_Result := Tokenize_Args (Value_Args);
+      Assert (Is_Success (Value_Result), "S2c long: multibyte value should succeed");
+      Assert_Loc (Value_Result.Tokens, 1, 1, 1, 6, "S2c long: ASCII name token");
+      Assert_Loc (Value_Result.Tokens, 2, 1, 8, 8, "S2c long: multibyte value token");
+      Assert (Tok.Get_Value (Tok.Element (Value_Result.Tokens, 2)) = Cjk, "S2c long: value octets exact");
+   end Test_Location_Long_Multibyte_Name_And_Value;
+
+   --  S2c: an empty attached value ("--name=") keeps its '=' location; the
+   --  value token carries the empty text.
+   procedure Test_Location_Empty_Attached_Value (T : in out Lexer_Test) is
+      --@covers llr_8_parse.67
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Args   : Vector := Empty_Vector (2);
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, Utf8 (Argv ("--name=")));
+      Result := Tokenize_Args (Args);
+      Assert (Is_Success (Result), "S2c empty: Tokenize_Args should succeed");
+      Assert_Loc (Result.Tokens, 1, 1, 1, 6, "S2c empty: name token");
+      Assert_Loc (Result.Tokens, 2, 1, 7, 7, "S2c empty: empty value sits on the '='");
+      Assert (Tok.Get_Value (Tok.Element (Result.Tokens, 2)) = "", "S2c empty: value is empty");
+   end Test_Location_Empty_Attached_Value;
+
+   --  S2c: a multibyte positional argument before an option: the option's
+   --  locations are counted in its own argument and are not shifted by the
+   --  octets of the positional.
+   procedure Test_Location_Multibyte_Positional_Before_Option (T : in out Lexer_Test) is
+      --@covers llr_8_parse.67
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Eacute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Cjk    : constant String := Character'Val (16#E5#) & Character'Val (16#80#) & Character'Val (16#A4#);
+      Args   : Vector := Empty_Vector (4);
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, Utf8 (Argv (Eacute & Eacute)));
+      Append_String (Args, Utf8 (Argv ("--name=" & Cjk)));
+      Result := Tokenize_Args (Args);
+      Assert (Is_Success (Result), "S2c positional-before-option: Tokenize_Args should succeed");
+      Assert_Loc (Result.Tokens, 2, 2, 1, 6, "S2c positional-before-option: option name in arg 2");
+      Assert_Loc (Result.Tokens, 3, 2, 8, 8, "S2c positional-before-option: value in arg 2");
+   end Test_Location_Multibyte_Positional_Before_Option;
+
    ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
@@ -1505,6 +1588,17 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test (Caller.Create ("O2: replacement character locations", Test_Location_Vector_O2'Access));
       Result.Add_Test (Caller.Create ("O3: multibyte long name locations", Test_Location_Vector_O3'Access));
       Result.Add_Test (Caller.Create ("O4: short option multibyte value locations", Test_Location_Vector_O4'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("S2c: short flag with multibyte value after '=' location",
+            Test_Location_Short_Flag_Multibyte_Value'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("S2c: long multibyte name and value locations", Test_Location_Long_Multibyte_Name_And_Value'Access));
+      Result.Add_Test (Caller.Create ("S2c: empty attached value location", Test_Location_Empty_Attached_Value'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("S2c: multibyte positional before option", Test_Location_Multibyte_Positional_Before_Option'Access));
 
       return Result;
    end Suite;
