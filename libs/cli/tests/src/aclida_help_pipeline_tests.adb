@@ -644,6 +644,31 @@ package body Aclida_Help_Pipeline_Tests is
    end Test_Measure_Definition_Width_Basic;
 
    --  @relation(FUNC-HELP-001)
+   procedure Test_Measure_Definition_Width_Multibyte (T : in out Help_Pipeline_Test) is
+      --@covers none: Measure_Definition_Width is a private list-layout primitive; llr_12_help.15 states the generated
+      --  help, not this helper
+      pragma Unreferenced (T);
+      --  U+00E9 "é" as its two octets (a source literal would be re-encoded): one visible column, two octets.
+      E_Acute  : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+      Entry_1  : Help.Definition_Entry;
+      Measured : Natural;
+   begin
+      --  "été": 4 visible columns, 5 octets. A byte-based measure would return 5.
+      Entry_1.Left_Column := To_String_Type (E_Acute & "tat");
+      Entry_1.Right_Column := To_String_Type ("Enable verbose output");
+      Entry_1.Is_Deprecated := False;
+      Entry_1.Is_Hidden := False;
+
+      Doc_Seam.Reset_Layout_Fixture;
+      Doc_Seam.Append_Layout_Entry (Entry_1);
+
+      Measured := Doc_Seam.Measure_Layout_Fixture (80);
+      Assert
+        (Measured = 4,
+         "Measure_Definition_Width must count visible columns (4 for U+00E9 + 'tat'), not octets");
+   end Test_Measure_Definition_Width_Multibyte;
+
+   --  @relation(FUNC-HELP-001)
    procedure Test_Measure_Definition_Width_Capped (T : in out Help_Pipeline_Test) is
       --@covers none: Measure_Definition_Width is a private list-layout primitive; no test-verified statement specifies
       --  it
@@ -2657,6 +2682,8 @@ package body Aclida_Help_Pipeline_Tests is
         (Caller.Create ("Test_Wrap_Keeps_Multibyte_Words_Whole", Test_Wrap_Keeps_Multibyte_Words_Whole'Access));
       S.Add_Test (Caller.Create ("Test_Pad_Right_Counts_Code_Points", Test_Pad_Right_Counts_Code_Points'Access));
       S.Add_Test (Caller.Create ("Test_Measure_Definition_Width_Basic", Test_Measure_Definition_Width_Basic'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Measure_Definition_Width_Multibyte", Test_Measure_Definition_Width_Multibyte'Access));
       S.Add_Test (Caller.Create ("Test_Measure_Definition_Width_Capped", Test_Measure_Definition_Width_Capped'Access));
       S.Add_Test (Caller.Create ("Test_Render_Definition_List_Aligned", Test_Render_Definition_List_Aligned'Access));
 

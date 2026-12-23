@@ -106,6 +106,9 @@ package Aclida_Help_Pipeline_Tests is
    procedure Test_Measure_Definition_Width_Basic (T : in out Help_Pipeline_Test);
 
    --  @relation(FUNC-HELP-001)
+   procedure Test_Measure_Definition_Width_Multibyte (T : in out Help_Pipeline_Test);
+
+   --  @relation(FUNC-HELP-001)
    procedure Test_Measure_Definition_Width_Capped (T : in out Help_Pipeline_Test);
 
    --  @relation(FUNC-HELP-001)
