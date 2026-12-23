@@ -269,3 +269,33 @@ Snippet 650.
   seuls ; build cli RC 0 ; tests 3273 OK / 0 échec (sur ad61ade2, 50cbefaa = blancs seuls, build RC 0). Sign-off en
   double (trailer source + -s, même identité) : sans effet DCO.
 - En vol : runner Haiku VPS `prove prove-diff-cli` (mesure 1), DETACH=1 sur la branche.
+- Runner 44461c46-5fee-4f36-8444-c013c371e163 : VPS prove + prove-diff-cli sur 48789485 (mesure 1).
+
+## Position orchestrateur sur la forme d'API S2 (écrite AVANT l'avis Astra S2)
+- Précédents U5b (O-U5b-2/3/4, A9) : tout record PUBLIC de parsing-tokens/ast portant du texte → texte dans un
+  composant de type privé (Stored_String) + accesseurs `UTF_8_String` (Post 'First = 1) et constructeurs UTF-8 ;
+  collections publiques de chaînes → `Aclida.Containers.String_Vectors` ou type collection privé.
+- Lexer/parser : profils publics en `UTF_8_String` ; entrée argv = UTF_8_String validé en amont (Ingress) ; les
+  octets bruts ne passent pas par le lexer. Noms courts gardés en Character_Type (S4).
+- `Resolution_Result.Error_Name` : type privé `Unknown_Command_Name` gardé, contenu `Stored_String` issu de la valeur
+  AST typée, accesseur public `Unknown_Command_Name_Text (R) return UTF_8_String` (nom à décider), décidé A-U5b-15.
+- Seams de test suivent les profils. Positions (`Loc`) : en octets dès S2b ? → non, S2c dédié (Astra 1).
+- Astra 2a37c78d-9ebe-4934-9845-12999c3284a4 : avis aveugle forme d'API S2 (tokens/AST/lexer/parser).
+
+## Avis Astra 2a37c78d (forme d'API S2, lu après ma position) — archivé ; CONCORDANT
+- Commit 1 (S2a) : `Token` garde Kind/Loc/Level publics, `Value` dans un porteur privé (Stored_String) lu par
+  `Get_Value → UTF_8_String` ; fabriques UTF-8 ; `Make_Short_Option (Character_Type)` encode en UTF-8 ; Null_Token,
+  Tokens_Equal, Value_Length à sémantique préservée. AST : Unknown_Parameter (Name, Value), Parsed_Option (Name,
+  Value), Parsed_Flag (Name), Parsed_Argument (Value) masqués dans des porteurs privés, `Make_Unknown` ajouté ;
+  distinction valeur vide/absente préservée ; égalités comparent les mêmes champs (Unknown_Params_Equal ignore Loc et
+  Is_Positional). Porteurs définis avant l'instanciation des vecteurs (modèle Option_Text) ; Post de contenu sur les
+  fabriques. `Unknown_Command_Name` → porteur Stored_String ; `Get_Error_Name (Result) return UTF_8_String` total, vide
+  au succès ; Resolve_Command passe `AST.Get_Argument (Tree, 1)` ; détour `Error_Result_Text` supprimé.
+- Commit 2 (S2b) : lexer lit l'élément typé de String_Vectors ; `Is_*_String`, `Looks_Like_Negative_Number`,
+  `Tokenize` privé en UTF-8, Pre de longueur (10 000) gardées, bornes quelconques ; contrats Find_Char/Max_Token_Vector/
+  Append_Token gardés ; Extract_Word par fonction ou porteur (pas d'`out UTF_8_String`). Parser : `Option_Def` public,
+  porteur privé Long_Name/Description/Delimiters + 3 lecteurs, Short_Name Character_Type ; Def_* et
+  Too_Many_Unknown_Message en UTF-8 ; Options_Equal. Seams (libs/cli/tests/src) migrés ensemble. Champs
+  Message/Token des diagnostics de Parse_Result : coordonner avec S3c.
+- Impact : root_command.adb ~137 lignes candidates, tests lexer 179, parser 122, POSIX 77.
+- O-U5c-5 (consensus) : forme d'API S2 ci-dessus (conséquence d'A9 + A-U5b-15) ; accesseur `Get_Error_Name`.
