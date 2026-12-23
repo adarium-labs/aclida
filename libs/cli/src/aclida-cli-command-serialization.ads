@@ -646,6 +646,11 @@ package Aclida.CLI.Command.Serialization is
    --  provider raised while the document was built (its Name or its tokens).
    --  The document is then empty, and no exception leaves the procedure
    --  (ADR-0042 layer 7).
+   --
+   --  The serialization is total for a representable document. The dump has
+   --  no global capacity bound today (a pre-existing defect, tracked in the
+   --  backlog as KI-045 / Track 3), and the internal call of To_Json_String
+   --  from Emit_Quoted does not establish its precondition statically.
    procedure Serialize_To_JSON
      (Input : Dump_Input; Document : out String_Type; Outcome : out Aclida.CLI.Callback_Outcome.Outcome);
 
