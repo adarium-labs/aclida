@@ -33,7 +33,20 @@ Each entry has these fields, in this order:
 * **Status**: in force for the placement since layer 1 (commit `f9c8967`): the spec is On and the body is Off. The evidence items below are still planned.
 * **Why Off**: the body calls an access-to-subprogram value whose target is user code. That target is not analysable, so the body is outside SPARK. The call is the only place user code runs on the carrier path.
 * **Contract shape**: as shipped, `procedure Evaluate (Item : Handle; Context : Execution_Context; Status : out Predicate_Status; Exception_Name : out String_Type; Exception_Message : out String_Type) with Pre => not Is_Null (Item), Global => (In_Out => User_Code.World)`. The body sets `Status` to `Holds` or `Not_Holds`, or catches any exception (`when Error : others`), sets `Status` to `Raised`, and copies the exception name and message. No `Post` on user behaviour. No termination contract. (The ADR § 1 design used `Result` and `Outcome`; the shipped signature is the one above.)
-* **Provider dispatch (layer 6, T3-5, amended layer 7)**: `Aclida.CLI.Value_Providers.Handle.Callbacks` (`Try_Lookup`, `Try_Name`) and `Aclida.CLI.Shortcuts.Handle.Callbacks` (`Try_Lookup`, `Try_Name`, `Try_List`) are the same kind of body: spec `SPARK_Mode` On, body Off, `Global => (In_Out => User_Code.World)`. They are the only calls of provider user code in the library. Every call catches the provider's exception (layer 7 below). The callers are in `Aclida.CLI.Commands.Root_Command` (`Bind_Config_Providers`, `Bind_Shortcuts`, `Register_Shortcut_Provider`, `Handle_Shortcut_List`) and in the serializer `Aclida.CLI.Command.Serialization`.
+* **Provider dispatch (layer 6, T3-5, amended layer 7)**: `Aclida.CLI.Value_Providers.Handle.Callbacks`
+  (`Try_Lookup`, `Try_Name`) and `Aclida.CLI.Shortcuts.Handle.Callbacks` (`Try_Lookup`, `Try_Name`, `Try_List`)
+  are the same kind of body: spec `SPARK_Mode` On, body Off, `Global => (In_Out => User_Code.World)`. Their calls
+  are the lookup, name and list calls of the registry, execution and serialization paths. Every such call of
+  provider user code goes through them, and each one catches the provider's exception (layer 7 below). The
+  callers are in `Aclida.CLI.Commands.Root_Command` (`Bind_Config_Providers`, `Bind_Shortcuts`,
+  `Register_Shortcut_Provider`, `Handle_Shortcut_List`) and in the serializer `Aclida.CLI.Command.Serialization`.
+  * Two calls are outside this dispatch. The built-in handlers `shortcut add` and `shortcut remove` call the
+    provider's `Add` and `Remove` directly: `Handle_Shortcut_Add` in
+    `libs/cli/src/aclida-cli-commands-root_command.adb:3160` and `Handle_Shortcut_Remove` in
+    `libs/cli/src/aclida-cli-commands-root_command.adb:3209`. Neither handler body has an exception handler, so
+    an exception raised by `Add` or `Remove` leaves the handler body. It is caught in `Run_Handler`
+    (`libs/cli/src/aclida-cli-middleware_chain-callbacks.adb:270-273`), the layer 4 handler frame, and reported
+    as `callback-error`, exit code 3.
 * **Not claimed**:
   * that the body is analysed, or that the declared `Global` is verified against the callee;
   * that user code terminates;
