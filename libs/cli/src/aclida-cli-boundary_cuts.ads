@@ -20,7 +20,7 @@
 
 with Aclida.UTF_8;
 
-private package Aclida.CLI.Parsing.Boundary_Cuts
+private package Aclida.CLI.Boundary_Cuts
   with SPARK_Mode => On, Always_Terminates
 is
    --  Offset starts a well-formed sequence of S, or is the end of S.
@@ -78,4 +78,4 @@ is
      Pre    => Text'Length = 1 and then Aclida.UTF_8.Octet_At (Text, 0) <= 127,
      Post   => Aclida.UTF_8.Is_Well_Formed (Text);
 
-end Aclida.CLI.Parsing.Boundary_Cuts;
+end Aclida.CLI.Boundary_Cuts;

@@ -45,7 +45,7 @@ with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
-private with Aclida.CLI.Parsing.Boundary_Cuts;
+private with Aclida.CLI.Boundary_Cuts;
 private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Parsing.Lexer

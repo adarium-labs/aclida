@@ -316,7 +316,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
       Dummy : String_Type;
       I     : Natural;
    begin
-      I18n.Activate (Annotation_Spy'Access, +"");
+      I18n.Activate (Annotation_Spy'Access, "");
       Dummy := Help.Get_Option_Arity_Description (Ari.Exactly (2), False);
       Dummy := Help.Get_Option_Arity_Description (Ari.One_Plus, False);
       Dummy := Help.Get_Option_Arity_Description (Ari.At_Least (3), False);

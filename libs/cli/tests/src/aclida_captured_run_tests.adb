@@ -4202,7 +4202,7 @@ package body Aclida_Captured_Run_Tests is
       Default : constant String_Type := To_String_Type ("default");
       Shown   : String_Type;
    begin
-      Aclida.CLI.I18n.Activate (Spy_Translation'Access, To_String_Type ("fr"));
+      Aclida.CLI.I18n.Activate (Spy_Translation'Access, "fr");
       Aclida.CLI.I18n.Failure_Test_Seam.Clear_Translator_Disabled;
       Aclida.CLI.I18n.Failure_Test_Seam.Set_Policy (Aclida.CLI.I18n.Fallback);
       Aclida.CLI.I18n.Failure_Test_Seam.Set_Observer (Capture_Redacted'Access);
@@ -5535,7 +5535,7 @@ package body Aclida_Captured_Run_Tests is
          Context : Ctx.Execution_Context := Ctx.Create_Context (7, Path);
       begin
          Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
-         Aclida.CLI.I18n.Activate (Spy_Translation'Access, To_String_Type ("fr"));
+         Aclida.CLI.I18n.Activate (Spy_Translation'Access, "fr");
          Aclida.CLI.I18n.Failure_Test_Seam.Clear_Translator_Disabled;
          Aclida.CLI.I18n.Failure_Test_Seam.Set_Policy (Aclida.CLI.I18n.Fallback);
          Aclida.CLI.I18n.Failure_Test_Seam.Set_Observer (Record_To_Reported'Access);

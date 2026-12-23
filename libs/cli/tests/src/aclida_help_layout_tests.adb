@@ -1017,7 +1017,7 @@ package body Aclida_Help_Layout_Tests is
             Root.Add_Option (App, Option);
          end;
       end loop;
-      I18n.Activate (Marker_Spy'Access, +"");
+      I18n.Activate (Marker_Spy'Access, "");
       Build_Doc (App, Doc);
       I18n.Deactivate;
 
@@ -1048,7 +1048,7 @@ package body Aclida_Help_Layout_Tests is
       for I in 1 .. Entities loop
          Root.Add_Environment_Variable (App, Strs.Create_Environment_Variable (Name => ("APP_VAR_" & Image_Of (I))));
       end loop;
-      I18n.Activate (Marker_Spy'Access, +"");
+      I18n.Activate (Marker_Spy'Access, "");
       Build_Doc (App, Doc);
       I18n.Deactivate;
 
@@ -1146,7 +1146,7 @@ package body Aclida_Help_Layout_Tests is
             Root.Add_Option (App, Option);
          end;
       end loop;
-      I18n.Activate (Collision_Spy'Access, +"");
+      I18n.Activate (Collision_Spy'Access, "");
       Build_Doc (App, Doc);
       I18n.Deactivate;
 
@@ -1254,7 +1254,7 @@ package body Aclida_Help_Layout_Tests is
    begin
       I18n.Deactivate;
       Add_Categories_Then_Collision (App, Real_Group_Slots + 1, Cat_Weird'Access);
-      I18n.Activate (Collision_Spy'Access, +"");
+      I18n.Activate (Collision_Spy'Access, "");
       Build_Doc (App, Doc);
       I18n.Deactivate;
       Late_Grp := Group_Containing (Doc, "--late ");
@@ -1316,7 +1316,7 @@ package body Aclida_Help_Layout_Tests is
       --  A late category whose resolved title (literal or translated) equals
       --  the overflow title; routing keys on Is_Overflow, not the title.
       Seam_Append (+"Other options", +"--late1 ", 2);
-      I18n.Activate (Collision_Spy'Access, +"");
+      I18n.Activate (Collision_Spy'Access, "");
       declare
          Translated : constant String_Type :=
            I18n.Translate ((Msgid => +"Weird", Msgctxt => +"app-text", others => <>));
@@ -1410,7 +1410,7 @@ package body Aclida_Help_Layout_Tests is
       Overflow : Seam.Routed_Group;
    begin
       Seam.Reset_Routing_Fixture;
-      I18n.Activate (Collision_Spy'Access, +"");
+      I18n.Activate (Collision_Spy'Access, "");
       declare
          Translated : constant String_Type :=
            I18n.Translate ((Msgid => +"Weird", Msgctxt => +"app-text", others => <>));

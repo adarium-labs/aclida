@@ -599,7 +599,7 @@ begin
    --  root command.  Get_Translation_Function returns the stored handle
    --  (null when cleared).
    Root.Set_Translation_Function (App, Showcase_App_I18n.French_Translate'Access);
-   Root.Set_Locale (App, To_String_Type ("fr"));
+   Root.Set_Locale (App, "fr");
 
    Put_Demo_Line ("--- i18n demo: French stub seam (FUNC-I18N-003/004) ---");
 
@@ -607,12 +607,12 @@ begin
    --  environment detection and is readable at any time — but it is
    --  NEVER passed to the callback.  Normalize_Locale is the pure
    --  primary-subtag helper ("C"/"POSIX" -> "").
-   Put_Demo_Line ("root locale override : " & To_Latin_1 (Root.Get_Locale (App)));
+   Put_Demo_Line ("root locale override : " & Root.Get_Locale (App));
    Put_Demo_Line
      ("Normalize_Locale     : 'fr_FR.UTF-8' -> '"
-      & To_Latin_1 (I18n.Normalize_Locale (To_String_Type ("fr_FR.UTF-8")))
+      & I18n.Normalize_Locale ("fr_FR.UTF-8")
       & "', 'C' -> '"
-      & To_Latin_1 (I18n.Normalize_Locale (To_String_Type ("C")))
+      & I18n.Normalize_Locale ("C")
       & "'");
 
    --  Self-contained seam consult: Root_Command activates the process-wide
@@ -674,7 +674,7 @@ begin
      ("seam active/locale   : "
       & Boolean'Image (I18n.Active_Translation_Installed)
       & " / '"
-      & To_Latin_1 (I18n.Get_Active_Locale)
+      & I18n.Get_Active_Locale
       & "'");
 
    --  Teardown: restore the identity mapping (byte-identical default,
@@ -683,12 +683,12 @@ begin
    --  FUNC-I18N-002) so Run below behaves exactly as before the demo.
    I18n.Deactivate;
    Root.Clear_Translation_Function (App);
-   Root.Set_Locale (App, Empty_String);
+   Root.Set_Locale (App, "");
    Put_Demo_Line
      ("after clear/detect   : seam="
       & Boolean'Image (I18n.Active_Translation_Installed)
       & " locale='"
-      & To_Latin_1 (Root.Get_Locale (App))
+      & Root.Get_Locale (App)
       & "'");
 
    ---------------------------------------------------------------------------

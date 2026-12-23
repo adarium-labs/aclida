@@ -423,18 +423,24 @@ package body Aclida_I18n_Tests is
    --  sides are "" in a bare CI environment.
    ---------------------------------------------------------------------------
 
+   --  The normalized value of the environment variable Name, as String_Type.
+   function Normalized_Env (Name : String_Type) return String_Type is
+   begin
+      return To_String_Type (I18n.Normalize_Locale (String_Types.To_UTF_8 (Env.Get_Env (Name))));
+   end Normalized_Env;
+
    function Env_Expected_Locale return String_Type is
    begin
       if Env.Env_Exists (To_String_Type ("LC_ALL")) and then not Is_Empty (Env.Get_Env (To_String_Type ("LC_ALL"))) then
-         return I18n.Normalize_Locale (Env.Get_Env (To_String_Type ("LC_ALL")));
+         return Normalized_Env (To_String_Type ("LC_ALL"));
       end if;
       if Env.Env_Exists (To_String_Type ("LC_MESSAGES"))
         and then not Is_Empty (Env.Get_Env (To_String_Type ("LC_MESSAGES")))
       then
-         return I18n.Normalize_Locale (Env.Get_Env (To_String_Type ("LC_MESSAGES")));
+         return Normalized_Env (To_String_Type ("LC_MESSAGES"));
       end if;
       if Env.Env_Exists (To_String_Type ("LANG")) and then not Is_Empty (Env.Get_Env (To_String_Type ("LANG"))) then
-         return I18n.Normalize_Locale (Env.Get_Env (To_String_Type ("LANG")));
+         return Normalized_Env (To_String_Type ("LANG"));
       end if;
       return Empty_String;
    end Env_Expected_Locale;
@@ -492,7 +498,7 @@ package body Aclida_I18n_Tests is
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
-      Assert (To_Latin_1 (I18n.Get_Active_Locale) = "", "Get_Active_Locale shall be empty when no seam is active");
+      Assert (I18n.Get_Active_Locale = "", "Get_Active_Locale shall be empty when no seam is active");
    end Test_Active_Locale_Empty_When_No_Seam_Active;
 
    ---------------------------------------------------------------------------
@@ -507,7 +513,7 @@ package body Aclida_I18n_Tests is
       Result : String_Type;
    begin
       I18n.Deactivate;
-      I18n.Activate (Fr_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Fr_Translate'Access, "fr");
       Result := I18n.Translate (Make_Simple ("Show verbose output"));
       Assert
         (To_Latin_1 (Result) = "Affiche la sortie verbeuse",
@@ -525,7 +531,7 @@ package body Aclida_I18n_Tests is
       Result : String_Type;
    begin
       I18n.Deactivate;
-      I18n.Activate (Fr_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Fr_Translate'Access, "fr");
       Result := I18n.Translate (Make_Contextual ("usage-prefix", "Usage:"));
       Assert
         (To_Latin_1 (Result) = "Utilisation :",
@@ -547,7 +553,7 @@ package body Aclida_I18n_Tests is
       Result : String_Type;
    begin
       I18n.Deactivate;
-      I18n.Activate (Fr_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Fr_Translate'Access, "fr");
       Result := I18n.Translate (Make_Contextual ("error", "Usage:"));
       Assert
         (To_Latin_1 (Result) = "Usage:",
@@ -565,7 +571,7 @@ package body Aclida_I18n_Tests is
       Result : String_Type;
    begin
       I18n.Deactivate;
-      I18n.Activate (Fr_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Fr_Translate'Access, "fr");
       Result := I18n.Translate (Make_Simple ("This msgid has no catalog entry"));
       Assert
         (To_Latin_1 (Result) = "This msgid has no catalog entry",
@@ -582,7 +588,7 @@ package body Aclida_I18n_Tests is
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
-      I18n.Activate (Fr_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Fr_Translate'Access, "fr");
       I18n.Deactivate;
       Assert (not I18n.Active_Translation_Installed, "Deactivate shall clear the active seam");
       Assert
@@ -598,7 +604,7 @@ package body Aclida_I18n_Tests is
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
-      I18n.Activate (null, To_String_Type ("fr"));
+      I18n.Activate (null, "fr");
       Assert
         (not I18n.Active_Translation_Installed,
          "Activate with a null Translator is the Deactivate equivalent: no callback active");
@@ -615,9 +621,9 @@ package body Aclida_I18n_Tests is
       Active_Locale : String_Type;
    begin
       I18n.Deactivate;
-      I18n.Activate (Fr_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Fr_Translate'Access, "fr");
       Assert (I18n.Active_Translation_Installed, "Activate with a callback shall install the seam");
-      Active_Locale := I18n.Get_Active_Locale;
+      Active_Locale := To_String_Type (I18n.Get_Active_Locale);
       Assert
         (To_Latin_1 (Active_Locale) = "fr",
          String'("Activate shall expose the effective locale metadata,")
@@ -638,7 +644,7 @@ package body Aclida_I18n_Tests is
       Result : String_Type;
    begin
       I18n.Deactivate;
-      I18n.Activate (Recording_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Recording_Translate'Access, "fr");
       Reset_Recording;
       Result := I18n.Translate (Make_Plural ("file", "files", 1));
       Assert (Callback_Call_Count = 1, "Translate shall invoke the callback exactly once for a plural request");
@@ -663,7 +669,7 @@ package body Aclida_I18n_Tests is
       Result : String_Type;
    begin
       I18n.Deactivate;
-      I18n.Activate (Recording_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Recording_Translate'Access, "fr");
       for C of Counts loop
          Reset_Recording;
          Result := I18n.Translate (Make_Plural ("file", "files", C));
@@ -694,7 +700,7 @@ package body Aclida_I18n_Tests is
       Result : String_Type;
    begin
       I18n.Deactivate;
-      I18n.Activate (Recording_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Recording_Translate'Access, "fr");
       Reset_Recording;
       Result :=
         I18n.Translate
@@ -730,7 +736,7 @@ package body Aclida_I18n_Tests is
       Req.Params (1) := To_String_Type ("only-value");
       Req.Params (2) := To_String_Type ("UNSET-SENTINEL");
       I18n.Deactivate;
-      I18n.Activate (Recording_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Recording_Translate'Access, "fr");
       Reset_Recording;
       Result := I18n.Translate (Req);
       Assert (Last_Param_Count = 1, "Param_Count shall be forwarded as-is when it is below Max_Translation_Params");
@@ -754,7 +760,7 @@ package body Aclida_I18n_Tests is
       Result : String_Type;
    begin
       I18n.Deactivate;
-      I18n.Activate (Marker_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Marker_Translate'Access, "fr");
       Result := I18n.Translate (Make_Simple ("anything"));
       Assert
         (To_Latin_1 (Result) = "[verbatim] {0} %s {1} <n>",
@@ -772,7 +778,7 @@ package body Aclida_I18n_Tests is
       Result : String_Type;
    begin
       I18n.Deactivate;
-      I18n.Activate (Recording_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Recording_Translate'Access, "fr");
       Reset_Recording;
       Result := I18n.Translate (Make_Simple ("Plain message"));
       Assert (Callback_Call_Count = 1, "Translate shall invoke the callback exactly once for a simple request");
@@ -804,7 +810,14 @@ package body Aclida_I18n_Tests is
       --  spec i18n.md §4.3): territory subtags dropped, codeset and
       --  modifier stripped, C/POSIX -> "" (gettext "untranslated"
       --  semantics, lowercase c/posix accepted via backend To_Lower).
-      Locale_Table : constant array (1 .. 13) of Locale_Case :=
+      --  UTF-8 octets of U+00E9 (e acute) and U+00C4 (A diaeresis).
+      E_Acute     : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+      A_Diaeresis : constant String := [Character'Val (16#C3#), Character'Val (16#84#)];
+      --  UTF-8 octets of U+0130 (I dot above): two octets, lower-cased to 'i' by
+      --  no same-length mapping, so "POS<I dot>X" is not the untranslated "posix".
+      I_Dot_Above : constant String := [Character'Val (16#C4#), Character'Val (16#B0#)];
+
+      Locale_Table : constant array (1 .. 18) of Locale_Case :=
         [(To_String_Type ("fr_FR.UTF-8"), To_String_Type ("fr")),
          (To_String_Type ("en_US.UTF-8"), To_String_Type ("en")),
          (To_String_Type ("de_DE"), To_String_Type ("de")),
@@ -817,12 +830,21 @@ package body Aclida_I18n_Tests is
          (Empty_String, Empty_String),
          (To_String_Type ("fr_FR@euro"), To_String_Type ("fr")),
          (To_String_Type ("fr"), To_String_Type ("fr")),
-         (To_String_Type ("sr_RS@latin"), To_String_Type ("sr"))];
+         (To_String_Type ("sr_RS@latin"), To_String_Type ("sr")),
+         --  Non-ASCII octets: the cut is at an ASCII separator, after whole sequences.
+         --  The octets are spelled out: with -gnatW8 a non-ASCII character literal is
+         --  one Latin-1 octet, not its UTF-8 sequence.
+         (To_String_Type ("fr_FR@" & E_Acute), To_String_Type ("fr")),
+         (To_String_Type (E_Acute & "_FR.UTF-8"), To_String_Type (E_Acute)),
+         (To_String_Type (A_Diaeresis), To_String_Type (A_Diaeresis)),
+         --  Frozen against the former Simple_To_Lower result (9d4a41b8~1): "POS<I dot>X" is kept as is.
+         (To_String_Type ("POS" & I_Dot_Above & "X"), To_String_Type ("POS" & I_Dot_Above & "X")),
+         (To_String_Type ("POS" & I_Dot_Above & "X.UTF-8"), To_String_Type ("POS" & I_Dot_Above & "X"))];
 
       Result : String_Type;
    begin
       for Lc of Locale_Table loop
-         Result := I18n.Normalize_Locale (Lc.Raw);
+         Result := To_String_Type (I18n.Normalize_Locale (String_Types.To_UTF_8 (Lc.Raw)));
          Assert
            (To_Latin_1 (Result) = To_Latin_1 (Lc.Expected),
             String'("Normalize_Locale ('")
@@ -850,8 +872,8 @@ package body Aclida_I18n_Tests is
       First    : String_Type;
       Second   : String_Type;
    begin
-      First := I18n.Detect_Locale;
-      Second := I18n.Detect_Locale;
+      First := To_String_Type (I18n.Detect_Locale);
+      Second := To_String_Type (I18n.Detect_Locale);
       Assert
         (To_Latin_1 (First) = To_Latin_1 (Second),
          String'("Detect_Locale shall be stable across consecutive queries,")
@@ -877,8 +899,8 @@ package body Aclida_I18n_Tests is
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Got : String_Type;
    begin
-      Root.Set_Locale (R, To_String_Type ("fr"));
-      Got := Root.Get_Locale (R);
+      Root.Set_Locale (R, "fr");
+      Got := To_String_Type (Root.Get_Locale (R));
       Assert
         (To_Latin_1 (Got) = "fr",
          String'("Set_Locale override shall be readable via Get_Locale,")
@@ -888,8 +910,8 @@ package body Aclida_I18n_Tests is
       --  "fr-FR" carries no documented separator (no '.', '_', '@'), so it
       --  round-trips as stored under both the raw-storage and the
       --  normalized-storage readings of the contract.
-      Root.Set_Locale (R, To_String_Type ("fr-FR"));
-      Got := Root.Get_Locale (R);
+      Root.Set_Locale (R, "fr-FR");
+      Got := To_String_Type (Root.Get_Locale (R));
       Assert
         (To_Latin_1 (Got) = "fr-FR",
          String'("A second override shall replace the first as stored,")
@@ -906,12 +928,10 @@ package body Aclida_I18n_Tests is
       Expected : constant String_Type := Env_Expected_Locale;
       Got      : String_Type;
    begin
-      Root.Set_Locale (R, To_String_Type ("de"));
-      Assert
-        (To_Latin_1 (Root.Get_Locale (R)) = "de",
-         "An explicit override shall take precedence over environment detection");
-      Root.Set_Locale (R, Empty_String);
-      Got := Root.Get_Locale (R);
+      Root.Set_Locale (R, "de");
+      Assert (Root.Get_Locale (R) = "de", "An explicit override shall take precedence over environment detection");
+      Root.Set_Locale (R, "");
+      Got := To_String_Type (Root.Get_Locale (R));
       Assert
         (To_Latin_1 (Got) = To_Latin_1 (Expected),
          String'("Setting an empty locale shall restore environment detection")
@@ -931,7 +951,7 @@ package body Aclida_I18n_Tests is
       Expected : constant String_Type := Env_Expected_Locale;
       Got      : String_Type;
    begin
-      Got := Root.Get_Locale (R);
+      Got := To_String_Type (Root.Get_Locale (R));
       Assert
         (To_Latin_1 (Got) = To_Latin_1 (Expected),
          String'("A fresh root's effective locale shall be the normalized detected")
@@ -953,9 +973,9 @@ package body Aclida_I18n_Tests is
       Expected : constant String_Type := Env_Expected_Locale;
       Got      : String_Type;
    begin
-      Root.Set_Locale (R1, To_String_Type ("fr"));
-      Assert (To_Latin_1 (Root.Get_Locale (R1)) = "fr", "The root that set the override shall read it back");
-      Got := Root.Get_Locale (R2);
+      Root.Set_Locale (R1, "fr");
+      Assert (Root.Get_Locale (R1) = "fr", "The root that set the override shall read it back");
+      Got := To_String_Type (Root.Get_Locale (R2));
       Assert
         (To_Latin_1 (Got) = To_Latin_1 (Expected),
          String'("The override lives on the root that set it: another root")
@@ -1184,7 +1204,7 @@ package body Aclida_I18n_Tests is
       R : Ary.Arity_Result;
    begin
       I18n.Deactivate;
-      I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Substituting_Translate'Access, "fr");
       Reset_Recording;
 
       R := Ary.Validate_Arity (Ary.Arity'(Ary.Exactly (3)), 2);
@@ -1265,7 +1285,7 @@ package body Aclida_I18n_Tests is
       Rendered   : String_Type;
    begin
       I18n.Deactivate;
-      I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Substituting_Translate'Access, "fr");
       Reset_Recording;
 
       Par.Option_Vectors.Append
@@ -1312,7 +1332,7 @@ package body Aclida_I18n_Tests is
       Rendered   : String_Type;
    begin
       I18n.Deactivate;
-      I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Substituting_Translate'Access, "fr");
       Reset_Recording;
 
       Par.Option_Vectors.Append
@@ -1396,7 +1416,7 @@ package body Aclida_I18n_Tests is
       Result             : Pri.Evaluation_Result;
    begin
       I18n.Deactivate;
-      I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Substituting_Translate'Access, "fr");
       Reset_Recording;
 
       Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata ("config_loaded"));
@@ -1442,7 +1462,7 @@ package body Aclida_I18n_Tests is
       Result             : Pri.Evaluation_Result;
    begin
       I18n.Deactivate;
-      I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Substituting_Translate'Access, "fr");
 
       --  Metadata_Key_Equals: the expected value is the third parameter and
       --  the msgid is the equals-specific template.
@@ -1568,7 +1588,7 @@ package body Aclida_I18n_Tests is
       Result : Val.Validation_Result;
    begin
       I18n.Deactivate;
-      I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
+      I18n.Activate (Substituting_Translate'Access, "fr");
       Reset_Recording;
 
       Result := Val.Matches_Pattern ("HELLO", "^[a-z]+$");

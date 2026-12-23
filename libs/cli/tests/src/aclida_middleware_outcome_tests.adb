@@ -1382,7 +1382,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Enclosing_Calls_Next'Access, Priority => 100);
       Exec.Register_Middleware (Engine, 1, Raise_Boom_Middleware'Access, Priority => 200);
-      Aclida.CLI.I18n.Activate (Failing_Translation'Access, To_String_Type ("en"));
+      Aclida.CLI.I18n.Activate (Failing_Translation'Access, "en");
       begin
          Exec.Execute_Command (Engine, Context, Result);
       exception
@@ -1456,7 +1456,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Enclosing_Calls_Next'Access, Priority => 100);
       Exec.Register_Middleware (Engine, 1, Raise_Boom_Middleware'Access, Priority => 200);
-      Aclida.CLI.I18n.Activate (Injected_Driver_Fault'Access, To_String_Type ("en"));
+      Aclida.CLI.I18n.Activate (Injected_Driver_Fault'Access, "en");
       begin
          Exec.Execute_Command (Engine, Context, Result);
       exception
@@ -1516,7 +1516,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Translating_Handler'Access);
       Handler_Translation_Armed := False;
-      Aclida.CLI.I18n.Activate (Armed_Driver_Fault'Access, To_String_Type ("en"));
+      Aclida.CLI.I18n.Activate (Armed_Driver_Fault'Access, "en");
       begin
          Exec.Execute_Command (Engine, Context, Result);
       exception
@@ -1744,7 +1744,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Enclosing_Calls_Next'Access, Priority => 100);
       Exec.Register_Middleware (Engine, 1, Raise_Boom_Middleware'Access, Priority => 200);
-      Aclida.CLI.I18n.Activate (Asserting_Translation'Access, To_String_Type ("en"));
+      Aclida.CLI.I18n.Activate (Asserting_Translation'Access, "en");
       begin
          Exec.Execute_Command (Engine, Context, Result);
       exception

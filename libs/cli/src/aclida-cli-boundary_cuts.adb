@@ -8,7 +8,7 @@
 with Aclida.UTF_8_Lemmas;
 with Aclida.UTF_8_Steps;
 
-package body Aclida.CLI.Parsing.Boundary_Cuts
+package body Aclida.CLI.Boundary_Cuts
   with SPARK_Mode => On
 is
    use Aclida.UTF_8;
@@ -223,4 +223,4 @@ is
       return S (S'First + Low .. S'First + (High - 1));
    end Cut;
 
-end Aclida.CLI.Parsing.Boundary_Cuts;
+end Aclida.CLI.Boundary_Cuts;

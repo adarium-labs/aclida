@@ -114,6 +114,7 @@ with Aclida.CLI.Validation;
 with Aclida.Terminal;
 with String_Types.Command_Line;
 private with Aclida.CLI.Command.Serialization;
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Commands.Root_Command is
 
@@ -1505,7 +1506,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root   The root command
    --  @param Locale Locale to set (e.g. "fr"); empty to re-detect
    --  @relation(FUNC-I18N-002)
-   procedure Set_Locale (Root : Root_Command_Access; Locale : String_Type);
+   procedure Set_Locale (Root : Root_Command_Access; Locale : Aclida.UTF_8.UTF_8_String);
 
    --  Effective locale: the explicit override when set, else the lazily
    --  detected + cached environment locale (LC_ALL > LC_MESSAGES > LANG,
@@ -1514,7 +1515,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @return The effective locale, or "" when none is resolvable
    --  @relation(FUNC-I18N-002)
-   function Get_Locale (Root : Root_Command_Access) return String_Type;
+   function Get_Locale (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Version Metadata
@@ -2582,7 +2583,7 @@ private
       --  Explicit locale override; empty = environment detection
       --  (LC_ALL > LC_MESSAGES > LANG, normalized, lazily cached)
       --  @relation(FUNC-I18N-002)
-      Locale_Override : String_Type := Empty_String;
+      Locale_Override : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored ("");
    end record;
 
    ---------------------------------------------------------------------------

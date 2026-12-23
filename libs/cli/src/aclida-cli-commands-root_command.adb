@@ -52,7 +52,6 @@ with Aclida.CLI.Value_Slices;
 with Aclida.OS_Ingress;
 with Aclida.Conversion;
 with Aclida.OS_Ingress_Decoding;
-with Aclida.UTF_8_Storage;
 with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
@@ -2511,9 +2510,9 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  Explicit override; an empty Locale clears it, restoring environment
    --  detection for the next Get_Locale.  @relation(FUNC-I18N-002)
-   procedure Set_Locale (Root : Root_Command_Access; Locale : String_Type) is
+   procedure Set_Locale (Root : Root_Command_Access; Locale : Aclida.UTF_8.UTF_8_String) is
    begin
-      Root.Locale_Override := Locale;
+      Root.Locale_Override := Aclida.UTF_8_Storage.To_Stored (Locale);
    end Set_Locale;
 
    --  Effective locale: the explicit override when set, else the lazily
@@ -2521,10 +2520,10 @@ package body Aclida.CLI.Commands.Root_Command is
    --  normalized — the lazy cache lives in Aclida.CLI.I18n.Detect_Locale,
    --  "lazy, side-effect free" per FUNC-I18N-002).
    --  @relation(FUNC-I18N-002)
-   function Get_Locale (Root : Root_Command_Access) return String_Type is
+   function Get_Locale (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String is
    begin
-      if String_Types.Length (Root.Locale_Override) > 0 then
-         return Root.Locale_Override;
+      if Aclida.UTF_8_Storage.Length (Root.Locale_Override) > 0 then
+         return Aclida.UTF_8_Storage.Value (Root.Locale_Override);
       end if;
 
       return Aclida.CLI.I18n.Detect_Locale;

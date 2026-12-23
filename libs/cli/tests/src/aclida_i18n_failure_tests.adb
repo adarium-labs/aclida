@@ -108,7 +108,7 @@ package body Aclida_I18n_Failure_Tests is
    begin
       Reset;
       Seam.Set_Policy (Aclida.CLI.I18n.Fallback);
-      Aclida.CLI.I18n.Activate (Translator, To_String_Type ("fr"));
+      Aclida.CLI.I18n.Activate (Translator, "fr");
    end Arm;
 
    overriding
@@ -214,7 +214,7 @@ package body Aclida_I18n_Failure_Tests is
    begin
       Reset;
       Seam.Set_Policy (Aclida.CLI.I18n.Propagate);
-      Aclida.CLI.I18n.Activate (Raising'Access, To_String_Type ("fr"));
+      Aclida.CLI.I18n.Activate (Raising'Access, "fr");
 
       begin
          Text := Sites.Tr (To_String_Type ("Hello"), "error");
@@ -240,7 +240,7 @@ package body Aclida_I18n_Failure_Tests is
       Assert (Seam.Translator_Disabled, "the guard shall be set after the failure");
 
       --  A later install in the same run (as an in-run help request does).
-      Aclida.CLI.I18n.Activate (Raising'Access, To_String_Type ("fr"));
+      Aclida.CLI.I18n.Activate (Raising'Access, "fr");
       Assert (Seam.Translator_Disabled, "Activate shall not reset the guard");
       Assert (To_Latin_1 (Sites.Tr (To_String_Type ("Again"), "error")) = "Again", "the guard shall keep the default");
       Assert (Spy_Calls = 1, "a re-installed translator shall not be called after a failure in the run");
@@ -867,7 +867,7 @@ package body Aclida_I18n_Failure_Tests is
    procedure Arm_Empty is
    begin
       Reset;
-      Aclida.CLI.I18n.Activate (Empty_Translation'Access, To_String_Type ("fr"));
+      Aclida.CLI.I18n.Activate (Empty_Translation'Access, "fr");
    end Arm_Empty;
 
    --  @relation(FUNC-I18N-003)

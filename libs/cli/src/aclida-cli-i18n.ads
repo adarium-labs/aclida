@@ -110,6 +110,7 @@
 --    - ADR-0015: captured callback handles, no name/index lookup
 --    - ADR-0023/0024/0025: extraction and doc-tool output stay external
 
+with Aclida.UTF_8;
 with String_Types; use String_Types;
 
 package Aclida.CLI.I18n is
@@ -220,7 +221,7 @@ package Aclida.CLI.I18n is
    --  @param Locale     Effective locale metadata (empty when
    --                    detected-empty); never passed to the callback
    --  @relation(FUNC-I18N-003)
-   procedure Activate (Translator : Translation_Func; Locale : String_Type)
+   procedure Activate (Translator : Translation_Func; Locale : Aclida.UTF_8.UTF_8_String)
    with SPARK_Mode => Off;
 
    --  Remove the active seam (identity restored).
@@ -288,13 +289,13 @@ package Aclida.CLI.I18n is
    --
    --  @return The active seam's locale, or "" when none/detected-empty
    --  @relation(FUNC-I18N-002)
-   function Get_Active_Locale return String_Type;
+   function Get_Active_Locale return Aclida.UTF_8.UTF_8_String;
 
    --  Pure normalization: primary language subtag of a POSIX locale value.
    --
    --  "fr_FR.UTF-8" -> "fr"; "sr_RS@latin" -> "sr"; "C", "POSIX", and any
    --  value starting "C." / "POSIX." -> "" (gettext "untranslated"
-   --  semantics; lowercase "c" / "posix" accepted via backend Simple_To_Lower);
+   --  semantics; lowercase "c" / "posix" accepted, ASCII letters folded);
    --  "" -> "".  Territory subtags are dropped: applications needing
    --  territory-specific catalogs (pt_BR vs pt_PT) read the raw environment
    --  themselves — the framework does not consult LANGUAGE.  No side
@@ -307,7 +308,8 @@ package Aclida.CLI.I18n is
    --  @param Raw Raw locale value (e.g. "fr_FR.UTF-8")
    --  @return The normalized primary language subtag (possibly empty)
    --  @relation(FUNC-I18N-002)
-   function Normalize_Locale (Raw : String_Type) return String_Type;
+   function Normalize_Locale (Raw : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   with SPARK_Mode => On, Post => Normalize_Locale'Result'Length <= Raw'Length;
 
    --  Environment detection, LC_ALL > LC_MESSAGES > LANG: the first
    --  variable that is set and non-empty wins; none -> "".  Read through
@@ -319,7 +321,7 @@ package Aclida.CLI.I18n is
    --
    --  @return The normalized detected locale, or "" when unset
    --  @relation(FUNC-I18N-002)
-   function Detect_Locale return String_Type
+   function Detect_Locale return Aclida.UTF_8.UTF_8_String
    with SPARK_Mode => Off;
 
 private
