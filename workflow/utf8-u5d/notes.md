@@ -343,7 +343,11 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   intacts) → P5 revue close. P4 r2 DO NOT SHIP : F1 MAINTAINED P1 (adb:200 `Position := Position + Point.Step`
   déborde pour une chaîne d'un octet indexée à Natural'Last) → REFUS P4 = 2/2 → ESCALADE Sonnet 5.5 neuf (règle 3).
   Avis Emit_Quoted : concordant avec ma position (dump sans borne globale, préexistant, hors U5d) → Q-U5d-P4-2 bis.
-- Runner P4+P5 Haiku 4f4e62ca-2847-4298-9bcf-23df770b4d30 (VPS @a54ac2c5), 2026-12-23.
+- (archivé) Runner P4+P5 4f4e62ca : VPS run 6f739933 @a54ac2c5, state=ok gate_rc=0 (vérifié : final.rc 0) ;
+  build-dev 0, test-cli 0 (3289), e2e 0, prove 0, prove-diff-cli 0 (111 = 111). P5 = oracle-passed (code P5 inclus).
+- (archivé) Runner P4 final ef3e5813 : VPS run 85122430 @24ecc490, state=ok gate_rc=0 (vérifié) ; build-dev 0,
+  test-cli 0 (3290), e2e 0, prove 0, prove-diff-cli 0 (111 = 111), reqs 0. P4 = oracle-passed.
+  PARTIE PRÉ-U5c DU PLAN v2 TERMINÉE (P1-P5). Attente : merge U5c → rebase → D1..D6.
 - (archivé) Terra r3 P4 cad6e916 : SHIPS, F1 ACCEPTED, aucun finding (doc A-U5d-P4-2 conforme). P4 revue close
   (3 rounds, refus P0/P1 : 2, escalade Sonnet). Ensuite : gate VPS final
   P4+P5 sur la tête (si le runner 4f4e62ca @a54ac2c5 est vert, seul le delta est à re-gater).
@@ -384,6 +388,10 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   P1 = oracle-passed.
 
 ## Prochaine action
-Plan v2 envoyé au parent (c732ad93). Q-U5d-1 envoyée (671bb76e) : P2 attend la réponse (défaut proposé : A).
+Partie pré-U5c finie (P1-P5 oracle-passed, tête 24ecc490 gatée). Attendre l'annonce du merge U5c par le parent ;
+alors : rebase sur main (prendre les expressions Tr_* de U5c telles quelles), puis D1 (retrait des conversions autour
+de Tr), D2-D4 (dont reports : reste de Renderer et quotage des délimiteurs → D3 ; Dump_Options/Dump_Input,
+Document, To_Wide adb:1322 → D4), D5 (traces, pot, backlog : capacité du dump KI-045/Track 3), D6 clôture.
+(ancien :) Plan v2 envoyé au parent (c732ad93). Q-U5d-1 envoyée (671bb76e) : P2 attend la réponse (défaut proposé : A).
 Sur annonce du merge FORMAT : rebase sur main → P1..P5 en série (codeur Haiku neuf par sous-lot, packet flock -j2,
 Serena ; Terra neuf ; prove-diff cli VPS). Puis merge U5c → rebase → D1..D6.
