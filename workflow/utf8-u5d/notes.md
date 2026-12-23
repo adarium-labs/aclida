@@ -315,7 +315,8 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   3288/3288 ; backend.ads public inchangé ; Ascii_Text.ads (enfant privé) modifiée.
 - (ancien) Codeur Sonnet 5.5 P3-proof (8 NEW, depuis e59819b5), 2026-12-23. Ensuite :
   gate VPS (prove-diff cli NEW = 0) + Terra r1 P3 sur c60a125f-relatif e6177a2b..fin (une seule revue).
-- Runner P3 v2 Haiku e48d4f8e-fb41-4bd9-bcab-c312b4198dcf (VPS @12905fba) ; Terra r1 P3
+- (archivé) Runner P3 v2 e48d4f8e : VPS run ab3995e7 @12905fba, state=ok gate_rc=0 (vérifié) ; build-dev 0,
+  test-cli 0 (3288), e2e 0, prove 0, prove-diff-cli 0 (111 = 111, NEW 0). P3 = oracle-passed. Terra r1 P3
   65db4c52-0b80-4cce-a04e-9f2895df2a09 (e6177a2b + 7d25dbd7 + 9e547c70), 2026-12-23.
 - Terra r1 P3 : DO NOT SHIP ; F1 P1 install.ads:145 surcharge Backend de Resolve_Install_Path_From_Environment migrée
   en UTF-8 « contre la décision » → REFUTED par moi (la contrainte ne visait que la surcharge Shell appelée par le
