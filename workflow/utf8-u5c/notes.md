@@ -388,3 +388,22 @@ Snippet 650.
   octet non ASCII avant le `=` ; correctif préparatoire, tests de non-régression suffisants. (b) Trace : les
   positions de tokens (ADR-0030, legacy FUNC-PARSE-027) méritent une LLR dérivée dans llr_8_parse.yaml (Loc en code
   points, valeur attachée lue au bon octet), à créer dans S2c (amend) si aucune LLR existante ne les énonce.
+- Codeur preuve Sonnet 16a6d02d-86f0-4217-af53-0bc42d1f0238 en vol (26 NEW, boucle VPS ≤ 3).
+- Terra r1 S2c 1f0d73e7 (archivé) : DO NOT SHIP (refus S2c = 1) : P1 4 tests `--@covers none` alors que
+  llr_8_parse.67 (yaml:1322, bornes du token valeur dans le texte décodé, parent hlr_2_cli_parsing.11) les couvre.
+  Q1 : défaut LATENT confirmé (Assign_Locations privé, seul appelant Tokenize_Args_Leveled, noms courts '!'..'~').
+- O-U5c-8 (consensus) : défaut d'Assign_Locations latent, correctif préparatoire sans test rouge ; trace des tests
+  S2c = llr_8_parse.67 existante (ma position : LLR dérivée seulement si aucune n'existe → concordant).
+  Correction confiée au codeur Sonnet (fixup + autosquash après sa boucle de preuve), puis Terra r2 S2c.
+- Codeur preuve Sonnet 16a6d02d (archivé) : commit a2fcf268 ; itérations VPS : b53a6d37 (100/111, NEW 7),
+  e0516f5f (94/111, NEW 2), 8038bd86 sur b7a21ed2 (93/111, NEW 1, FIXED 19). Corrections : Byte/Part indexés
+  S'First + (I - 1) ; nouvelle unité privée aclida-cli-parsing-boundary_cuts.ad? (Is_Boundary, Cut, lemmes Static) ;
+  Add_Octet Pre/Post + invariant ; Buffer initialisé ; Decimal_Image manuel + Post + Lemma_ASCII_Well_Formed ;
+  Matches_Option par tranches ; Option_Store_Vectors avec égalité `Same_Option` (champ à champ) ; Code_Point_Count
+  avec lemme + Loop_Variant. Fixup trace S2c → f4eb0b26 (llr_8_parse.67), validate-reqs/trace-check-code RC 0.
+  NEW restant : lexer.adb:342:47 Extract_Word `To_Stored (Buffer (1 .. Result_Len))` predicate (Start_Pos peut
+  tomber au milieu d'une séquence). Le codeur croyait Extract_Word/Skip_Whitespace publics : FAUX, ils sont dans la
+  PARTIE PRIVÉE de lexer.ads (private l. 188 ; déclarations l. 290, 301) → contrat interne, pas de question humaine.
+- Position orchestrateur (AVANT avis Terra) : Pre interne `Sequence_Width_At (Input, Start_Pos - 1) > 0` sur
+  Extract_Word + Post de Skip_Whitespace (frontière après espaces ASCII), copie par séquences entières avec
+  invariant de préfixe bien formé ; Tokenize prouve la Pre par le lemme de frontière après ASCII.
