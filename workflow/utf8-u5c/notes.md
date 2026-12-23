@@ -407,3 +407,10 @@ Snippet 650.
 - Position orchestrateur (AVANT avis Terra) : Pre interne `Sequence_Width_At (Input, Start_Pos - 1) > 0` sur
   Extract_Word + Post de Skip_Whitespace (frontière après espaces ASCII), copie par séquences entières avec
   invariant de préfixe bien formé ; Tokenize prouve la Pre par le lemme de frontière après ASCII.
+- Terra 74e1b621 (archivé) : S2c f4eb0b26 r2 SHIPS → S2c oracle-passed (refus 1). Preuve a2fcf268 r1 DO NOT SHIP
+  (refus tâche preuve = 1) : P1 `pragma Assertion_Policy` dans boundary_cuts.ads:26 et .adb:14 (interdit) ;
+  P1 NEW Extract_Word (contre-exemple « é », Start_Pos = 2 → A9). Comportement jugé inchangé (Decimal_Image 0 et
+  Natural'Last, Matches_Option, Same_Option, Buffer).
+- O-U5c-9 (consensus, Terra concordant avec ma position) : contrats PRIVÉS (partie privée lexer.ads:188) :
+  Extract_Word Pre `Boundary_Cuts.Is_Boundary (Input, Start_Pos - 1)` ; Skip_Whitespace Post résultat non nul =
+  frontière ; copie par séquences entières + invariant de frontière ; lemme de concaténation/coupe. Pas de question.
