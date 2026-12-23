@@ -65,9 +65,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Count ASCII spaces, as UTF-8 text.
-   function Spaces (Count : Natural) return UTF8_Text
-   with SPARK_Mode => Off
-   is
+   function Spaces (Count : Natural) return UTF8_Text with SPARK_Mode => Off is
    begin
       return [1 .. Count => ' '];
    end Spaces;
@@ -75,8 +73,7 @@ is
    --  Position of the first Pattern in Source at or after From, 0 if none.
    --  The slice Source (From .. Source'Last) is null when From is past the
    --  end, and Index then returns 0.
-   function Index_From (Source : UTF8_Text; Pattern : UTF8_Text; From : Positive) return Natural
-   with SPARK_Mode => Off
+   function Index_From (Source : UTF8_Text; Pattern : UTF8_Text; From : Positive) return Natural with SPARK_Mode => Off
    is
    begin
       return Ada.Strings.Fixed.Index (Source (From .. Source'Last), Pattern);
@@ -88,9 +85,7 @@ is
    is (Character'Pos (C) in 16#80# .. 16#BF#);
 
    --  Last index of the code point that starts at From in Text.
-   function Sequence_End (Text : UTF8_Text; From : Positive) return Positive
-   with SPARK_Mode => Off
-   is
+   function Sequence_End (Text : UTF8_Text; From : Positive) return Positive with SPARK_Mode => Off is
       Last : Positive := From;
    begin
       while Last < Text'Last and then Is_Continuation (Text (Last + 1)) loop
@@ -147,7 +142,7 @@ is
       --  of the separator and the opening / closing brackets present.
       if Text_Len >= 7 and then Text (Text'First) = '[' and then Text (Text'Last) = ']' then
          declare
-            Inner : constant UTF8_Text := Text (Text'First + 1 .. Text'Last - 1);
+            Inner  : constant UTF8_Text := Text (Text'First + 1 .. Text'Last - 1);
             DD_Pos : constant Natural := Index_From (Inner, " .. ", Inner'First);
          begin
             if DD_Pos > 0 then
@@ -272,8 +267,8 @@ is
             Lbl_Len   : constant Natural := Aclida.Style.Visible_Width (Label);
             Desc_Part : constant UTF8_Text :=
               (if Desc'Length > 0
-               then Spaces (Label_Col - Lbl_Len + 3)
-                    & Aclida.Style.Render (Context.Styles.Allowed_Annotation, Desc, Caps)
+               then
+                 Spaces (Label_Col - Lbl_Len + 3) & Aclida.Style.Render (Context.Styles.Allowed_Annotation, Desc, Caps)
                else "");
             Line      : constant UTF8_Text := Aclida.Style.Render (Context.Styles.Placeholder, Label, Caps) & Desc_Part;
          begin
@@ -289,9 +284,7 @@ is
    --  (FUNC-HELP-021, tech spec §4.13).  Code-point based: the code points
    --  are counted by Decode_Run and cut at their UTF-8 sequence boundaries.
    --  @relation(FUNC-HELP-021)
-   function Delimiters_Annotation (Delimiters : UTF8_Text) return UTF8_Text
-   with SPARK_Mode => Off
-   is
+   function Delimiters_Annotation (Delimiters : UTF8_Text) return UTF8_Text with SPARK_Mode => Off is
       Wide   : constant Wide_Wide_String := Aclida.UTF_8.Case_Mapping.Decode_Run (Delimiters);
       Joined : Store.Stored_String;
       Pos    : Positive := Delimiters'First;
@@ -359,8 +352,7 @@ is
 
          when Aclida.CLI.Help.Annot_Repeatable              =>
             --  msgid "(repeatable)", ctxt "annotation" @relation(FUNC-HELP-015)
-            Append_Annotation_Line
-              (Buf, Ann_Indent, I18n_Calls.Tr (Seam.Message_Text_Of (Ann.Text), "annotation"));
+            Append_Annotation_Line (Buf, Ann_Indent, I18n_Calls.Tr (Seam.Message_Text_Of (Ann.Text), "annotation"));
 
          when Aclida.CLI.Help.Annot_Delimiters              =>
             --  @relation(FUNC-HELP-021)
@@ -408,9 +400,7 @@ is
                Inner : constant UTF8_Text := (if Text'Length > 0 then Label & ": " & Text else Label);
             begin
                Append_Annotation_Line
-                 (Buf,
-                  Ann_Indent,
-                  "(" & Aclida.Style.Render (Context.Styles.Deprecated_Annotation, Inner, Caps) & ")");
+                 (Buf, Ann_Indent, "(" & Aclida.Style.Render (Context.Styles.Deprecated_Annotation, Inner, Caps) & ")");
             end;
 
          when Aclida.CLI.Help.Annot_Sensitive               =>

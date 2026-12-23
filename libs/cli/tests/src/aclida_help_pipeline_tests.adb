@@ -530,8 +530,7 @@ package body Aclida_Help_Pipeline_Tests is
          Blanks : constant String (1 .. Width - Aclida.Terminal.Display_Width (Text)) := [others => ' '];
       begin
          Assert
-           (Aclida.Terminal.Display_Width (Padded) = Width,
-            Label & ": the result must be exactly Width code points");
+           (Aclida.Terminal.Display_Width (Padded) = Width, Label & ": the result must be exactly Width code points");
          Assert (Padded = Text & Blanks, Label & ": the text is kept and only spaces are added");
       end Check;
    begin
@@ -570,8 +569,7 @@ package body Aclida_Help_Pipeline_Tests is
       E_Acute : constant Aclida.UTF_8.UTF_8_String := [Character'Val (16#C3#), Character'Val (16#A9#)];
    begin
       Assert
-        (Layout.Pad_Right (E_Acute, 3) = E_Acute & "  ",
-         "Pad_Right must pad a 1-code-point text to Width with spaces");
+        (Layout.Pad_Right (E_Acute, 3) = E_Acute & "  ", "Pad_Right must pad a 1-code-point text to Width with spaces");
    end Test_Pad_Right_Multibyte_Exact;
 
    --  Pad_Right's precondition bounds the result length: padding a 2-octet text
@@ -2805,8 +2803,7 @@ package body Aclida_Help_Pipeline_Tests is
       S.Add_Test
         (Caller.Create ("Test_Optional_Value_Multiple_Ellipsis", Test_Optional_Value_Multiple_Ellipsis'Access));
       S.Add_Test (Caller.Create ("Test_Delimiter_Annotation", Test_Delimiter_Annotation'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Delimiter_Annotation_Multibyte", Test_Delimiter_Annotation_Multibyte'Access));
+      S.Add_Test (Caller.Create ("Test_Delimiter_Annotation_Multibyte", Test_Delimiter_Annotation_Multibyte'Access));
       S.Add_Test
         (Caller.Create ("Test_Delimiter_Annotation_IR_And_Order", Test_Delimiter_Annotation_IR_And_Order'Access));
       S.Add_Test
