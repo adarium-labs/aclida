@@ -299,3 +299,39 @@ Snippet 650.
   Message/Token des diagnostics de Parse_Result : coordonner avec S3c.
 - Impact : root_command.adb ~137 lignes candidates, tests lexer 179, parser 122, POSIX 77.
 - O-U5c-5 (consensus) : forme d'API S2 ci-dessus (conséquence d'A9 + A-U5b-15) ; accesseur `Get_Error_Name`.
+
+## S2a (2026-12-23)
+- Codeur Haiku b97b9b4a (vivant pour les corrections) : commit 17ffcb46 (26 fichiers, +991/−394) ; build lib/tests
+  RC 0 ; 3274/3274 tests (+1 Test_Get_Error_Name_Keeps_UTF_8_Bytes) ; vérifié par moi : git log/status/stat, sign-off.
+- Signalé par le codeur : `Short_Option_Text` remplace un octet ≥ 128 par U+FFFD, branche morte depuis le lexer
+  (Is_Valid_Short_Option_Char ASCII) ; vivante pour un appelant direct de Make_Short_Option ; disparaît à S4.
+- `--@covers none:` sur le test Get_Error_Name (aucune LLR n'énonce l'accesseur) ; erreur préexistante : le test
+  voisin cite llr_1_cmd.2 (alias) → backlog trace.
+- Nouveau paquet de test `aclida_parse_support.ad?` (renommages Has_Flag → Flag_Present…).
+- Revue Terra r1 : 3709a37a-125d-4d48-8a65-e6a202ef45bd. Refus S2a : 0.
+- Parent 2026-12-23 : classification U+FFFD = atteignabilité → avis Terra aveugle avant de la retenir ; si atteignable
+  en théorie, borne prouvée en amont (règle 16) ; LLR (ou clause) pour Get_Error_Name avant clôture, par consensus.
+- Position orchestrateur (AVANT avis Terra) : (1) ATTEIGNABLE en théorie — `Make_Short_Option` est public, un appelant
+  direct peut passer un octet ≥ 128 ; SPARK way : Pre `Is_Valid_Short_Option_Char (Opt)` (ou plage '!'..'~') sur
+  Make_Short_Option et retrait de la branche U+FFFD ; contrat transitoire (S4 remplace le profil) ; renforcement de
+  Pre d'une fonction publique dont le seul appelant de production respecte déjà la borne. (2) LLR : clause ajoutée à
+  la LLR du diagnostic de commande inconnue (llr_8_parse.27 ?) — « le nom inconnu est restitué à l'octet près par
+  Get_Error_Name, vide au succès » — avec meta.decision, plutôt qu'une LLR nouvelle.
+- Parent : une Pre sur Make_Short_Option (public) = question humaine ; envisager « avancer en S4 » (sous-type du
+  domaine). Position révisée (avant avis) : S2a garde une conversion TOTALE (U+FFFD = réparation explicite, pas une
+  garde : documentée dans le commentaire de spec) ; S4 remplace le profil par Short_Names.Short_Name, ce qui borne le
+  domaine par sous-type et supprime la branche ; aucune Pre provisoire, donc pas de question.
+- Terra r1 3709a37a (archivé) : DO NOT SHIP (refus S2a = 1). P1-1 aclida_parse_support.adb:13 `To_UTF` = `To_UTF_8`
+  non total → `Text_Seam.Message_Text_Of`. P1-2 test Get_Error_Name non tracé → nouvelle LLR llr_1_cmd.66 (parent
+  hlr_1_cli_commands.1). P2-3 Post de Get_Error_Name : vide au succès + aller-retour Resolution_Error_Result.
+  Q1 : atteignable par client direct, pas depuis le lexer ; peut rester jusqu'à S4 (total documenté) + test direct
+  Character'Val (16#80#) → EF BF BD. Q2 : LLR nouvelle llr_1_cmd.66 plutôt que clause de llr_8_parse.27.
+- O-U5c-6 (consensus) : branche U+FFFD de Make_Short_Option gardée jusqu'à S4 (comportement total documenté), test
+  direct ajouté ; aucune Pre provisoire, pas de question humaine.
+- DIVERGENCE Q2 (moi : clause de llr_8_parse.27 ; Terra : LLR nouvelle llr_1_cmd.66) → question Q-U5c-4 au parent ;
+  travail continue sur l'hypothèse Terra (recommandée, réversible).
+- P2-3 accepté (Post sur une API nouvelle du lot, A-U5b-15) : correction dans l'amend.
+- O-U5c-7 (consensus après ralliement, parent 2026-12-23, précédent O-Tool-3) : LLR dérivée NOUVELLE dans
+  llr_1_cmd.yaml sous hlr_1_cli_commands.1 pour Get_Error_Name (option A Terra r1) ; ma position initiale (B : clause
+  sous llr_8_parse.27) abandonnée. À lister au rapport : LLR dérivées à signer par l'humain au merge.
+- Amend r1 : f9034d2f (3275/3275, validate-reqs RC 0, LLR llr_1_cmd.66 ; test 16#80# tracé none:). Revue Terra r2 lancée.

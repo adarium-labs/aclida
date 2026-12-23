@@ -9,3 +9,8 @@ Recommandation orchestrateur : (A) ; avis Astra eb73e16f : (B).
 A-U5c-1 (humain via parent, 2026-12-23) : (A). Dérogation LIMITÉE à tools/ucd/src et tools/ucd/regenerate.sh (aucun
 .gpr, aucun alire.toml ; s'il en faut un → nouvelle question). Une seule version UCD ; régénération vérifiable : le
 packet du codeur rejoue regenerate.sh et vérifie que les tables de casse de libs/common restent identiques.
+
+## Q-U5c-4 (2026-12-23) — traçabilité du test de Get_Error_Name (divergence orchestrateur / Terra r1)
+Options : (A) nouvelle LLR llr_1_cmd (Terra, recommandée) ; (B) clause sous llr_8_parse.27 (position initiale).
+Sans réponse : (A) appliquée dans l'amend S2a, réversible. Envoyée au parent le 2026-12-23.
+A-Q-U5c-4 (parent, 2026-12-23) : pas de question humaine (ralliement = consensus) ; (A) appliquée, O-U5c-7.
