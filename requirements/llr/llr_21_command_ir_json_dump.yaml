@@ -470,8 +470,9 @@ description:
           ``\``, and control characters (including newlines, carriage returns,
           and tabs) inside every emitted string, so descriptions, epilogues,
           and free-form text cannot break the document.
-        * No exceptions are raised for content; unrepresentable characters are
-          escaped, never fatal.
+        * No exceptions are raised for content of at most Natural'Last / 6
+          octets (the precondition of To_Json_String: each octet expands to at
+          most six octets); unrepresentable characters are escaped, never fatal.
     parent_req:
       - hlr_8_cli_ir_dump.4
     verification: test
@@ -480,7 +481,7 @@ description:
       - Aclida.CLI.Command.Serialization.To_Json_String
     meta:
       legacy: [REQ-IRJSON-009]
-      decision: "superseded 2026-12-01: the P7e-1c normalization at the anystrings ingress (pin 914f551) no longer exists; amended (human decision 2026-12-01, utf8-string-type D1/D2): the String_Type to UTF-8 conversion is the identity and is removed; ADR-0045 § 5"
+      decision: "superseded 2026-12-01: the P7e-1c normalization at the anystrings ingress (pin 914f551) no longer exists; amended (human decision 2026-12-01, utf8-string-type D1/D2): the String_Type to UTF-8 conversion is the identity and is removed; ADR-0045 § 5; amended (human decision 2026-12-23, A-U5d-P4-1): totality holds for inputs of at most Natural'Last / 6 octets, stated as the precondition of To_Json_String"
       legacy_parent: [REQ-IRJSON-001]
       priority: must
       status: implemented
