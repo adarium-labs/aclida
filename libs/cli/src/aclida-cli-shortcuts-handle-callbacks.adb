@@ -29,7 +29,7 @@ is
 
    procedure Try_Lookup
      (Item              : Handle;
-      Token             : String_Types.String_Type;
+      Token             : Aclida.UTF_8.UTF_8_String;
       Result            : out Aclida.CLI.Shortcuts.Lookup_Result;
       Raised            : out Boolean;
       Exception_Name    : out Callback_Text;
@@ -61,9 +61,7 @@ is
       Exception_Message := Empty_Text;
       --  Boundary B-CB-1: the provider is user code. An exception it propagates
       --  is caught and reported as Raised (ADR-0042, layer 7).
-      Result :=
-        (Stored =>
-           Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Target (Item).all.Name)));
+      Result := (Stored => Aclida.UTF_8_Storage.To_Stored (Target (Item).all.Name));
    exception
       when Error : others =>
          Result := Empty_Text;

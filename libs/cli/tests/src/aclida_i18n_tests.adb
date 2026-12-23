@@ -1840,13 +1840,13 @@ package body Aclida_I18n_Tests is
    procedure Test_Shortcut_Add_Empty_Token_Message_Identity (T : in out I18n_Test) is
       --@covers llr_16_i18n.1
       pragma Unreferenced (T);
-      P      : SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("app.static"));
+      P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Exp    : SC.Token_Vector := SC.Empty_Tokens;
       Result : SC.Result_Type := SC.Make_Success;
    begin
       I18n.Deactivate;
-      SC.Append (Exp, To_String_Type ("remote"));
-      SC.Add (P, Empty_String, Exp, Result);
+      SC.Append (Exp, "remote");
+      SC.Add (P, "", Exp, Result);
       Assert (SC.Is_Failure (Result), "Add with an empty Token shall fail");
       if SC.Is_Failure (Result) then
          Assert
@@ -1862,11 +1862,11 @@ package body Aclida_I18n_Tests is
    procedure Test_Shortcut_Remove_Unregistered_Token_Message_Identity (T : in out I18n_Test) is
       --@covers llr_16_i18n.1
       pragma Unreferenced (T);
-      P      : SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("app.static"));
+      P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Result : SC.Result_Type := SC.Make_Success;
    begin
       I18n.Deactivate;
-      SC.Remove (P, To_String_Type ("never-registered"), Result);
+      SC.Remove (P, "never-registered", Result);
       Assert (SC.Is_Failure (Result), "Remove of an unregistered Token shall fail");
       if SC.Is_Failure (Result) then
          Assert

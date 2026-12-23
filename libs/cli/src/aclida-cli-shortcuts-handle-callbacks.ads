@@ -29,7 +29,6 @@
 
 with Aclida.CLI.User_Code;
 with Aclida.UTF_8;
-with String_Types;
 
 private with Aclida.UTF_8_Storage;
 
@@ -56,7 +55,7 @@ is
    --  these; the dispatches above are for the callers outside a run.
    procedure Try_Lookup
      (Item              : Handle;
-      Token             : String_Types.String_Type;
+      Token             : Aclida.UTF_8.UTF_8_String;
       Result            : out Aclida.CLI.Shortcuts.Lookup_Result;
       Raised            : out Boolean;
       Exception_Name    : out Callback_Text;

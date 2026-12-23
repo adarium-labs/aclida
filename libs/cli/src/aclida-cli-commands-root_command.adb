@@ -698,7 +698,13 @@ package body Aclida.CLI.Commands.Root_Command is
                   Exc_Name      : SPC.Callback_Text;
                   Exc_Message   : SPC.Callback_Text;
                begin
-                  SPC.Try_Lookup (Handle.Ptr, First_Token, Lookup, Lookup_Raised, Exc_Name, Exc_Message);
+                  SPC.Try_Lookup
+                    (Handle.Ptr,
+                     Aclida.CLI.Text_Seam.Message_Text_Of (First_Token),
+                     Lookup,
+                     Lookup_Raised,
+                     Exc_Name,
+                     Exc_Message);
                   if Lookup_Raised then
                      Outcome :=
                        CO.Raised_Outcome
@@ -758,7 +764,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Rewritten        : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Total_Capacity));
             begin
                for K in 1 .. Expansion_Length loop
-                  Str_Vec.Append (Rewritten, Aclida.CLI.Text_Seam.To_UTF_8_Text (Shr.Element (Winner_Tokens, K)));
+                  Str_Vec.Append (Rewritten, Shr.Element (Winner_Tokens, K));
                end loop;
                for K in 2 .. Input_Length loop
                   Str_Vec.Append (Rewritten, Str_Vec.Element (Argv, K));
@@ -3190,9 +3196,13 @@ package body Aclida.CLI.Commands.Root_Command is
          R   : Shr.Result_Type;
       begin
          for I in 2 .. Count loop
-            Shr.Append (Exp, To_String_Type (Aclida.Containers.String_Vectors.Element (Values, I)));
+            --  frontière U5c: String_Type to UTF-8 (ADR-0045 A9).
+            Shr.Append
+              (Exp,
+               Aclida.CLI.Text_Seam.Message_Text_Of
+                 (To_String_Type (Aclida.Containers.String_Vectors.Element (Values, I))));
          end loop;
-         Running_Builtins.Shortcut_Provider.all.Add (Tok, Exp, R);
+         Running_Builtins.Shortcut_Provider.all.Add (Aclida.CLI.Text_Seam.Message_Text_Of (Tok), Exp, R);
          if Shr.Is_Failure (R) then
             --  The provider's (already seam-translated) message travels
             --  AS-IS as the parameter (single consultation per layer).
@@ -3243,7 +3253,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Tok : constant String_Type := To_String_Type (Aclida.Containers.String_Vectors.Element (Values, 1));
          R   : Shr.Result_Type;
       begin
-         Running_Builtins.Shortcut_Provider.all.Remove (Tok, R);
+         Running_Builtins.Shortcut_Provider.all.Remove (Aclida.CLI.Text_Seam.Message_Text_Of (Tok), R);
          if Shr.Is_Failure (R) then
             Builtin_Failure
               (Context,
@@ -3326,7 +3336,9 @@ package body Aclida.CLI.Commands.Root_Command is
                   exit when Row_Count >= Max_Rows;
                   Row_Count := Row_Count + 1;
                   Rows (Row_Count) :=
-                    (Row_Token => Shr.Token (E, I), Row_Expansion => Shr.Expansion (E, I), Row_Provider_Name => Pn);
+                    (Row_Token         => To_String_Type (Shr.Token (E, I)),
+                     Row_Expansion     => Shr.Expansion (E, I),
+                     Row_Provider_Name => Pn);
                end loop;
             end;
          end loop;
@@ -3354,7 +3366,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   if M > 1 then
                      Line := Line & To_String_Type (" ");
                   end if;
-                  Line := Line & Shr.Element (Exp, M);
+                  Line := Line & To_String_Type (Shr.Element (Exp, M));
                end loop;
                if Show_Suffix then
                   --  §4.6.I sweep: the provider-name suffix is routed; the
@@ -11021,7 +11033,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-SHELL-011-C)
       for I in 1 .. Shr.Length (Incoming) loop
          declare
-            Tok : constant String_Type := Shr.Token (Incoming, I);
+            Tok : constant String_Type := To_String_Type (Shr.Token (Incoming, I));
          begin
             --  (a) direct subcommand names + (b) subcommand aliases
             for S in 1 .. Sub_Count loop
@@ -11085,7 +11097,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      return;
                   end if;
                   for J in 1 .. Shr.Length (Existing_Entries) loop
-                     if Shr.Token (Existing_Entries, J) = Tok then
+                     if To_String_Type (Shr.Token (Existing_Entries, J)) = Tok then
                         Result :=
                           Shr.Make_Failure
                             (Aclida.CLI.Text_Seam.Make_Error

@@ -13,6 +13,7 @@
 --  Cross-provider collision detection is performed by
 --  Aclida.CLI.Commands.Root_Command.Register_Shortcut_Provider, not here.
 
+with String_Types; use String_Types;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 
@@ -34,14 +35,14 @@ package body Aclida.CLI.Shortcuts is
       return Natural (Token_Vectors.Length (V.Items));
    end Length;
 
-   function Element (V : Token_Vector; I : Positive) return String_Type is
+   function Element (V : Token_Vector; I : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Token_Vectors.Element (V.Items, I);
+      return Aclida.UTF_8_Storage.Value (Token_Vectors.Element (V.Items, I));
    end Element;
 
-   procedure Append (V : in out Token_Vector; T : String_Type) is
+   procedure Append (V : in out Token_Vector; T : Aclida.UTF_8.UTF_8_String) is
    begin
-      Token_Vectors.Append (V.Items, T);
+      Token_Vectors.Append (V.Items, Aclida.UTF_8_Storage.To_Stored (T));
    end Append;
 
    --  Entries
@@ -56,9 +57,9 @@ package body Aclida.CLI.Shortcuts is
       return Natural (Entry_Pair_Vectors.Length (E.Pairs));
    end Length;
 
-   function Token (E : Entries; I : Positive) return String_Type is
+   function Token (E : Entries; I : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Entry_Pair_Vectors.Element (E.Pairs, I).Pair_Token;
+      return Aclida.UTF_8_Storage.Value (Entry_Pair_Vectors.Element (E.Pairs, I).Pair_Token);
    end Token;
 
    function Expansion (E : Entries; I : Positive) return Token_Vector is
@@ -66,9 +67,10 @@ package body Aclida.CLI.Shortcuts is
       return (Items => Entry_Pair_Vectors.Element (E.Pairs, I).Pair_Expansion);
    end Expansion;
 
-   procedure Append (E : in out Entries; T : String_Type; X : Token_Vector) is
+   procedure Append (E : in out Entries; T : Aclida.UTF_8.UTF_8_String; X : Token_Vector) is
    begin
-      Entry_Pair_Vectors.Append (E.Pairs, (Pair_Token => T, Pair_Expansion => X.Items));
+      Entry_Pair_Vectors.Append
+        (E.Pairs, (Pair_Token => Aclida.UTF_8_Storage.To_Stored (T), Pair_Expansion => X.Items));
    end Append;
 
    --  Lookup_Result
@@ -147,21 +149,21 @@ package body Aclida.CLI.Shortcuts is
 
    --  Static_Shortcut_Provider
 
-   function Make (Name : String_Type) return Static_Shortcut_Provider is
+   function Make (Name : Aclida.UTF_8.UTF_8_String) return Static_Shortcut_Provider is
    begin
       return P : Static_Shortcut_Provider do
-         P.Provider_Name := Name;
+         P.Provider_Name := Aclida.UTF_8_Storage.To_Stored (Name);
       end return;
    end Make;
 
    overriding
-   function Name (Self : Static_Shortcut_Provider) return String_Type is
+   function Name (Self : Static_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Self.Provider_Name;
+      return Aclida.UTF_8_Storage.Value (Self.Provider_Name);
    end Name;
 
    overriding
-   function Lookup (Self : Static_Shortcut_Provider; Token : String_Type) return Lookup_Result is
+   function Lookup (Self : Static_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return Lookup_Result is
       Count : constant Natural := Length (Self.Data);
    begin
       for I in 1 .. Count loop
@@ -180,10 +182,13 @@ package body Aclida.CLI.Shortcuts is
 
    overriding
    procedure Add
-     (Self : in out Static_Shortcut_Provider; Token : String_Type; Expansion : Token_Vector; Result : out Result_Type)
+     (Self      : in out Static_Shortcut_Provider;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : Token_Vector;
+      Result    : out Result_Type)
    is
    begin
-      if Length (Token) = 0 then
+      if Token'Length = 0 then
          Result :=
            Make_Failure
              (Aclida.CLI.Text_Seam.Make_Error
@@ -217,7 +222,8 @@ package body Aclida.CLI.Shortcuts is
    end Add;
 
    overriding
-   procedure Remove (Self : in out Static_Shortcut_Provider; Token : String_Type; Result : out Result_Type) is
+   procedure Remove
+     (Self : in out Static_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out Result_Type) is
       Count : constant Natural := Length (Self.Data);
    begin
       for I in 1 .. Count loop
@@ -240,10 +246,12 @@ package body Aclida.CLI.Shortcuts is
 
    --  File_Shortcut_Provider
 
-   function Create (Path : String_Type; Load : Load_Callback; Save : Save_Callback) return File_Shortcut_Provider is
+   function Create
+     (Path : Aclida.UTF_8.UTF_8_String; Load : Load_Callback; Save : Save_Callback) return File_Shortcut_Provider
+   is
    begin
       return FP : File_Shortcut_Provider do
-         FP.File_Path := Path;
+         FP.File_Path := Aclida.UTF_8_Storage.To_Stored (Path);
          FP.Load := Load;
          FP.Save := Save;
          declare
@@ -256,13 +264,13 @@ package body Aclida.CLI.Shortcuts is
    end Create;
 
    overriding
-   function Name (Self : File_Shortcut_Provider) return String_Type is
+   function Name (Self : File_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type ("file:") & Self.File_Path;
+      return "file:" & Aclida.UTF_8_Storage.Value (Self.File_Path);
    end Name;
 
    overriding
-   function Lookup (Self : File_Shortcut_Provider; Token : String_Type) return Lookup_Result is
+   function Lookup (Self : File_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return Lookup_Result is
       Count : constant Natural := Length (Self.Cache);
    begin
       for I in 1 .. Count loop
@@ -281,9 +289,13 @@ package body Aclida.CLI.Shortcuts is
 
    overriding
    procedure Add
-     (Self : in out File_Shortcut_Provider; Token : String_Type; Expansion : Token_Vector; Result : out Result_Type) is
+     (Self      : in out File_Shortcut_Provider;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : Token_Vector;
+      Result    : out Result_Type)
+   is
    begin
-      if Length (Token) = 0 then
+      if Token'Length = 0 then
          Result :=
            Make_Failure
              (Aclida.CLI.Text_Seam.Make_Error
@@ -317,7 +329,7 @@ package body Aclida.CLI.Shortcuts is
          declare
             Save_Result : Result_Type;
          begin
-            Self.Save.all (Self.File_Path, Self.Cache, Save_Result);
+            Self.Save.all (Aclida.UTF_8_Storage.Value (Self.File_Path), Self.Cache, Save_Result);
             if Is_Failure (Save_Result) then
                --  Roll back the in-memory mutation so the observable
                --  state remains consistent with the persisted store.
@@ -331,7 +343,8 @@ package body Aclida.CLI.Shortcuts is
    end Add;
 
    overriding
-   procedure Remove (Self : in out File_Shortcut_Provider; Token : String_Type; Result : out Result_Type) is
+   procedure Remove
+     (Self : in out File_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out Result_Type) is
       Snapshot : constant Entries := Self.Cache;
       Count    : constant Natural := Length (Self.Cache);
    begin
@@ -341,7 +354,7 @@ package body Aclida.CLI.Shortcuts is
             declare
                Save_Result : Result_Type;
             begin
-               Self.Save.all (Self.File_Path, Self.Cache, Save_Result);
+               Self.Save.all (Aclida.UTF_8_Storage.Value (Self.File_Path), Self.Cache, Save_Result);
                if Is_Failure (Save_Result) then
                   Self.Cache := Snapshot;
                   Result := Save_Result;

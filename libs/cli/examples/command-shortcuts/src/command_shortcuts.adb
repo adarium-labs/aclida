@@ -98,17 +98,17 @@ begin
       Exp_Radd : SC.Token_Vector := SC.Empty_Tokens;
       Exp_St   : SC.Token_Vector := SC.Empty_Tokens;
    begin
-      SC.Append (Exp_Radd, To_String_Type ("remote"));
-      SC.Append (Exp_Radd, To_String_Type ("add"));
-      SC.Add (Shortcut_App.Provider, To_String_Type ("radd"), Exp_Radd, Add_Result);
+      SC.Append (Exp_Radd, "remote");
+      SC.Append (Exp_Radd, "add");
+      SC.Add (Shortcut_App.Provider, "radd", Exp_Radd, Add_Result);
       if SC.Is_Failure (Add_Result) then
          Put_Line (Standard_Error, "Shortcut registration failed for 'radd'");
          Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
          return;
       end if;
 
-      SC.Append (Exp_St, To_String_Type ("status"));
-      SC.Add (Shortcut_App.Provider, To_String_Type ("st"), Exp_St, Add_Result);
+      SC.Append (Exp_St, "status");
+      SC.Add (Shortcut_App.Provider, "st", Exp_St, Add_Result);
       if SC.Is_Failure (Add_Result) then
          Put_Line (Standard_Error, "Shortcut registration failed for 'st'");
          Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);

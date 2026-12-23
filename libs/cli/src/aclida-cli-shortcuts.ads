@@ -52,9 +52,11 @@
 --    may re-enable SPARK_Mode locally.
 
 with SPARK.Containers.Formal.Unbounded_Vectors;
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 with Aclida.Errors;
 with Aclida.UTF_8.Substitution;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Shortcuts is
 
@@ -66,14 +68,14 @@ package Aclida.CLI.Shortcuts is
 
    function Length (V : Token_Vector) return Natural;
 
-   function Element (V : Token_Vector; I : Positive) return String_Type
+   function Element (V : Token_Vector; I : Positive) return Aclida.UTF_8.UTF_8_String
    with Pre => I <= Length (V);
 
    --  The only writer of a token vector. Each stored token is at most the seam bound
    --  of a value (Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH), so a token rewritten
    --  into an argv satisfies the precondition of Text_Seam.To_UTF_8_Text.
-   procedure Append (V : in out Token_Vector; T : String_Type)
-   with Pre => Length (T) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
+   procedure Append (V : in out Token_Vector; T : Aclida.UTF_8.UTF_8_String)
+   with Pre => T'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
 
    --  Entries - Ordered (Token, Expansion) Pair Collection  @relation(FUNC-SHELL-011-C)
 
@@ -83,13 +85,13 @@ package Aclida.CLI.Shortcuts is
 
    function Length (E : Entries) return Natural;
 
-   function Token (E : Entries; I : Positive) return String_Type
+   function Token (E : Entries; I : Positive) return Aclida.UTF_8.UTF_8_String
    with Pre => I <= Length (E);
 
    function Expansion (E : Entries; I : Positive) return Token_Vector
    with Pre => I <= Length (E);
 
-   procedure Append (E : in out Entries; T : String_Type; X : Token_Vector);
+   procedure Append (E : in out Entries; T : Aclida.UTF_8.UTF_8_String; X : Token_Vector);
 
    --  Lookup_Result - Tristate Outcome  @relation(FUNC-SHELL-011-B)
 
@@ -135,13 +137,13 @@ package Aclida.CLI.Shortcuts is
 
    --  Stable diagnostic identifier (e.g. "app.static", "file:.myapp/shortcuts.toml").
    --  Appears verbatim in every shortcut-related diagnostic.  @relation(FUNC-SHELL-011-B)
-   function Name (Self : Shortcut_Provider) return String_Type is abstract;
+   function Name (Self : Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is abstract;
 
    --  Look up a single argv token.  Report expected failures via Make_Failed.
    --  An exception propagated by Lookup during a run is reported as the
    --  callback-error internal error with exit code 3 (ADR-0042 layer 7,
    --  llr_20_shell.55).  @relation(FUNC-SHELL-011-C)
-   function Lookup (Self : Shortcut_Provider; Token : String_Type) return Lookup_Result is abstract;
+   function Lookup (Self : Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return Lookup_Result is abstract;
 
    --  Enumerate all (token, expansion) pairs; ordering stable across calls.
    --  Consumed at registration time for the collision walk and by the
@@ -157,20 +159,26 @@ package Aclida.CLI.Shortcuts is
    --  @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-E)
    --  @relation(FUNC-SHELL-011-F)
    procedure Add
-     (Self : in out Shortcut_Provider; Token : String_Type; Expansion : Token_Vector; Result : out Result_Type)
+     (Self      : in out Shortcut_Provider;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : Token_Vector;
+      Result    : out Result_Type)
    is abstract;
 
    --  Remove a shortcut mapping.  Returns Failure if Token is unknown.
    --  @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-E)
    --  @relation(FUNC-SHELL-011-F)
-   procedure Remove (Self : in out Shortcut_Provider; Token : String_Type; Result : out Result_Type) is abstract;
+   procedure Remove
+     (Self : in out Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out Result_Type) is abstract;
 
    --  Load/Save Callback Types (used by File_Shortcut_Provider)  @relation(FUNC-SHELL-011-E)
 
-   type Nullable_Load_Callback is access function (Path : String_Type; Result : out Entries) return Result_Type;
+   type Nullable_Load_Callback is
+     access function (Path : Aclida.UTF_8.UTF_8_String; Result : out Entries) return Result_Type;
    subtype Load_Callback is not null Nullable_Load_Callback;
 
-   type Nullable_Save_Callback is access procedure (Path : String_Type; Values : Entries; Result : out Result_Type);
+   type Nullable_Save_Callback is
+     access procedure (Path : Aclida.UTF_8.UTF_8_String; Values : Entries; Result : out Result_Type);
    subtype Save_Callback is not null Nullable_Save_Callback;
 
    --  Static_Shortcut_Provider - In-Memory Concrete Provider  @relation(FUNC-SHELL-011-D)
@@ -180,13 +188,13 @@ package Aclida.CLI.Shortcuts is
    --  Construct a Static provider with a caller-set diagnostic name.
    --  The name is echoed verbatim in every shortcut-related diagnostic
    --  attributed to this provider (ADR-0020 §3 attribution rule).
-   function Make (Name : String_Type) return Static_Shortcut_Provider;
+   function Make (Name : Aclida.UTF_8.UTF_8_String) return Static_Shortcut_Provider;
 
    overriding
-   function Name (Self : Static_Shortcut_Provider) return String_Type;
+   function Name (Self : Static_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Lookup (Self : Static_Shortcut_Provider; Token : String_Type) return Lookup_Result;
+   function Lookup (Self : Static_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return Lookup_Result;
 
    overriding
    function List (Self : Static_Shortcut_Provider) return Entries;
@@ -198,11 +206,15 @@ package Aclida.CLI.Shortcuts is
    --  time, not here.
    overriding
    procedure Add
-     (Self : in out Static_Shortcut_Provider; Token : String_Type; Expansion : Token_Vector; Result : out Result_Type);
+     (Self      : in out Static_Shortcut_Provider;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : Token_Vector;
+      Result    : out Result_Type);
 
    --  Remove a shortcut mapping.  Returns Failure if Token is unknown.
    overriding
-   procedure Remove (Self : in out Static_Shortcut_Provider; Token : String_Type; Result : out Result_Type);
+   procedure Remove
+     (Self : in out Static_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out Result_Type);
 
    --  Drop all shortcuts unconditionally.
    procedure Clear (Self : in out Static_Shortcut_Provider);
@@ -218,13 +230,15 @@ package Aclida.CLI.Shortcuts is
    --  failure rolls back the in-memory mutation.  The framework
    --  bundles no format parser -- TOML/JSON/INI/etc. are entirely the
    --  developer's concern (ADR-0017 stance).
-   function Create (Path : String_Type; Load : Load_Callback; Save : Save_Callback) return File_Shortcut_Provider;
+   function Create (Path : Aclida.UTF_8.UTF_8_String; Load : Load_Callback; Save : Save_Callback)
+     return File_Shortcut_Provider
+   with Pre => Path'Length <= Natural'Last - 5;  --  the diagnostic name is "file:" & Path
 
    overriding
-   function Name (Self : File_Shortcut_Provider) return String_Type;
+   function Name (Self : File_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Lookup (Self : File_Shortcut_Provider; Token : String_Type) return Lookup_Result;
+   function Lookup (Self : File_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return Lookup_Result;
 
    overriding
    function List (Self : File_Shortcut_Provider) return Entries;
@@ -237,25 +251,31 @@ package Aclida.CLI.Shortcuts is
    --  an existing entry for the same Token is replaced.
    overriding
    procedure Add
-     (Self : in out File_Shortcut_Provider; Token : String_Type; Expansion : Token_Vector; Result : out Result_Type);
+     (Self      : in out File_Shortcut_Provider;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : Token_Vector;
+      Result    : out Result_Type);
 
    --  Remove deletes the matching entry from the Cache and invokes Save.
    --  On Save failure the Cache is rolled back.  Returns Failure if
    --  Token is not registered.
    overriding
-   procedure Remove (Self : in out File_Shortcut_Provider; Token : String_Type; Result : out Result_Type);
+   procedure Remove (Self : in out File_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out Result_Type);
 
 private
 
+   use type Aclida.UTF_8_Storage.Stored_String;
+
    package Token_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type => Positive, Element_Type => Aclida.UTF_8_Storage.Stored_String);
 
    type Token_Vector is record
       Items : Token_Vectors.Vector;
    end record;
 
    type Entry_Pair is record
-      Pair_Token     : String_Type := Empty_String;
+      Pair_Token     : Aclida.UTF_8_Storage.Stored_String;
       Pair_Expansion : Token_Vectors.Vector := Token_Vectors.Empty_Vector;
    end record;
 
@@ -292,12 +312,12 @@ private
    type Shortcut_Provider is abstract tagged limited null record;
 
    type Static_Shortcut_Provider is new Shortcut_Provider with record
-      Provider_Name : String_Type := Empty_String;
+      Provider_Name : Aclida.UTF_8_Storage.Stored_String;
       Data          : Entries;
    end record;
 
    type File_Shortcut_Provider is new Shortcut_Provider with record
-      File_Path : String_Type := Empty_String;
+      File_Path : Aclida.UTF_8_Storage.Stored_String;
       Load      : Nullable_Load_Callback := null;
       Save      : Nullable_Save_Callback := null;
       Cache     : Entries;

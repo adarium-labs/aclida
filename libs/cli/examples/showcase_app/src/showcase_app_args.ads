@@ -36,7 +36,6 @@ with Aclida.CLI.Completion;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Showcase_App_Types;
-with String_Types; use String_Types;
 
 package Showcase_App_Args is
 
@@ -331,7 +330,7 @@ package Showcase_App_Args is
    --  underlying object MUST outlive the root command.
 
    Shortcut_Provider : aliased Aclida.CLI.Shortcuts.Static_Shortcut_Provider :=
-     Aclida.CLI.Shortcuts.Make (To_String_Type ("showcase_app.static"));
+     Aclida.CLI.Shortcuts.Make ("showcase_app.static");
 
    --  Non-owning reference passed to Register_Shortcut_Provider and to
    --  Register_Builtin_Shortcut_Command.

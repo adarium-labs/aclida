@@ -2401,10 +2401,10 @@ is
                            Expansion : constant Shr.Token_Vector := Shr.Expansion (Listed, I);
                         begin
                            Open_Node_Line (6);
-                           Emit_Str (7, "alias", Shr.Token (Listed, I));
+                           Emit_Str (7, "alias", To_String_Type (Shr.Token (Listed, I)));
                            Emit_Open (7, "expansion", "[");
                            for K in 1 .. Shr.Length (Expansion) loop
-                              Emit_Element (8, Shr.Element (Expansion, K));
+                              Emit_Element (8, To_String_Type (Shr.Element (Expansion, K)));
                            end loop;
                            Emit_Close (7, "]");
                            Emit_Close (6, "}");

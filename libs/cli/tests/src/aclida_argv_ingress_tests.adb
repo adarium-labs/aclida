@@ -330,15 +330,15 @@ package body Aclida_Argv_Ingress_Tests is
       Out_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle    : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => "name");
-      Provider  : aliased SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("ingress.static"));
+      Provider  : aliased SC.Static_Shortcut_Provider := SC.Make ("ingress.static");
       Expansion : SC.Token_Vector := SC.Empty_Tokens;
       Result    : SC.Result_Type := SC.Make_Success;
       Outcome   : CO.Outcome;
       Argv      : Native.Vector;
    begin
       Root.Add_Option (App, Handle);
-      SC.Append (Expansion, To_String_Type ("--name"));
-      SC.Add (Provider, To_String_Type ("go"), Expansion, Result);
+      SC.Append (Expansion, "--name");
+      SC.Add (Provider, "go", Expansion, Result);
       Assert (SC.Is_Success (Result), "the shortcut is added");
       Root.Enable_Shortcuts (App);
       Root.Register_Shortcut_Provider (App, Provider'Unchecked_Access, Result, Outcome);
@@ -358,15 +358,15 @@ package body Aclida_Argv_Ingress_Tests is
       Out_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle    : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => "name");
-      Provider  : aliased SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("ingress.literal"));
+      Provider  : aliased SC.Static_Shortcut_Provider := SC.Make ("ingress.literal");
       Expansion : SC.Token_Vector := SC.Empty_Tokens;
       Result    : SC.Result_Type := SC.Make_Success;
       Outcome   : CO.Outcome;
       Argv      : Native.Vector;
    begin
       Root.Add_Option (App, Handle);
-      SC.Append (Expansion, To_String_Type ("--name=" & E_ACUTE));
-      SC.Add (Provider, To_String_Type ("lit"), Expansion, Result);
+      SC.Append (Expansion, ("--name=" & E_ACUTE));
+      SC.Add (Provider, "lit", Expansion, Result);
       Assert (SC.Is_Success (Result), "the shortcut is added");
       Root.Enable_Shortcuts (App);
       Root.Register_Shortcut_Provider (App, Provider'Unchecked_Access, Result, Outcome);
@@ -395,7 +395,7 @@ package body Aclida_Argv_Ingress_Tests is
       Out_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Handle    : constant Args.Argument_Access := Occ.String_Args.Create_Option (Long_Name => "name");
-      Provider  : aliased SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("ingress.shift"));
+      Provider  : aliased SC.Static_Shortcut_Provider := SC.Make ("ingress.shift");
       Expansion : SC.Token_Vector := SC.Empty_Tokens;
       Result    : SC.Result_Type := SC.Make_Success;
       Outcome   : CO.Outcome;
@@ -404,8 +404,8 @@ package body Aclida_Argv_Ingress_Tests is
       Bridge_Result := Aclida.CLI.Context.No_Option;
       Root.Add_Option (App, Handle);
       Root.Set_Handler (App, Bridge_Read_Handler'Access);
-      SC.Append (Expansion, To_String_Type ("--name"));
-      SC.Add (Provider, To_String_Type ("go"), Expansion, Result);
+      SC.Append (Expansion, "--name");
+      SC.Add (Provider, "go", Expansion, Result);
       Assert (SC.Is_Success (Result), "the shortcut is added");
       Root.Enable_Shortcuts (App);
       Root.Register_Shortcut_Provider (App, Provider'Unchecked_Access, Result, Outcome);

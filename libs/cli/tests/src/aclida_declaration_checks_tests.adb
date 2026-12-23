@@ -32,8 +32,6 @@ package body Aclida_Declaration_Checks_Tests is
 
    use type Root.Exit_Code;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    ---------------------------------------------------------------------------
    --  Fixture shared with the registration procedures below
    ---------------------------------------------------------------------------
@@ -366,7 +364,7 @@ package body Aclida_Declaration_Checks_Tests is
       --@covers llr_8_parse.43
       pragma Unreferenced (T);
       Half       : constant Natural := Root.MAX_DECLARATIONS / 2;
-      Provider   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      Provider   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Argv       : Aclida.CLI.Native_Vectors.Vector;

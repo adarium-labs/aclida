@@ -558,14 +558,14 @@ begin
       Exp_Set_Host : Shr.Token_Vector := Shr.Empty_Tokens;
       Add_R        : Shr.Result_Type := Shr.Make_Success;
    begin
-      Shr.Append (Exp_Cg, To_String_Type ("config"));
-      Shr.Append (Exp_Cg, To_String_Type ("get"));
-      Shr.Add (A.Shortcut_Provider, To_String_Type ("cg"), Exp_Cg, Add_R);
+      Shr.Append (Exp_Cg, "config");
+      Shr.Append (Exp_Cg, "get");
+      Shr.Add (A.Shortcut_Provider, "cg", Exp_Cg, Add_R);
 
-      Shr.Append (Exp_Set_Host, To_String_Type ("config"));
-      Shr.Append (Exp_Set_Host, To_String_Type ("set"));
-      Shr.Append (Exp_Set_Host, To_String_Type ("host"));
-      Shr.Add (A.Shortcut_Provider, To_String_Type ("set-host"), Exp_Set_Host, Add_R);
+      Shr.Append (Exp_Set_Host, "config");
+      Shr.Append (Exp_Set_Host, "set");
+      Shr.Append (Exp_Set_Host, "host");
+      Shr.Add (A.Shortcut_Provider, "set-host", Exp_Set_Host, Add_R);
    end;
 
    declare

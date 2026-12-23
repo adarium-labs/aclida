@@ -1358,10 +1358,10 @@ package body Aclida_Value_Providers_Tests is
    type Raising_Shortcut_Provider is new SC.Shortcut_Provider with null record;
 
    overriding
-   function Name (Self : Raising_Shortcut_Provider) return String_Type;
+   function Name (Self : Raising_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Lookup (Self : Raising_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result;
+   function Lookup (Self : Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result;
 
    overriding
    function List (Self : Raising_Shortcut_Provider) return SC.Entries;
@@ -1369,22 +1369,23 @@ package body Aclida_Value_Providers_Tests is
    overriding
    procedure Add
      (Self      : in out Raising_Shortcut_Provider;
-      Token     : String_Type;
+      Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type);
 
    overriding
-   procedure Remove (Self : in out Raising_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type);
+   procedure Remove
+      (Self : in out Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
 
    overriding
-   function Name (Self : Raising_Shortcut_Provider) return String_Type is
+   function Name (Self : Raising_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("raising-shortcut");
+      return "raising-shortcut";
    end Name;
 
    overriding
-   function Lookup (Self : Raising_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result is
+   function Lookup (Self : Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
       pragma Unreferenced (Self, Token);
    begin
       return (raise Provider_Failure with "shortcut boom");
@@ -1400,7 +1401,7 @@ package body Aclida_Value_Providers_Tests is
    overriding
    procedure Add
      (Self      : in out Raising_Shortcut_Provider;
-      Token     : String_Type;
+      Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type)
    is
@@ -1410,7 +1411,8 @@ package body Aclida_Value_Providers_Tests is
    end Add;
 
    overriding
-   procedure Remove (Self : in out Raising_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
+   procedure Remove
+      (Self : in out Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
       Result := SC.Make_Failure (Errs.Make_Error ("raising-shortcut: Remove not supported"));
@@ -1665,10 +1667,10 @@ package body Aclida_Value_Providers_Tests is
    type Name_Raising_Static is new SC.Static_Shortcut_Provider with null record;
 
    overriding
-   function Name (Self : Name_Raising_Static) return String_Type;
+   function Name (Self : Name_Raising_Static) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Name (Self : Name_Raising_Static) return String_Type is
+   function Name (Self : Name_Raising_Static) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
       return (raise Provider_Failure with "name boom");
@@ -1724,7 +1726,7 @@ package body Aclida_Value_Providers_Tests is
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
       Root_Id    : Cmd.Command_Id;
-      P          : aliased List_Raising_Static := (SC.Make (To_String_Type ("list.static")) with null record);
+      P          : aliased List_Raising_Static := (SC.Make ("list.static") with null record);
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
       Outcome    : CO.Outcome;
@@ -1841,7 +1843,7 @@ package body Aclida_Value_Providers_Tests is
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
       Root_Id    : Cmd.Command_Id;
-      P          : aliased Name_Raising_Static := (SC.Make (To_String_Type ("name.static")) with null record);
+      P          : aliased Name_Raising_Static := (SC.Make ("name.static") with null record);
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
       Outcome    : CO.Outcome;
@@ -1867,17 +1869,17 @@ package body Aclida_Value_Providers_Tests is
    type Shortcut_Counting_Static is new SC.Static_Shortcut_Provider with null record;
 
    overriding
-   function Name (Self : Shortcut_Counting_Static) return String_Type;
+   function Name (Self : Shortcut_Counting_Static) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function List (Self : Shortcut_Counting_Static) return SC.Entries;
 
    overriding
-   function Name (Self : Shortcut_Counting_Static) return String_Type is
+   function Name (Self : Shortcut_Counting_Static) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
       Static_Name_Calls := Static_Name_Calls + 1;
-      return To_String_Type ("counting.static");
+      return "counting.static";
    end Name;
 
    overriding
@@ -1898,8 +1900,8 @@ package body Aclida_Value_Providers_Tests is
       Reg         : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_C      : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
       Root_Id     : Cmd.Command_Id;
-      Name_Raiser : aliased Name_Raising_Static := (SC.Make (To_String_Type ("name.static")) with null record);
-      Counted     : aliased Shortcut_Counting_Static := (SC.Make (To_String_Type ("counting.static")) with null record);
+      Name_Raiser : aliased Name_Raising_Static := (SC.Make ("name.static") with null record);
+      Counted     : aliased Shortcut_Counting_Static := (SC.Make ("counting.static") with null record);
       Input       : Ser.Dump_Input;
       Doc         : String_Type;
       Outcome     : CO.Outcome;
@@ -2073,7 +2075,7 @@ package body Aclida_Value_Providers_Tests is
       --@covers llr_20_shell.58
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-      P           : aliased Name_Raising_Static := (SC.Make (To_String_Type ("name.static")) with null record);
+      P           : aliased Name_Raising_Static := (SC.Make ("name.static") with null record);
       Expansion   : SC.Token_Vector := SC.Empty_Tokens;
       Add_Result  : SC.Result_Type;
       Reg_Result  : SC.Result_Type := SC.Make_Success;
@@ -2085,8 +2087,8 @@ package body Aclida_Value_Providers_Tests is
       Provider    : String_Type := To_String_Type ("");
       Outcome     : CO.Outcome;
    begin
-      SC.Append (Expansion, To_String_Type ("status"));
-      SC.Add (SC.Static_Shortcut_Provider (P), To_String_Type ("ci"), Expansion, Add_Result);
+      SC.Append (Expansion, "status");
+      SC.Add (SC.Static_Shortcut_Provider (P), "ci", Expansion, Add_Result);
       Assert (SC.Is_Success (Add_Result), "the static entry is added");
 
       Root.Enable_Shortcuts (R);
@@ -2111,7 +2113,7 @@ package body Aclida_Value_Providers_Tests is
       --@covers llr_20_shell.59
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-      P           : aliased List_Raising_Static := (SC.Make (To_String_Type ("list.static")) with null record);
+      P           : aliased List_Raising_Static := (SC.Make ("list.static") with null record);
       Reg_Result  : SC.Result_Type := SC.Make_Success;
       Reg_Outcome : CO.Outcome;
    begin
@@ -2130,16 +2132,16 @@ package body Aclida_Value_Providers_Tests is
       --@covers llr_20_shell.59
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-      First       : aliased Name_Raising_Static := (SC.Make (To_String_Type ("name.static")) with null record);
-      Second      : aliased SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("plain.static"));
+      First       : aliased Name_Raising_Static := (SC.Make ("name.static") with null record);
+      Second      : aliased SC.Static_Shortcut_Provider := SC.Make ("plain.static");
       Expansion   : SC.Token_Vector := SC.Empty_Tokens;
       Add_Result  : SC.Result_Type;
       Reg_Result  : SC.Result_Type := SC.Make_Success;
       Reg_Outcome : CO.Outcome;
    begin
-      SC.Append (Expansion, To_String_Type ("status"));
-      SC.Add (SC.Static_Shortcut_Provider (First), To_String_Type ("a"), Expansion, Add_Result);
-      SC.Add (Second, To_String_Type ("b"), Expansion, Add_Result);
+      SC.Append (Expansion, "status");
+      SC.Add (SC.Static_Shortcut_Provider (First), "a", Expansion, Add_Result);
+      SC.Add (Second, "b", Expansion, Add_Result);
 
       Root.Enable_Shortcuts (R);
       Root.Register_Shortcut_Provider (R.all, First'Unchecked_Access, Reg_Result, Reg_Outcome);

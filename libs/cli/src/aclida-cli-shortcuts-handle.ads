@@ -19,8 +19,8 @@
 --
 --    The provider is user code. On the registry path, every call to it goes
 --    through the Off child Aclida.CLI.Shortcuts.Handle.Callbacks (boundary
---    B-CB-1, docs/proof/boundaries.md). The serializer still calls the
---    provider directly; that call is outside the boundary.
+--    B-CB-1, docs/proof/boundaries.md). The serializer goes through the same
+--    dispatch (Try_Name, Try_List), so every provider call is on that boundary.
 --
 --    There is no table, no index and no package-level state.
 --

@@ -4439,29 +4439,31 @@ package body Aclida_Captured_Run_Tests is
    type Probing_Shortcut_Provider is new SC.Shortcut_Provider with null record;
 
    overriding
-   function Name (Self : Probing_Shortcut_Provider) return String_Type;
+   function Name (Self : Probing_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Lookup (Self : Probing_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result;
+   function Lookup (Self : Probing_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result;
    overriding
    function List (Self : Probing_Shortcut_Provider) return SC.Entries;
    overriding
    procedure Add
      (Self      : in out Probing_Shortcut_Provider;
-      Token     : String_Type;
+      Token : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type);
    overriding
-   procedure Remove (Self : in out Probing_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type);
+   procedure Remove (Self : in out Probing_Shortcut_Provider;
+      Token : Aclida.UTF_8.UTF_8_String;
+      Result : out SC.Result_Type);
 
    overriding
-   function Name (Self : Probing_Shortcut_Provider) return String_Type is
+   function Name (Self : Probing_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("probing");
+      return "probing";
    end Name;
 
    overriding
-   function Lookup (Self : Probing_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result is
+   function Lookup (Self : Probing_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
       pragma Unreferenced (Self, Token);
       Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
       pragma Unreferenced (Ignored);
@@ -4479,7 +4481,7 @@ package body Aclida_Captured_Run_Tests is
    overriding
    procedure Add
      (Self      : in out Probing_Shortcut_Provider;
-      Token     : String_Type;
+      Token : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type)
    is
@@ -4489,7 +4491,9 @@ package body Aclida_Captured_Run_Tests is
    end Add;
 
    overriding
-   procedure Remove (Self : in out Probing_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
+   procedure Remove (Self : in out Probing_Shortcut_Provider;
+      Token : Aclida.UTF_8.UTF_8_String;
+      Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
       Result := SC.Make_Failure (Aclida.Errors.Make_Error ("not supported"));
@@ -4545,29 +4549,31 @@ package body Aclida_Captured_Run_Tests is
    end record;
 
    overriding
-   function Name (Self : Scripted_Shortcut_Provider) return String_Type;
+   function Name (Self : Scripted_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Lookup (Self : Scripted_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result;
+   function Lookup (Self : Scripted_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result;
    overriding
    function List (Self : Scripted_Shortcut_Provider) return SC.Entries;
    overriding
    procedure Add
      (Self      : in out Scripted_Shortcut_Provider;
-      Token     : String_Type;
+      Token : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type);
    overriding
-   procedure Remove (Self : in out Scripted_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type);
+   procedure Remove (Self : in out Scripted_Shortcut_Provider;
+      Token : Aclida.UTF_8.UTF_8_String;
+      Result : out SC.Result_Type);
 
    overriding
-   function Name (Self : Scripted_Shortcut_Provider) return String_Type is
+   function Name (Self : Scripted_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("scripted");
+      return "scripted";
    end Name;
 
    overriding
-   function Lookup (Self : Scripted_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result is
+   function Lookup (Self : Scripted_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
       pragma Unreferenced (Token);
    begin
       case Self.Mode is
@@ -4589,7 +4595,7 @@ package body Aclida_Captured_Run_Tests is
    overriding
    procedure Add
      (Self      : in out Scripted_Shortcut_Provider;
-      Token     : String_Type;
+      Token : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type)
    is
@@ -4599,7 +4605,9 @@ package body Aclida_Captured_Run_Tests is
    end Add;
 
    overriding
-   procedure Remove (Self : in out Scripted_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
+   procedure Remove (Self : in out Scripted_Shortcut_Provider;
+      Token : Aclida.UTF_8.UTF_8_String;
+      Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
       Result := SC.Make_Failure (Aclida.Errors.Make_Error ("not supported"));
@@ -4609,14 +4617,14 @@ package body Aclida_Captured_Run_Tests is
    --  local object would not outlive its test (accessibility rule).
    Shortcut_Failing : aliased Scripted_Shortcut_Provider;
    Shortcut_Raising : aliased Scripted_Shortcut_Provider;
-   Shortcut_Static  : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+   Shortcut_Static  : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
 
    --  The expansion token "t" lives in Shortcut_Static only for one test: it is
    --  forgotten before the test adds it and after the test, on every path.
    procedure Forget_Expansion_Token is
       Ignored : SC.Result_Type;
    begin
-      SC.Remove (Shortcut_Static, +"t", Ignored);
+      SC.Remove (Shortcut_Static, "t", Ignored);
    end Forget_Expansion_Token;
 
    --  Translates the two messages of the expansion path into French (the
@@ -4693,8 +4701,8 @@ package body Aclida_Captured_Run_Tests is
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
       Forget_Expansion_Token;
-      SC.Append (Exp, +"--bogus");
-      SC.Add (Shortcut_Static, +"t", Exp, Add_R);
+      SC.Append (Exp, "--bogus");
+      SC.Add (Shortcut_Static, "t", Exp, Add_R);
       Assert (SC.Is_Success (Add_R), "the static token is added");
       begin
          Root.Enable_Shortcuts (App);
@@ -4729,8 +4737,8 @@ package body Aclida_Captured_Run_Tests is
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
       Forget_Expansion_Token;
-      SC.Append (Exp, +"--bogus");
-      SC.Add (Shortcut_Static, +"t", Exp, Add_R);
+      SC.Append (Exp, "--bogus");
+      SC.Add (Shortcut_Static, "t", Exp, Add_R);
       Assert (SC.Is_Success (Add_R), "the static token is added");
       begin
          Root.Set_Translation_Function (App, Translating_Expansion'Access);

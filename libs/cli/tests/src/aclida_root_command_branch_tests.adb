@@ -76,26 +76,29 @@ package body Aclida_Root_Command_Branch_Tests is
    type Failing_Shortcut is new SC.Shortcut_Provider with null record;
 
    overriding
-   function Name (Self : Failing_Shortcut) return String_Type;
+   function Name (Self : Failing_Shortcut) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Lookup (Self : Failing_Shortcut; Token : String_Type) return SC.Lookup_Result;
+   function Lookup (Self : Failing_Shortcut; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result;
    overriding
    function List (Self : Failing_Shortcut) return SC.Entries;
    overriding
    procedure Add
-     (Self : in out Failing_Shortcut; Token : String_Type; Expansion : SC.Token_Vector; Result : out SC.Result_Type);
+      (Self      : in out Failing_Shortcut;
+       Token     : Aclida.UTF_8.UTF_8_String;
+       Expansion : SC.Token_Vector;
+       Result    : out SC.Result_Type);
    overriding
-   procedure Remove (Self : in out Failing_Shortcut; Token : String_Type; Result : out SC.Result_Type);
+   procedure Remove (Self : in out Failing_Shortcut; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
 
    overriding
-   function Name (Self : Failing_Shortcut) return String_Type is
+   function Name (Self : Failing_Shortcut) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("failing");
+      return "failing";
    end Name;
 
    overriding
-   function Lookup (Self : Failing_Shortcut; Token : String_Type) return SC.Lookup_Result is
+   function Lookup (Self : Failing_Shortcut; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
       pragma Unreferenced (Self, Token);
    begin
       return SC.Make_Failed (Aclida.Errors.Make_Error ("failing lookup"));
@@ -110,7 +113,10 @@ package body Aclida_Root_Command_Branch_Tests is
 
    overriding
    procedure Add
-     (Self : in out Failing_Shortcut; Token : String_Type; Expansion : SC.Token_Vector; Result : out SC.Result_Type)
+      (Self      : in out Failing_Shortcut;
+       Token     : Aclida.UTF_8.UTF_8_String;
+       Expansion : SC.Token_Vector;
+       Result    : out SC.Result_Type)
    is
       pragma Unreferenced (Self, Token, Expansion);
    begin
@@ -118,7 +124,7 @@ package body Aclida_Root_Command_Branch_Tests is
    end Add;
 
    overriding
-   procedure Remove (Self : in out Failing_Shortcut; Token : String_Type; Result : out SC.Result_Type) is
+   procedure Remove (Self : in out Failing_Shortcut; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
       Result := SC.Make_Failure (Aclida.Errors.Make_Error ("not supported"));

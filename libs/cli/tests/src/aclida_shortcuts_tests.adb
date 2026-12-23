@@ -12,6 +12,7 @@
 --    @relation(FUNC-SHELL-011-F) @relation(FUNC-SHELL-011-G)
 
 with Aclida.CLI.Native_Vectors;
+with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
@@ -116,10 +117,10 @@ package body Aclida_Shortcuts_Tests is
    end record;
 
    overriding
-   function Name (Self : Counting_Stub_Shortcut_Provider) return String_Type;
+   function Name (Self : Counting_Stub_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Lookup (Self : Counting_Stub_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result;
+   function Lookup (Self : Counting_Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result;
 
    overriding
    function List (Self : Counting_Stub_Shortcut_Provider) return SC.Entries;
@@ -127,17 +128,18 @@ package body Aclida_Shortcuts_Tests is
    overriding
    procedure Add
      (Self      : in out Counting_Stub_Shortcut_Provider;
-      Token     : String_Type;
+      Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type);
 
    overriding
-   procedure Remove (Self : in out Counting_Stub_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type);
+   procedure Remove
+      (Self : in out Counting_Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
 
    overriding
-   function Name (Self : Counting_Stub_Shortcut_Provider) return String_Type is
+   function Name (Self : Counting_Stub_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Self.Provider_Name;
+      return To_UTF_8 (Self.Provider_Name);
    end Name;
 
    overriding
@@ -150,7 +152,7 @@ package body Aclida_Shortcuts_Tests is
    overriding
    procedure Add
      (Self      : in out Counting_Stub_Shortcut_Provider;
-      Token     : String_Type;
+      Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type)
    is
@@ -162,7 +164,8 @@ package body Aclida_Shortcuts_Tests is
    end Add;
 
    overriding
-   procedure Remove (Self : in out Counting_Stub_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
+   procedure Remove
+      (Self : in out Counting_Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
       Result :=
@@ -172,8 +175,9 @@ package body Aclida_Shortcuts_Tests is
    end Remove;
 
    overriding
-   function Lookup (Self : Counting_Stub_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result is
-      Matches : constant Boolean := Length (Self.Match_Token) = 0 or else Self.Match_Token = Token;
+   function Lookup
+      (Self : Counting_Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
+      Matches : constant Boolean := Length (Self.Match_Token) = 0 or else To_UTF_8 (Self.Match_Token) = Token;
    begin
       if Self.Consult_Counter /= null then
          Self.Consult_Counter.all := Self.Consult_Counter.all + 1;
@@ -209,10 +213,10 @@ package body Aclida_Shortcuts_Tests is
    end record;
 
    overriding
-   function Name (Self : Stub_Shortcut_Provider) return String_Type;
+   function Name (Self : Stub_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Lookup (Self : Stub_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result;
+   function Lookup (Self : Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result;
 
    overriding
    function List (Self : Stub_Shortcut_Provider) return SC.Entries;
@@ -220,22 +224,23 @@ package body Aclida_Shortcuts_Tests is
    overriding
    procedure Add
      (Self      : in out Stub_Shortcut_Provider;
-      Token     : String_Type;
+      Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type);
 
    overriding
-   procedure Remove (Self : in out Stub_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type);
+   procedure Remove
+      (Self : in out Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
 
    overriding
-   function Name (Self : Stub_Shortcut_Provider) return String_Type is
+   function Name (Self : Stub_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Self.Provider_Name;
+      return To_UTF_8 (Self.Provider_Name);
    end Name;
 
    overriding
-   function Lookup (Self : Stub_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result is
-      Matches : constant Boolean := Length (Self.Match_Token) = 0 or else Self.Match_Token = Token;
+   function Lookup (Self : Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
+      Matches : constant Boolean := Length (Self.Match_Token) = 0 or else To_UTF_8 (Self.Match_Token) = Token;
    begin
       if not Matches then
          return SC.Make_Absent;
@@ -265,7 +270,7 @@ package body Aclida_Shortcuts_Tests is
    overriding
    procedure Add
      (Self      : in out Stub_Shortcut_Provider;
-      Token     : String_Type;
+      Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type)
    is
@@ -277,7 +282,8 @@ package body Aclida_Shortcuts_Tests is
    end Add;
 
    overriding
-   procedure Remove (Self : in out Stub_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
+   procedure Remove
+      (Self : in out Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type) is
       pragma Unreferenced (Self, Token);
    begin
       Result :=
@@ -291,11 +297,11 @@ package body Aclida_Shortcuts_Tests is
 
    Load_Call_Count : Natural := 0;
 
-   function Test_Load (Path : String_Type; Result : out SC.Entries) return SC.Result_Type;
+   function Test_Load (Path : Aclida.UTF_8.UTF_8_String; Result : out SC.Entries) return SC.Result_Type;
 
-   procedure Test_Save (Path : String_Type; Values : SC.Entries; Result : out SC.Result_Type);
+   procedure Test_Save (Path : Aclida.UTF_8.UTF_8_String; Values : SC.Entries; Result : out SC.Result_Type);
 
-   function Test_Load (Path : String_Type; Result : out SC.Entries) return SC.Result_Type is
+   function Test_Load (Path : Aclida.UTF_8.UTF_8_String; Result : out SC.Entries) return SC.Result_Type is
       pragma Unreferenced (Path);
    begin
       Load_Call_Count := Load_Call_Count + 1;
@@ -303,7 +309,7 @@ package body Aclida_Shortcuts_Tests is
       return SC.Make_Success;
    end Test_Load;
 
-   procedure Test_Save (Path : String_Type; Values : SC.Entries; Result : out SC.Result_Type) is
+   procedure Test_Save (Path : Aclida.UTF_8.UTF_8_String; Values : SC.Entries; Result : out SC.Result_Type) is
       pragma Unreferenced (Path, Values);
    begin
       Save_Call_Count := Save_Call_Count + 1;
@@ -335,9 +341,9 @@ package body Aclida_Shortcuts_Tests is
       pragma Unreferenced (T);
       V : SC.Token_Vector := SC.Empty_Tokens;
    begin
-      SC.Append (V, +"remote");
+      SC.Append (V, "remote");
       Assert (SC.Length (V) = 1, "Append must grow Length to 1");
-      SC.Append (V, +"add");
+      SC.Append (V, "add");
       Assert (SC.Length (V) = 2, "Append must grow Length to 2");
    end Test_Token_Vector_Append_Grows;
 
@@ -347,12 +353,12 @@ package body Aclida_Shortcuts_Tests is
       pragma Unreferenced (T);
       V : SC.Token_Vector := SC.Empty_Tokens;
    begin
-      SC.Append (V, +"remote");
-      SC.Append (V, +"add");
-      SC.Append (V, +"origin");
-      Assert (SC.Element (V, 1) = +"remote", "Element 1 must be 'remote'");
-      Assert (SC.Element (V, 2) = +"add", "Element 2 must be 'add'");
-      Assert (SC.Element (V, 3) = +"origin", "Element 3 must be 'origin'");
+      SC.Append (V, "remote");
+      SC.Append (V, "add");
+      SC.Append (V, "origin");
+      Assert (SC.Element (V, 1) = "remote", "Element 1 must be 'remote'");
+      Assert (SC.Element (V, 2) = "add", "Element 2 must be 'add'");
+      Assert (SC.Element (V, 3) = "origin", "Element 3 must be 'origin'");
    end Test_Token_Vector_Element_Order;
 
    ---------------------------------------------------------------------------
@@ -376,20 +382,20 @@ package body Aclida_Shortcuts_Tests is
       Exp1 : SC.Token_Vector := SC.Empty_Tokens;
       Exp2 : SC.Token_Vector := SC.Empty_Tokens;
    begin
-      SC.Append (Exp1, +"remote");
-      SC.Append (Exp1, +"add");
-      SC.Append (Exp2, +"commit");
-      SC.Append (Exp2, +"-v");
+      SC.Append (Exp1, "remote");
+      SC.Append (Exp1, "add");
+      SC.Append (Exp2, "commit");
+      SC.Append (Exp2, "-v");
 
-      SC.Append (E, +"radd", Exp1);
-      SC.Append (E, +"ci", Exp2);
+      SC.Append (E, "radd", Exp1);
+      SC.Append (E, "ci", Exp2);
 
       Assert (SC.Length (E) = 2, "Two Appends must yield Length 2");
-      Assert (SC.Token (E, 1) = +"radd", "Token 1 must round-trip");
-      Assert (SC.Token (E, 2) = +"ci", "Token 2 must round-trip");
+      Assert (SC.Token (E, 1) = "radd", "Token 1 must round-trip");
+      Assert (SC.Token (E, 2) = "ci", "Token 2 must round-trip");
       Assert (SC.Length (SC.Expansion (E, 1)) = 2, "Expansion 1 must have 2 tokens");
-      Assert (SC.Element (SC.Expansion (E, 1), 1) = +"remote", "Expansion 1[1] must be 'remote'");
-      Assert (SC.Element (SC.Expansion (E, 2), 2) = +"-v", "Expansion 2[2] must be '-v'");
+      Assert (SC.Element (SC.Expansion (E, 1), 1) = "remote", "Expansion 1[1] must be 'remote'");
+      Assert (SC.Element (SC.Expansion (E, 2), 2) = "-v", "Expansion 2[2] must be '-v'");
    end Test_Entries_Append_Round_Trip;
 
    ---------------------------------------------------------------------------
@@ -401,8 +407,8 @@ package body Aclida_Shortcuts_Tests is
       pragma Unreferenced (T);
       Toks : SC.Token_Vector := SC.Empty_Tokens;
    begin
-      SC.Append (Toks, +"remote");
-      SC.Append (Toks, +"add");
+      SC.Append (Toks, "remote");
+      SC.Append (Toks, "add");
       declare
          --  Lookup_Result is a constrained discriminated type (no default)
          --  so we build it directly instead of assigning across variants.
@@ -413,7 +419,7 @@ package body Aclida_Shortcuts_Tests is
          Assert (not SC.Is_Absent (R), "Is_Absent must be False");
          Assert (not SC.Is_Failed (R), "Is_Failed must be False");
          Assert (SC.Length (SC.Tokens (R)) = 2, "Tokens must round-trip length");
-         Assert (SC.Element (SC.Tokens (R), 1) = +"remote", "Tokens[1] must round-trip");
+         Assert (SC.Element (SC.Tokens (R), 1) = "remote", "Tokens[1] must round-trip");
       end;
    end Test_Make_Found_Round_Trip;
 
@@ -477,17 +483,17 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Static_Make_Name (T : in out Shortcuts_Test) is
       --@covers none: Static_Shortcut_Provider behaviour governed by the review-verified llr_20_shell.20
       pragma Unreferenced (T);
-      P : constant SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      P : constant SC.Static_Shortcut_Provider := SC.Make ("app.static");
    begin
       Assert
-        (SC.Shortcut_Provider'Class (P).Name = +"app.static", "Static.Make must set Provider_Name for diagnostics");
+        (SC.Shortcut_Provider'Class (P).Name = "app.static", "Static.Make must set Provider_Name for diagnostics");
    end Test_Static_Make_Name;
 
    procedure Test_Static_Lookup_Empty_Absent (T : in out Shortcuts_Test) is
       --@covers none: Static_Shortcut_Provider behaviour governed by the review-verified llr_20_shell.20
       pragma Unreferenced (T);
-      P : constant SC.Static_Shortcut_Provider := SC.Make (+"app.static");
-      R : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup (+"radd");
+      P : constant SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      R : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup ("radd");
    begin
       Assert (SC.Is_Absent (R), "Fresh Static provider must return Absent for any Token");
    end Test_Static_Lookup_Empty_Absent;
@@ -501,7 +507,7 @@ package body Aclida_Shortcuts_Tests is
       pragma Unreferenced (T);
       Before : constant Natural := Load_Call_Count;
       FP     : constant SC.File_Shortcut_Provider :=
-        SC.Create (Path => +"config/shortcuts.toml", Load => Test_Load'Access, Save => Test_Save'Access);
+        SC.Create (Path => "config/shortcuts.toml", Load => Test_Load'Access, Save => Test_Save'Access);
       pragma Unreferenced (FP);
    begin
       Assert (Load_Call_Count = Before + 1, "File.Create must call Load exactly once");
@@ -511,10 +517,10 @@ package body Aclida_Shortcuts_Tests is
       --@covers none: File_Shortcut_Provider diagnostics name governed by the review-verified llr_20_shell.21
       pragma Unreferenced (T);
       FP : constant SC.File_Shortcut_Provider :=
-        SC.Create (Path => +".myapp/shortcuts.toml", Load => Test_Load'Access, Save => Test_Save'Access);
+        SC.Create (Path => ".myapp/shortcuts.toml", Load => Test_Load'Access, Save => Test_Save'Access);
    begin
       Assert
-        (SC.Shortcut_Provider'Class (FP).Name = +"file:.myapp/shortcuts.toml",
+        (SC.Shortcut_Provider'Class (FP).Name = "file:.myapp/shortcuts.toml",
          "File provider Name must be 'file:' & path for diagnostics");
    end Test_File_Name_Format;
 
@@ -527,8 +533,8 @@ package body Aclida_Shortcuts_Tests is
       pragma Unreferenced (T);
       Toks : SC.Token_Vector := SC.Empty_Tokens;
    begin
-      SC.Append (Toks, +"remote");
-      SC.Append (Toks, +"add");
+      SC.Append (Toks, "remote");
+      SC.Append (Toks, "add");
       declare
          P      : constant Stub_Shortcut_Provider :=
            (SC.Shortcut_Provider
@@ -537,10 +543,10 @@ package body Aclida_Shortcuts_Tests is
               Match_Token    => +"radd",
               Canned_Tokens  => Toks,
               Outcome_On_Hit => SC.Found);
-         R_Hit  : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup (+"radd");
-         R_Miss : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup (+"other");
+         R_Hit  : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup ("radd");
+         R_Miss : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup ("other");
       begin
-         Assert (SC.Shortcut_Provider'Class (P).Name = +"stub-provider", "Stub Name must round-trip through dispatch");
+         Assert (SC.Shortcut_Provider'Class (P).Name = "stub-provider", "Stub Name must round-trip through dispatch");
          Assert (SC.Is_Found (R_Hit), "Matching Token must yield Found");
          Assert (SC.Length (SC.Tokens (R_Hit)) = 2, "Found tokens must round-trip length");
          Assert (SC.Is_Absent (R_Miss), "Non-matching Token must yield Absent");
@@ -568,10 +574,10 @@ package body Aclida_Shortcuts_Tests is
    end record;
 
    overriding
-   function Name (Self : Raising_Shortcut_Provider) return String_Type;
+   function Name (Self : Raising_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Lookup (Self : Raising_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result;
+   function Lookup (Self : Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result;
 
    overriding
    function List (Self : Raising_Shortcut_Provider) return SC.Entries;
@@ -579,22 +585,23 @@ package body Aclida_Shortcuts_Tests is
    overriding
    procedure Add
      (Self      : in out Raising_Shortcut_Provider;
-      Token     : String_Type;
+      Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type);
 
    overriding
-   procedure Remove (Self : in out Raising_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type);
+   procedure Remove
+      (Self : in out Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
 
    overriding
-   function Name (Self : Raising_Shortcut_Provider) return String_Type is
+   function Name (Self : Raising_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
    begin
       raise Provider_Failure with Failure_Message (Self.Invalid_Message);
-      return Empty_String;
+      return "";
    end Name;
 
    overriding
-   function Lookup (Self : Raising_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result is
+   function Lookup (Self : Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
       pragma Unreferenced (Token);
    begin
       raise Provider_Failure with Failure_Message (Self.Invalid_Message);
@@ -611,7 +618,7 @@ package body Aclida_Shortcuts_Tests is
    overriding
    procedure Add
      (Self      : in out Raising_Shortcut_Provider;
-      Token     : String_Type;
+      Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : SC.Token_Vector;
       Result    : out SC.Result_Type)
    is
@@ -621,7 +628,8 @@ package body Aclida_Shortcuts_Tests is
    end Add;
 
    overriding
-   procedure Remove (Self : in out Raising_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
+   procedure Remove
+      (Self : in out Raising_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type) is
       pragma Unreferenced (Token, Result);
    begin
       raise Provider_Failure with Failure_Message (Self.Invalid_Message);
@@ -681,7 +689,7 @@ package body Aclida_Shortcuts_Tests is
       Exc_Name    : SPC.Callback_Text;
       Exc_Message : SPC.Callback_Text;
    begin
-      SPC.Try_Lookup (SPH.To_Handle (P'Access), +"radd", Result, Raised, Exc_Name, Exc_Message);
+      SPC.Try_Lookup (SPH.To_Handle (P'Access), "radd", Result, Raised, Exc_Name, Exc_Message);
       Assert (Raised, "Try_Lookup must report the exception of the provider");
       Assert (SC.Is_Absent (Result), "Try_Lookup result must be Absent when the provider raised");
       Assert
@@ -787,34 +795,34 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Add_Empty_Token_Failure (T : in out Shortcuts_Test) is
       --@covers none: Static.Add token validation governed by the review-verified llr_20_shell.20
       pragma Unreferenced (T);
-      P      : SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Exp    : SC.Token_Vector := SC.Empty_Tokens;
       Result : SC.Result_Type := SC.Make_Success;
    begin
-      SC.Append (Exp, +"remote");
-      SC.Append (Exp, +"add");
-      SC.Add (P, Empty_String, Exp, Result);
+      SC.Append (Exp, "remote");
+      SC.Append (Exp, "add");
+      SC.Add (P, "", Exp, Result);
       Assert (SC.Is_Failure (Result), "Add with empty Token must return Failure (FUNC-SHELL-011-D)");
    end Test_Add_Empty_Token_Failure;
 
    procedure Test_Add_Empty_Expansion_Failure (T : in out Shortcuts_Test) is
       --@covers none: Static.Add expansion validation governed by the review-verified llr_20_shell.20
       pragma Unreferenced (T);
-      P      : SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Empty  : constant SC.Token_Vector := SC.Empty_Tokens;
       Result : SC.Result_Type := SC.Make_Success;
    begin
-      SC.Add (P, +"radd", Empty, Result);
+      SC.Add (P, "radd", Empty, Result);
       Assert (SC.Is_Failure (Result), "Add with empty Expansion must return Failure (FUNC-SHELL-011-D)");
    end Test_Add_Empty_Expansion_Failure;
 
    procedure Test_Remove_Unknown_Token_Failure (T : in out Shortcuts_Test) is
       --@covers none: Static.Remove unknown-token validation governed by the review-verified llr_20_shell.20
       pragma Unreferenced (T);
-      P      : SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Result : SC.Result_Type := SC.Make_Success;
    begin
-      SC.Remove (P, +"never-registered", Result);
+      SC.Remove (P, "never-registered", Result);
       Assert (SC.Is_Failure (Result), "Remove of unknown Token must return Failure (FUNC-SHELL-011-D)");
    end Test_Remove_Unknown_Token_Failure;
 
@@ -835,8 +843,8 @@ package body Aclida_Shortcuts_Tests is
       Fw_Provider_A_Consults := 0;
 
       Root.Enable_Shortcuts (R);
-      SC.Append (Toks, +"commit");
-      SC.Append (Toks, +"-v");
+      SC.Append (Toks, "commit");
+      SC.Append (Toks, "-v");
 
       Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
       Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"--message")));
@@ -888,10 +896,10 @@ package body Aclida_Shortcuts_Tests is
       Fw_Provider_B_Consults := 0;
 
       Root.Enable_Shortcuts (R);
-      SC.Append (Toks_A, +"A1");
-      SC.Append (Toks_A, +"A2");
-      SC.Append (Toks_B, +"B1");
-      SC.Append (Toks_B, +"B2");
+      SC.Append (Toks_A, "A1");
+      SC.Append (Toks_A, "A2");
+      SC.Append (Toks_B, "B1");
+      SC.Append (Toks_B, "B2");
 
       Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
       Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"extra")));
@@ -948,8 +956,8 @@ package body Aclida_Shortcuts_Tests is
       Fp_Success_Provider_Consults := 0;
 
       Root.Enable_Shortcuts (R);
-      SC.Append (Toks_OK, +"good");
-      SC.Append (Toks_OK, +"tokens");
+      SC.Append (Toks_OK, "good");
+      SC.Append (Toks_OK, "tokens");
 
       Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
       Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"trailing")));
@@ -1010,7 +1018,7 @@ package body Aclida_Shortcuts_Tests is
       Fp_Success_Provider_Consults := 0;
 
       Root.Enable_Shortcuts (R);
-      SC.Append (Toks_OK, +"good");
+      SC.Append (Toks_OK, "good");
 
       Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
       Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"trailing")));
@@ -1067,13 +1075,13 @@ package body Aclida_Shortcuts_Tests is
       Sub_Cmd    : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
       Exp        : SC.Token_Vector := SC.Empty_Tokens;
       Reg_Result : SC.Result_Type := SC.Make_Success;
-      Prov       : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      Prov       : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Add_R      : SC.Result_Type := SC.Make_Success;
    begin
       Root.Add_Subcommand (R, Sub_Cmd);
-      SC.Append (Exp, +"remote");
-      SC.Append (Exp, +"add");
-      SC.Add (Prov, +"remote", Exp, Add_R);
+      SC.Append (Exp, "remote");
+      SC.Append (Exp, "add");
+      SC.Add (Prov, "remote", Exp, Add_R);
       Assert (SC.Is_Success (Add_R), "static add should succeed");
       Register_Shortcut (R, Prov'Unchecked_Access, Reg_Result);
       Assert (SC.Is_Failure (Reg_Result), "registration must fail when shortcut token collides with subcommand name");
@@ -1087,14 +1095,14 @@ package body Aclida_Shortcuts_Tests is
       Sub_Cmd    : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
       Exp        : SC.Token_Vector := SC.Empty_Tokens;
       Reg_Result : SC.Result_Type := SC.Make_Success;
-      Prov       : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      Prov       : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Add_R      : SC.Result_Type := SC.Make_Success;
    begin
       Cmd.Add_Alias (Sub_Cmd, "r");
       Root.Add_Subcommand (R, Sub_Cmd);
-      SC.Append (Exp, +"remote");
-      SC.Append (Exp, +"add");
-      SC.Add (Prov, +"r", Exp, Add_R);
+      SC.Append (Exp, "remote");
+      SC.Append (Exp, "add");
+      SC.Add (Prov, "r", Exp, Add_R);
       Assert (SC.Is_Success (Add_R), "static add should succeed");
       Register_Shortcut (R, Prov'Unchecked_Access, Reg_Result);
       Assert (SC.Is_Failure (Reg_Result), "registration must fail when shortcut token collides with subcommand alias");
@@ -1106,16 +1114,16 @@ package body Aclida_Shortcuts_Tests is
       pragma Unreferenced (T);
       R            : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Exp          : SC.Token_Vector := SC.Empty_Tokens;
-      Prov_A       : aliased SC.Static_Shortcut_Provider := SC.Make (+"prov-a");
-      Prov_B       : aliased SC.Static_Shortcut_Provider := SC.Make (+"prov-b");
+      Prov_A       : aliased SC.Static_Shortcut_Provider := SC.Make ("prov-a");
+      Prov_B       : aliased SC.Static_Shortcut_Provider := SC.Make ("prov-b");
       Reg_A_Result : SC.Result_Type := SC.Make_Success;
       Reg_B_Result : SC.Result_Type := SC.Make_Success;
       Add_R        : SC.Result_Type := SC.Make_Success;
    begin
-      SC.Append (Exp, +"commit");
-      SC.Add (Prov_A, +"ci", Exp, Add_R);
+      SC.Append (Exp, "commit");
+      SC.Add (Prov_A, "ci", Exp, Add_R);
       Assert (SC.Is_Success (Add_R), "prov_a add");
-      SC.Add (Prov_B, +"ci", Exp, Add_R);
+      SC.Add (Prov_B, "ci", Exp, Add_R);
       Assert (SC.Is_Success (Add_R), "prov_b add");
       Register_Shortcut (R, Prov_A'Unchecked_Access, Reg_A_Result);
       Assert (SC.Is_Success (Reg_A_Result), "first registration should succeed");
@@ -1130,14 +1138,14 @@ package body Aclida_Shortcuts_Tests is
       pragma Unreferenced (T);
       Before : constant Natural := Save_Call_Count;
       FP     : SC.File_Shortcut_Provider :=
-        SC.Create (Path => +"config/shortcuts.toml", Load => Test_Load'Access, Save => Test_Save'Access);
+        SC.Create (Path => "config/shortcuts.toml", Load => Test_Load'Access, Save => Test_Save'Access);
       Exp    : SC.Token_Vector := SC.Empty_Tokens;
       R      : SC.Result_Type := SC.Make_Success;
    begin
       Save_Should_Fail := False;
-      SC.Append (Exp, +"remote");
-      SC.Append (Exp, +"add");
-      SC.Add (FP, +"radd", Exp, R);
+      SC.Append (Exp, "remote");
+      SC.Append (Exp, "add");
+      SC.Add (FP, "radd", Exp, R);
       Assert (SC.Is_Success (R), "File.Add must succeed on happy path");
       Assert (Save_Call_Count = Before + 1, "Save must be invoked exactly once for a successful Add");
       Assert
@@ -1149,15 +1157,15 @@ package body Aclida_Shortcuts_Tests is
       --@covers none: File.Add rollback on Save failure governed by the review-verified llr_20_shell.21
       pragma Unreferenced (T);
       FP     : SC.File_Shortcut_Provider :=
-        SC.Create (Path => +"config/shortcuts.toml", Load => Test_Load'Access, Save => Test_Save'Access);
+        SC.Create (Path => "config/shortcuts.toml", Load => Test_Load'Access, Save => Test_Save'Access);
       Exp    : SC.Token_Vector := SC.Empty_Tokens;
       R      : SC.Result_Type := SC.Make_Success;
       Before : constant Natural := SC.Length (SC.Shortcut_Provider'Class (FP).List);
    begin
       Save_Should_Fail := True;
-      SC.Append (Exp, +"remote");
-      SC.Append (Exp, +"add");
-      SC.Add (FP, +"radd", Exp, R);
+      SC.Append (Exp, "remote");
+      SC.Append (Exp, "add");
+      SC.Add (FP, "radd", Exp, R);
       Save_Should_Fail := False;
       Assert (SC.Is_Failure (R), "File.Add must propagate Save failure");
       Assert (SC.Length (SC.Shortcut_Provider'Class (FP).List) = Before, "Cache must be rolled back when Save fails");
@@ -1169,7 +1177,7 @@ package body Aclida_Shortcuts_Tests is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-      Prov        : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      Prov        : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Shortcut_Id : Cmd.Command_Id_Extended;
    begin
       Root.Enable_Shortcuts (R);
@@ -1234,7 +1242,7 @@ package body Aclida_Shortcuts_Tests is
    end Count_Occurrences;
 
    function Has_Token (P : in out SC.Static_Shortcut_Provider; Token : String) return Boolean is
-      Look : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup (+Token);
+      Look : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup (Token);
    begin
       return SC.Is_Found (Look);
    end Has_Token;
@@ -1245,8 +1253,8 @@ package body Aclida_Shortcuts_Tests is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-      P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
-      P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
+      P1   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.first");
+      P2   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.second");
       Id1  : Cmd.Command_Id_Extended;
       Id2  : Cmd.Command_Id_Extended;
       Code : Root.Exit_Code;
@@ -1273,8 +1281,8 @@ package body Aclida_Shortcuts_Tests is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-      P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
-      P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
+      P1   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.first");
+      P2   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.second");
       Code : Root.Exit_Code;
    begin
       Root.Enable_Shortcuts (R);
@@ -1301,8 +1309,8 @@ package body Aclida_Shortcuts_Tests is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-      P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
-      P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
+      P1   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.first");
+      P2   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.second");
       Code : Root.Exit_Code;
    begin
       Root.Enable_Shortcuts (R);
@@ -1328,17 +1336,17 @@ package body Aclida_Shortcuts_Tests is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-      P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
-      P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
+      P1   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.first");
+      P2   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.second");
       Exp  : SC.Token_Vector := SC.Empty_Tokens;
       Res  : SC.Result_Type := SC.Make_Success;
       Code : Root.Exit_Code;
    begin
-      SC.Append (Exp, +"one");
-      SC.Add (P1, +"t1", Exp, Res);
+      SC.Append (Exp, "one");
+      SC.Add (P1, "t1", Exp, Res);
       Exp := SC.Empty_Tokens;
-      SC.Append (Exp, +"two");
-      SC.Add (P2, +"t2", Exp, Res);
+      SC.Append (Exp, "two");
+      SC.Add (P2, "t2", Exp, Res);
       Root.Enable_Shortcuts (R);
       declare
          Reg_First  : SC.Result_Type;
@@ -1364,8 +1372,8 @@ package body Aclida_Shortcuts_Tests is
       pragma Unreferenced (T);
       R1   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       R2   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "tool", Description => "");
-      P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
-      P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"tool.second");
+      P1   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.first");
+      P2   : aliased SC.Static_Shortcut_Provider := SC.Make ("tool.second");
       Code : Root.Exit_Code;
    begin
       Root.Enable_Shortcuts (R1);
@@ -1406,25 +1414,25 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Static_Add_Replaces_Duplicate (T : in out Shortcuts_Test) is
       --@covers none: Static.Add duplicate replacement governed by the review-verified llr_20_shell.20
       pragma Unreferenced (T);
-      P    : SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      P    : SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Exp1 : SC.Token_Vector := SC.Empty_Tokens;
       Exp2 : SC.Token_Vector := SC.Empty_Tokens;
       R    : SC.Result_Type := SC.Make_Success;
    begin
-      SC.Append (Exp1, +"first");
-      SC.Append (Exp2, +"second");
-      SC.Add (P, +"tok", Exp1, R);
+      SC.Append (Exp1, "first");
+      SC.Append (Exp2, "second");
+      SC.Add (P, "tok", Exp1, R);
       Assert (SC.Is_Success (R), "first Add succeeds");
-      SC.Add (P, +"tok", Exp2, R);
+      SC.Add (P, "tok", Exp2, R);
       Assert (SC.Is_Success (R), "second Add succeeds");
       Assert
         (SC.Length (SC.Shortcut_Provider'Class (P).List) = 1,
          "duplicate policy: same-token second Add replaces, not appends");
       declare
-         Look : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup (+"tok");
+         Look : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup ("tok");
       begin
          Assert (SC.Is_Found (Look), "token still resolvable after replace");
-         Assert (SC.Element (SC.Tokens (Look), 1) = +"second", "duplicate policy: later Expansion wins");
+         Assert (SC.Element (SC.Tokens (Look), 1) = "second", "duplicate policy: later Expansion wins");
       end;
    end Test_Static_Add_Replaces_Duplicate;
 

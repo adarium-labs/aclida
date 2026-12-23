@@ -114,7 +114,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
 
    Provider : aliased Stub_Provider;
 
-   Static_Shortcuts : aliased Shr.Static_Shortcut_Provider := Shr.Make (To_String_Type ("test.static"));
+   Static_Shortcuts : aliased Shr.Static_Shortcut_Provider := Shr.Make ("test.static");
 
    procedure Noop_Hook
      (Context  : in out Aclida.CLI.Context.Execution_Context;
@@ -229,9 +229,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Root.Register_Value_Provider (App, Provider'Access);
       Root.Enable_Shortcuts (App);
       Shr.Clear (Static_Shortcuts);
-      Shr.Append (Expand, +"net");
-      Shr.Append (Expand, +"--fast");
-      Shr.Add (Static_Shortcuts, +"nf", Expand, Result);
+      Shr.Append (Expand, "net");
+      Shr.Append (Expand, "--fast");
+      Shr.Add (Static_Shortcuts, "nf", Expand, Result);
       declare
          Registration : Aclida.CLI.Callback_Outcome.Outcome;
       begin
