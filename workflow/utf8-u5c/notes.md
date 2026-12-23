@@ -351,3 +351,15 @@ Snippet 650.
 - Revue Terra r3 : 6017352e-0109-4fad-b5f8-268651973e09.
 - Terra r3 6017352e (archivé) : SHIPS. P2 : commentaire « Total » de To_UTF inexact (Pre de longueur) → corriger le
   commentaire dans S2b. S2a = oracle-passed (refus 2, escalade Sonnet 1 fois).
+- S2b en vol : codeur Haiku 5c776e9a-631d-4e06-a873-70434fd324af.
+- Preuve S2a (runner 39acfd0e, archivé) : run 85ee701f35c14a4eb0abf325a6b342b5 sur 5c8b9b4e : prove RC 0 (2492 s),
+  prove-diff-cli RC 1 : 106 findings / baseline 111, FIXED 6 (lexer), NEW 1 `parser.adb precondition might fail`.
+- Diagnostic Sonnet 65aa5308 (archivé) : NEW = parser.adb:818:34, `Next_Is_Value (Tokens, Context.Current_Index)`
+  appelé 2 fois dans Collected_Value/Mode_Collector par d30fab77 (1 fois avant) ; même classe que 11 alarmes de la
+  baseline (« cannot prove Index >= Tok.First_Index (Tokens) », Pre de Process_Token parser.ads:367 ne relie pas
+  Context et Tokens). Correction A (S2b, steer au codeur) : un seul appel, constante `Has_Value`. Option B (Pre de
+  Process_Token + Post de First_Index, tokens.ads:264) → backlog Track 3 (gain de preuve, baseline à régénérer).
+- S2b : codeur 5c776e9a → f019f799 (32 fichiers ; 3275/3275 ; Has_Value l. 816 ; Find_Char Post Length (S) →
+  S'Length, conséquence du type). To_Wide d'arguments.adb (Canonical_Delimiter, Get_Implicit_Value_As_String) GARDÉS :
+  `Conversion_Boundary.To_Wide` n'accepte que String_Type → reportés en S3c avec les To_Wide de diagnostics (même
+  mécanisme de décodage). Revue Terra r1 S2b + runner preuve sur la branche lancés.
