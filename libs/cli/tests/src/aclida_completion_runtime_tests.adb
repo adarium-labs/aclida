@@ -332,6 +332,41 @@ package body Aclida_Completion_Runtime_Tests is
          "020-AC4: bash --color= (cursor on '=')");
    end Test_Bash_Attached_Delimited_Value;
 
+   --  U+2192 (E2 86 92) is declared as a delimiter: bash keeps `quick` and the
+   --  arrow as the kept part, the candidates carry it, and the prefix filter
+   --  uses the whole word.
+   procedure Test_Bash_Multibyte_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.29
+      pragma Unreferenced (T);
+      Arrow    : constant String := Character'Val (16#E2#) & Character'Val (16#86#) & Character'Val (16#92#);
+      Build    : Cmd.Command := Cmd.Make_Command ("build", "Build the project");
+      Build_Id : Cmd.Command_Id;
+      App      : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
+      Tag      : constant Args.Argument_Access :=
+        Strs.Create_Option
+          (Long_Name   => "tag",
+           Description => "Tags",
+           Arity_In    => Aclida.CLI.Arity.At_Least (1),
+           Delimiters  => Args.Delimiters (Arrow));
+      Tags     : Strs.Value_Vector := Strs.Value_Vectors.Empty_Vector;
+   begin
+      Set_Env ("ACLIDA_COMPLETE_SHELL", "bash");
+      Root.Clear_Translation_Function (App);
+      Root.Add_Subcommand (App, Build, Build_Id);
+      Strs.Value_Vectors.Append (Tags, "quick");
+      Strs.Value_Vectors.Append (Tags, "slow");
+      Strs.Allow_Values (Tag, Tags);
+      Root.Add_Option (App, Build_Id, Tag);
+      declare
+         Argv : constant Occ.Native.Vector := Occ.Argv ("__complete -- build --tag quick" & Arrow & "s");
+         R    : constant Captured_Run := Run_Captured (App, Argv);
+      begin
+         Assert
+           (R.Stdout = "6" & LF & "quick" & Arrow & "slow" & LF,
+            "bash multi-byte delimiter: expected the kept prefix and the value, got [" & R.Stdout & "]");
+      end;
+   end Test_Bash_Multibyte_Delimiter;
+
    --  zsh keeps `--tag=quick,d` as one word: the candidates are spelled
    --  with the `--tag=` part.
    --  @relation(FUNC-SHELL-020)
@@ -535,6 +570,7 @@ package body Aclida_Completion_Runtime_Tests is
       Add (Test_Positional_Values_Offered'Access, "FUNC-SHELL-019: positional values offered (completion SHELL)");
       Add (Test_Bash_Attached_Delimited_Value'Access, "FUNC-SHELL-020: bash attached and delimited values");
       Add (Test_Zsh_Attached_Delimited_Value'Access, "FUNC-SHELL-020: zsh attached and delimited values");
+      Add (Test_Bash_Multibyte_Delimiter'Access, "FUNC-SHELL-020: a multi-byte declared delimiter splits the value");
       Add (Test_Bash_Bare_Optional_Value'Access, "FUNC-SHELL-020: bash bare optional-value option");
       Add (Test_Zsh_Bare_Optional_Value'Access, "FUNC-SHELL-020: zsh bare optional-value option");
       Add (Test_Completion_Defect_Not_Swallowed'Access, "ADR-0041: a defect during completion is not swallowed");
