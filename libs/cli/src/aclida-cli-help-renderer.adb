@@ -1039,7 +1039,8 @@ is
          LW : constant Natural :=
            List_Lay.Measure_Definition_Width (Merged_Ptr.all, Width, Context.Layout.Left_Column_Cap_Percent);
       begin
-         return List_Lay.Render_Definition_List (Merged_Ptr.all, LW, Width, Context, Indent);
+         --  Frontière U5c : List_Lay rend de l'UTF-8.
+         return To_String_Type (List_Lay.Render_Definition_List (Merged_Ptr.all, LW, Width, Context, Indent));
       end Render_Merged;
    begin
       Aclida.CLI.Help.Note_Merged_List_Allocated;

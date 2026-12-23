@@ -2334,6 +2334,31 @@ package body Aclida_Help_Pipeline_Tests is
       end;
    end Test_Delimiter_Annotation;
 
+   --  A delimiter code point is cut at its UTF-8 sequence boundaries: the
+   --  two-octet U+00E9 stays whole in the annotation, and each code point is
+   --  quoted once.
+   --  @relation(FUNC-HELP-021)
+   procedure Test_Delimiter_Annotation_Multibyte (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := Make_Test_Root;
+      E_Acute : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+   begin
+      Root.Add_Option
+        (App,
+         String_Args.Create_Option
+           (Long_Name   => "mb",
+            Description => "Mb",
+            Arity_In    => Ari.One_Plus,
+            Delimiters  => Aclida.CLI.Arguments.Delimiters (E_Acute & ";")));
+      declare
+         Row : constant String := Row_Of (Help_Bytes (App), "--mb");
+      begin
+         Assert
+           (Contains (Row, "(values separated by '" & E_Acute & "' or ';')"),
+            "021: a two-octet delimiter is one quoted code point: " & Row);
+      end;
+   end Test_Delimiter_Annotation_Multibyte;
+
    --  FUNC-HELP-021 (tech spec §4.8): Annot_Delimiters carries the raw
    --  declared set, and the canonical build order is Arity, Repeatable,
    --  Delimiters, Default, Allowed, Env, Deprecated.
@@ -2780,6 +2805,8 @@ package body Aclida_Help_Pipeline_Tests is
       S.Add_Test
         (Caller.Create ("Test_Optional_Value_Multiple_Ellipsis", Test_Optional_Value_Multiple_Ellipsis'Access));
       S.Add_Test (Caller.Create ("Test_Delimiter_Annotation", Test_Delimiter_Annotation'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Delimiter_Annotation_Multibyte", Test_Delimiter_Annotation_Multibyte'Access));
       S.Add_Test
         (Caller.Create ("Test_Delimiter_Annotation_IR_And_Order", Test_Delimiter_Annotation_IR_And_Order'Access));
       S.Add_Test

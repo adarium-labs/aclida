@@ -15,9 +15,17 @@
 --  Render_Definition_List) and the annotation helpers only they use moved
 --  here from Aclida.CLI.Help.Layout by the help extension contract v2
 --  (ADR-0036, design-gate answer A2, llr_12_help.28).  Aclida.CLI.Help.Layout
---  keeps the public String_Type wrapping primitives (Percent_Of, Word_Wrap,
+--  keeps the public UTF-8 wrapping primitives (Percent_Of, Word_Wrap,
 --  Hanging_Wrap, Wrap_Lines, Pad_Right).  The code is moved verbatim:
 --  llr_12_help.4-.7 .14-.16 .20 behaviour is unchanged.
+--
+--  UTF-8 text end-to-end (ADR-0045, utf8-u5d P1b).  The definition-list
+--  fields of Aclida.CLI.Help (String_Type, sub-lot D3) are converted at the
+--  point of use with Aclida.CLI.Text_Seam.Message_Text_Of; the output is a
+--  UTF_8_String.  Annotations accumulate in Aclida.UTF_8_Storage.Stored_String
+--  (a UTF_8_String variable cannot grow: its bounds are fixed by its initial
+--  value).  Cuts happen only at ASCII characters, so every slice is
+--  well-formed UTF-8.
 --
 --  The body is SPARK_Mode => On so that Measure_Definition_Width is proved
 --  (absence of run-time errors and its Post); the styled rendering helpers
@@ -25,15 +33,14 @@
 --  the style background-detection cache, are SPARK_Mode => Off islands
 --  (KI-039).
 
+with Ada.Strings.Fixed;
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Text_Seam;
-with Aclida.CLI.Style_Seam;
-with Aclida.CLI.Text_Seam;
 with Aclida.Style;
-with String_Types;
+with Aclida.UTF_8.Case_Mapping;
+with Aclida.UTF_8_Storage;
 with Termicap.Capabilities;
 
 package body Aclida.CLI.Help.List_Layout
@@ -43,39 +50,62 @@ is
    package Lay renames Aclida.CLI.Help.Layout;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
    package Seam renames Aclida.CLI.Text_Seam;
+   package Store renames Aclida.UTF_8_Storage;
+
+   subtype UTF8_Text is Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Module-level constants
    ---------------------------------------------------------------------------
 
-   --  ASCII-range Character_Type constants. Character literals are safe
-   --  across all anystrings backends thanks to Ada literal resolution.
-   --  ASCII.LF is Standard.Character, so we convert via 'Val ('Pos (...))
-   --  to obtain the matching Character_Type code point.
-   Space_CT : constant Character_Type := ' ';
-   LF_CT    : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.LF));
-   LF_S     : constant String_Type := From_Character (LF_CT);
+   LF_S : constant UTF8_Text := [ASCII.LF];
 
    ---------------------------------------------------------------------------
    --  Local helpers
    ---------------------------------------------------------------------------
 
-   --  Build a String_Type of Count ASCII spaces using anystrings.Head,
-   --  which "truncates or right-pads Source to exactly Count characters".
-   --  With an empty source it degenerates to producing Count Pad chars.
-   function Spaces (Count : Natural) return String_Type with SPARK_Mode => Off is
-   begin
-      return Head (Empty_String, Count, Space_CT);
-   end Spaces;
-
-   --  Append an annotation line to Buf, indented by Indent spaces and
-   --  terminated by an LF code point. No Latin-1 round-trip: the input
-   --  Text flows through unmodified.
-   procedure Append_Annotation_Line (Buf : in out String_Type; Indent : Natural; Text : String_Type)
+   --  Count ASCII spaces, as UTF-8 text.
+   function Spaces (Count : Natural) return UTF8_Text
    with SPARK_Mode => Off
    is
    begin
-      Buf := Buf & Spaces (Indent) & Text & LF_S;
+      return [1 .. Count => ' '];
+   end Spaces;
+
+   --  Position of the first Pattern in Source at or after From, 0 if none.
+   --  The slice Source (From .. Source'Last) is null when From is past the
+   --  end, and Index then returns 0.
+   function Index_From (Source : UTF8_Text; Pattern : UTF8_Text; From : Positive) return Natural
+   with SPARK_Mode => Off
+   is
+   begin
+      return Ada.Strings.Fixed.Index (Source (From .. Source'Last), Pattern);
+   end Index_From;
+
+   --  A UTF-8 continuation octet: 10xxxxxx.  A code point starts at every
+   --  other octet of a well-formed UTF-8 text.
+   function Is_Continuation (C : Character) return Boolean
+   is (Character'Pos (C) in 16#80# .. 16#BF#);
+
+   --  Last index of the code point that starts at From in Text.
+   function Sequence_End (Text : UTF8_Text; From : Positive) return Positive
+   with SPARK_Mode => Off
+   is
+      Last : Positive := From;
+   begin
+      while Last < Text'Last and then Is_Continuation (Text (Last + 1)) loop
+         Last := Last + 1;
+      end loop;
+      return Last;
+   end Sequence_End;
+
+   --  Append an annotation line to Buf, indented by Indent spaces and
+   --  terminated by an LF code point.
+   procedure Append_Annotation_Line (Buf : in out Store.Stored_String; Indent : Natural; Text : UTF8_Text)
+   with SPARK_Mode => Off
+   is
+   begin
+      Store.Append (Buf, Spaces (Indent) & Text & LF_S);
    end Append_Annotation_Line;
 
    --  Render the Allowed_Values annotation body. Two shapes are accepted:
@@ -83,10 +113,8 @@ is
    --    "a, b/c, d"  -- comma- and slash-separated values, each chunk
    --                   styled as Num if it begins with a digit/+/-,
    --                   otherwise as Str_S. Separators get the Dim style.
-   --  All scanning is done on String_Type via Index_From + Slice; no
-   --  Latin-1 byte-buffer pass.
    procedure Render_Allowed_Values
-     (Buf : in out String_Type; Ann_Indent : Natural; Text : String_Type; Context : Rendering_Context)
+     (Buf : in out Store.Stored_String; Ann_Indent : Natural; Text : UTF8_Text; Context : Rendering_Context)
    with SPARK_Mode => Off
    is
       Caps  : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
@@ -94,20 +122,20 @@ is
       Num   : constant Aclida.Style.Style_Type := Context.Styles.Number_Value;
       Str_S : constant Aclida.Style.Style_Type := Context.Styles.String_Value;
 
-      Text_Len : constant Natural := Length (Text);
+      Text_Len : constant Natural := Text'Length;
 
       --  Style classification for a value fragment: numeric-looking
       --  fragments (start with a digit / '+' / '-') use Num, everything
       --  else uses Str_S.
-      function Style_For (Fragment : String_Type) return Aclida.Style.Style_Type is
+      function Style_For (Fragment : UTF8_Text) return Aclida.Style.Style_Type is
       begin
-         if Length (Fragment) = 0 then
+         if Fragment'Length = 0 then
             return Str_S;
          end if;
          declare
-            First : constant Character_Type := Element (Fragment, 1);
+            First : constant Character := Fragment (Fragment'First);
          begin
-            if Is_Digit (First) or else First = '-' or else First = '+' then
+            if First in '0' .. '9' or else First = '-' or else First = '+' then
                return Num;
             else
                return Str_S;
@@ -117,22 +145,21 @@ is
    begin
       --  Range detection: "[A .. B]" with at least one char on each side
       --  of the separator and the opening / closing brackets present.
-      if Text_Len >= 7 and then Element (Text, 1) = '[' and then Element (Text, Text_Len) = ']' then
+      if Text_Len >= 7 and then Text (Text'First) = '[' and then Text (Text'Last) = ']' then
          declare
-            Inner     : constant String_Type := Slice (Text, 2, Text_Len - 1);
-            Inner_Len : constant Natural := Length (Inner);
-            DD_Pos    : constant Natural := Index_From (Inner, To_String_Type (" .. "), 1);
+            Inner : constant UTF8_Text := Text (Text'First + 1 .. Text'Last - 1);
+            DD_Pos : constant Natural := Index_From (Inner, " .. ", Inner'First);
          begin
             if DD_Pos > 0 then
                Append_Annotation_Line
                  (Buf,
                   Ann_Indent,
-                  To_String_Type ("Allowed: ")
-                  & Aclida.CLI.Style_Seam.Render (Dim, To_String_Type ("["), Caps)
-                  & Aclida.CLI.Style_Seam.Render (Num, Slice (Inner, 1, DD_Pos - 1), Caps)
-                  & Aclida.CLI.Style_Seam.Render (Dim, To_String_Type (" .. "), Caps)
-                  & Aclida.CLI.Style_Seam.Render (Num, Slice (Inner, DD_Pos + 4, Inner_Len), Caps)
-                  & Aclida.CLI.Style_Seam.Render (Dim, To_String_Type ("]"), Caps));
+                  "Allowed: "
+                  & Aclida.Style.Render (Dim, "[", Caps)
+                  & Aclida.Style.Render (Num, Inner (Inner'First .. DD_Pos - 1), Caps)
+                  & Aclida.Style.Render (Dim, " .. ", Caps)
+                  & Aclida.Style.Render (Num, Inner (DD_Pos + 4 .. Inner'Last), Caps)
+                  & Aclida.Style.Render (Dim, "]", Caps));
                return;
             end if;
          end;
@@ -140,13 +167,13 @@ is
 
       --  Non-range path: tokenise on "," (followed by space) and "/".
       declare
-         Pos    : Positive := 1;
-         Styled : String_Type := Empty_String;
+         Pos    : Positive := Text'First;
+         Styled : Store.Stored_String;
       begin
-         while Pos <= Text_Len loop
+         while Pos <= Text'Last loop
             declare
-               Comma_Pos : constant Natural := Index_From (Text, To_String_Type (", "), Pos);
-               Slash_Pos : constant Natural := Index_From (Text, To_String_Type ("/"), Pos);
+               Comma_Pos : constant Natural := Index_From (Text, ", ", Pos);
+               Slash_Pos : constant Natural := Index_From (Text, "/", Pos);
                Next      : Natural := 0;
                Sep_Len   : Natural := 0;
             begin
@@ -160,30 +187,30 @@ is
 
                if Next = 0 then
                   declare
-                     Frag : constant String_Type := Slice (Text, Pos, Text_Len);
+                     Frag : constant UTF8_Text := Text (Pos .. Text'Last);
                   begin
-                     Styled := Styled & Aclida.CLI.Style_Seam.Render (Style_For (Frag), Frag, Caps);
+                     Store.Append (Styled, Aclida.Style.Render (Style_For (Frag), Frag, Caps));
                   end;
-                  Pos := Text_Len + 1;
+                  Pos := Text'Last + 1;
                else
                   if Next > Pos then
                      declare
-                        Frag : constant String_Type := Slice (Text, Pos, Next - 1);
+                        Frag : constant UTF8_Text := Text (Pos .. Next - 1);
                      begin
-                        Styled := Styled & Aclida.CLI.Style_Seam.Render (Style_For (Frag), Frag, Caps);
+                        Store.Append (Styled, Aclida.Style.Render (Style_For (Frag), Frag, Caps));
                      end;
                   end if;
                   declare
-                     Sep : constant String_Type := Slice (Text, Next, Next + Sep_Len - 1);
+                     Sep : constant UTF8_Text := Text (Next .. Next + Sep_Len - 1);
                   begin
-                     Styled := Styled & Aclida.CLI.Style_Seam.Render (Dim, Sep, Caps);
+                     Store.Append (Styled, Aclida.Style.Render (Dim, Sep, Caps));
                   end;
                   Pos := Next + Sep_Len;
                end if;
             end;
          end loop;
 
-         Append_Annotation_Line (Buf, Ann_Indent, To_String_Type ("Allowed: ") & Styled);
+         Append_Annotation_Line (Buf, Ann_Indent, "Allowed: " & Store.Value (Styled));
       end;
    end Render_Allowed_Values;
 
@@ -196,7 +223,7 @@ is
    --  line per value; descriptions are not re-wrapped.
    --  @relation(FUNC-CE-002)
    procedure Render_Allowed_Detailed
-     (Buf        : in out String_Type;
+     (Buf        : in out Store.Stored_String;
       Ann_Indent : Natural;
       Details    : Aclida.CLI.Arguments.Allowed_Value_Details;
       Context    : Rendering_Context)
@@ -216,8 +243,8 @@ is
       Append_Annotation_Line
         (Buf,
          Ann_Indent,
-         Aclida.CLI.Style_Seam.Render
-           (Context.Styles.Allowed_Annotation, To_String_Type (I18n_Calls.Tr ("Allowed:", "annotation")), Caps));
+         Aclida.Style.Render
+           (Context.Styles.Allowed_Annotation, I18n_Calls.Tr ("Allowed:", "annotation"), Caps));
 
       --  §4.6.J: labels/descriptions are application-owned text (ctxt
       --  "app-text"); the gutter is measured over the (translated) labels,
@@ -226,8 +253,8 @@ is
          declare
             Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
             Lbl_Len : constant Natural :=
-              Aclida.CLI.Style_Seam.Visible_Width
-                (To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text")));
+              Aclida.Style.Visible_Width
+                (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text"));
          begin
             if Lbl_Len > Label_Col then
                Label_Col := Lbl_Len;
@@ -237,20 +264,19 @@ is
 
       for I in 1 .. Count loop
          declare
-            Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
-            Label   : constant String_Type :=
-              To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text"));
-            Desc    : constant String_Type :=
-              To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Detail), "app-text"));
-            Lbl_Len : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Label);
-            Line    : String_Type := Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder, Label, Caps);
+            Detail    : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
+            Label     : constant UTF8_Text :=
+              I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text");
+            Desc      : constant UTF8_Text :=
+              I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Detail), "app-text");
+            Lbl_Len   : constant Natural := Aclida.Style.Visible_Width (Label);
+            Desc_Part : constant UTF8_Text :=
+              (if Desc'Length > 0
+               then Spaces (Label_Col - Lbl_Len + 3)
+                    & Aclida.Style.Render (Context.Styles.Allowed_Annotation, Desc, Caps)
+               else "");
+            Line      : constant UTF8_Text := Aclida.Style.Render (Context.Styles.Placeholder, Label, Caps) & Desc_Part;
          begin
-            if Length (Desc) > 0 then
-               Line :=
-                 Line
-                 & Spaces (Label_Col - Lbl_Len + 3)
-                 & Aclida.CLI.Style_Seam.Render (Context.Styles.Allowed_Annotation, Desc, Caps);
-            end if;
             Append_Annotation_Line (Buf, Ann_Indent + 2, Line);
          end;
       end loop;
@@ -260,81 +286,88 @@ is
    --  quoted, joined through the "{0}, {1}" / "{0} or {1}" msgids, wrapped
    --  in the translated "values separated by {0}" (ctxt
    --  "annotation"); the parentheses stay outside the catalogue
-   --  (FUNC-HELP-021, tech spec §4.13).  Code-point based.
+   --  (FUNC-HELP-021, tech spec §4.13).  Code-point based: the code points
+   --  are counted by Decode_Run and cut at their UTF-8 sequence boundaries.
    --  @relation(FUNC-HELP-021)
-   function Delimiters_Annotation (Delimiters : String_Type) return String_Type with SPARK_Mode => Off is
-      Wide   : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Delimiters);
-      Joined : String_Type := Empty_String;
-
-      function Quote (C : Wide_Wide_Character) return String_Type
-      is (To_String_Type ("'") & From_Wide_Wide_String ([1 => C]) & To_String_Type ("'"));
+   function Delimiters_Annotation (Delimiters : UTF8_Text) return UTF8_Text
+   with SPARK_Mode => Off
+   is
+      Wide   : constant Wide_Wide_String := Aclida.UTF_8.Case_Mapping.Decode_Run (Delimiters);
+      Joined : Store.Stored_String;
+      Pos    : Positive := Delimiters'First;
    begin
       for K in Wide'Range loop
-         if K = Wide'First then
-            Joined := Quote (Wide (K));
-         elsif K < Wide'Last then
-            Joined :=
-              String_Types.To_String_Type
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "{0}, {1}",
-                    Ctxt    => "annotation",
-                    Params  =>
-                      [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Joined)),
-                       2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Quote (Wide (K))))],
-                    Default =>
-                      Aclida.CLI.Text_Seam.Message_Text_Of (Joined & To_String_Type (", ") & Quote (Wide (K)))));
-         else
-            Joined :=
-              String_Types.To_String_Type
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "{0} or {1}",
-                    Ctxt    => "annotation",
-                    Params  =>
-                      [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Joined)),
-                       2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Quote (Wide (K))))],
-                    Default =>
-                      Aclida.CLI.Text_Seam.Message_Text_Of (Joined & To_String_Type (" or ") & Quote (Wide (K)))));
-         end if;
+         declare
+            Stop   : constant Positive := Sequence_End (Delimiters, Pos);
+            Quoted : constant UTF8_Text := "'" & Delimiters (Pos .. Stop) & "'";
+            Before : constant UTF8_Text := Store.Value (Joined);
+         begin
+            if K = Wide'First then
+               Joined := Store.To_Stored (Quoted);
+            elsif K < Wide'Last then
+               Joined :=
+                 Store.To_Stored
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "{0}, {1}",
+                       Ctxt    => "annotation",
+                       Params  => [1 => I18n_Calls.To_Param (Before), 2 => I18n_Calls.To_Param (Quoted)],
+                       Default => Before & ", " & Quoted));
+            else
+               Joined :=
+                 Store.To_Stored
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "{0} or {1}",
+                       Ctxt    => "annotation",
+                       Params  => [1 => I18n_Calls.To_Param (Before), 2 => I18n_Calls.To_Param (Quoted)],
+                       Default => Before & " or " & Quoted));
+            end if;
+            Pos := Stop + 1;
+         end;
       end loop;
-      return
-        To_String_Type ("(")
-        & String_Types.To_String_Type
-            (I18n_Calls.Tr_Template
+
+      declare
+         Listed : constant UTF8_Text := Store.Value (Joined);
+      begin
+         return
+           "("
+           & I18n_Calls.Tr_Template
                (Msgid   => "values separated by {0}",
                 Ctxt    => "annotation",
-                Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Joined))],
-                Default => Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type ("values separated by ") & Joined)))
-        & To_String_Type (")");
+                Params  => [1 => I18n_Calls.To_Param (Listed)],
+                Default => "values separated by " & Listed)
+           & ")";
+      end;
    end Delimiters_Annotation;
 
-   --  Dispatch on Annotation_Kind. All branches stay in String_Type;
-   --  capability-aware styling delegates to Aclida.Style.Render which
-   --  itself returns String_Type.
+   --  Dispatch on Annotation_Kind. Field values of the Help types are
+   --  converted to UTF-8 at the point of use; capability-aware styling
+   --  delegates to Aclida.Style.Render.
    procedure Render_Annotation
-     (Buf : in out String_Type; Ann_Indent : Natural; Ann : Aclida.CLI.Help.Annotation; Context : Rendering_Context)
+     (Buf        : in out Store.Stored_String;
+      Ann_Indent : Natural;
+      Ann        : Aclida.CLI.Help.Annotation;
+      Context    : Rendering_Context)
    with SPARK_Mode => Off
    is
    begin
       case Ann.Kind is
          when Aclida.CLI.Help.Annot_Default_Value           =>
-            Append_Annotation_Line (Buf, Ann_Indent, To_String_Type ("[default: ") & Ann.Text & To_String_Type ("]"));
+            Append_Annotation_Line (Buf, Ann_Indent, "[default: " & Seam.Message_Text_Of (Ann.Text) & "]");
 
          when Aclida.CLI.Help.Annot_Arity                   =>
-            Append_Annotation_Line (Buf, Ann_Indent, Ann.Text);
+            Append_Annotation_Line (Buf, Ann_Indent, Seam.Message_Text_Of (Ann.Text));
 
          when Aclida.CLI.Help.Annot_Repeatable              =>
             --  msgid "(repeatable)", ctxt "annotation" @relation(FUNC-HELP-015)
             Append_Annotation_Line
-              (Buf,
-               Ann_Indent,
-               To_String_Type (I18n_Calls.Tr (Aclida.CLI.Text_Seam.Message_Text_Of (Ann.Text), "annotation")));
+              (Buf, Ann_Indent, I18n_Calls.Tr (Seam.Message_Text_Of (Ann.Text), "annotation"));
 
          when Aclida.CLI.Help.Annot_Delimiters              =>
             --  @relation(FUNC-HELP-021)
-            Append_Annotation_Line (Buf, Ann_Indent, Delimiters_Annotation (Ann.Text));
+            Append_Annotation_Line (Buf, Ann_Indent, Delimiters_Annotation (Seam.Message_Text_Of (Ann.Text)));
 
          when Aclida.CLI.Help.Annot_Allowed_Values          =>
-            Render_Allowed_Values (Buf, Ann_Indent, Ann.Text, Context);
+            Render_Allowed_Values (Buf, Ann_Indent, Seam.Message_Text_Of (Ann.Text), Context);
 
          when Aclida.CLI.Help.Annot_Allowed_Values_Detailed =>
             Render_Allowed_Detailed (Buf, Ann_Indent, Ann.Details, Context);
@@ -344,50 +377,44 @@ is
                --  Suppress env name in Environment_Variables section
                --  (already shown in the left column).
                if Ann.Is_Sensitive and then Ann.Allow_Empty then
-                  Append_Annotation_Line (Buf, Ann_Indent, To_String_Type ("[sensitive, empty value accepted]"));
+                  Append_Annotation_Line (Buf, Ann_Indent, "[sensitive, empty value accepted]");
                elsif Ann.Is_Sensitive then
-                  Append_Annotation_Line (Buf, Ann_Indent, To_String_Type ("[sensitive]"));
+                  Append_Annotation_Line (Buf, Ann_Indent, "[sensitive]");
                elsif Ann.Allow_Empty then
-                  Append_Annotation_Line (Buf, Ann_Indent, To_String_Type ("[empty value accepted]"));
+                  Append_Annotation_Line (Buf, Ann_Indent, "[empty value accepted]");
                end if;
             else
                declare
                   Caps  : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
-                  Attrs : String_Type := Empty_String;
+                  Attrs : constant UTF8_Text :=
+                    (if Ann.Is_Sensitive then ", sensitive" else "")
+                    & (if Ann.Allow_Empty then ", empty value accepted" else "");
                begin
-                  if Ann.Is_Sensitive then
-                     Attrs := Attrs & To_String_Type (", sensitive");
-                  end if;
-                  if Ann.Allow_Empty then
-                     Attrs := Attrs & To_String_Type (", empty value accepted");
-                  end if;
                   Append_Annotation_Line
                     (Buf,
                      Ann_Indent,
-                     To_String_Type ("[env: ")
-                     & Aclida.CLI.Style_Seam.Render (Context.Styles.Literal, Ann.Env_Name, Caps)
+                     "[env: "
+                     & Aclida.Style.Render (Context.Styles.Literal, Seam.Message_Text_Of (Ann.Env_Name), Caps)
                      & Attrs
-                     & To_String_Type ("]"));
+                     & "]");
                end;
             end if;
 
          when Aclida.CLI.Help.Annot_Deprecated              =>
             declare
                Caps  : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
-               Label : constant String_Type := To_String_Type ("DEPRECATED");
-               Inner : constant String_Type :=
-                 (if Length (Ann.Text) > 0 then Label & To_String_Type (": ") & Ann.Text else Label);
+               Text  : constant UTF8_Text := Seam.Message_Text_Of (Ann.Text);
+               Label : constant UTF8_Text := "DEPRECATED";
+               Inner : constant UTF8_Text := (if Text'Length > 0 then Label & ": " & Text else Label);
             begin
                Append_Annotation_Line
                  (Buf,
                   Ann_Indent,
-                  To_String_Type ("(")
-                  & Aclida.CLI.Style_Seam.Render (Context.Styles.Deprecated_Annotation, Inner, Caps)
-                  & To_String_Type (")"));
+                  "(" & Aclida.Style.Render (Context.Styles.Deprecated_Annotation, Inner, Caps) & ")");
             end;
 
          when Aclida.CLI.Help.Annot_Sensitive               =>
-            Append_Annotation_Line (Buf, Ann_Indent, To_String_Type ("[sensitive]"));
+            Append_Annotation_Line (Buf, Ann_Indent, "[sensitive]");
       end case;
    end Render_Annotation;
 
@@ -406,7 +433,7 @@ is
       for I in 1 .. Count loop
          declare
             E   : constant Aclida.CLI.Help.Definition_Entry := Aclida.CLI.Help.Definition_Vectors.Element (Entries, I);
-            Len : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (E.Left_Column);
+            Len : constant Natural := Aclida.Style.Visible_Width (Seam.Message_Text_Of (E.Left_Column));
          begin
             if not E.Is_Hidden and then Len > Max_Left then
                Max_Left := Len;
@@ -435,39 +462,36 @@ is
       Left_Width  : Natural;
       Total_Width : Positive;
       Context     : Rendering_Context;
-      Indent      : Natural) return String_Type
+      Indent      : Natural) return UTF8_Text
    with SPARK_Mode => Off
    is
-      Result : String_Type := Empty_String;
+      Result : Store.Stored_String;
       Count  : constant Natural := Natural (Aclida.CLI.Help.Definition_Vectors.Length (Entries));
 
       --  The gap between left and right columns.
       Gap         : constant Natural := Context.Layout.Column_Gap;
       Right_Start : constant Natural := Indent + Left_Width + Gap;
-      Indent_S    : constant String_Type := Spaces (Indent);
+      Indent_S    : constant UTF8_Text := Spaces (Indent);
    begin
       for I in 1 .. Count loop
          declare
             E      : constant Aclida.CLI.Help.Definition_Entry :=
               Aclida.CLI.Help.Definition_Vectors.Element (Entries, I);
-            Left   : constant String_Type := E.Left_Column;
-            Right  : constant String_Type := E.Right_Column;
-            Left_W : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Left);
-            --  Frontière U5c : Lay travaille en UTF-8.
-            Desc_S : constant String_Type :=
-              To_String_Type
-                (Lay.Hanging_Wrap (Seam.Message_Text_Of (Right), Total_Width, Right_Start));
+            Left   : constant UTF8_Text := Seam.Message_Text_Of (E.Left_Column);
+            Right  : constant UTF8_Text := Seam.Message_Text_Of (E.Right_Column);
+            Left_W : constant Natural := Aclida.Style.Visible_Width (Left);
+            Desc_S : constant UTF8_Text := Lay.Hanging_Wrap (Right, Total_Width, Right_Start);
          begin
             if not E.Is_Hidden then
-               Result := Result & Indent_S;
+               Store.Append (Result, Indent_S);
 
                if Left_W <= Left_Width then
                   --  Pad left column to Left_Width display columns, then Gap.
-                  Result := Result & Left & Spaces (Left_Width - Left_W + Gap) & Desc_S & LF_S;
+                  Store.Append (Result, Left & Spaces (Left_Width - Left_W + Gap) & Desc_S & LF_S);
                else
                   --  Left column overflows: put it on its own line, then
                   --  the right column indented by Indent + Left_Width + Gap.
-                  Result := Result & Left & LF_S & Spaces (Right_Start) & Desc_S & LF_S;
+                  Store.Append (Result, Left & LF_S & Spaces (Right_Start) & Desc_S & LF_S);
                end if;
 
                --  Render annotations.
@@ -488,7 +512,7 @@ is
          end;
       end loop;
 
-      return Result;
+      return Store.Value (Result);
    end Render_Definition_List;
 
 end Aclida.CLI.Help.List_Layout;

@@ -24,8 +24,9 @@
 --    `with` it; the tests that used to build a Definition_List by hand go
 --    through the seam's layout fixture.
 --
---    Both functions operate within bounded loops.  They accept and return
---    String_Type (anystrings) per ADR-0006.  Measure_Definition_Width is
+--    Both functions operate within bounded loops.  The definition list keeps
+--    its String_Type fields (Aclida.CLI.Help, sub-lot D3); Render_Definition_List
+--    returns Aclida.UTF_8.UTF_8_String (ADR-0045).  Measure_Definition_Width is
 --    pure; Render_Definition_List styles its output through the detecting
 --    Aclida.Style.Render form and so fills the termicap capability cache and
 --    the style background-detection cache (Side_Effects, KI-039).
@@ -48,6 +49,8 @@
 --    ADR-0003: SPARK Gold target for core
 --    ADR-0006: Generic string abstraction (String_Type mandate)
 --    ADR-0036: Help extension contract as a pull facade over the owning handle
+
+with Aclida.UTF_8;
 
 private package Aclida.CLI.Help.List_Layout
   with SPARK_Mode
@@ -90,7 +93,7 @@ is
    --  @param Context     The document's layout, palette and capabilities
    --  @param Indent      Leading indent spaces (callers nest as a multiple of
    --                     Context.Layout.Indent)
-   --  @return            Rendered text as String_Type (includes trailing LF)
+   --  @return            Rendered text as UTF-8 (includes trailing LF)
    ---------------------------------------------------------------------------
 
    function Render_Definition_List
@@ -98,7 +101,7 @@ is
       Left_Width  : Natural;
       Total_Width : Positive;
       Context     : Rendering_Context;
-      Indent      : Natural) return String_Type
+      Indent      : Natural) return Aclida.UTF_8.UTF_8_String
    with Side_Effects;
    --  Side_Effects: styles through the detecting Aclida.Style.Render form
    --  (capability and background-detection caches, KI-039); SPARK code calls
