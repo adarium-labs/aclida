@@ -174,3 +174,11 @@ dès la réponse, avant la clôture du lot.
 **A-U5d-P1-2 (humain via parent, 2026-12-23) : option A.** Pre publique de `Pad_Right` renforcée :
 `N <= Width and then Width - N <= Natural'Last - Text'Length` (N = `Aclida.Terminal.Display_Width (Text)`), plus un
 test ; intégrée directement dans P1 (pas de commit B intermédiaire).
+
+**A-U5d-P2-1 (parent, coordination U5c, 2026-12-23) : option A.** Vérifié à c60a125f : Handle_Shortcut_Add/Remove/List
+(root_command.adb ~3115-3300) ne contiennent aucun nom court ; la liste détaillée U5c fait foi (la plage « ~1880-3975 »
+est remplacée par elle). Conversions locales mécaniques permises dans ces trois handlers, sans changement de
+comportement. Les expressions d'appel i18n (`I18n_Calls.Tr_Text` / `Tr_Template` : Tr_Template ~3106, Add ~3129-3166
+dont le `Default => To_String_Type ("Shortcut '") & Tok & ...`, Remove ~3182-3213) gardent leurs arguments tels
+quels ; si `Tok` change de type et casse la concaténation du Default : conversion sur `Tok` seul. Au rebase sur U5c
+(mergé avant), prendre les expressions Tr_* de U5c telles quelles ; la conversion locale sur `Tok` disparaît.

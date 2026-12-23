@@ -230,16 +230,21 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   Réserve : « v1 approximation of columns » — si Display_Width passe un jour aux colonnes réelles, Pad_Right
   changera d'unité (à noter au rapport). Renforcement de la Pre → Q-U5d-P1-2 (humain, contrat public).
 
+## P1 livré (codeur 4588a510, archivé) — 2026-12-23
+- Commits : 0f62b2f0 (Layout), 19e47f74 (List_Layout), 3bdaf073 (Renderer, partiel), d2033046 (format),
+  b870ebac (retrait des îlots SPARK_Mode Off ajoutés, refusés par MASKING). Tests locaux 3277/3277 ; help_demo et
+  probe_help_surface compilent ; pre-review : TREE FAIL seul (mes notes non commitées), MASKING 5 NEEDS-EVIDENCE sur
+  des îlots Off PRÉEXISTANTS dans des instructions modifiées (list_layout.adb 76, 89, 209, 320, 433).
+- To_Wide 262 et 191 → `Decode_Run (Text_Seam.Message_Text_Of (Delimiters))` ; Conversion_Boundary plus importé par
+  Renderer ni List_Layout. Quotage des délimiteurs encore via `From_Wide_Wide_String` (anystrings) → D3.
+- Écarts : (1) Renderer partiel : accumulateurs et sortie de Render restent String_Type → reste de Renderer reporté
+  à D3 (décision de planification, O-U5d-4) ; (2) `Pad_Right` rend un résultat à 'First = 1 (avant : Text'First),
+  pour éviter un débordement d'index → à juger en revue ; (3) valeur limite exacte de la Pre non testée (allocation).
+- Refus P1 : 0. Prochain : revue Terra r1 aveugle + runner VPS (build-dev test-cli e2e prove prove-diff-cli).
+
 ## Agents en vol
-- Codeur P1 (neuf, voir ci-dessous), 2026-12-23.
-- (archivé) Codeur P2 Haiku 2e1f647f : rien de code ; Q-U5d-P2-1 (commit 636dd4ce) : les built-ins `shortcut
-  add/remove/list` de root_command.adb ~3115-3300 appellent l'API Shortcuts/Callbacks ; P2 ne compile pas sans y
-  toucher ; ces lignes sont dans la plage grossière « ~1880-3975 » du parent mais PAS dans la liste détaillée U5c
-  (utf8-u5c notes.md l. 155, 217-245 : built-ins 1313/1325/1339, 1516-1553, 1850-1854). Coordination U5c → parent.
-  Sites hors plage identifiés : Bind_Shortcuts 596-724, enregistrement 10646-10742, sérialisation 480-530,
-  2381-2400 ; tests d'autres unités (`Make (To_String_Type (...))`) adaptés mécaniquement. Refus P2 : 0.
-- (archivé) Codeur P1 Haiku 247c0094 : 2 tours sans code (découpage P1a/b/c accepté ; Q-U5d-P1-1 → O-U5d-3 ;
-  Render reste String_Type car root_command l. 3450 réservé). Refus P1 : 0.
+- Codeur P2 : à lancer après le runner/revue P1 ou en parallèle ? → un seul écrivain : P2 attend la fin de revue P1
+  (corrections éventuelles dans le même worktree).
 
 ## Prochaine action
 Plan v2 envoyé au parent (c732ad93). Q-U5d-1 envoyée (671bb76e) : P2 attend la réponse (défaut proposé : A).
