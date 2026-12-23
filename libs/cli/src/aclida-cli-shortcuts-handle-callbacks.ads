@@ -9,7 +9,8 @@
 --
 --  Purpose: Call a registered shortcut provider behind a Handle. On the registry
 --  path, every call to the provider's user code goes through here (boundary
---  B-CB-1, docs/proof/boundaries.md). The serializer is outside this boundary.
+--  B-CB-1, docs/proof/boundaries.md). The serializer is inside this boundary too: it reads the provider through
+--  Try_Name and Try_List (Aclida.CLI.Command.Serialization).
 --
 --  Design Notes:
 --    The spec is SPARK_Mode On, so SPARK callers can name the procedures. Only
