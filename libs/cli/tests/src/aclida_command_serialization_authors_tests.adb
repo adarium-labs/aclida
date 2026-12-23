@@ -448,8 +448,8 @@ package body Aclida_Command_Serialization_Authors_Tests is
            & Character'Val (16#9F#)
            & Character'Val (16#98#)
            & Character'Val (16#80#);
-         Input2 : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
-         Doc2   : String_Type;
+         Input2      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
+         Doc2        : String_Type;
       begin
          Ser.Set_Authors (Input2, Words_Of (Astral_Utf8));
          Doc2 := Document (Input2);

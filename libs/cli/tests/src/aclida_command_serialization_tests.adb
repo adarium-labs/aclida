@@ -1749,9 +1749,7 @@ package body Aclida_Command_Serialization_Tests is
    begin
       --  Uniform policy (D7): every non-ASCII code point becomes a lowercase
       --  \uXXXX escape; the output stays pure-ASCII UTF-8.
-      Assert
-        (Ser.To_Json_String (E_Acute_Utf8) = "\u00e9",
-         "U+00E9 must normalize to the lowercase \u00e9 escape");
+      Assert (Ser.To_Json_String (E_Acute_Utf8) = "\u00e9", "U+00E9 must normalize to the lowercase \u00e9 escape");
       Assert (Ser.To_Json_String (Del_Utf8) = "\u007f", "DEL (0x7F) must normalize to the \u007f escape");
 
       --  Astral code point: U+1F600 -> high surrogate D83D, low surrogate DE00.
@@ -1760,9 +1758,7 @@ package body Aclida_Command_Serialization_Tests is
          "U+1F600 must escape as the lowercase surrogate pair \ud83d\ude00");
 
       --  One escape per code point, not one per UTF-8 byte (KI-013).
-      Assert
-        (Ser.To_Json_String (Em_Dash_Utf8) = "a\u2014b",
-         "an em dash must be one \u2014 escape, not one per byte");
+      Assert (Ser.To_Json_String (Em_Dash_Utf8) = "a\u2014b", "an em dash must be one \u2014 escape, not one per byte");
    end Test_Non_Ascii_Normalization;
 
    procedure Test_Empty_Text_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
