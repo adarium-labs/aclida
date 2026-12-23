@@ -13,6 +13,7 @@
 
 with Aclida.CLI.Native_Vectors;
 with Aclida.UTF_8.Substitution;
+with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
@@ -21,6 +22,8 @@ with String_Types; use String_Types;
 with Aclida.Errors;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Shortcuts;
+with Aclida.CLI.Shortcuts.Handle;
+with Aclida.CLI.Shortcuts.Handle.Callbacks;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Validation;
@@ -33,6 +36,8 @@ package body Aclida_Shortcuts_Tests is
    use AUnit.Assertions;
 
    package SC renames Aclida.CLI.Shortcuts;
+   package SPH renames Aclida.CLI.Shortcuts.Handle;
+   package SPC renames Aclida.CLI.Shortcuts.Handle.Callbacks;
    package Cmd renames Aclida.CLI.Command;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Errs renames Aclida.Errors;
@@ -541,6 +546,206 @@ package body Aclida_Shortcuts_Tests is
          Assert (SC.Is_Absent (R_Miss), "Non-matching Token must yield Absent");
       end;
    end Test_Stub_Provider_Name_And_Lookup;
+
+   ---------------------------------------------------------------------------
+   --  Callback_Text outputs of the dispatch procedures (ADR-0045 A9, A-U5d-1)
+   ---------------------------------------------------------------------------
+
+   --  The exception every Raising_Shortcut_Provider dispatch raises.
+   Provider_Failure : exception;
+
+   --  Octet 16#FF# is never UTF-8; the message then carries an invalid subpart.
+   Invalid_Message_Text : constant String := [Character'Val (16#FF#), 'x'];
+
+   --  The message of Provider_Failure: with Invalid it holds an octet that is not UTF-8.
+   function Failure_Message (Invalid : Boolean) return String
+   is (if Invalid then Invalid_Message_Text else "provider failed");
+
+   --  Raising_Shortcut_Provider - every dispatch raises Provider_Failure. With
+   --  Invalid_Message the message holds an octet that is not UTF-8.
+   type Raising_Shortcut_Provider is new SC.Shortcut_Provider with record
+      Invalid_Message : Boolean := False;
+   end record;
+
+   overriding
+   function Name (Self : Raising_Shortcut_Provider) return String_Type;
+
+   overriding
+   function Lookup (Self : Raising_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result;
+
+   overriding
+   function List (Self : Raising_Shortcut_Provider) return SC.Entries;
+
+   overriding
+   procedure Add
+     (Self      : in out Raising_Shortcut_Provider;
+      Token     : String_Type;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type);
+
+   overriding
+   procedure Remove (Self : in out Raising_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type);
+
+   overriding
+   function Name (Self : Raising_Shortcut_Provider) return String_Type is
+   begin
+      raise Provider_Failure with Failure_Message (Self.Invalid_Message);
+      return Empty_String;
+   end Name;
+
+   overriding
+   function Lookup (Self : Raising_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result is
+      pragma Unreferenced (Token);
+   begin
+      raise Provider_Failure with Failure_Message (Self.Invalid_Message);
+      return SC.Make_Absent;
+   end Lookup;
+
+   overriding
+   function List (Self : Raising_Shortcut_Provider) return SC.Entries is
+   begin
+      raise Provider_Failure with Failure_Message (Self.Invalid_Message);
+      return SC.Empty_Entries;
+   end List;
+
+   overriding
+   procedure Add
+     (Self      : in out Raising_Shortcut_Provider;
+      Token     : String_Type;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type)
+   is
+      pragma Unreferenced (Token, Expansion, Result);
+   begin
+      raise Provider_Failure with Failure_Message (Self.Invalid_Message);
+   end Add;
+
+   overriding
+   procedure Remove (Self : in out Raising_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
+      pragma Unreferenced (Token, Result);
+   begin
+      raise Provider_Failure with Failure_Message (Self.Invalid_Message);
+   end Remove;
+
+   --  Library-level providers: a handle is an access value, so the providers the
+   --  tests hand to the dispatch must outlive the test procedures.
+   Plain_Raising   : aliased Raising_Shortcut_Provider;
+   Invalid_Raising : aliased Raising_Shortcut_Provider := (SC.Shortcut_Provider with Invalid_Message => True);
+   Named_Stub      : aliased Stub_Shortcut_Provider :=
+     (SC.Shortcut_Provider with
+      Provider_Name  => +"stub-provider",
+      Match_Token    => Empty_String,
+      Canned_Tokens  => SC.Empty_Tokens,
+      Outcome_On_Hit => SC.Found);
+
+   --  @covers llr_20_shell.55
+   procedure Test_Callback_Text_Name_Success (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      P           : Stub_Shortcut_Provider renames Named_Stub;
+      Name        : SPC.Callback_Text;
+      Name_Raised : Boolean;
+      Exc_Name    : SPC.Callback_Text;
+      Exc_Message : SPC.Callback_Text;
+   begin
+      SPC.Try_Name (SPH.To_Handle (P'Access), Name, Name_Raised, Exc_Name, Exc_Message);
+      Assert (not Name_Raised, "Try_Name must not raise when the provider name succeeds");
+      Assert (SPC.Value (Name) = "stub-provider", "Try_Name must return the provider name");
+      Assert (SPC.Value (Exc_Name)'Length = 0, "Exception name must be empty when nothing raised");
+      Assert (SPC.Value (Exc_Message)'Length = 0, "Exception message must be empty when nothing raised");
+   end Test_Callback_Text_Name_Success;
+
+   --  @covers llr_20_shell.55
+   procedure Test_Callback_Text_Name_Raised (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      P           : Raising_Shortcut_Provider renames Plain_Raising;
+      Name        : SPC.Callback_Text;
+      Name_Raised : Boolean;
+      Exc_Name    : SPC.Callback_Text;
+      Exc_Message : SPC.Callback_Text;
+   begin
+      SPC.Try_Name (SPH.To_Handle (P'Access), Name, Name_Raised, Exc_Name, Exc_Message);
+      Assert (Name_Raised, "Try_Name must report the exception of the provider");
+      Assert (SPC.Value (Name)'Length = 0, "Try_Name result must be empty when the provider raised");
+      Assert
+        (SPC.Value (Exc_Name) = Ada.Exceptions.Exception_Name (Provider_Failure'Identity),
+         "Try_Name must return the exception name");
+      Assert (SPC.Value (Exc_Message) = "provider failed", "Try_Name must return the exception message");
+   end Test_Callback_Text_Name_Raised;
+
+   --  @covers llr_20_shell.55
+   procedure Test_Callback_Text_Lookup_Raised (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      P           : Raising_Shortcut_Provider renames Plain_Raising;
+      Result      : SC.Lookup_Result;
+      Raised      : Boolean;
+      Exc_Name    : SPC.Callback_Text;
+      Exc_Message : SPC.Callback_Text;
+   begin
+      SPC.Try_Lookup (SPH.To_Handle (P'Access), +"radd", Result, Raised, Exc_Name, Exc_Message);
+      Assert (Raised, "Try_Lookup must report the exception of the provider");
+      Assert (SC.Is_Absent (Result), "Try_Lookup result must be Absent when the provider raised");
+      Assert
+        (SPC.Value (Exc_Name) = Ada.Exceptions.Exception_Name (Provider_Failure'Identity),
+         "Try_Lookup must return the exception name");
+      Assert (SPC.Value (Exc_Message) = "provider failed", "Try_Lookup must return the exception message");
+   end Test_Callback_Text_Lookup_Raised;
+
+   --  @covers llr_20_shell.55
+   procedure Test_Callback_Text_List_Raised (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      P           : Raising_Shortcut_Provider renames Plain_Raising;
+      Listed      : SC.Entries;
+      Raised      : Boolean;
+      Exc_Name    : SPC.Callback_Text;
+      Exc_Message : SPC.Callback_Text;
+   begin
+      SPC.Try_List (SPH.To_Handle (P'Access), Listed, Raised, Exc_Name, Exc_Message);
+      Assert (Raised, "Try_List must report the exception of the provider");
+      Assert (SC.Length (Listed) = 0, "Try_List result must be empty when the provider raised");
+      Assert
+        (SPC.Value (Exc_Name) = Ada.Exceptions.Exception_Name (Provider_Failure'Identity),
+         "Try_List must return the exception name");
+      Assert (SPC.Value (Exc_Message) = "provider failed", "Try_List must return the exception message");
+   end Test_Callback_Text_List_Raised;
+
+   --  @covers llr_20_shell.55
+   procedure Test_Callback_Text_Invalid_Message_Repaired (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      --  U+FFFD (EF BF BD) then 'x': the octet 16#FF# is one ill-formed subpart.
+      Repaired    : constant String := [Character'Val (16#EF#), Character'Val (16#BF#), Character'Val (16#BD#), 'x'];
+      P           : Raising_Shortcut_Provider renames Invalid_Raising;
+      Name        : SPC.Callback_Text;
+      Name_Raised : Boolean;
+      Exc_Name    : SPC.Callback_Text;
+      Exc_Message : SPC.Callback_Text;
+   begin
+      SPC.Try_Name (SPH.To_Handle (P'Access), Name, Name_Raised, Exc_Name, Exc_Message);
+      Assert (Name_Raised, "Try_Name must report the exception even with an invalid message");
+      Assert
+        (SPC.Value (Exc_Message) = Repaired,
+         "An exception message that is not UTF-8 must be repaired to U+FFFD, without raising");
+   end Test_Callback_Text_Invalid_Message_Repaired;
+
+   --  @covers llr_20_shell.55
+   procedure Test_Callback_Text_Outputs_Reset_After_Success (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      Raising     : Raising_Shortcut_Provider renames Plain_Raising;
+      P           : Stub_Shortcut_Provider renames Named_Stub;
+      Name        : SPC.Callback_Text;
+      Name_Raised : Boolean;
+      Exc_Name    : SPC.Callback_Text;
+      Exc_Message : SPC.Callback_Text;
+   begin
+      SPC.Try_Name (SPH.To_Handle (Raising'Access), Name, Name_Raised, Exc_Name, Exc_Message);
+      Assert (Name_Raised, "The first call must fail so that the outputs carry an exception");
+
+      --  The same variables reused by a call that succeeds: nothing stays behind.
+      SPC.Try_Name (SPH.To_Handle (P'Access), Name, Name_Raised, Exc_Name, Exc_Message);
+      Assert (not Name_Raised, "The second call must succeed");
+      Assert (SPC.Value (Name) = "stub-provider", "The second call must return the provider name");
+      Assert (SPC.Value (Exc_Name)'Length = 0, "Exception name must be reset by a successful call");
+      Assert (SPC.Value (Exc_Message)'Length = 0, "Exception message must be reset by a successful call");
+   end Test_Callback_Text_Outputs_Reset_After_Success;
 
    ---------------------------------------------------------------------------
    --  Root_Command integration
@@ -1256,6 +1461,16 @@ package body Aclida_Shortcuts_Tests is
       S.Add_Test (Caller.Create ("Test_File_Create_Calls_Load", Test_File_Create_Calls_Load'Access));
       S.Add_Test (Caller.Create ("Test_File_Name_Format", Test_File_Name_Format'Access));
       S.Add_Test (Caller.Create ("Test_Stub_Provider_Name_And_Lookup", Test_Stub_Provider_Name_And_Lookup'Access));
+      S.Add_Test (Caller.Create ("Test_Callback_Text_Name_Success", Test_Callback_Text_Name_Success'Access));
+      S.Add_Test (Caller.Create ("Test_Callback_Text_Name_Raised", Test_Callback_Text_Name_Raised'Access));
+      S.Add_Test (Caller.Create ("Test_Callback_Text_Lookup_Raised", Test_Callback_Text_Lookup_Raised'Access));
+      S.Add_Test (Caller.Create ("Test_Callback_Text_List_Raised", Test_Callback_Text_List_Raised'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Callback_Text_Invalid_Message_Repaired", Test_Callback_Text_Invalid_Message_Repaired'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Callback_Text_Outputs_Reset_After_Success", Test_Callback_Text_Outputs_Reset_After_Success'Access));
 
       --  Root_Command integration (GREEN)
       S.Add_Test (Caller.Create ("Test_Enable_Shortcuts_Idempotent", Test_Enable_Shortcuts_Idempotent'Access));

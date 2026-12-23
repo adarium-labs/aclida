@@ -651,13 +651,16 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Name of a shortcut provider, through the Callbacks dispatch (B-CB-1).
       --  A raise is reported through Outcome; the caller returns at once.
       procedure Name_Of (Handle : Shortcut_Provider_Handle; Name : out String_Type) is
+         Name_Text   : SPC.Callback_Text;
          Name_Raised : Boolean := False;
-         Exc_Name    : String_Type := Empty_String;
-         Exc_Message : String_Type := Empty_String;
+         Exc_Name    : SPC.Callback_Text;
+         Exc_Message : SPC.Callback_Text;
       begin
-         SPC.Try_Name (Handle.Ptr, Name, Name_Raised, Exc_Name, Exc_Message);
+         SPC.Try_Name (Handle.Ptr, Name_Text, Name_Raised, Exc_Name, Exc_Message);
+         Name := To_String_Type (SPC.Value (Name_Text));
          if Name_Raised then
-            Outcome := CO.Raised_Outcome (Exc_Name, Exc_Message);
+            Outcome :=
+              CO.Raised_Outcome (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message)));
          end if;
       end Name_Of;
    begin
@@ -692,12 +695,14 @@ package body Aclida.CLI.Commands.Root_Command is
                   Lookup        : Shr.Lookup_Result;
                   Failing_Name  : String_Type := Empty_String;
                   Lookup_Raised : Boolean := False;
-                  Exc_Name      : String_Type := Empty_String;
-                  Exc_Message   : String_Type := Empty_String;
+                  Exc_Name      : SPC.Callback_Text;
+                  Exc_Message   : SPC.Callback_Text;
                begin
                   SPC.Try_Lookup (Handle.Ptr, First_Token, Lookup, Lookup_Raised, Exc_Name, Exc_Message);
                   if Lookup_Raised then
-                     Outcome := CO.Raised_Outcome (Exc_Name, Exc_Message);
+                     Outcome :=
+                       CO.Raised_Outcome
+                         (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message)));
                      return Clone_Argv;
                   end if;
 
@@ -3291,24 +3296,32 @@ package body Aclida.CLI.Commands.Root_Command is
                  Shortcut_Provider_Vectors.Element (Current_Root.Shortcut_Providers, P);
                E           : Shr.Entries := Shr.Empty_Entries;
                Pn          : String_Type := Empty_String;
+               Pn_Text     : SPC.Callback_Text;
                Raised      : Boolean := False;
-               Exc_Name    : String_Type := Empty_String;
-               Exc_Message : String_Type := Empty_String;
+               Exc_Name    : SPC.Callback_Text;
+               Exc_Message : SPC.Callback_Text;
             begin
                --  A provider that raised is an error of the handler (errors as values,
                --  ADR-0042 layer 7): the listing stops and the exit code is 3.
                SPC.Try_List (H.Ptr, E, Raised, Exc_Name, Exc_Message);
                if Raised then
                   Ctx.Record_Failure
-                    (Context, Shortcut_Provider_Raised_Message (Exc_Name, Exc_Message), Integer (Exit_Internal));
+                    (Context,
+                     Shortcut_Provider_Raised_Message
+                       (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message))),
+                     Integer (Exit_Internal));
                   return;
                end if;
-               SPC.Try_Name (H.Ptr, Pn, Raised, Exc_Name, Exc_Message);
+               SPC.Try_Name (H.Ptr, Pn_Text, Raised, Exc_Name, Exc_Message);
                if Raised then
                   Ctx.Record_Failure
-                    (Context, Shortcut_Provider_Raised_Message (Exc_Name, Exc_Message), Integer (Exit_Internal));
+                    (Context,
+                     Shortcut_Provider_Raised_Message
+                       (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message))),
+                     Integer (Exit_Internal));
                   return;
                end if;
+               Pn := To_String_Type (SPC.Value (Pn_Text));
                for I in 1 .. Shr.Length (E) loop
                   exit when Row_Count >= Max_Rows;
                   Row_Count := Row_Count + 1;
@@ -10977,15 +10990,16 @@ package body Aclida.CLI.Commands.Root_Command is
       --  layer 7, llr_20_shell.59): the registration is refused, nothing is
       --  registered, and the raise is the outcome.
       Call_Raised  : Boolean := False;
-      Call_Name    : String_Type := Empty_String;
-      Call_Message : String_Type := Empty_String;
+      Call_Name    : SPC.Callback_Text;
+      Call_Message : SPC.Callback_Text;
 
-      procedure Refuse (Exception_Name : String_Type; Exception_Message : String_Type) is
+      procedure Refuse (Exception_Name : SPC.Callback_Text; Exception_Message : SPC.Callback_Text) is
+         Name    : constant String_Type := To_String_Type (SPC.Value (Exception_Name));
+         Message : constant String_Type := To_String_Type (SPC.Value (Exception_Message));
       begin
          Result :=
-           Shr.Make_Failure
-             (Aclida.CLI.Text_Seam.Make_Error (Shortcut_Provider_Raised_Message (Exception_Name, Exception_Message)));
-         Outcome := CO.Raised_Outcome (Exception_Name, Exception_Message);
+           Shr.Make_Failure (Aclida.CLI.Text_Seam.Make_Error (Shortcut_Provider_Raised_Message (Name, Message)));
+         Outcome := CO.Raised_Outcome (Name, Message);
       end Refuse;
 
       Root_Cmd_Val : constant Cmd.Command := Cmd.Get_Command (Self.Registry, Self.Root_Id);
@@ -11056,9 +11070,11 @@ package body Aclida.CLI.Commands.Root_Command is
                   Existing_Handle  : constant Shortcut_Provider_Handle :=
                     Shortcut_Provider_Vectors.Element (Self.Shortcut_Providers, P);
                   Existing_Name    : String_Type := Empty_String;
+                  Existing_Name_Text : SPC.Callback_Text;
                   Existing_Entries : Shr.Entries := Shr.Empty_Entries;
                begin
-                  SPC.Try_Name (Existing_Handle.Ptr, Existing_Name, Call_Raised, Call_Name, Call_Message);
+                  SPC.Try_Name (Existing_Handle.Ptr, Existing_Name_Text, Call_Raised, Call_Name, Call_Message);
+                  Existing_Name := To_String_Type (SPC.Value (Existing_Name_Text));
                   if Call_Raised then
                      Refuse (Call_Name, Call_Message);
                      return;

@@ -62,6 +62,14 @@ package Aclida_Shortcuts_Tests is
    procedure Test_File_Name_Format (T : in out Shortcuts_Test);
    procedure Test_Stub_Provider_Name_And_Lookup (T : in out Shortcuts_Test);
 
+   --  Callback_Text outputs of the dispatch procedures (llr_20_shell.55)
+   procedure Test_Callback_Text_Name_Success (T : in out Shortcuts_Test);
+   procedure Test_Callback_Text_Name_Raised (T : in out Shortcuts_Test);
+   procedure Test_Callback_Text_Lookup_Raised (T : in out Shortcuts_Test);
+   procedure Test_Callback_Text_List_Raised (T : in out Shortcuts_Test);
+   procedure Test_Callback_Text_Invalid_Message_Repaired (T : in out Shortcuts_Test);
+   procedure Test_Callback_Text_Outputs_Reset_After_Success (T : in out Shortcuts_Test);
+
    --  Root_Command integration (FUNC-SHELL-011-A / -B)
    procedure Test_Enable_Shortcuts_Idempotent (T : in out Shortcuts_Test);
    procedure Test_Register_Shortcut_Provider_Success (T : in out Shortcuts_Test);

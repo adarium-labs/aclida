@@ -480,10 +480,10 @@ is
       --  The caller checks that Provider is not null.
       function Shortcut_Name_Of (Provider : Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access) return String_Type
       is
-         Name        : String_Type := Empty_String;
+         Name_Text   : SPC.Callback_Text;
          Name_Raised : Boolean;
-         Exc_Name    : String_Type := Empty_String;
-         Exc_Message : String_Type := Empty_String;
+         Exc_Name    : SPC.Callback_Text;
+         Exc_Message : SPC.Callback_Text;
       begin
          if Provider_Raised then
             return Empty_String;
@@ -491,16 +491,16 @@ is
 
          SPC.Try_Name
            (SPH.To_Handle (Aclida.CLI.Shortcuts.Shortcut_Provider_Access (Provider)),
-            Name,
+            Name_Text,
             Name_Raised,
             Exc_Name,
             Exc_Message);
          if Name_Raised then
-            Note_Raise (Exc_Name, Exc_Message);
+            Note_Raise (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message)));
             return Empty_String;
          end if;
 
-         return Name;
+         return To_String_Type (SPC.Value (Name_Text));
       end Shortcut_Name_Of;
 
       --  Token list of a shortcut provider, through the Callbacks dispatch (B-CB-1).
@@ -509,8 +509,8 @@ is
       is
          Listed      : Shr.Entries := Shr.Empty_Entries;
          List_Raised : Boolean;
-         Exc_Name    : String_Type := Empty_String;
-         Exc_Message : String_Type := Empty_String;
+         Exc_Name    : SPC.Callback_Text;
+         Exc_Message : SPC.Callback_Text;
       begin
          if Provider_Raised then
             return Shr.Empty_Entries;
@@ -523,7 +523,7 @@ is
             Exc_Name,
             Exc_Message);
          if List_Raised then
-            Note_Raise (Exc_Name, Exc_Message);
+            Note_Raise (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message)));
             return Shr.Empty_Entries;
          end if;
 

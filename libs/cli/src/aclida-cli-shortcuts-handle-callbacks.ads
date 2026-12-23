@@ -28,11 +28,23 @@
 --  SPARK Status:     Spec analysed; the bodies are SPARK_Mode Off.
 
 with Aclida.CLI.User_Code;
+with Aclida.UTF_8;
 with String_Types;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Shortcuts.Handle.Callbacks
   with SPARK_Mode
 is
+
+   --  Callback_Text - Text returned by a provider call (ADR-0045 A9). Its full
+   --  view is one Stored_String. There is no public constructor: the dispatches
+   --  below fill it, and Value reads it.
+   type Callback_Text is private;
+
+   --  The UTF-8 text of Item, a copy of its octets.
+   function Value (Item : Callback_Text) return Aclida.UTF_8.UTF_8_String
+   with Global => null;
 
    --  Look up Token through the provider behind Item.
    --  The provider's name, for diagnostics.
@@ -47,18 +59,18 @@ is
       Token             : String_Types.String_Type;
       Result            : out Aclida.CLI.Shortcuts.Lookup_Result;
       Raised            : out Boolean;
-      Exception_Name    : out String_Types.String_Type;
-      Exception_Message : out String_Types.String_Type)
+      Exception_Name    : out Callback_Text;
+      Exception_Message : out Callback_Text)
    with Pre => not Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
 
    --  Dispatch_Name with the exception policy of Try_Lookup. Result is empty
    --  when the provider raised.
    procedure Try_Name
      (Item              : Handle;
-      Result            : out String_Types.String_Type;
+      Result            : out Callback_Text;
       Raised            : out Boolean;
-      Exception_Name    : out String_Types.String_Type;
-      Exception_Message : out String_Types.String_Type)
+      Exception_Name    : out Callback_Text;
+      Exception_Message : out Callback_Text)
    with Pre => not Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
 
    --  Dispatch_List with the exception policy of Try_Lookup. Result is empty
@@ -67,8 +79,14 @@ is
      (Item              : Handle;
       Result            : out Aclida.CLI.Shortcuts.Entries;
       Raised            : out Boolean;
-      Exception_Name    : out String_Types.String_Type;
-      Exception_Message : out String_Types.String_Type)
+      Exception_Name    : out Callback_Text;
+      Exception_Message : out Callback_Text)
    with Pre => not Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
+
+private
+
+   type Callback_Text is record
+      Stored : Aclida.UTF_8_Storage.Stored_String;
+   end record;
 
 end Aclida.CLI.Shortcuts.Handle.Callbacks;
