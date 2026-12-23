@@ -117,8 +117,11 @@ is
 
    function Aliases (Self : Shell_Backend) return Shell_Name_Array is
       pragma Unreferenced (Self);
+      Result : Shell_Name_Array := Aclida.Containers.String_Vectors.Empty_Vector (0);
    begin
-      return Aclida.Containers.String_Vectors.Empty_Vector (0);
+      --  Clear states the empty length, which the postcondition needs.
+      Aclida.Containers.String_Vectors.Clear (Result);
+      return Result;
    end Aliases;
 
    procedure Matches_Name (Self : Shell_Backend; Value : Aclida.UTF_8.UTF_8_String; Matched : out Boolean) is
@@ -189,11 +192,42 @@ is
    --  Concatenation whose result length is stated exactly, so each step of a
    --  chained assembly is a small linear-arithmetic obligation rather than one
    --  deep nested-concatenation proof.
+   --  Left is first copied to bounds starting at 1, so that the range check of
+   --  the concatenation and the lemma precondition read on the lengths only.
    function Join (Left, Right : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
-   is (Left & Right)
    with
      Pre  => Left'Length <= Max_Joined_Length and then Right'Length <= Max_Joined_Length,
      Post => Join'Result'Length = Left'Length + Right'Length;
+
+   procedure Lemma_Join (Left : Aclida.UTF_8.UTF_8_String; Rebased : String; Right : Aclida.UTF_8.UTF_8_String)
+   with
+     Ghost  => Static,
+     Global => null,
+     Pre    =>
+       Left'Length > 0
+       and then Rebased'First = 1
+       and then Rebased'Length = Left'Length
+       and then Rebased = Left
+       and then Left'Length <= Max_Joined_Length
+       and then Right'Length <= Max_Joined_Length,
+     Post   => Aclida.UTF_8.Is_Well_Formed (Rebased & Right)
+   is
+   begin
+      Aclida.UTF_8.Lemma_Equal_Content (Left, Rebased);
+      pragma Assert (Rebased'Last <= Max_Joined_Length);
+      Aclida.UTF_8.Lemma_Concatenation (Rebased, Right);
+   end Lemma_Join;
+
+   function Join (Left, Right : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+      Rebased : constant String (1 .. Left'Length) := Left;
+   begin
+      if Left'Length = 0 then
+         return Right;
+      end if;
+
+      Lemma_Join (Left, Rebased, Right);
+      return Rebased & Right;
+   end Join;
 
    function Value (Item : Install_Instructions_Text) return Aclida.UTF_8.UTF_8_String
    is (Aclida.UTF_8_Storage.Value (Item.Stored));

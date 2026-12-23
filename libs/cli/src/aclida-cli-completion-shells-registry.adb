@@ -110,19 +110,48 @@ package body Aclida.CLI.Completion.Shells.Registry is
    --  one octet to one octet, so the length is kept and no UTF-8 sequence is
    --  altered.
    function Lowered (Source : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
-   is (Ascii_Text.Lower (Source))
    with SPARK_Mode => On, Pre => Source'Length <= Max_Name_Length, Post => Lowered'Result'Length = Source'Length;
 
-   --  A developer-provided name or alias fits the documented bound.
-   function Within_Name_Bound (Name : Aclida.UTF_8.UTF_8_String) return Boolean
-   is (Name'Length <= Max_Name_Length);
+   function Lowered (Source : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+   begin
+      Ascii_Text.Lemma_Lower_Well_Formed (Source);
+      return Ascii_Text.Lower (Source);
+   end Lowered;
 
    --  The "already registered" failure naming a developer-provided value.
+   --  Aclida.UTF_8.Lemma_Concatenation, as a statically ghost wrapper that the
+   --  compiler never emits (the library lemma is not linked into clients).
+   procedure Lemma_Concat (Left, Right : Aclida.UTF_8.UTF_8_String)
+   with
+     Ghost             => Static,
+     Global            => null,
+     Always_Terminates => True,
+     Pre               => (if Left'Length > 0 then Right'Length <= Positive'Last - Left'Last),
+     Post              => Aclida.UTF_8.Is_Well_Formed (Left & Right)
+   is
+   begin
+      Aclida.UTF_8.Lemma_Concatenation (Left, Right);
+   end Lemma_Concat;
+
    function Collision_Error (Value : Aclida.UTF_8.UTF_8_String) return Aclida.Errors.String_Error
    with SPARK_Mode => On, Pre => Value'Length <= Max_Name_Length
    is
+      Prefix : constant Aclida.UTF_8.UTF_8_String (1 .. 20) := "shell backend name '";
+      Suffix : constant Aclida.UTF_8.UTF_8_String (1 .. 23) := "' is already registered";
+      Name   : constant Aclida.UTF_8.UTF_8_String := Lowered (Value);
    begin
-      return Aclida.CLI.Text_Seam.Make_Error ("shell backend name '" & Lowered (Value) & "' is already registered");
+      Lemma_Concat (Prefix, Name);
+      declare
+         Head : constant Aclida.UTF_8.UTF_8_String := Prefix & Name;
+      begin
+         pragma Assert (Head'Last = 20 + Name'Length);
+         Lemma_Concat (Head, Suffix);
+         declare
+            Full : constant Aclida.UTF_8.UTF_8_String := Head & Suffix;
+         begin
+            return Aclida.CLI.Text_Seam.Make_Error (Full);
+         end;
+      end;
    end Collision_Error;
 
    --  Why a candidate backend is refused, if it is.
@@ -146,7 +175,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
        and then Length (Registry) <= Max_Registered_Backends
        and then Candidate_Name'Length <= Max_Name_Length
        and then (for all Index in 1 .. Natural (Value_Vectors.Length (Candidate_Aliases)) =>
-                   Within_Name_Bound (Value_Vectors.Element (Candidate_Aliases, Index))),
+                   Value_Vectors.Element (Candidate_Aliases, Index)'Length <= Max_Name_Length),
      Post       =>
        Storage.Length (Colliding) <= Max_Name_Length
        and then (if Reason = Accepted then Length (Registry) < Max_Registered_Backends)
@@ -154,6 +183,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
       Matched : Boolean;
    begin
       Colliding := Storage.To_Stored ("");
+      pragma Assert (Storage.Length (Colliding) = 0);
       if Length (Registry) >= Max_Registered_Backends then
          Reason := Registry_Full;
          return;
@@ -163,6 +193,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
          return;
       end if;
       for Index in 1 .. Natural (Value_Vectors.Length (Candidate_Aliases)) loop
+         pragma Loop_Invariant (Storage.Length (Colliding) <= Max_Name_Length);
          declare
             Alias : constant Aclida.UTF_8.UTF_8_String := Value_Vectors.Element (Candidate_Aliases, Index);
          begin
@@ -175,6 +206,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
 
       Reason := Name_Collision;
       for I in 1 .. Length (Registry) loop
+         pragma Loop_Invariant (Storage.Length (Colliding) <= Max_Name_Length);
          declare
             Existing : constant Shell_Backend_Access := Element (Registry, I);
          begin
@@ -185,9 +217,11 @@ package body Aclida.CLI.Completion.Shells.Registry is
             end if;
 
             for Index in 1 .. Natural (Value_Vectors.Length (Candidate_Aliases)) loop
+               pragma Loop_Invariant (Storage.Length (Colliding) <= Max_Name_Length);
                declare
                   Alias : constant Aclida.UTF_8.UTF_8_String := Value_Vectors.Element (Candidate_Aliases, Index);
                begin
+                  pragma Assert (Alias'Length <= Max_Name_Length);
                   Existing.Matches_Name (Alias, Matched);
                   if Matched then
                      Colliding := Storage.To_Stored (Alias);
@@ -249,6 +283,10 @@ package body Aclida.CLI.Completion.Shells.Registry is
       --  colliding value (llr_20_shell.43), the full registry (.52), or the
       --  empty name or alias, which would match the empty selector value and
       --  list an empty candidate (.53).
+      pragma
+        Assert
+          (for all Index in 1 .. Natural (Value_Vectors.Length (Candidate_Aliases)) =>
+             Value_Vectors.Element (Candidate_Aliases, Index)'Length <= Max_Name_Length);
       Find_Collision (Registry, Candidate_Name, Candidate_Aliases, Reason, Colliding);
       --  Built as aggregates: the discriminant is then known to the proof of
       --  the postcondition, which the renamed constructors do not expose.
