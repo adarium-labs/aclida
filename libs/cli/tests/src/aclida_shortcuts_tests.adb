@@ -312,6 +312,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Load;
 
    procedure Test_Save (Path : Aclida.UTF_8.UTF_8_String; Values : SC.Entries; Result : out SC.Result_Type) is
+      --@covers none: File_Shortcut_Provider save fixture (the Save callback of the Create tests), not a test case
       pragma Unreferenced (Path, Values);
    begin
       Save_Call_Count := Save_Call_Count + 1;
@@ -649,8 +650,8 @@ package body Aclida_Shortcuts_Tests is
         Canned_Tokens  => SC.Empty_Tokens,
         Outcome_On_Hit => SC.Found);
 
-   --  @covers llr_20_shell.55
    procedure Test_Callback_Text_Name_Success (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.55
       pragma Unreferenced (T);
       P           : Stub_Shortcut_Provider renames Named_Stub;
       Name        : SPC.Callback_Text;
@@ -665,8 +666,8 @@ package body Aclida_Shortcuts_Tests is
       Assert (SPC.Value (Exc_Message)'Length = 0, "Exception message must be empty when nothing raised");
    end Test_Callback_Text_Name_Success;
 
-   --  @covers llr_20_shell.55
    procedure Test_Callback_Text_Name_Raised (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.55
       pragma Unreferenced (T);
       P           : Raising_Shortcut_Provider renames Plain_Raising;
       Name        : SPC.Callback_Text;
@@ -683,8 +684,8 @@ package body Aclida_Shortcuts_Tests is
       Assert (SPC.Value (Exc_Message) = "provider failed", "Try_Name must return the exception message");
    end Test_Callback_Text_Name_Raised;
 
-   --  @covers llr_20_shell.55
    procedure Test_Callback_Text_Lookup_Raised (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.55
       pragma Unreferenced (T);
       P           : Raising_Shortcut_Provider renames Plain_Raising;
       Result      : SC.Lookup_Result;
@@ -701,8 +702,8 @@ package body Aclida_Shortcuts_Tests is
       Assert (SPC.Value (Exc_Message) = "provider failed", "Try_Lookup must return the exception message");
    end Test_Callback_Text_Lookup_Raised;
 
-   --  @covers llr_20_shell.55
    procedure Test_Callback_Text_List_Raised (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.55
       pragma Unreferenced (T);
       P           : Raising_Shortcut_Provider renames Plain_Raising;
       Listed      : SC.Entries;
@@ -719,8 +720,8 @@ package body Aclida_Shortcuts_Tests is
       Assert (SPC.Value (Exc_Message) = "provider failed", "Try_List must return the exception message");
    end Test_Callback_Text_List_Raised;
 
-   --  @covers llr_20_shell.55
    procedure Test_Callback_Text_Invalid_Message_Repaired (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.55
       pragma Unreferenced (T);
       --  U+FFFD (EF BF BD) then 'x': the octet 16#FF# is one ill-formed subpart.
       Repaired    : constant String := [Character'Val (16#EF#), Character'Val (16#BF#), Character'Val (16#BD#), 'x'];
@@ -737,8 +738,8 @@ package body Aclida_Shortcuts_Tests is
          "An exception message that is not UTF-8 must be repaired to U+FFFD, without raising");
    end Test_Callback_Text_Invalid_Message_Repaired;
 
-   --  @covers llr_20_shell.55
    procedure Test_Callback_Text_Outputs_Reset_After_Success (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.55
       pragma Unreferenced (T);
       Raising     : Raising_Shortcut_Provider renames Plain_Raising;
       P           : Stub_Shortcut_Provider renames Named_Stub;
