@@ -427,3 +427,14 @@ Snippet 650.
   (Pre `Input'Length < Natural'Last`, frontière ; Post frontière) ; lemmes Lemma_Append, Lemma_Boundary_At_Start,
   Lemma_Same_Content, Lemma_ASCII_Octet ; copie par séquences dans Extract_Word.
 - Revue Terra r2 du commit de preuve 23f4aed8 lancée.
+- Terra 277f8172 (archivé) : preuve 23f4aed8 r2 SHIPS, 0 finding. S2 COMPLET clos : S2a d30fab77, S2b f019f799,
+  S2c f4eb0b26, preuve 23f4aed8 ; prove-diff-cli NEW 0 (run 6421a6d1985b4b82b4c25ad1f02752d8, 88/111).
+
+## Position orchestrateur sur la forme d'API S3a i18n (écrite AVANT l'avis Astra)
+- `Call_Sites.Tr`, `Tr_Text`, `Tr_Template` : Msgid/Default/arguments et résultat en `UTF_8_String` ; `Ctxt` reste
+  `String` ; forme syntaxique des appels (`Msgid => "..."`) inchangée pour l'extraction .pot (pot = oracle).
+- `Translation_Request` et records publics de I18n portant du texte : porteurs privés (A9) + accesseurs UTF-8 ;
+  tableau de paramètres → type collection privé d'éléments Stored_String (ou String_Vectors), longueur bornée par
+  contrat ; callbacks de traduction (accès à sous-programme) en UTF-8.
+- Résultat d'un catalogue mal formé/absent : chemin total (repli sur Default), pas de conversion non totale.
+- Appelants (99 sites Tr hors i18n, dont 7 fichiers U5d réservés) : adaptation de l'expression d'appel seule.
