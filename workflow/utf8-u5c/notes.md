@@ -344,3 +344,10 @@ Snippet 650.
   de tests. Le codeur Haiku b97b9b4a (archivé) l'avait relevé.
   À faire (Sonnet) : vérifier le finding (CONFIRMED/REFUTED avec preuve) ; rendre la seule obligation restante
   explicite (Pre de longueur sur To_UTF, ou troncature/borne comme Message_Text_Of) ; fixup dans f9034d2f.
+- Fix Sonnet f6c9ac5b (archivé) : finding r2 PARTIELLEMENT RÉFUTÉ (To_UTF_8 renvoie String ; Text_Seam privé) ;
+  obligation de longueur rendue explicite : Pre `Length (Item) <= MAX_INPUT_LENGTH` sur To_UTF + commentaire.
+  Commit de code réécrit d30fab77 (historique rebasé : docs 872a6d41, 97e57d50) ; 3275/3275 ; vérifié par moi :
+  diff f9034d2f..d30fab77 = parse_support seul. Le codeur a utilisé git stash (déposé puis supprimé, liste vide).
+- Revue Terra r3 : 6017352e-0109-4fad-b5f8-268651973e09.
+- Terra r3 6017352e (archivé) : SHIPS. P2 : commentaire « Total » de To_UTF inexact (Pre de longueur) → corriger le
+  commentaire dans S2b. S2a = oracle-passed (refus 2, escalade Sonnet 1 fois).
