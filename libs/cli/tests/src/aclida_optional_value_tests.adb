@@ -40,6 +40,7 @@ with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 with Aclida_Parse_Support;
 
 package body Aclida_Optional_Value_Tests is
+   package Sup renames Aclida_Parse_Support;
 
    package Ari renames Aclida.CLI.Arity;
    package Occ renames Aclida.CLI.Occurrences;
@@ -184,8 +185,8 @@ package body Aclida_Optional_Value_Tests is
    function Color_Defs return Par.Option_Vector is
       Defs : Par.Option_Vector (Par.Max_Options);
    begin
-      Par.Option_Vectors.Append (Defs, Par.Def_Option ('c', +"color", Max_Values => 1, Optional_Value => True));
-      Par.Option_Vectors.Append (Defs, Par.Def_Flag ('v', +"verbose"));
+      Par.Option_Vectors.Append (Defs, Sup.Def_Option ('c', +"color", Max_Values => 1, Optional_Value => True));
+      Par.Option_Vectors.Append (Defs, Sup.Def_Flag ('v', +"verbose"));
       return Defs;
    end Color_Defs;
 
@@ -217,7 +218,7 @@ package body Aclida_Optional_Value_Tests is
          end loop;
       end if;
       Assert (False, "the parse tree has no option node #" & Nth'Image);
-      return Aclida_Parse_Support.Make_Opt_No_Value (+"none");
+      return Sup.Make_Opt_No_Value (+"none");
    end Option_Node;
 
    ---------------------------------------------------------------------------
@@ -723,11 +724,11 @@ package body Aclida_Optional_Value_Tests is
       pragma Unreferenced (T);
       Word_Loc : constant Aclida.CLI.Parsing.Source_Loc := (Arg => 2, First => 0, Last => 0);
       Bare     : constant AST.Parsed_Option :=
-        Aclida_Parse_Support.Make_Opt_No_Value (+"color", Is_Long => True, Position => 4, Name_Loc => Word_Loc);
-      Short    : constant AST.Parsed_Option := Aclida_Parse_Support.Make_Opt_No_Value (+"c", Is_Long => False);
+        Sup.Make_Opt_No_Value (+"color", Is_Long => True, Position => 4, Name_Loc => Word_Loc);
+      Short    : constant AST.Parsed_Option := Sup.Make_Opt_No_Value (+"c", Is_Long => False);
    begin
       Assert
-        (Aclida_Parse_Support.Name_Text (Bare) = To_String_Type ("color") and then Bare.Is_Long,
+        (Sup.Name_Text (Bare) = To_String_Type ("color") and then Bare.Is_Long,
          "Make_Option_No_Value: name and long form");
       Assert (not Bare.Has_Value, "Make_Option_No_Value: Has_Value is False");
       Assert (not Bare.Is_Continuation, "Make_Option_No_Value: start of an occurrence");
@@ -745,10 +746,10 @@ package body Aclida_Optional_Value_Tests is
    procedure Test_Def_Option_Optional_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: flat-parser Option_Def state/equality is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
-      Opt_Def   : constant Par.Option_Def := Par.Def_Option ('c', +"color", Max_Values => 1, Optional_Value => True);
-      Req_Def   : constant Par.Option_Def := Par.Def_Option ('c', +"color", Max_Values => 1);
-      Long_Def  : constant Par.Option_Def := Par.Def_Long_Option (+"color", Max_Values => 1, Optional_Value => True);
-      Short_Def : constant Par.Option_Def := Par.Def_Short_Option ('c', Max_Values => 1, Optional_Value => True);
+      Opt_Def   : constant Par.Option_Def := Sup.Def_Option ('c', +"color", Max_Values => 1, Optional_Value => True);
+      Req_Def   : constant Par.Option_Def := Sup.Def_Option ('c', +"color", Max_Values => 1);
+      Long_Def  : constant Par.Option_Def := Sup.Def_Long_Option (+"color", Max_Values => 1, Optional_Value => True);
+      Short_Def : constant Par.Option_Def := Sup.Def_Short_Option ('c', Max_Values => 1, Optional_Value => True);
    begin
       Assert (Opt_Def.Optional_Value and then Opt_Def.Requires_Value, "an optional-value option takes a value");
       Assert (not Opt_Def.Is_Variadic, "an optional-value option does not capture following words");
@@ -756,7 +757,7 @@ package body Aclida_Optional_Value_Tests is
       Assert (Long_Def.Optional_Value and then Short_Def.Optional_Value, "Def_Long_Option / Def_Short_Option carry it");
       Assert (not Par.Options_Equal (Opt_Def, Req_Def), "Options_Equal compares Optional_Value");
       Assert
-        (Par.Options_Equal (Opt_Def, Par.Def_Option ('c', +"color", Max_Values => 1, Optional_Value => True)),
+        (Par.Options_Equal (Opt_Def, Sup.Def_Option ('c', +"color", Max_Values => 1, Optional_Value => True)),
          "identical optional-value definitions are equal");
    end Test_Def_Option_Optional_Value;
 
@@ -772,8 +773,7 @@ package body Aclida_Optional_Value_Tests is
          Opt : constant AST.Parsed_Option := Option_Node (Result.Tree);
       begin
          Assert
-           (Aclida_Parse_Support.Name_Text (Opt) = To_String_Type ("color") and then Opt.Is_Long,
-            "029-AC4: the option node is --color");
+           (Sup.Name_Text (Opt) = To_String_Type ("color") and then Opt.Is_Long, "029-AC4: the option node is --color");
          Assert (not Opt.Has_Value, "029-AC4: the bare occurrence has no value");
          Assert (not Opt.Is_Continuation, "029-AC4: the bare occurrence starts an occurrence");
          Assert (Opt.Position > 0, "029-AC4: the option token position is recorded");
@@ -782,8 +782,7 @@ package body Aclida_Optional_Value_Tests is
       end;
       Assert (Result.Tree.Option_Count = 1, "029-AC4: one option node");
       Assert
-        (Result.Tree.Argument_Count = 1
-         and then Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("never"),
+        (Result.Tree.Argument_Count = 1 and then Sup.Argument_Text (Result.Tree, 1) = To_String_Type ("never"),
          "029-AC4: 'never' is left to the rest of the command line");
    end Test_Parser_Bare_Long_Does_Not_Consume;
 
@@ -803,14 +802,8 @@ package body Aclida_Optional_Value_Tests is
          begin
             Assert (Opt.Has_Value, "029: " & Line & " carries a value");
             Assert
-              (Aclida_Parse_Support.Value_Text (Opt) = +Expected,
-               "029: "
-               & Line
-               & " carries '"
-               & Expected
-               & "', got '"
-               & To_UTF_8 (Aclida_Parse_Support.Value_Text (Opt))
-               & "'");
+              (Sup.Value_Text (Opt) = +Expected,
+               "029: " & Line & " carries '" & Expected & "', got '" & To_UTF_8 (Sup.Value_Text (Opt)) & "'");
          end;
          Assert (Result.Tree.Option_Count = 1, "029: " & Line & ": one option node");
          Assert (Result.Tree.Argument_Count = 0, "029: " & Line & ": no positional");
@@ -842,17 +835,15 @@ package body Aclida_Optional_Value_Tests is
       Assert (Par.Is_Success (Empty), "empty: --color= parses");
       Assert (Par.Is_Success (Bare), "bare: --color parses");
 
-      Assert (not Aclida_Parse_Support.Option_Present (Absent.Tree, +"color"), "absent: no --color option node");
+      Assert (not Sup.Option_Present (Absent.Tree, +"color"), "absent: no --color option node");
 
-      Assert (Aclida_Parse_Support.Option_Present (Empty.Tree, +"color"), "empty: --color= has an option node");
+      Assert (Sup.Option_Present (Empty.Tree, +"color"), "empty: --color= has an option node");
       Assert (Option_Node (Empty.Tree).Has_Value, "empty: --color= carries a value (Has_Value True)");
-      Assert
-        (Aclida_Parse_Support.Value_Text (Option_Node (Empty.Tree)) = Empty_String,
-         "empty: --color= carries the empty value");
+      Assert (Sup.Value_Text (Option_Node (Empty.Tree)) = Empty_String, "empty: --color= carries the empty value");
 
-      Assert (Aclida_Parse_Support.Option_Present (Bare.Tree, +"color"), "bare: --color has an option node");
+      Assert (Sup.Option_Present (Bare.Tree, +"color"), "bare: --color has an option node");
       Assert (not Option_Node (Bare.Tree).Has_Value, "bare: --color carries no value (Has_Value False)");
-      Assert (Aclida_Parse_Support.Value_Text (Option_Node (Bare.Tree)) = Empty_String, "bare: --color value is empty");
+      Assert (Sup.Value_Text (Option_Node (Bare.Tree)) = Empty_String, "bare: --color value is empty");
 
       --  Separate empty element after a required-value option (statement 48).
       declare
@@ -865,16 +856,14 @@ package body Aclida_Optional_Value_Tests is
             Options    : Par.Option_Vector (Par.Max_Options);
          begin
             Assert (Lex.Is_Success (Lex_Result), "separate empty: the lexer must succeed");
-            Par.Option_Vectors.Append (Options, Par.Def_Long_Option (+"name", Max_Values => 1));
+            Par.Option_Vectors.Append (Options, Sup.Def_Long_Option (+"name", Max_Values => 1));
             declare
                Required : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
             begin
                Assert (Par.Is_Success (Required), "separate empty: --name '' parses");
                Assert (Required.Tree.Option_Count = 1, "separate empty: one option node");
                Assert (Option_Node (Required.Tree).Has_Value, "separate empty: --name '' carries a value");
-               Assert
-                 (Aclida_Parse_Support.Value_Text (Option_Node (Required.Tree)) = Empty_String,
-                  "separate empty: the value is ''");
+               Assert (Sup.Value_Text (Option_Node (Required.Tree)) = Empty_String, "separate empty: the value is ''");
                Assert (Required.Tree.Argument_Count = 0, "separate empty: the element is the value, not a positional");
             end;
          end;
@@ -891,8 +880,7 @@ package body Aclida_Optional_Value_Tests is
             Assert (Par.Is_Success (Bare_Sep), "separate empty: --color '' parses");
             Assert (not Option_Node (Bare_Sep.Tree).Has_Value, "separate empty: bare --color takes no value");
             Assert
-              (Bare_Sep.Tree.Argument_Count = 1
-               and then Aclida_Parse_Support.Argument_Text (Bare_Sep.Tree, 1) = Empty_String,
+              (Bare_Sep.Tree.Argument_Count = 1 and then Sup.Argument_Text (Bare_Sep.Tree, 1) = Empty_String,
                "separate empty: '' is left as a positional");
          end;
       end;
@@ -913,13 +901,12 @@ package body Aclida_Optional_Value_Tests is
         (not Option_Node (Bare.Tree).Has_Value and then not Option_Node (Bare.Tree).Is_Long,
          "029-AC5: -c last in its cluster is a bare occurrence");
       Assert
-        (Bare.Tree.Argument_Count = 1
-         and then Aclida_Parse_Support.Argument_Text (Bare.Tree, 1) = To_String_Type ("never"),
+        (Bare.Tree.Argument_Count = 1 and then Sup.Argument_Text (Bare.Tree, 1) = To_String_Type ("never"),
          "029-AC5: the next word is not consumed");
       Assert (Par.Is_Success (Attached), "029-AC5: -cv parses");
       Assert
         (Option_Node (Attached.Tree).Has_Value
-         and then Aclida_Parse_Support.Value_Text (Option_Node (Attached.Tree)) = To_String_Type ("v"),
+         and then Sup.Value_Text (Option_Node (Attached.Tree)) = To_String_Type ("v"),
          "029-AC5: -cv attaches the rest of the cluster 'v'");
       Assert (Attached.Tree.Flag_Count = 0, "029-AC5: -cv sets no flag");
    end Test_Parser_Short_Cluster;

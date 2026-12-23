@@ -22,6 +22,7 @@
 --  SPARK Status: Not applicable (test seam, SPARK_Mode => Off)
 
 with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
 
 package Aclida.CLI.Parsing.Lexer.Test_Seam
   with SPARK_Mode => Off
@@ -30,9 +31,9 @@ is
    --  Aclida.CLI.Parsing.Lexer.Tokenize, same contract.  The body forwards to
    --  the parent: a child's visible part does not see the parent's private
    --  part, so the declarations cannot be renamings.
-   function Tokenize (Input : String_Type) return Tokenize_Result
+   function Tokenize (Input : Aclida.UTF_8.UTF_8_String) return Tokenize_Result
    with
-     Pre  => Length (Input) <= 10_000,
+     Pre  => Input'Length <= 10_000,
      Post => (if Is_Success (Tokenize'Result) then Tok.Length (Tokenize'Result.Tokens) >= 1);
 
    --  Aclida.CLI.Parsing.Lexer.Tokenize_Args, same contract (forwarded).

@@ -30,7 +30,7 @@ with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Builder.Test_Seam;
 with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.I18n;
-with Aclida.CLI.Parsing.Parser;
+with Aclida_Parse_Support;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida_Test_Style;
 
@@ -56,7 +56,6 @@ package body Aclida_Help_Layout_Tests is
       end if;
       return Doc;
    end Dump_Document;
-   package Par renames Aclida.CLI.Parsing.Parser;
    package Help renames Aclida.CLI.Help;
    package Builder renames Aclida.CLI.Help.Builder;
    package Seam renames Aclida.CLI.Help.Builder.Test_Seam;
@@ -829,7 +828,7 @@ package body Aclida_Help_Layout_Tests is
       pragma Unreferenced (T);
       Root_C : Cmd.Command := Cmd.Make_Root_Command ("irapp", "IR fixture");
    begin
-      Cmd.Add_Option (Root_C, Par.Def_Flag ('h', +"help", +"Display this help message and exit"));
+      Cmd.Add_Option (Root_C, Aclida_Parse_Support.Def_Flag ('h', +"help", +"Display this help message and exit"));
       declare
          Json : constant String := Dump (Root_C);
       begin

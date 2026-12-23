@@ -24,7 +24,7 @@ with Aclida_Dump_Feed_Support;
 with Aclida.CLI.Help;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
-with Aclida.CLI.Parsing.Parser;
+with Aclida_Parse_Support;
 
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 
@@ -47,7 +47,6 @@ package body Aclida_Occurrence_Help_IR_Tests is
       end if;
       return Doc;
    end Dump_Document;
-   package Par renames Aclida.CLI.Parsing.Parser;
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -562,7 +561,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
          Root_C     : Cmd.Command := Cmd.Make_Root_Command ("irapp", "IR fixture");
          Root_Id    : Cmd.Command_Id;
       begin
-         Cmd.Add_Option (Root_C, Par.Def_Flag ('q', +"quiet", +"Quiet"));
+         Cmd.Add_Option (Root_C, Aclida_Parse_Support.Def_Flag ('q', +"quiet", +"Quiet"));
          Cmd.Initialize_Root (Reg, Root_C, Root_Id);
          return
            To_Latin_1

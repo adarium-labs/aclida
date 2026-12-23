@@ -7,7 +7,7 @@
 
 package body Aclida.CLI.Parsing.Lexer.Test_Seam is
 
-   function Tokenize (Input : String_Type) return Tokenize_Result is
+   function Tokenize (Input : Aclida.UTF_8.UTF_8_String) return Tokenize_Result is
    begin
       return Aclida.CLI.Parsing.Lexer.Tokenize (Input);
    end Tokenize;

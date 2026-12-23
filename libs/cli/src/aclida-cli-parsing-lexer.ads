@@ -44,6 +44,8 @@ with Ada.Containers;
 with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Parsing.Lexer
   with SPARK_Mode
@@ -89,25 +91,27 @@ is
    --  Token Classification Utilities
    ---------------------------------------------------------------------------
 
-   function Is_Long_Option_String (S : String_Type) return Boolean
-   is (Length (S) >= 3 and then Element (S, 1) = '-' and then Element (S, 2) = '-' and then Element (S, 3) /= '-')
-   with Pre => Length (S) >= 1;
+   function Is_Long_Option_String (S : Aclida.UTF_8.UTF_8_String) return Boolean
+   is (S'Length >= 3 and then S (S'First) = '-' and then S (S'First + 1) = '-' and then S (S'First + 2) /= '-')
+   with Pre => S'Length >= 1;
 
-   function Is_Short_Option_String (S : String_Type) return Boolean
-   is (Length (S) >= 2 and then Element (S, 1) = '-' and then Element (S, 2) /= '-' and then Element (S, 2) /= ' ')
-   with Pre => Length (S) >= 1;
+   function Is_Short_Option_String (S : Aclida.UTF_8.UTF_8_String) return Boolean
+   is (S'Length >= 2 and then S (S'First) = '-' and then S (S'First + 1) /= '-' and then S (S'First + 1) /= ' ')
+   with Pre => S'Length >= 1;
 
-   function Is_Delimiter_String (S : String_Type) return Boolean
-   is (Length (S) = 2 and then Element (S, 1) = '-' and then Element (S, 2) = '-');
+   function Is_Delimiter_String (S : Aclida.UTF_8.UTF_8_String) return Boolean
+   is (S'Length = 2 and then S (S'First) = '-' and then S (S'First + 1) = '-');
 
    --  @relation(FUNC-PARSE-020)
-   function Is_Variadic_Sep_String (S : String_Type) return Boolean
-   is (Length (S) = 2 and then Element (S, 1) = '+' and then Element (S, 2) = '+');
+   function Is_Variadic_Sep_String (S : Aclida.UTF_8.UTF_8_String) return Boolean
+   is (S'Length = 2 and then S (S'First) = '+' and then S (S'First + 1) = '+');
 
-   function Is_Stdio_String (S : String_Type) return Boolean
-   is (Length (S) = 1 and then Element (S, 1) = '-');
+   function Is_Stdio_String (S : Aclida.UTF_8.UTF_8_String) return Boolean
+   is (S'Length = 1 and then S (S'First) = '-');
 
-   function Looks_Like_Negative_Number (S : String_Type) return Boolean;
+   --  True when S is a signed decimal with a fractional part ("-1.5"): such a
+   --  word is an argument, not a short cluster.
+   function Looks_Like_Negative_Number (S : Aclida.UTF_8.UTF_8_String) return Boolean;
 
    --  Long option names accept any Unicode letter, decimal digit, '-' or '_'.
    --  Backed by anystrings' classification primitives so a name like "café"
@@ -214,9 +218,9 @@ private
    --  These string entry points are reached only by the test project, through
    --  Aclida.CLI.Parsing.Lexer.Test_Seam, which forwards to them.
    --  @relation(FUNC-PARSE-001)
-   function Tokenize (Input : String_Type) return Tokenize_Result
+   function Tokenize (Input : Aclida.UTF_8.UTF_8_String) return Tokenize_Result
    with
-     Pre  => Length (Input) <= 10_000,
+     Pre  => Input'Length <= 10_000,
      Post => (if Is_Success (Tokenize'Result) then Tok.Length (Tokenize'Result.Tokens) >= 1);
 
    --  @relation(FUNC-PARSE-001)
@@ -240,16 +244,22 @@ private
    --  An empty Arg is a valid, present argument (an explicitly quoted empty
    --  word); the body handles it before any length-sensitive classification.
    procedure Process_Argument
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
+     (Arg           : Aclida.UTF_8.UTF_8_String;
+      Context       : in out Lexer_Context;
+      Result_Tokens : in out Max_Token_Vector;
+      Success       : out Boolean)
    with Post => (if Success then Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens'Old));
 
    --  Append one long option (and its attached value, if any).  Success is
    --  False only when the token capacity is exhausted; the appends never
    --  exceed it (llr_8_parse.50).
    procedure Process_Long_Option
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
+     (Arg           : Aclida.UTF_8.UTF_8_String;
+      Context       : in out Lexer_Context;
+      Result_Tokens : in out Max_Token_Vector;
+      Success       : out Boolean)
    with
-     Pre  => Length (Arg) >= 3 and then Starts_With (Arg, To_String_Type ("--")),
+     Pre  => Arg'Length >= 3 and then Arg (Arg'First) = '-' and then Arg (Arg'First + 1) = '-',
      Post => Tok.Length (Result_Tokens) in Tok.Length (Result_Tokens)'Old .. Tok.Length (Result_Tokens)'Old + 2;
 
    --  Append the tokens of one short-option cluster.  Without declarations
@@ -260,31 +270,40 @@ private
    --  cluster is left for the caller to discard with the error status.
    --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    procedure Process_Short_Options
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
+     (Arg           : Aclida.UTF_8.UTF_8_String;
+      Context       : in out Lexer_Context;
+      Result_Tokens : in out Max_Token_Vector;
+      Success       : out Boolean)
    with
-     Pre  => Length (Arg) >= 2 and then Element (Arg, 1) = '-' and then Element (Arg, 2) /= '-',
+     Pre  => Arg'Length >= 2 and then Arg (Arg'First) = '-' and then Arg (Arg'First + 1) /= '-',
      Post => Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens)'Old;
 
    --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    procedure Process_Short_Options_With_Defs
-     (Arg           : String_Type;
+     (Arg           : Aclida.UTF_8.UTF_8_String;
       Context       : in out Lexer_Context;
       Result_Tokens : in out Max_Token_Vector;
       Option_Defs   : Lexer_Option_Def_Array;
       Success       : out Boolean)
-   with Pre => Length (Arg) >= 2 and then Element (Arg, 1) = '-' and then Element (Arg, 2) /= '-';
+   with Pre => Arg'Length >= 2 and then Arg (Arg'First) = '-' and then Arg (Arg'First + 1) /= '-';
 
-   function Skip_Whitespace (Input : String_Type; Start : Positive) return Natural
+   function Skip_Whitespace (Input : Aclida.UTF_8.UTF_8_String; Start : Positive) return Natural
    with
      Pre  => Start >= 1,
      Post =>
        Skip_Whitespace'Result = 0
-       or else (Skip_Whitespace'Result >= Start and then Skip_Whitespace'Result <= Length (Input));
+       or else (Skip_Whitespace'Result >= Start and then Skip_Whitespace'Result <= Input'Length);
 
-   --  Word is the decoded text; Had_Word is True whenever a word was present,
-   --  independently of its decoded length (an explicitly quoted empty word).
+   --  The word starting at Start_Pos: Word is its decoded text, held in the
+   --  private storage of the lexer (no String_Type); Had_Word is True whenever
+   --  a word was present, independently of its decoded length (an explicitly
+   --  quoted empty word).
    procedure Extract_Word
-     (Input : String_Type; Start_Pos : Positive; End_Pos : out Natural; Word : out String_Type; Had_Word : out Boolean)
-   with Pre => Start_Pos >= 1 and then Start_Pos <= Length (Input);
+     (Input     : Aclida.UTF_8.UTF_8_String;
+      Start_Pos : Positive;
+      End_Pos   : out Natural;
+      Word      : out Aclida.UTF_8_Storage.Stored_String;
+      Had_Word  : out Boolean)
+   with Pre => Start_Pos <= Input'Length;
 
 end Aclida.CLI.Parsing.Lexer;

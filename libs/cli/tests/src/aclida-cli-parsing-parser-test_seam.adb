@@ -19,7 +19,7 @@ package body Aclida.CLI.Parsing.Parser.Test_Seam is
    end Parse;
 
    --  Former body of Aclida.CLI.Parsing.Parser.Parse_String, unchanged.
-   function Parse_String (Input : String_Type) return Parse_Result is
+   function Parse_String (Input : Aclida.UTF_8.UTF_8_String) return Parse_Result is
       Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Input);
    begin
       if not Lex.Is_Success (Lex_Result) then

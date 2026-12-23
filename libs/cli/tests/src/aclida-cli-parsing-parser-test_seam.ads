@@ -23,6 +23,8 @@
 --
 --  SPARK Status: Not applicable (test seam, SPARK_Mode => Off)
 
+with Aclida.UTF_8;
+
 package Aclida.CLI.Parsing.Parser.Test_Seam
   with SPARK_Mode => Off
 is
@@ -36,7 +38,7 @@ is
 
    --  Parse a raw command line: tokenize (Lexer.Test_Seam.Tokenize), then
    --  parse.  Same contract and behaviour as the former public Parse_String.
-   function Parse_String (Input : String_Type) return Parse_Result
-   with Pre => Length (Input) <= 10_000;
+   function Parse_String (Input : Aclida.UTF_8.UTF_8_String) return Parse_Result
+   with Pre => Input'Length <= 10_000;
 
 end Aclida.CLI.Parsing.Parser.Test_Seam;

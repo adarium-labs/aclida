@@ -17,6 +17,7 @@
 --  wrap. The conversions are to and from octets of ASCII test literals.
 
 with Aclida.CLI.Parsing.AST;
+with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
@@ -24,9 +25,9 @@ with String_Types; use String_Types;
 
 package Aclida_Parse_Support is
 
-   --  The well-formed UTF-8 text of a String_Type test value. Total: To_UTF_8
-   --  yields an octet String, which To_Well_Formed accepts for any length up
-   --  to MAX_INPUT_LENGTH; the test literals are far below it.
+   --  The well-formed UTF-8 text of a String_Type test value: total for every
+   --  input of length at most MAX_INPUT_LENGTH (the Pre); the test literals are
+   --  far below it.
    function To_UTF (Item : String_Type) return Aclida.UTF_8.UTF_8_String
    with Pre => Length (Item) <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
 
@@ -102,5 +103,42 @@ package Aclida_Parse_Support is
    function Tok_Argument (Value : String_Type) return Aclida.CLI.Parsing.Tokens.Token;
 
    function Tok_Long_Option (Name : String_Type) return Aclida.CLI.Parsing.Tokens.Token;
+
+   ---------------------------------------------------------------------------
+   --  Option definitions (String_Type profiles of the Parser.Def_* functions;
+   --  the texts are converted with To_UTF)
+   ---------------------------------------------------------------------------
+
+   function Def_Option
+     (Short          : Character_Type;
+      Long           : String_Type;
+      Requires_Value : Boolean := True;
+      Description    : String_Type := Empty_String;
+      Is_Variadic    : Boolean := False;
+      Max_Values     : Positive := Positive'Last;
+      Optional_Value : Boolean := False;
+      Delimiters     : String_Type := Empty_String) return Aclida.CLI.Parsing.Parser.Option_Def;
+
+   function Def_Long_Option
+     (Long           : String_Type;
+      Requires_Value : Boolean := True;
+      Description    : String_Type := Empty_String;
+      Is_Variadic    : Boolean := False;
+      Max_Values     : Positive := Positive'Last;
+      Optional_Value : Boolean := False;
+      Delimiters     : String_Type := Empty_String) return Aclida.CLI.Parsing.Parser.Option_Def;
+
+   function Def_Short_Option
+     (Short          : Character_Type;
+      Requires_Value : Boolean := True;
+      Description    : String_Type := Empty_String;
+      Is_Variadic    : Boolean := False;
+      Max_Values     : Positive := Positive'Last;
+      Optional_Value : Boolean := False;
+      Delimiters     : String_Type := Empty_String) return Aclida.CLI.Parsing.Parser.Option_Def;
+
+   function Def_Flag
+     (Short : Character_Type; Long : String_Type; Description : String_Type := Empty_String)
+      return Aclida.CLI.Parsing.Parser.Option_Def;
 
 end Aclida_Parse_Support;

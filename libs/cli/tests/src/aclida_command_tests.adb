@@ -91,7 +91,7 @@ package body Aclida_Command_Tests is
 
    --  Parse a string and return the parse tree
    function Parse_String (Input : String) return AST.Parse_Tree is
-      Result : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type (Input));
+      Result : constant Par.Parse_Result := Par_Seam.Parse_String (Input);
    begin
       Assert (Par.Is_Success (Result), String'("Parsing should succeed for: ") & Input);
       return Result.Tree;

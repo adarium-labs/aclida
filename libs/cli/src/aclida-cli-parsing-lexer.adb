@@ -5,32 +5,13 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.CLI.Text_Seam;
-with Aclida.UTF_8;
-
 package body Aclida.CLI.Parsing.Lexer
   with SPARK_Mode
 is
 
-   --  The UTF-8 text of a String_Type value: Text_Seam.Message_Text_Of, which is
-   --  total and returns a well-formed text unchanged (ADR-0045, A-U5b-23).
-   function Utf8_Of (Item : String_Type) return Aclida.UTF_8.UTF_8_String
-   is (Aclida.CLI.Text_Seam.Message_Text_Of (Item));
-
-   function Make_Argument (Value : String_Type) return Tok.Token
-   is (Tok.Make_Argument (Utf8_Of (Value)));
-
-   function Make_Option_Value (Value : String_Type) return Tok.Token
-   is (Tok.Make_Option_Value (Utf8_Of (Value)));
-
-   function Make_Long_Option (Name : String_Type) return Tok.Token
-   is (Tok.Make_Long_Option (Utf8_Of (Name)));
-
    --  Character_Type counterparts of common ASCII control characters, used
-   --  whenever we build a String_Type via the "&" operator (which is only
-   --  defined for String_Type & Character_Type, not String_Type & Character).
-   --  Constructed from Universal_Integer code points (HT=9, LF=10, CR=13)
-   --  so the initializers are portable across every anystrings backend.
+   --  whenever Extract_Word builds a word octet by octet.  Constructed from
+   --  Universal_Integer code points (HT=9, LF=10, CR=13).
    HT_CT : constant Character_Type := Character_Type'Val (9);
    LF_CT : constant Character_Type := Character_Type'Val (10);
    CR_CT : constant Character_Type := Character_Type'Val (13);
@@ -46,16 +27,28 @@ is
    --  Internal Helper Functions
    ---------------------------------------------------------------------------
 
+   --  The octet at position I of S (1-based, whatever the bounds of S).  The
+   --  lexer reads its text octet by octet: every character it tests is ASCII,
+   --  and an ASCII octet never belongs to a multi-octet sequence.
+   function Byte (S : Aclida.UTF_8.UTF_8_String; I : Positive) return Character
+   is (S (S'First + I - 1))
+   with Pre => I <= S'Length;
+
+   --  The octets From .. To of S, 1-based and inclusive; empty when To < From.
+   function Part (S : Aclida.UTF_8.UTF_8_String; From : Positive; To : Natural) return Aclida.UTF_8.UTF_8_String
+   is (if To < From then "" else S (S'First + From - 1 .. S'First + To - 1))
+   with Pre => To <= S'Length;
+
    --  Find position of character in string, returns 0 if not found (1-indexed).
-   --  No loop invariant: -gnata evaluates it at run time, and its scan over
-   --  Element is cubic on the vss backend (each Element converts the whole
-   --  string), so a 4096-character option name took minutes (llr_8_parse.55).
-   function Find_Char (S : String_Type; C : Character_Type) return Natural with Post => Find_Char'Result <= Length (S)
+   --  No loop invariant: -gnata evaluates it at run time, and the scan is a
+   --  plain octet loop (llr_8_parse.55).
+   function Find_Char (S : Aclida.UTF_8.UTF_8_String; C : Character_Type) return Natural
+   with Post => Find_Char'Result <= S'Length
    is
-      S_Len : constant Natural := Length (S);
+      S_Len : constant Natural := S'Length;
    begin
       for I in 1 .. S_Len loop
-         if Element (S, I) = C then
+         if Byte (S, I) = C then
             return I;
          end if;
       end loop;
@@ -66,11 +59,11 @@ is
    --  cluster (the declaration-free rule, T3): the same predicate the
    --  declaration-aware tokenizer applies per character, so the two
    --  pipelines agree on -n5 (Short n, Short 5).
-   function All_Short_Option_Chars (S : String_Type) return Boolean is
-      S_Len : constant Natural := Length (S);
+   function All_Short_Option_Chars (S : Aclida.UTF_8.UTF_8_String) return Boolean is
+      S_Len : constant Natural := S'Length;
    begin
       for I in 1 .. S_Len loop
-         if not Is_Valid_Short_Option_Char (Element (S, I)) then
+         if not Is_Valid_Short_Option_Char (Byte (S, I)) then
             return False;
          end if;
       end loop;
@@ -139,30 +132,30 @@ is
    --  Looks_Like_Negative_Number Implementation
    ---------------------------------------------------------------------------
 
-   function Looks_Like_Negative_Number (S : String_Type) return Boolean is
-      S_Len                 : constant Natural := Length (S);
+   function Looks_Like_Negative_Number (S : Aclida.UTF_8.UTF_8_String) return Boolean is
+      S_Len                 : constant Natural := S'Length;
       Pos                   : Positive;
       Found_Dot             : Boolean := False;
       Has_Digits_Before_Dot : Boolean := False;
       Has_Digits_After_Dot  : Boolean := False;
    begin
-      if S_Len < 4 or else Element (S, 1) /= '-' then
+      if S_Len < 4 or else Byte (S, 1) /= '-' then
          return False;
       end if;
 
-      if Element (S, 2) not in '0' .. '9' then
+      if Byte (S, 2) not in '0' .. '9' then
          return False;
       end if;
 
       Pos := 2;
       while Pos <= S_Len loop
-         if Element (S, Pos) in '0' .. '9' then
+         if Byte (S, Pos) in '0' .. '9' then
             if Found_Dot then
                Has_Digits_After_Dot := True;
             else
                Has_Digits_Before_Dot := True;
             end if;
-         elsif Element (S, Pos) = '.' and then not Found_Dot then
+         elsif Byte (S, Pos) = '.' and then not Found_Dot then
             Found_Dot := True;
          else
             return False;
@@ -177,11 +170,11 @@ is
    --  Skip_Whitespace Implementation
    ---------------------------------------------------------------------------
 
-   function Skip_Whitespace (Input : String_Type; Start : Positive) return Natural is
-      Input_Len : constant Natural := Length (Input);
+   function Skip_Whitespace (Input : Aclida.UTF_8.UTF_8_String; Start : Positive) return Natural is
+      Input_Len : constant Natural := Input'Length;
       Pos       : Natural := Start;
    begin
-      while Pos <= Input_Len and then Is_Whitespace (Element (Input, Pos)) loop
+      while Pos <= Input_Len and then Is_Whitespace (Byte (Input, Pos)) loop
          Pos := Pos + 1;
          pragma Loop_Invariant (Pos >= Start and then Pos <= Input_Len + 1);
       end loop;
@@ -198,18 +191,36 @@ is
    ---------------------------------------------------------------------------
 
    procedure Extract_Word
-     (Input : String_Type; Start_Pos : Positive; End_Pos : out Natural; Word : out String_Type; Had_Word : out Boolean)
+     (Input     : Aclida.UTF_8.UTF_8_String;
+      Start_Pos : Positive;
+      End_Pos   : out Natural;
+      Word      : out Aclida.UTF_8_Storage.Stored_String;
+      Had_Word  : out Boolean)
    is
-      Input_Len : constant Natural := Length (Input);
-      Pos       : Natural := Start_Pos;
-      Result    : String_Type := Empty_String;
-      In_Quote  : Boolean := False;
-      Quote_Ch  : Character_Type := ' ';
-      Escaped   : Boolean := False;
-      C         : Character_Type;
+      Input_Len  : constant Natural := Input'Length;
+      Pos        : Natural := Start_Pos;
+      --  Built octet by octet: a multi-octet sequence is copied whole (no
+      --  ASCII octet of it is special), so the word is well-formed whenever
+      --  Input is.  It is stored once complete.
+      --  The decoded word: one octet per input octet at most, so Input_Len
+      --  octets hold it.  Octets are appended one at a time (no String
+      --  accumulation: a constrained String would fix the length).
+      Buffer     : String (1 .. Input_Len);
+      Result_Len : Natural := 0;
+
+      procedure Add_Octet (Octet : Character_Type) is
+      begin
+         Result_Len := Result_Len + 1;
+         Buffer (Result_Len) := Octet;
+      end Add_Octet;
+
+      In_Quote : Boolean := False;
+      Quote_Ch : Character_Type := ' ';
+      Escaped  : Boolean := False;
+      C        : Character_Type;
    begin
       End_Pos := 0;
-      Word := Empty_String;
+      Word := Aclida.UTF_8_Storage.To_Stored ("");
       Had_Word := False;
 
       if Start_Pos > Input_Len then
@@ -219,27 +230,27 @@ is
       --  A word is present whenever the caller starts at a non-whitespace
       --  position, even when its decoded text is empty (an explicitly
       --  quoted empty word, B7/llr_8_parse.48).
-      if Is_Whitespace (Element (Input, Pos)) then
+      if Is_Whitespace (Byte (Input, Pos)) then
          return;
       end if;
       Had_Word := True;
 
       while Pos <= Input_Len loop
-         C := Element (Input, Pos);
+         C := Byte (Input, Pos);
 
          if Escaped then
             case C is
                when 'n'    =>
-                  Result := Result & LF_CT;
+                  Add_Octet (LF_CT);
 
                when 't'    =>
-                  Result := Result & HT_CT;
+                  Add_Octet (HT_CT);
 
                when 'r'    =>
-                  Result := Result & CR_CT;
+                  Add_Octet (CR_CT);
 
                when others =>
-                  Result := Result & C;
+                  Add_Octet (C);
             end case;
             Escaped := False;
          elsif C = '\' and then (not In_Quote or else Quote_Ch = '"') then
@@ -251,7 +262,7 @@ is
                --  input (T4).
                In_Quote := False;
             else
-               Result := Result & C;
+               Add_Octet (C);
             end if;
          elsif C = '"' or else C = ''' then
             In_Quote := True;
@@ -259,7 +270,7 @@ is
          elsif Is_Whitespace (C) then
             exit;
          else
-            Result := Result & C;
+            Add_Octet (C);
          end if;
 
          Pos := Pos + 1;
@@ -272,7 +283,7 @@ is
       if End_Pos < Start_Pos then
          End_Pos := Start_Pos;
       end if;
-      Word := Result;
+      Word := Aclida.UTF_8_Storage.To_Stored (Buffer (1 .. Result_Len));
    end Extract_Word;
 
    ---------------------------------------------------------------------------
@@ -280,23 +291,23 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Long_Option
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
+     (Arg           : Aclida.UTF_8.UTF_8_String;
+      Context       : in out Lexer_Context;
+      Result_Tokens : in out Max_Token_Vector;
+      Success       : out Boolean)
    is
       pragma Unreferenced (Context);
       Name_Start : constant Positive := 3;
-      Arg_Len    : constant Natural := Length (Arg);
+      Arg_Len    : constant Natural := Arg'Length;
       Eq_Pos     : Natural;
-      Opt_Name   : String_Type;
-      Opt_Value  : String_Type;
       Appended   : Boolean;
    begin
       --  Find '=' in the option name part (positions 3..Arg_Len)
-      Eq_Pos := Find_Char (Slice (Arg, Name_Start, Arg_Len), '=');
+      Eq_Pos := Find_Char (Part (Arg, Name_Start, Arg_Len), '=');
 
       if Eq_Pos = 0 then
          --  No value, just the option name
-         Opt_Name := Slice (Arg, Name_Start, Arg_Len);
-         Append_Token (Result_Tokens, Make_Long_Option (Opt_Name), Appended);
+         Append_Token (Result_Tokens, Tok.Make_Long_Option (Part (Arg, Name_Start, Arg_Len)), Appended);
          Success := Appended;
       else
          --  Eq_Pos is relative to the slice starting at Name_Start
@@ -304,18 +315,12 @@ is
          declare
             Abs_Eq : constant Positive := Name_Start + Eq_Pos - 1;
          begin
-            Opt_Name := Slice (Arg, Name_Start, Abs_Eq - 1);
-            if Abs_Eq < Arg_Len then
-               Opt_Value := Slice (Arg, Abs_Eq + 1, Arg_Len);
-            else
-               Opt_Value := Empty_String;
-            end if;
-            Append_Token (Result_Tokens, Make_Long_Option (Opt_Name), Appended);
+            Append_Token (Result_Tokens, Tok.Make_Long_Option (Part (Arg, Name_Start, Abs_Eq - 1)), Appended);
             if not Appended then
                Success := False;
                return;
             end if;
-            Append_Token (Result_Tokens, Make_Option_Value (Opt_Value), Appended);
+            Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Abs_Eq + 1, Arg_Len)), Appended);
             Success := Appended;
          end;
       end if;
@@ -327,11 +332,14 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Short_Options
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
+     (Arg           : Aclida.UTF_8.UTF_8_String;
+      Context       : in out Lexer_Context;
+      Result_Tokens : in out Max_Token_Vector;
+      Success       : out Boolean)
    is
       pragma Unreferenced (Context);
-      Arg_Len      : constant Natural := Length (Arg);
-      First_Opt    : constant Character_Type := Element (Arg, 2);
+      Arg_Len      : constant Natural := Arg'Length;
+      First_Opt    : constant Character_Type := Byte (Arg, 2);
       Appended     : Boolean;
       --  The entry length: the loop below never shrinks the vector, which
       --  is what the postcondition of Process_Short_Options states.
@@ -340,7 +348,7 @@ is
       Success := True;
 
       if not Is_Valid_Short_Option_Char (First_Opt) then
-         Append_Token (Result_Tokens, Make_Option_Value (Arg), Appended);
+         Append_Token (Result_Tokens, Tok.Make_Option_Value (Arg), Appended);
          Success := Appended;
          return;
       end if;
@@ -356,14 +364,14 @@ is
       end if;
 
       declare
-         Remainder : constant String_Type := Slice (Arg, 3, Arg_Len);
-         Rem_Len   : constant Natural := Length (Remainder);
+         Remainder : constant Aclida.UTF_8.UTF_8_String := Part (Arg, 3, Arg_Len);
+         Rem_Len   : constant Natural := Remainder'Length;
       begin
-         if Element (Remainder, 1) = '=' then
+         if Byte (Remainder, 1) = '=' then
             if Rem_Len > 1 then
-               Append_Token (Result_Tokens, Make_Option_Value (Slice (Remainder, 2, Rem_Len)), Appended);
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Remainder, 2, Rem_Len)), Appended);
             else
-               Append_Token (Result_Tokens, Make_Option_Value (Empty_String), Appended);
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (""), Appended);
             end if;
             Success := Appended;
             return;
@@ -371,7 +379,7 @@ is
 
          if All_Short_Option_Chars (Remainder) then
             for I in 1 .. Rem_Len loop
-               Append_Token (Result_Tokens, Tok.Make_Short_Option (Element (Remainder, I)), Appended);
+               Append_Token (Result_Tokens, Tok.Make_Short_Option (Byte (Remainder, I)), Appended);
                if not Appended then
                   Success := False;
                   return;
@@ -379,7 +387,7 @@ is
                pragma Loop_Invariant (Tok.Length (Result_Tokens) >= Start_Length);
             end loop;
          else
-            Append_Token (Result_Tokens, Make_Option_Value (Remainder), Appended);
+            Append_Token (Result_Tokens, Tok.Make_Option_Value (Remainder), Appended);
             Success := Appended;
          end if;
       end;
@@ -391,7 +399,7 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Short_Options_With_Defs
-     (Arg           : String_Type;
+     (Arg           : Aclida.UTF_8.UTF_8_String;
       Context       : in out Lexer_Context;
       Result_Tokens : in out Max_Token_Vector;
       Option_Defs   : Lexer_Option_Def_Array;
@@ -420,7 +428,7 @@ is
          return False;
       end Is_Known_Option;
 
-      Arg_Len  : constant Natural := Length (Arg);
+      Arg_Len  : constant Natural := Arg'Length;
       Pos      : Positive := 2;
       Opt_Char : Character_Type;
       Appended : Boolean;
@@ -433,13 +441,13 @@ is
       end if;
 
       while Pos <= Arg_Len loop
-         Opt_Char := Element (Arg, Pos);
+         Opt_Char := Byte (Arg, Pos);
 
          if Opt_Char = '=' and then not (Pos = 2 and then Is_Known_Option ('=')) then
             if Pos < Arg_Len then
-               Append_Token (Result_Tokens, Make_Option_Value (Slice (Arg, Pos + 1, Arg_Len)), Appended);
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos + 1, Arg_Len)), Appended);
             else
-               Append_Token (Result_Tokens, Make_Option_Value (Empty_String), Appended);
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (""), Appended);
             end if;
             Success := Appended;
             return;
@@ -447,9 +455,9 @@ is
 
          if not Is_Valid_Short_Option_Char (Opt_Char) then
             if Pos > 2 then
-               Append_Token (Result_Tokens, Make_Option_Value (Slice (Arg, Pos, Arg_Len)), Appended);
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos, Arg_Len)), Appended);
             else
-               Append_Token (Result_Tokens, Make_Option_Value (Arg), Appended);
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (Arg), Appended);
             end if;
             Success := Appended;
             return;
@@ -466,14 +474,14 @@ is
          --  -o=value both give "value", -o= gives "" (FUNC-PARSE-029/030).
          --  The parser decides what a missing attached value means.
          if Requires_Value (Opt_Char) then
-            if Pos + 1 <= Arg_Len and then Element (Arg, Pos + 1) = '=' then
+            if Pos + 1 <= Arg_Len and then Byte (Arg, Pos + 1) = '=' then
                if Pos + 1 < Arg_Len then
-                  Append_Token (Result_Tokens, Make_Option_Value (Slice (Arg, Pos + 2, Arg_Len)), Appended);
+                  Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos + 2, Arg_Len)), Appended);
                else
-                  Append_Token (Result_Tokens, Make_Option_Value (Empty_String), Appended);
+                  Append_Token (Result_Tokens, Tok.Make_Option_Value (""), Appended);
                end if;
             elsif Pos < Arg_Len then
-               Append_Token (Result_Tokens, Make_Option_Value (Slice (Arg, Pos + 1, Arg_Len)), Appended);
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos + 1, Arg_Len)), Appended);
             else
                Appended := True;
             end if;
@@ -490,17 +498,20 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Argument
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Max_Token_Vector; Success : out Boolean)
+     (Arg           : Aclida.UTF_8.UTF_8_String;
+      Context       : in out Lexer_Context;
+      Result_Tokens : in out Max_Token_Vector;
+      Success       : out Boolean)
    is
       Appended : Boolean;
    begin
       --  An explicitly quoted empty word is a present argument holding ""
       --  (B7/llr_8_parse.48).
-      if Length (Arg) = 0 then
-         Append_Token (Result_Tokens, Make_Argument (Empty_String), Appended);
+      if Arg'Length = 0 then
+         Append_Token (Result_Tokens, Tok.Make_Argument (""), Appended);
          Success := Appended;
       elsif Context.State = State_After_Delimiter then
-         Append_Token (Result_Tokens, Make_Argument (Arg), Appended);
+         Append_Token (Result_Tokens, Tok.Make_Argument (Arg), Appended);
          Success := Appended;
       elsif Is_Delimiter_String (Arg) then
          Append_Token (Result_Tokens, Tok.Make_Delimiter, Appended);
@@ -518,12 +529,12 @@ is
       elsif Is_Long_Option_String (Arg) then
          Process_Long_Option (Arg, Context, Result_Tokens, Success);
       elsif Looks_Like_Negative_Number (Arg) then
-         Append_Token (Result_Tokens, Make_Argument (Arg), Appended);
+         Append_Token (Result_Tokens, Tok.Make_Argument (Arg), Appended);
          Success := Appended;
       elsif Is_Short_Option_String (Arg) then
          Process_Short_Options (Arg, Context, Result_Tokens, Success);
       else
-         Append_Token (Result_Tokens, Make_Argument (Arg), Appended);
+         Append_Token (Result_Tokens, Tok.Make_Argument (Arg), Appended);
          Success := Appended;
       end if;
    end Process_Argument;
@@ -532,29 +543,33 @@ is
    --  Tokenize Implementation
    ---------------------------------------------------------------------------
 
-   function Tokenize (Input : String_Type) return Tokenize_Result is
+   function Tokenize (Input : Aclida.UTF_8.UTF_8_String) return Tokenize_Result is
       Result   : Tokenize_Result;
       Context  : Lexer_Context := Initial_Context;
       Pos      : Natural;
       End_Pos  : Natural;
-      Word     : String_Type;
+      Word     : Aclida.UTF_8_Storage.Stored_String;
       Had_Word : Boolean;
       Success  : Boolean;
    begin
       Result.Tokens := Tok.Create (Tok.Max_Tokens);
 
-      if Is_Empty (Input) then
+      if Input'Length = 0 then
          Tok.Append (Result.Tokens, Tok.Make_End_Of_Input);
          return Result;
       end if;
 
       Pos := Skip_Whitespace (Input, 1);
 
-      while Pos /= 0 and then Pos <= Length (Input) loop
+      while Pos /= 0 and then Pos <= Input'Length loop
          Extract_Word (Input, Pos, End_Pos, Word, Had_Word);
 
          if Had_Word then
-            Process_Argument (Arg => Word, Context => Context, Result_Tokens => Result.Tokens, Success => Success);
+            Process_Argument
+              (Arg           => Aclida.UTF_8_Storage.Value (Word),
+               Context       => Context,
+               Result_Tokens => Result.Tokens,
+               Success       => Success);
 
             if not Success then
                Result := (Status => Status_Error, Tokens => Result.Tokens, Error => Capacity_Diagnostic (Pos));
@@ -562,7 +577,7 @@ is
             end if;
          end if;
 
-         if End_Pos >= Length (Input) then
+         if End_Pos >= Input'Length then
             exit;
          end if;
          Pos := Skip_Whitespace (Input, End_Pos + 1);
@@ -578,11 +593,10 @@ is
    --  Tokenize_Args Implementation
    ---------------------------------------------------------------------------
 
-   --  Keep every element as String_Type: a UTF-8 byte round-trip through
-   --  To_String_Type re-reads the bytes as Latin-1 on the wide backends and
-   --  double-encodes every non-ASCII argument.  With no definition, short
-   --  clusters split into flags (Process_Short_Options), as Process_Argument
-   --  does; the leveled tokenizer records the token locations.
+   --  Each element is read as UTF-8 text from the vector, with no conversion.
+   --  With no definition, short clusters split into flags
+   --  (Process_Short_Options), as Process_Argument does; the leveled
+   --  tokenizer records the token locations.
    function Tokenize_Args (Args : Aclida.Containers.String_Vectors.Vector) return Tokenize_Result is
       --  Every element at level 0 (no command path): one level per element
       Levels  : constant Level_Array (1 .. Natural (Aclida.Containers.String_Vectors.Length (Args))) := [others => 0];
@@ -731,19 +745,18 @@ is
 
       for I in First_Index (Args) .. Last_Index (Args) loop
          declare
-            --  No UTF-8 byte round-trip (see Tokenize_Args).
-            Arg   : constant String_Type := To_String_Type (Get_String (Args, I));
+            Arg   : constant Aclida.UTF_8.UTF_8_String := Get_String (Args, I);
             Level : constant Natural := Levels (I);
             From  : constant Positive := Natural (Tok.Last_Index (Result.Tokens)) + 1;
          begin
             if Context.State = State_After_Delimiter then
                --  After --, all args (including empty strings) are positional
-               Append_Token (Result.Tokens, Make_Argument (Arg), Appended);
+               Append_Token (Result.Tokens, Tok.Make_Argument (Arg), Appended);
                if not Appended then
                   Fail_Overflow (I);
                   return Result;
                end if;
-            elsif Length (Arg) > 0 then
+            elsif Arg'Length > 0 then
                if Is_Delimiter_String (Arg) then
                   Append_Token (Result.Tokens, Tok.Make_Delimiter, Appended);
                   if not Appended then
@@ -770,7 +783,7 @@ is
                      return Result;
                   end if;
                elsif Looks_Like_Negative_Number (Arg) then
-                  Append_Token (Result.Tokens, Make_Argument (Arg), Appended);
+                  Append_Token (Result.Tokens, Tok.Make_Argument (Arg), Appended);
                   if not Appended then
                      Fail_Overflow (I);
                      return Result;
@@ -787,7 +800,7 @@ is
                      return Result;
                   end if;
                else
-                  Append_Token (Result.Tokens, Make_Argument (Arg), Appended);
+                  Append_Token (Result.Tokens, Tok.Make_Argument (Arg), Appended);
                   if not Appended then
                      Fail_Overflow (I);
                      return Result;
@@ -796,13 +809,14 @@ is
             else
                --  An empty element is a value wherever a value is expected
                --  (FUNC-PARSE-030): '-m ""', '--name ""', a positional "".
-               Append_Token (Result.Tokens, Make_Argument (Empty_String), Appended);
+               Append_Token (Result.Tokens, Tok.Make_Argument (""), Appended);
                if not Appended then
                   Fail_Overflow (I);
                   return Result;
                end if;
             end if;
-            Assign_Locations (Result.Tokens, From, Arg, I, Level);
+            --  Assign_Locations still works on String_Type (positions, S2c)
+            Assign_Locations (Result.Tokens, From, To_String_Type (Arg), I, Level);
          end;
       end loop;
 

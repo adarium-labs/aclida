@@ -12,8 +12,6 @@
 --    @relation(FUNC-PARSE-027)
 
 with Aclida.CLI.Arity;
-with Aclida.CLI.Text_Seam;
-with Aclida.UTF_8;
 
 package body Aclida.CLI.Parsing.Parser
   with SPARK_Mode
@@ -53,27 +51,25 @@ is
 
    --  Decimal image without a leading space; the capacity diagnostics must
    --  read "limit 1000 tokens", never "limit  1000" (llr_8_parse.50).
-   function Decimal_Image (Value : Natural) return String_Type is
+   function Decimal_Image (Value : Natural) return Aclida.UTF_8.UTF_8_String is
       Raw   : constant String := Natural'Image (Value);
       First : Positive := Raw'First;
    begin
       while First <= Raw'Last and then Raw (First) = ' ' loop
          First := First + 1;
       end loop;
-      return To_String_Type (Raw (First .. Raw'Last));
+      return Raw (First .. Raw'Last);
    end Decimal_Image;
 
    --  The diagnostic of an exhausted parse-tree capacity; it names the limit.
    function Too_Many_Arguments_Message return String_Type
    is (To_String_Type (String'("too many command-line arguments (limit "))
-       & Decimal_Image (AST.Max_Nodes)
+       & To_String_Type (Decimal_Image (AST.Max_Nodes))
        & To_String_Type (String'(" nodes)")));
 
    --  The diagnostic of an exhausted collector capacity; it names the limit.
-   function Too_Many_Unknown_Message return String_Type
-   is (To_String_Type (String'("too many unknown parameters (limit "))
-       & Decimal_Image (AST.MAX_UNKNOWN_PARAMETERS)
-       & To_String_Type (String'(")")));
+   function Too_Many_Unknown_Message return Aclida.UTF_8.UTF_8_String
+   is ("too many unknown parameters (limit " & Decimal_Image (AST.MAX_UNKNOWN_PARAMETERS) & ")");
 
    ---------------------------------------------------------------------------
    --  Option Definition Implementation
@@ -82,82 +78,83 @@ is
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Option
      (Short          : Character_Type;
-      Long           : String_Type;
+      Long           : Aclida.UTF_8.UTF_8_String;
       Requires_Value : Boolean := True;
-      Description    : String_Type := Empty_String;
+      Description    : Aclida.UTF_8.UTF_8_String := "";
       Is_Variadic    : Boolean := False;
       Max_Values     : Positive := Positive'Last;
       Optional_Value : Boolean := False;
-      Delimiters     : String_Type := Empty_String) return Option_Def is
+      Delimiters     : Aclida.UTF_8.UTF_8_String := "") return Option_Def is
    begin
       return
-        (Short_Name     => Short,
-         Long_Name      => Long,
-         Requires_Value => Requires_Value,
-         Description    => Description,
-         Is_Variadic    => Is_Variadic,
-         Max_Values     => Max_Values,
-         Optional_Value => Optional_Value,
-         Delimiters     => Delimiters,
-         others         => <>);
+        (Short_Name       => Short,
+         Long_Text        => To_Option_Text (Long),
+         Requires_Value   => Requires_Value,
+         Description_Text => To_Option_Text (Description),
+         Is_Variadic      => Is_Variadic,
+         Max_Values       => Max_Values,
+         Optional_Value   => Optional_Value,
+         Delimiters_Text  => To_Option_Text (Delimiters),
+         others           => <>);
    end Def_Option;
 
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Long_Option
-     (Long           : String_Type;
+     (Long           : Aclida.UTF_8.UTF_8_String;
       Requires_Value : Boolean := True;
-      Description    : String_Type := Empty_String;
+      Description    : Aclida.UTF_8.UTF_8_String := "";
       Is_Variadic    : Boolean := False;
       Max_Values     : Positive := Positive'Last;
       Optional_Value : Boolean := False;
-      Delimiters     : String_Type := Empty_String) return Option_Def is
+      Delimiters     : Aclida.UTF_8.UTF_8_String := "") return Option_Def is
    begin
       return
-        (Short_Name     => No_Short_Option,
-         Long_Name      => Long,
-         Requires_Value => Requires_Value,
-         Description    => Description,
-         Is_Variadic    => Is_Variadic,
-         Max_Values     => Max_Values,
-         Optional_Value => Optional_Value,
-         Delimiters     => Delimiters,
-         others         => <>);
+        (Short_Name       => No_Short_Option,
+         Long_Text        => To_Option_Text (Long),
+         Requires_Value   => Requires_Value,
+         Description_Text => To_Option_Text (Description),
+         Is_Variadic      => Is_Variadic,
+         Max_Values       => Max_Values,
+         Optional_Value   => Optional_Value,
+         Delimiters_Text  => To_Option_Text (Delimiters),
+         others           => <>);
    end Def_Long_Option;
 
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Short_Option
      (Short          : Character_Type;
       Requires_Value : Boolean := True;
-      Description    : String_Type := Empty_String;
+      Description    : Aclida.UTF_8.UTF_8_String := "";
       Is_Variadic    : Boolean := False;
       Max_Values     : Positive := Positive'Last;
       Optional_Value : Boolean := False;
-      Delimiters     : String_Type := Empty_String) return Option_Def is
+      Delimiters     : Aclida.UTF_8.UTF_8_String := "") return Option_Def is
    begin
       return
-        (Short_Name     => Short,
-         Long_Name      => Empty_String,
-         Requires_Value => Requires_Value,
-         Description    => Description,
-         Is_Variadic    => Is_Variadic,
-         Max_Values     => Max_Values,
-         Optional_Value => Optional_Value,
-         Delimiters     => Delimiters,
-         others         => <>);
+        (Short_Name       => Short,
+         Long_Text        => Empty_Option_Text,
+         Requires_Value   => Requires_Value,
+         Description_Text => To_Option_Text (Description),
+         Is_Variadic      => Is_Variadic,
+         Max_Values       => Max_Values,
+         Optional_Value   => Optional_Value,
+         Delimiters_Text  => To_Option_Text (Delimiters),
+         others           => <>);
    end Def_Short_Option;
 
    --  @relation(FUNC-PARSE-024)
    function Def_Flag
-     (Short : Character_Type; Long : String_Type; Description : String_Type := Empty_String) return Option_Def is
+     (Short : Character_Type; Long : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "")
+      return Option_Def is
    begin
       return
-        (Short_Name     => Short,
-         Long_Name      => Long,
-         Requires_Value => False,
-         Is_Variadic    => False,
-         Description    => Description,
-         Max_Values     => 1,
-         others         => <>);
+        (Short_Name       => Short,
+         Long_Text        => To_Option_Text (Long),
+         Requires_Value   => False,
+         Is_Variadic      => False,
+         Description_Text => To_Option_Text (Description),
+         Max_Values       => 1,
+         others           => <>);
    end Def_Flag;
 
    --  @relation(FUNC-PARSE-027)
@@ -174,12 +171,12 @@ is
    begin
       return
         Left.Short_Name = Right.Short_Name
-        and then Left.Long_Name = Right.Long_Name
+        and then Long_Name (Left) = Long_Name (Right)
         and then Left.Requires_Value = Right.Requires_Value
         and then Left.Is_Variadic = Right.Is_Variadic
         and then Left.Max_Values = Right.Max_Values
         and then Left.Optional_Value = Right.Optional_Value
-        and then Left.Delimiters = Right.Delimiters;
+        and then Delimiters (Left) = Delimiters (Right);
    end Options_Equal;
 
    ---------------------------------------------------------------------------
@@ -210,17 +207,17 @@ is
    end Peek_Next;
 
    function Matches_Option (Token : Tok.Token; Opt : Option_Def) return Boolean is
-      Token_Value : constant String_Type := To_String_Type (Tok.Get_Value (Token));
+      Token_Value : constant Aclida.UTF_8.UTF_8_String := Tok.Get_Value (Token);
    begin
       case Token.Kind is
          when Tok.Short_Option =>
-            return Length (Token_Value) = 1 and then Element (Token_Value, 1) = Opt.Short_Name;
+            return Token_Value'Length = 1 and then Token_Value (Token_Value'First) = Opt.Short_Name;
 
          when Tok.Long_Option  =>
             return
-              not Is_Empty (Opt.Long_Name)
-              and then (Token_Value = Opt.Long_Name
-                        or else (not Opt.Requires_Value and then Token_Value = To_String_Type ("no-") & Opt.Long_Name));
+              Long_Name (Opt) /= ""
+              and then (Token_Value = Long_Name (Opt)
+                        or else (not Opt.Requires_Value and then Token_Value = "no-" & Long_Name (Opt)));
 
          when others           =>
             return False;
@@ -479,8 +476,8 @@ is
          --  synthesis (T6/llr_8_parse.12).
          function Is_Exact_Long (Def : Option_Def) return Boolean
          is (Token.Kind = Tok.Long_Option
-             and then not Is_Empty (Def.Long_Name)
-             and then To_String_Type (Tok.Get_Value (Token)) = Def.Long_Name);
+             and then Long_Name (Def) /= ""
+             and then Tok.Get_Value (Token) = Long_Name (Def));
       begin
          for I in Option_Vectors.First_Index (Options) .. Option_Vectors.Last_Index (Options) loop
             declare
@@ -525,7 +522,7 @@ is
             return Option_Vectors.Element (Options, Index);
          end if;
          --  Return a dummy definition (shouldn't reach here with proper use)
-         return Def_Flag (No_Short_Option, Empty_String, Empty_String);
+         return Def_Flag (No_Short_Option, "", "");
       end Get_Option_Def;
 
       --  True while one more AST node fits (the derived capacity,
@@ -556,7 +553,7 @@ is
       while Context.Current_Index <= Tok.Last_Index (Tokens) and then Context.State /= State_Done loop
          declare
             Current_Token : constant Tok.Token := Tok.Element (Tokens, Context.Current_Index);
-            Token_Value   : constant String_Type := To_String_Type (Tok.Get_Value (Current_Token));
+            Token_Value   : constant Aclida.UTF_8.UTF_8_String := Tok.Get_Value (Current_Token);
          begin
             --  After delimiter, everything is positional
             if Context.State = State_After_Delimiter then
@@ -677,7 +674,7 @@ is
                                        Taken : Natural :=
                                          Ari.Field_Count_Up_To
                                            (To_String_Type (Tok.Get_Value (Next_Tok)),
-                                            Opt_Def.Delimiters,
+                                            To_String_Type (Delimiters (Opt_Def)),
                                             Opt_Def.Max_Values);
                                     begin
                                        while Taken < Opt_Def.Max_Values
@@ -708,7 +705,7 @@ is
                                                 Added : constant Natural :=
                                                   Ari.Field_Count_Up_To
                                                     (To_String_Type (Tok.Get_Value (Lookahead)),
-                                                     Opt_Def.Delimiters,
+                                                     To_String_Type (Delimiters (Opt_Def)),
                                                      Opt_Def.Max_Values);
                                              begin
                                                 --  Saturating addition: no overflow obligation for the prover. The
@@ -730,8 +727,9 @@ is
                                     Tree   => Result.Tree,
                                     Error  =>
                                       (Kind     => Error_Missing_Value,
-                                       Message  => Missing_Value_Message (Dashed (Token_Value, Is_Long)),
-                                       Token    => Token_Value,
+                                       Message  =>
+                                         Missing_Value_Message (Dashed (To_String_Type (Token_Value), Is_Long)),
+                                       Token    => To_String_Type (Token_Value),
                                        Is_Long  => Is_Long,
                                        Loc      => Current_Token.Loc,
                                        Position => Natural (Context.Current_Index)));
@@ -751,8 +749,8 @@ is
                               Tree   => Result.Tree,
                               Error  =>
                                 (Kind     => Error_Unexpected_Value,
-                                 Message  => Unexpected_Value_Message (Dashed (Token_Value, Is_Long)),
-                                 Token    => Token_Value,
+                                 Message  => Unexpected_Value_Message (Dashed (To_String_Type (Token_Value), Is_Long)),
+                                 Token    => To_String_Type (Token_Value),
                                  Is_Long  => Is_Long,
                                  Loc      => Current_Token.Loc,
                                  Position => Natural (Context.Current_Index)));
@@ -763,11 +761,9 @@ is
                         --  only. Short flags keep their original token value
                         --  so lookups like Has_Flag ("v") still resolve.
                         declare
-                           Is_Negated : constant Boolean := Is_Long and then Token_Value /= Opt_Def.Long_Name;
+                           Is_Negated : constant Boolean := Is_Long and then Token_Value /= Long_Name (Opt_Def);
                            Flag_Name  : constant Aclida.UTF_8.UTF_8_String :=
-                             (if Is_Long
-                              then Aclida.CLI.Text_Seam.Message_Text_Of (Opt_Def.Long_Name)
-                              else Tok.Get_Value (Current_Token));
+                             (if Is_Long then Long_Name (Opt_Def) else Tok.Get_Value (Current_Token));
                         begin
                            if not Room_For_Node then
                               Fail_Overflow (Natural (Context.Current_Index));
@@ -795,8 +791,9 @@ is
                            Error  =>
                              (Kind     => Error_Unknown_Option,
                               Message  =>
-                                Unknown_Option_Message (Dashed (Token_Value, Current_Token.Kind = Tok.Long_Option)),
-                              Token    => Token_Value,
+                                Unknown_Option_Message
+                                  (Dashed (To_String_Type (Token_Value), Current_Token.Kind = Tok.Long_Option)),
+                              Token    => To_String_Type (Token_Value),
                               Is_Long  => Current_Token.Kind = Tok.Long_Option,
                               Loc      => Current_Token.Loc,
                               Position => Natural (Context.Current_Index)));
@@ -813,13 +810,13 @@ is
                         --  Collect the unknown parameter for later retrieval @relation(FUNC-PARSE-007)
                         declare
                            Collected_Position : constant Natural := Natural (Context.Current_Index);
+                           --  Computed once: neither Context.Current_Index nor Tokens changes before its uses
+                           Has_Value          : constant Boolean := Next_Is_Value (Tokens, Context.Current_Index);
                            --  Capture =value if present (Option_Value token from lexer split)
                            Collected_Value    : constant Aclida.UTF_8.UTF_8_String :=
-                             (if Next_Is_Value (Tokens, Context.Current_Index)
-                              then Tok.Get_Value (Peek_Next (Tokens, Context.Current_Index))
-                              else "");
+                             (if Has_Value then Tok.Get_Value (Peek_Next (Tokens, Context.Current_Index)) else "");
                         begin
-                           if Next_Is_Value (Tokens, Context.Current_Index) then
+                           if Has_Value then
                               Context.Current_Index := Context.Current_Index + 1;
                            end if;
 
@@ -829,7 +826,7 @@ is
                                  Tree   => Result.Tree,
                                  Error  =>
                                    (Kind     => Error_Too_Many_Arguments,
-                                    Message  => Too_Many_Unknown_Message,
+                                    Message  => To_String_Type (Too_Many_Unknown_Message),
                                     Token    => Empty_String,
                                     Is_Long  => False,
                                     Loc      => No_Loc,

@@ -150,4 +150,67 @@ package body Aclida_Parse_Support is
       return Tok.Make_Long_Option (To_UTF (Name));
    end Tok_Long_Option;
 
+   function Def_Option
+     (Short          : Character_Type;
+      Long           : String_Type;
+      Requires_Value : Boolean := True;
+      Description    : String_Type := Empty_String;
+      Is_Variadic    : Boolean := False;
+      Max_Values     : Positive := Positive'Last;
+      Optional_Value : Boolean := False;
+      Delimiters     : String_Type := Empty_String) return Aclida.CLI.Parsing.Parser.Option_Def is
+   begin
+      return
+        Aclida.CLI.Parsing.Parser.Def_Option
+          (Short,
+           To_UTF (Long),
+           Requires_Value,
+           To_UTF (Description),
+           Is_Variadic,
+           Max_Values,
+           Optional_Value,
+           To_UTF (Delimiters));
+   end Def_Option;
+
+   function Def_Long_Option
+     (Long           : String_Type;
+      Requires_Value : Boolean := True;
+      Description    : String_Type := Empty_String;
+      Is_Variadic    : Boolean := False;
+      Max_Values     : Positive := Positive'Last;
+      Optional_Value : Boolean := False;
+      Delimiters     : String_Type := Empty_String) return Aclida.CLI.Parsing.Parser.Option_Def is
+   begin
+      return
+        Aclida.CLI.Parsing.Parser.Def_Long_Option
+          (To_UTF (Long),
+           Requires_Value,
+           To_UTF (Description),
+           Is_Variadic,
+           Max_Values,
+           Optional_Value,
+           To_UTF (Delimiters));
+   end Def_Long_Option;
+
+   function Def_Short_Option
+     (Short          : Character_Type;
+      Requires_Value : Boolean := True;
+      Description    : String_Type := Empty_String;
+      Is_Variadic    : Boolean := False;
+      Max_Values     : Positive := Positive'Last;
+      Optional_Value : Boolean := False;
+      Delimiters     : String_Type := Empty_String) return Aclida.CLI.Parsing.Parser.Option_Def is
+   begin
+      return
+        Aclida.CLI.Parsing.Parser.Def_Short_Option
+          (Short, Requires_Value, To_UTF (Description), Is_Variadic, Max_Values, Optional_Value, To_UTF (Delimiters));
+   end Def_Short_Option;
+
+   function Def_Flag
+     (Short : Character_Type; Long : String_Type; Description : String_Type := Empty_String)
+      return Aclida.CLI.Parsing.Parser.Option_Def is
+   begin
+      return Aclida.CLI.Parsing.Parser.Def_Flag (Short, To_UTF (Long), To_UTF (Description));
+   end Def_Flag;
+
 end Aclida_Parse_Support;

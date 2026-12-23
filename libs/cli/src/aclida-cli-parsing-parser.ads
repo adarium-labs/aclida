@@ -65,6 +65,7 @@ with SPARK.Containers.Formal.Vectors;
 with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.CLI.Parsing.AST;
+with Aclida.UTF_8;
 
 package Aclida.CLI.Parsing.Parser
   with SPARK_Mode
@@ -134,7 +135,20 @@ is
    --  reuses it when the total collector load (parser-collected unknowns plus
    --  surplus positionals plus out-of-scope occurrences) exceeds the same
    --  MAX_UNKNOWN_PARAMETERS bound, so both report the identical text.
-   function Too_Many_Unknown_Message return String_Type;
+   function Too_Many_Unknown_Message return Aclida.UTF_8.UTF_8_String;
+
+   ---------------------------------------------------------------------------
+   --  Option Texts (ADR-0045, decision O-U5c-5): the long name, the help text
+   --  and the delimiters of an option definition are held as the private
+   --  carrier of the token text, read back as UTF-8 by Long_Name, Description
+   --  and Delimiters (after the record type).
+   subtype Option_Text is Tok.Token_Text.Text;
+
+   Empty_Option_Text : constant Option_Text := Tok.Token_Text.Empty_Text;
+
+   function To_Option_Text (Item : Aclida.UTF_8.UTF_8_String) return Option_Text
+   is (Tok.Token_Text.To_Text (Item))
+   with Post => Tok.Token_Text.Value (To_Option_Text'Result) = Item;
 
    ---------------------------------------------------------------------------
    --  Parser Combinator Types (Applicative Pattern - ADR-0002)
@@ -156,30 +170,48 @@ is
    --  arity maximum is greater than 1 (ADR-0031, tech spec R6).
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    type Option_Def is record
-      Short_Name     : Character_Type;  --  Short option char (NUL if none)
-      Long_Name      : String_Type;     --  Long option name (empty if none)
-      Requires_Value : Boolean;         --  Takes a value (required OR optional)
-      Is_Variadic    : Boolean;         --  Captures the following bare words
-      Description    : String_Type;     --  Help text
-      Max_Values     : Positive;        --  Per-occurrence value maximum @relation(FUNC-PARSE-024)
+      Short_Name       : Character_Type;  --  Short option char (NUL if none)
+      Requires_Value   : Boolean;         --  Takes a value (required OR optional)
+      Is_Variadic      : Boolean;         --  Captures the following bare words
+      Max_Values       : Positive;        --  Per-occurrence value maximum @relation(FUNC-PARSE-024)
       --  Command level of the declaration (0 = root) and whether levels
       --  below it see it: a token of level L binds to the visible
       --  definition of the greatest level <= L (own level, or an inherited
       --  one of an ancestor).  All 0 / True: one flat table.
       --  @relation(FUNC-PARSE-027)
-      Level          : Natural := 0;
-      Inherited      : Boolean := True;
+      Level            : Natural := 0;
+      Inherited        : Boolean := True;
       --  Optional value: only an attached value (same argv element) counts;
       --  a bare occurrence binds the implicit values and does not consume
       --  the next word @relation(FUNC-PARSE-029)
-      Optional_Value : Boolean := False;
-      --  Declared delimiters: the variadic loop counts fields, not words
-      --  @relation(FUNC-PARSE-015)
-      Delimiters     : String_Type := Empty_String;
+      Optional_Value   : Boolean := False;
       --  A91: identity of the declared argument this definition came from
       --  (a Root_Command declaration index; 0 = none).
-      Tag            : Natural := 0;
+      Tag              : Natural := 0;
+      --  The long name (empty if none), the help text and the declared
+      --  delimiters (empty = none; the variadic loop counts fields, not words,
+      --  @relation(FUNC-PARSE-015)): private texts, read back by the functions
+      --  Long_Name, Description and Delimiters.
+      Long_Text        : Option_Text := Empty_Option_Text;
+      Description_Text : Option_Text := Empty_Option_Text;
+      Delimiters_Text  : Option_Text := Empty_Option_Text;
    end record;
+
+   --  The long name of a definition, as UTF-8 (lower bound 1)
+   function Long_Name (Def : Option_Def) return Aclida.UTF_8.UTF_8_String
+   is (Tok.Token_Text.Value (Def.Long_Text))
+   with Post => Long_Name'Result'First = 1;
+
+   --  The help text of a definition, as UTF-8 (lower bound 1)
+   function Description (Def : Option_Def) return Aclida.UTF_8.UTF_8_String
+   is (Tok.Token_Text.Value (Def.Description_Text))
+   with Post => Description'Result'First = 1;
+
+   --  The declared delimiters of a definition, as UTF-8 (lower bound 1)
+   --  @relation(FUNC-PARSE-015)
+   function Delimiters (Def : Option_Def) return Aclida.UTF_8.UTF_8_String
+   is (Tok.Token_Text.Value (Def.Delimiters_Text))
+   with Post => Delimiters'Result'First = 1;
 
    --  Def with its command level and inheritance (FUNC-PARSE-027, amended).
    --  @relation(FUNC-PARSE-027)
@@ -201,13 +233,13 @@ is
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Option
      (Short          : Character_Type;
-      Long           : String_Type;
+      Long           : Aclida.UTF_8.UTF_8_String;
       Requires_Value : Boolean := True;
-      Description    : String_Type := Empty_String;
+      Description    : Aclida.UTF_8.UTF_8_String := "";
       Is_Variadic    : Boolean := False;
       Max_Values     : Positive := Positive'Last;
       Optional_Value : Boolean := False;
-      Delimiters     : String_Type := Empty_String) return Option_Def
+      Delimiters     : Aclida.UTF_8.UTF_8_String := "") return Option_Def
    with
      Post =>
        Def_Option'Result.Short_Name = Short
@@ -215,7 +247,9 @@ is
        and then Def_Option'Result.Is_Variadic = Is_Variadic
        and then Def_Option'Result.Max_Values = Max_Values
        and then Def_Option'Result.Optional_Value = Optional_Value
-       and then Def_Option'Result.Delimiters = Delimiters;
+       and then Long_Name (Def_Option'Result) = Long
+       and then Aclida.CLI.Parsing.Parser.Description (Def_Option'Result) = Description
+       and then Aclida.CLI.Parsing.Parser.Delimiters (Def_Option'Result) = Delimiters;
 
    --  Create an option definition with long name only
    --  @param Max_Values     Per-occurrence value maximum (Positive'Last = unbounded)
@@ -223,13 +257,13 @@ is
    --  @param Delimiters     Declared delimiter set ("" = none)
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Long_Option
-     (Long           : String_Type;
+     (Long           : Aclida.UTF_8.UTF_8_String;
       Requires_Value : Boolean := True;
-      Description    : String_Type := Empty_String;
+      Description    : Aclida.UTF_8.UTF_8_String := "";
       Is_Variadic    : Boolean := False;
       Max_Values     : Positive := Positive'Last;
       Optional_Value : Boolean := False;
-      Delimiters     : String_Type := Empty_String) return Option_Def
+      Delimiters     : Aclida.UTF_8.UTF_8_String := "") return Option_Def
    with
      Post =>
        Def_Long_Option'Result.Short_Name = No_Short_Option
@@ -237,7 +271,9 @@ is
        and then Def_Long_Option'Result.Is_Variadic = Is_Variadic
        and then Def_Long_Option'Result.Max_Values = Max_Values
        and then Def_Long_Option'Result.Optional_Value = Optional_Value
-       and then Def_Long_Option'Result.Delimiters = Delimiters;
+       and then Long_Name (Def_Long_Option'Result) = Long
+       and then Aclida.CLI.Parsing.Parser.Description (Def_Long_Option'Result) = Description
+       and then Aclida.CLI.Parsing.Parser.Delimiters (Def_Long_Option'Result) = Delimiters;
 
    --  Create an option definition with short name only
    --  @param Max_Values     Per-occurrence value maximum (Positive'Last = unbounded)
@@ -247,11 +283,11 @@ is
    function Def_Short_Option
      (Short          : Character_Type;
       Requires_Value : Boolean := True;
-      Description    : String_Type := Empty_String;
+      Description    : Aclida.UTF_8.UTF_8_String := "";
       Is_Variadic    : Boolean := False;
       Max_Values     : Positive := Positive'Last;
       Optional_Value : Boolean := False;
-      Delimiters     : String_Type := Empty_String) return Option_Def
+      Delimiters     : Aclida.UTF_8.UTF_8_String := "") return Option_Def
    with
      Post =>
        Def_Short_Option'Result.Short_Name = Short
@@ -259,12 +295,14 @@ is
        and then Def_Short_Option'Result.Is_Variadic = Is_Variadic
        and then Def_Short_Option'Result.Max_Values = Max_Values
        and then Def_Short_Option'Result.Optional_Value = Optional_Value
-       and then Def_Short_Option'Result.Delimiters = Delimiters;
+       and then Aclida.CLI.Parsing.Parser.Description (Def_Short_Option'Result) = Description
+       and then Aclida.CLI.Parsing.Parser.Delimiters (Def_Short_Option'Result) = Delimiters;
 
    --  Create a flag definition (boolean option, no value, Max_Values = 1)
    --  @relation(FUNC-PARSE-024)
    function Def_Flag
-     (Short : Character_Type; Long : String_Type; Description : String_Type := Empty_String) return Option_Def
+     (Short : Character_Type; Long : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "")
+      return Option_Def
    with Post => not Def_Flag'Result.Requires_Value and then Def_Flag'Result.Max_Values = 1;
 
    ---------------------------------------------------------------------------

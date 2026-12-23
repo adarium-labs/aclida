@@ -22,11 +22,12 @@ with Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
-with Aclida.CLI.Parsing.Parser;
+with Aclida_Parse_Support;
 
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 
 package body Aclida_Occurrence_Policy_Tests is
+   package Sup renames Aclida_Parse_Support;
 
    function Words_Of (A1, A2, A3, A4 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
       Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (4);
@@ -42,7 +43,6 @@ package body Aclida_Occurrence_Policy_Tests is
    package Ari renames Aclida.CLI.Arity;
    package Comp renames Aclida.CLI.Completion;
    package Engine renames Aclida.CLI.Completion.Engine;
-   package Par renames Aclida.CLI.Parsing.Parser;
 
    use type Occ.Occurrence_Declaration;
    use type Root.Exit_Code;
@@ -839,8 +839,8 @@ package body Aclida_Occurrence_Policy_Tests is
       Root_Command : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Completion fixture");
    begin
       Cmd.Add_Option
-        (Root_Command, Par.Def_Option ('n', +"name", True, +"A name", Is_Variadic => True, Max_Values => 3));
-      Cmd.Add_Option (Root_Command, Par.Def_Flag ('q', +"quiet", +"Quiet"));
+        (Root_Command, Sup.Def_Option ('n', +"name", True, +"A name", Is_Variadic => True, Max_Values => 3));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('q', +"quiet", +"Quiet"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
    end Build_Completion_Registry;
 

@@ -1878,8 +1878,8 @@ package body Aclida.CLI.Commands.Root_Command is
    is
       The_Command : Cmd.Command := Cmd.Get_Command (Registry, Command_Id);
       Short       : constant Character_Type := Args.Get_Short_Name (Arg);
-      Long        : constant String_Type := To_String_Type (Args.Get_Long_Name (Arg));
-      Desc        : constant String_Type := To_String_Type (Args.Get_Description (Arg));
+      Long        : constant Aclida.UTF_8.UTF_8_String := Args.Get_Long_Name (Arg);
+      Desc        : constant Aclida.UTF_8.UTF_8_String := Args.Get_Description (Arg);
    begin
       if Args.Is_Argument (Arg) then
          return;
@@ -1894,7 +1894,7 @@ package body Aclida.CLI.Commands.Root_Command is
               (Long,
                Description    => Desc,
                Optional_Value => Args.Is_Optional_Value (Arg),
-               Delimiters     => To_String_Type (Args.Get_Delimiters (Arg))));
+               Delimiters     => Args.Get_Delimiters (Arg)));
       else
          Cmd.Add_Option
            (The_Command,
@@ -1903,7 +1903,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Long,
                Description    => Desc,
                Optional_Value => Args.Is_Optional_Value (Arg),
-               Delimiters     => To_String_Type (Args.Get_Delimiters (Arg))));
+               Delimiters     => Args.Get_Delimiters (Arg)));
       end if;
       Cmd.Update_Command (Registry, Command_Id, The_Command);
    end Sync_Option_To_Command;
@@ -2898,8 +2898,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Help_Index = 0 or else Help_Index > Cmd.Option_Definition_Count (The_Command) then
          declare
-            D : constant Par.Option_Def :=
-              Par.Def_Flag (Help_Short, To_String_Type ("help"), To_String_Type ("Display this help message and exit"));
+            D : constant Par.Option_Def := Par.Def_Flag (Help_Short, "help", "Display this help message and exit");
          begin
             Cmd.Add_Option (The_Command, D);
          end;
@@ -3932,28 +3931,27 @@ package body Aclida.CLI.Commands.Root_Command is
       --  visible definition wins, so a sub-command's -h shadows only its own
       --  level; an ancestor keeps the built-in -h.
       Add_Lexer_Def (Help_Short, False, 0, True);
-      Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Help_Short, To_String_Type ("help"), Empty_String));
+      Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Help_Short, "help", ""));
       for I in 2 .. Cmd.Path_Length (Path) loop
          declare
             Path_Cmd : constant Cmd.Command_Id := Cmd.Path_Element (Path, I);
             Help_S   : constant Character_Type := Builtin_Help_Short_Name (Root_Cmd, Path_Cmd);
          begin
             Add_Lexer_Def (Help_S, False, I - 1, True);
-            Par.Option_Vectors.Append
-              (Parser_Defs, Par.With_Level (Par.Def_Flag (Help_S, To_String_Type ("help"), Empty_String), I - 1, True));
+            Par.Option_Vectors.Append (Parser_Defs, Par.With_Level (Par.Def_Flag (Help_S, "help", ""), I - 1, True));
          end;
       end loop;
 
       --  Built-in version flag: root-only (its spelling is resolved from the
       --  root's own visible declarations).
       Add_Lexer_Def (Version_Short, False, 0, True);
-      Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Version_Short, To_String_Type ("version"), Empty_String));
+      Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Version_Short, "version", ""));
 
       --  Custom options and flags, with the level of their command
       for I in 1 .. Root_Cmd.Custom_Args.Count loop
          declare
             Reg_Arg    : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
-            Long_Name  : constant String_Type := To_String_Type (Args.Get_Name (Reg_Arg));
+            Long_Name  : constant Aclida.UTF_8.UTF_8_String := Args.Get_Name (Reg_Arg);
             Short_Name : constant Character_Type := Args.Get_Short_Name (Reg_Arg);
             Depth      : constant Natural := Path_Depth (Path, Root_Cmd.Custom_Args.Args (I).Command_Id);
             Inherited  : constant Boolean := Depth /= NOT_ON_PATH and then Args.Is_Inheritable (Reg_Arg);
@@ -3964,7 +3962,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   D : Par.Option_Def;
                begin
                   if Args.Is_Flag (Reg_Arg) then
-                     D := Par.Def_Flag (Short_Name, Long_Name, Empty_String);
+                     D := Par.Def_Flag (Short_Name, Long_Name, "");
                   else
                      --  Bounded variadic capture: one occurrence takes at most
                      --  the arity maximum (FUNC-PARSE-024).  Only an option that
@@ -3975,11 +3973,11 @@ package body Aclida.CLI.Commands.Root_Command is
                          (Short_Name,
                           Long_Name,
                           True,
-                          Empty_String,
+                          "",
                           Is_Variadic    => Args.Captures_Following_Words (Reg_Arg),
                           Max_Values     => Option_Max_Values (Reg_Arg),
                           Optional_Value => Args.Is_Optional_Value (Reg_Arg),
-                          Delimiters     => To_String_Type (Args.Get_Delimiters (Reg_Arg)));
+                          Delimiters     => Args.Get_Delimiters (Reg_Arg));
                   end if;
                   --  A91: the declaration index is the redaction identity.
                   D.Tag := I;
@@ -8352,7 +8350,8 @@ package body Aclida.CLI.Commands.Root_Command is
                            if Parser_Collected + Surplus_Count + Out_Of_Scope_Count > AST.MAX_UNKNOWN_PARAMETERS then
                               Decide (Aclida.CLI.Recording.Take_Sequence);
                               declare
-                                 D : Diag.Diagnostic := Diag.Error ("parse-error", Par.Too_Many_Unknown_Message);
+                                 D : Diag.Diagnostic :=
+                                   Diag.Error ("parse-error", To_String_Type (Par.Too_Many_Unknown_Message));
                               begin
                                  Fire_Error_Hooks
                                    (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);

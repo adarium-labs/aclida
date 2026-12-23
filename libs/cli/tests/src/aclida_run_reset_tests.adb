@@ -19,6 +19,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Parsing.Parser;
+with Aclida_Parse_Support;
 with Aclida.CLI.Value_Source;
 
 with Aclida_Integration_Support;
@@ -739,7 +740,7 @@ package body Aclida_Run_Reset_Tests is
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub    : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy");
-      D      : Par.Option_Def := Par.Def_Flag ('z', +"forged", +"Forged");
+      D      : Par.Option_Def := Aclida_Parse_Support.Def_Flag ('z', +"forged", +"Forged");
       Sub_Id : Cmd.Command_Id;
    begin
       Root.Clear_Translation_Function (App);
@@ -758,7 +759,7 @@ package body Aclida_Run_Reset_Tests is
             declare
                E : constant Par.Option_Def := Cmd.Get_Option_Definition (Reg_Sub, I);
             begin
-               if E.Long_Name = +"forged" then
+               if Par.Long_Name (E) = "forged" then
                   Found := True;
                   Assert (E.Short_Name = 'z', "the forged def keeps its short name");
                   Assert (E.Tag = Natural'Last, "the forged def keeps its tag");

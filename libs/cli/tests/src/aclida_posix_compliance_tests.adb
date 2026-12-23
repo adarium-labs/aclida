@@ -53,7 +53,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    function Parse_OK (Input : String) return Par.Parse_Result is
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type (Input));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Input);
    begin
       Assert (Lex.Is_Success (Lex_Result), String'("Lexer should succeed for: ") & Input);
       declare
@@ -99,7 +99,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Short_Option_Separated_Arg (T : in out POSIX_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-x a"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-x a");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-x a'");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "x", "Option -x");
@@ -127,7 +127,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       --  POSIX strict order: -x consumes -1 as its argument value
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-x -1"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-x -1");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-x -1'");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "x", "Option -x");
@@ -139,7 +139,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Short_Option_Attached_Negative (T : in out POSIX_Test) is
       --@covers llr_8_parse.1 llr_8_parse.22
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-x-1"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-x-1");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-x-1'");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "x", "Option -x");
@@ -149,7 +149,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Short_Option_Negative_Float_Arg (T : in out POSIX_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-x -2.5"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-x -2.5");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-x -2.5'");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "x", "Option -x");
@@ -176,7 +176,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  -xza = -x flag, -z with attached value "a"
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-xza"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-xza");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-xza'");
    --  Without option definitions, lexer expands all as flags
@@ -186,7 +186,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Bundled_With_Separated_Value (T : in out POSIX_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-xz a"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-xz a");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-xz a'");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "x", "First flag");
@@ -197,7 +197,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Separate_Then_Bundled (T : in out POSIX_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-x -za"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-x -za");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-x -za'");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "x", "First option");
@@ -211,7 +211,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Long_Option_Separated_Arg (T : in out POSIX_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--foo a"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--foo a");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '--foo a'");
       Assert_Token (Result.Tokens, 1, Tok.Long_Option, "foo", "Long option");
@@ -232,7 +232,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Long_Option_Negative_Float (T : in out POSIX_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--foo -2.5"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--foo -2.5");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '--foo -2.5'");
       Assert_Token (Result.Tokens, 1, Tok.Long_Option, "foo", "Long option");
@@ -271,7 +271,7 @@ package body Aclida_POSIX_Compliance_Tests is
       pragma Unreferenced (T);
       --  TODO: Implement when prefix matching is supported
       --  --verb should match --verbose if unambiguous
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--verb"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--verb");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '--verb'");
       Assert_Token (Result.Tokens, 1, Tok.Long_Option, "verb", "Prefix");
@@ -281,7 +281,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  TODO: Test ambiguity detection (--ba between --badger and --bat)
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--ba"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--ba");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '--ba'");
    end Test_Long_Option_Ambiguous_Prefix;
@@ -289,7 +289,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Long_Option_Unique_Prefix (T : in out POSIX_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--bad"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--bad");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '--bad'");
       Assert_Token (Result.Tokens, 1, Tok.Long_Option, "bad", "Unique prefix");
@@ -299,7 +299,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  TODO: When --ba option exists alongside --badger
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--ba=X"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--ba=X");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '--ba=X'");
    end Test_Long_Option_Exact_Match_Precedence;
@@ -311,7 +311,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Numeric_Option_With_Arg (T : in out POSIX_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-1 a"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-1 a");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-1 a'");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "1", "Numeric option");
@@ -321,7 +321,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Numeric_Option_Attached_Arg (T : in out POSIX_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-1a"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-1a");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-1a'");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "1", "Numeric option");
@@ -330,7 +330,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Numeric_Option_Negative_Value (T : in out POSIX_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-1-2"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-1-2");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-1-2'");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "1", "Numeric option");
@@ -417,7 +417,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --  Critical POSIX test: -n -1 where -n requires arg
       --  getopt behavior: -n consumes "-1" as its value!
       --  This needs parser with option definitions
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-n -1"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-n -1");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-n -1'");
       --  Lexer sees two short options; parser determines consumption
@@ -429,7 +429,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  -s -d where -s requires arg: -s gets "-d" as value
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-s -d"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-s -d");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-s -d'");
    end Test_Strict_Order_Option_As_Value;
@@ -438,7 +438,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
       --  -a -b c where -a is flag, -b requires arg
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-a -b c"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-a -b c");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-a -b c'");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "a", "Flag a");
@@ -453,7 +453,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Multiple_Values_For_Option (T : in out POSIX_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-x a b c"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-x a b c");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-x a b c'");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "x", "Option x");
@@ -465,7 +465,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Long_Option_Multiple_Values (T : in out POSIX_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--files a b c"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--files a b c");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '--files a b c'");
       Assert_Token (Result.Tokens, 1, Tok.Long_Option, "files", "Option");
@@ -482,7 +482,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       --  Without option definitions, all options are "known" at lexer level
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-z"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-z");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-z'");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "z", "Unknown option");
@@ -491,7 +491,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Unknown_Long_Option (T : in out POSIX_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--unknown"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--unknown");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '--unknown'");
       Assert_Token (Result.Tokens, 1, Tok.Long_Option, "unknown", "Unknown");
@@ -501,7 +501,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  -x alone when -x requires argument - error detected by parser
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-x"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-x");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-x'");
    end Test_Missing_Required_Argument;
@@ -509,7 +509,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Long_Missing_Required_Argument (T : in out POSIX_Test) is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--foo"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--foo");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '--foo'");
    end Test_Long_Missing_Required_Argument;
@@ -541,7 +541,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Argument_With_Spaces (T : in out POSIX_Test) is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--msg=""hello world"""));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--msg=""hello world""");
    begin
       Assert (Lex.Is_Success (Result), "Should handle quoted string");
    end Test_Argument_With_Spaces;
@@ -560,7 +560,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Single_Dash_Stdio (T : in out POSIX_Test) is
       --@covers none: the '-' stdio marker token has no test-verified requirement
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("cat -"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("cat -");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize 'cat -'");
       Assert_Token (Result.Tokens, 1, Tok.Argument, "cat", "Command");
@@ -570,7 +570,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Value_With_Quotes (T : in out POSIX_Test) is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--name='John Doe'"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--name='John Doe'");
    begin
       Assert (Lex.Is_Success (Result), "Should handle quoted value");
    end Test_Value_With_Quotes;
@@ -599,7 +599,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Find_Style_Command (T : in out POSIX_Test) is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-name *.txt -type f"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-name *.txt -type f");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize find-style");
    end Test_Find_Style_Command;
@@ -608,7 +608,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  -xvzf archive.tar.gz = -x -v -z -f archive.tar.gz
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-xvzf archive.tar.gz"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-xvzf archive.tar.gz");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize tar-style");
    end Test_Tar_Style_Combined;
@@ -616,8 +616,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Curl_Style_Headers (T : in out POSIX_Test) is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result :=
-        Lex_Seam.Tokenize (To_String_Type ("-X POST -H ""Content-Type: application/json"""));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-X POST -H ""Content-Type: application/json""");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize curl-style");
    end Test_Curl_Style_Headers;
@@ -630,7 +629,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  From Python argparse TestOptionalsNargsOptional
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-w 2"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-w 2");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-w 2'");
    end Test_Optional_Argument_Present;
@@ -638,7 +637,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Optional_Argument_Absent (T : in out POSIX_Test) is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-w"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-w");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-w' alone");
    end Test_Optional_Argument_Absent;
@@ -647,7 +646,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  From Python argparse TestOptionalsDoubleDashPartialMatch
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--bad"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--bad");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '--bad'");
    end Test_Partial_Match_Badger_Bat;
@@ -656,7 +655,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       --  From Python argparse TestOptionalsNumeric
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-1 a"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-1 a");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize numeric option");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "1", "Numeric -1");
@@ -667,7 +666,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  From Python argparse TestOptionalsChoices
-      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-f a"));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("-f a");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-f a'");
    end Test_Options_With_Choices;

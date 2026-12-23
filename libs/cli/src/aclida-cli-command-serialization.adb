@@ -676,7 +676,7 @@ is
          return
            String_Types.Length (Help) > 0
            and then not Def_Rec.Requires_Value
-           and then Strip_Leading_Dashes (Def_Rec.Long_Name) = Help;
+           and then Strip_Leading_Dashes (To_String_Type (Par.Long_Name (Def_Rec))) = Help;
       end Is_Builtin_Help;
 
       --  D3: a registry Option_Def and a captured handle name the same
@@ -684,7 +684,7 @@ is
       --  when the short characters match.
       function Same_Option_Key (Def_Rec : Par.Option_Def; Handle : Args.Argument_Access) return Boolean is
          None     : constant Character_Type := Character_Type'Val (0);
-         Def_Long : constant String_Type := Strip_Leading_Dashes (Def_Rec.Long_Name);
+         Def_Long : constant String_Type := Strip_Leading_Dashes (To_String_Type (Par.Long_Name (Def_Rec)));
          Arg_Long : constant String_Type := Strip_Leading_Dashes (To_String_Type (Args.Get_Long_Name (Handle)));
       begin
          if String_Types.Length (Def_Long) > 0 and then String_Types.Length (Arg_Long) > 0 then
@@ -1510,7 +1510,7 @@ is
       --  built-in help definition carries "x-aclida-builtin" (ADR-0033
       --  §10.12).
       procedure Emit_Def_Option (O_Level : Natural; Def_Rec : Par.Option_Def; Builtin : Boolean) is
-         Long  : constant String_Type := Def_Rec.Long_Name;
+         Long  : constant String_Type := To_String_Type (Par.Long_Name (Def_Rec));
          Short : constant Character_Type := Def_Rec.Short_Name;
          --  The declared per-occurrence maximum (Positive'Last = unbounded)
          Max   : constant Natural := (if Def_Rec.Requires_Value then Def_Rec.Max_Values else 0);
@@ -1522,8 +1522,8 @@ is
          end if;
          Emit_Short_Alias (O_Level, Long, Short);
 
-         if not String_Types.Is_Empty (Def_Rec.Description) then
-            Emit_Str (O_Level, "description", Def_Rec.Description);
+         if not String_Types.Is_Empty (To_String_Type (Par.Description (Def_Rec))) then
+            Emit_Str (O_Level, "description", To_String_Type (Par.Description (Def_Rec)));
          end if;
 
          if Def_Rec.Requires_Value then

@@ -72,14 +72,7 @@ package body Aclida.CLI.Completion.Engine is
       package Par renames Aclida.CLI.Parsing.Parser;
       Current : Cmd.Command_Id_Extended := Id;
    begin
-      Def :=
-        (Short_Name     => Short,
-         Long_Name      => Long,
-         Requires_Value => False,
-         Is_Variadic    => False,
-         Description    => Empty_String,
-         Max_Values     => 1,
-         others         => <>);
+      Def := Par.Def_Flag (Short, Aclida.CLI.Text_Seam.Message_Text_Of (Long));
       Found := False;
       while Current /= Cmd.No_Command loop
          declare
@@ -89,7 +82,9 @@ package body Aclida.CLI.Completion.Engine is
                declare
                   Opt : constant Par.Option_Def := Cmd.Get_Option_Definition (Cmd_Rec, I);
                begin
-                  if (if Length (Long) > 0 then Opt.Long_Name = Long else Opt.Short_Name = Short) then
+                  if (Length (Long) > 0 and then To_String_Type (Par.Long_Name (Opt)) = Long)
+                    or else (Length (Long) = 0 and then Opt.Short_Name = Short)
+                  then
                      Def := Opt;
                      Found := True;
                      return;
@@ -129,7 +124,7 @@ package body Aclida.CLI.Completion.Engine is
          --  (FUNC-SHELL-020 AC3, FUNC-PARSE-029)
          if Found and then Def.Requires_Value and then not Def.Optional_Value then
             Next_Is_Value := True;
-            Value_Of := Def.Long_Name;
+            Value_Of := To_String_Type (Aclida.CLI.Parsing.Parser.Long_Name (Def));
          end if;
       elsif Word_Len > 1 then
          --  Short cluster: the first value-taking letter takes the rest of
@@ -139,7 +134,7 @@ package body Aclida.CLI.Completion.Engine is
             if Found and then Def.Requires_Value then
                if J = Word_Len and then not Def.Optional_Value then
                   Next_Is_Value := True;
-                  Value_Of := Def.Long_Name;
+                  Value_Of := To_String_Type (Aclida.CLI.Parsing.Parser.Long_Name (Def));
                end if;
                return;
             end if;
@@ -366,11 +361,11 @@ package body Aclida.CLI.Completion.Engine is
          for I in 1 .. Cmd.Option_Definition_Count (Cmd_Rec) loop
             declare
                Opt           : constant Par.Option_Def := Cmd.Get_Option_Definition (Cmd_Rec, I);
-               Long          : constant String_Type := Opt.Long_Name;
+               Long          : constant String_Type := To_String_Type (Par.Long_Name (Opt));
                Long_Len      : constant Natural := Length (Long);
                Short_Char    : constant Character_Type := Opt.Short_Name;
                Has_Short     : constant Boolean := Short_Char /= Par.No_Short_Option;
-               Desc          : constant String_Type := Opt.Description;
+               Desc          : constant String_Type := To_String_Type (Par.Description (Opt));
                Short_String  : constant String_Type :=
                  (if Has_Short then From_Character (Short_Char) else Empty_String);
                Long_Seen     : constant Boolean := Long_Len > 0 and then Contains_String (Seen_Longs, Long);
@@ -697,7 +692,7 @@ package body Aclida.CLI.Completion.Engine is
                         begin
                            Find_Chain_Option (Registry, Resolved_Id, Empty_String, Element (Word, J), Def, Found);
                            exit when not Found;
-                           Add (Def.Long_Name);
+                           Add (To_String_Type (Par.Long_Name (Def)));
                            exit when Def.Requires_Value;
                         end;
                      end loop;

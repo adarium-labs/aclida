@@ -638,9 +638,9 @@ is
       return
         Par.Def_Option
           (Short          => Opt.Short_Name,
-           Long           => To_String_Type (Get_Long (Opt)),
+           Long           => Get_Long (Opt),
            Requires_Value => not Is_Flag (Opt),
-           Description    => To_String_Type (Get_Description (Opt)));
+           Description    => Get_Description (Opt));
    end To_Basic_Option;
 
    function To_Basic_Options (Opts : Extended_Option_Vector) return Par.Option_Vector is

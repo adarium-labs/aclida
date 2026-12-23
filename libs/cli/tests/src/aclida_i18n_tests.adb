@@ -48,6 +48,7 @@ with Aclida.CLI.I18n.Parse_Messages;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Lexer.Test_Seam;
 with Aclida.CLI.Parsing.Parser;
+with Aclida_Parse_Support;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
 with Aclida.CLI.Shortcuts;
@@ -65,6 +66,7 @@ with Aclida.CLI.Validation.Typed_Rules;
 with Aclida_Value_Support;
 
 package body Aclida_I18n_Tests is
+   package Sup renames Aclida_Parse_Support;
 
    --  The Latin-1 rendering of a UTF-8 message (the octets are the message's own).
    function Latin_1_Text (Text : Aclida.UTF_8.UTF_8_String) return String
@@ -1212,14 +1214,14 @@ package body Aclida_I18n_Tests is
    procedure Test_Parser_Missing_Value_Message_Identity (T : in out I18n_Test) is
       --@covers llr_16_i18n.1
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--out"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--out");
       Options    : Par.Option_Vector (Par.Max_Options);
       Result     : Par.Parse_Result;
    begin
       I18n.Deactivate;
       Assert (Lex.Is_Success (Lex_Result), "The lexer shall succeed for '--out'");
       Par.Option_Vectors.Append
-        (Options, Par.Def_Option ('o', To_String_Type ("out"), True, To_String_Type ("Output file")));
+        (Options, Sup.Def_Option ('o', To_String_Type ("out"), True, To_String_Type ("Output file")));
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
       Assert
@@ -1234,14 +1236,14 @@ package body Aclida_I18n_Tests is
    procedure Test_Parser_Unknown_Option_Message_Identity (T : in out I18n_Test) is
       --@covers llr_16_i18n.1
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--bogus"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--bogus");
       Options    : Par.Option_Vector (Par.Max_Options);
       Result     : Par.Parse_Result;
    begin
       I18n.Deactivate;
       Assert (Lex.Is_Success (Lex_Result), "The lexer shall succeed for '--bogus'");
       Par.Option_Vectors.Append
-        (Options, Par.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose output")));
+        (Options, Sup.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose output")));
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "An unregistered option shall fail to parse");
       Assert
@@ -1257,7 +1259,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Parser_Missing_Value_Callback_Params (T : in out I18n_Test) is
       --@covers llr_16_i18n.4
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--out"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--out");
       Options    : Par.Option_Vector (Par.Max_Options);
       Result     : Par.Parse_Result;
       Rendered   : String_Type;
@@ -1267,7 +1269,7 @@ package body Aclida_I18n_Tests is
       Reset_Recording;
 
       Par.Option_Vectors.Append
-        (Options, Par.Def_Option ('o', To_String_Type ("out"), True, To_String_Type ("Output file")));
+        (Options, Sup.Def_Option ('o', To_String_Type ("out"), True, To_String_Type ("Output file")));
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
 
       Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
@@ -1304,7 +1306,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Localized_Unknown_Option_Consults_Seam (T : in out I18n_Test) is
       --@covers llr_16_i18n.4
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--bogus"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize ("--bogus");
       Options    : Par.Option_Vector (Par.Max_Options);
       Result     : Par.Parse_Result;
       Rendered   : String_Type;
@@ -1314,7 +1316,7 @@ package body Aclida_I18n_Tests is
       Reset_Recording;
 
       Par.Option_Vectors.Append
-        (Options, Par.Def_Option ('o', To_String_Type ("out"), True, To_String_Type ("Output file")));
+        (Options, Sup.Def_Option ('o', To_String_Type ("out"), True, To_String_Type ("Output file")));
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "An unregistered option shall fail to parse");
       Assert (Callback_Call_Count = 0, "The parser shall never consult the translation seam");

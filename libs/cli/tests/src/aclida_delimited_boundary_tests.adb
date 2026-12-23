@@ -233,7 +233,7 @@ package body Aclida_Delimited_Boundary_Tests is
    begin
       Par.Option_Vectors.Append
         (Options,
-         Par.Def_Long_Option
+         Aclida_Parse_Support.Def_Long_Option
            (To_String_Type ("include"), Is_Variadic => True, Max_Values => Include_Max, Delimiters => Comma));
       SV.Append_String (Args, Aclida.UTF_8.Substitution.To_Well_Formed (("--include")));
       for Size of Sizes loop
