@@ -335,3 +335,12 @@ Snippet 650.
   llr_1_cmd.yaml sous hlr_1_cli_commands.1 pour Get_Error_Name (option A Terra r1) ; ma position initiale (B : clause
   sous llr_8_parse.27) abandonnée. À lister au rapport : LLR dérivées à signer par l'humain au merge.
 - Amend r1 : f9034d2f (3275/3275, validate-reqs RC 0, LLR llr_1_cmd.66 ; test 16#80# tracé none:). Revue Terra r2 lancée.
+- Terra r2 3d2272f6 (archivé) : DO NOT SHIP (refus S2a = 2 → escalade : codeur Sonnet 5.5 neuf). Unique P1 :
+  aclida_parse_support.adb:15 `To_Well_Formed (To_UTF_8 (Item))` jugé non total (« retypé UTF-8 avant la
+  substitution ») ; fix proposé Text_Seam.Message_Text_Of. Le reste de S2a jugé conforme.
+  Faits vérifiés par moi (lecture) : anystrings `To_UTF_8 (Source : String_Type) return String` (anystrings.ads:103) →
+  pas de retypage ; `To_Well_Formed (S : String) return UTF_8_String` total sauf Pre `S'Length <= MAX_INPUT_LENGTH`
+  (substitution.ads:52-58) ; `Aclida.CLI.Text_Seam` est `private package` (text_seam.ads:70) → inaccessible au crate
+  de tests. Le codeur Haiku b97b9b4a (archivé) l'avait relevé.
+  À faire (Sonnet) : vérifier le finding (CONFIRMED/REFUTED avec preuve) ; rendre la seule obligation restante
+  explicite (Pre de longueur sur To_UTF, ou troncature/borne comme Message_Text_Of) ; fixup dans f9034d2f.
