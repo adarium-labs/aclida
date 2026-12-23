@@ -23,7 +23,6 @@
 
 with Ada.Characters.Latin_1;
 with Ada.Unchecked_Deallocation;
-with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.Help.List_Layout;
 with Aclida.CLI.I18n.Call_Sites;
@@ -31,7 +30,8 @@ with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Style_Seam;
 with Aclida.CLI.Text_Seam;
 with Aclida.Style;
-with String_Types;
+with Aclida.UTF_8;
+with Aclida.UTF_8.Case_Mapping;
 with Termicap.Capabilities;
 
 with Aclida.CLI.Terminal_Seam;
@@ -192,7 +192,7 @@ is
    --  (FUNC-HELP-021, tech spec §4.13).  Code-point based.
    --  @relation(FUNC-HELP-021)
    function Delimiters_Annotation (Delimiters : String_Type) return String_Type is
-      Wide   : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Delimiters);
+      Wide   : constant Wide_Wide_String := Aclida.UTF_8.Case_Mapping.Decode_Run (Seam.Message_Text_Of (Delimiters));
       Joined : String_Type := Empty_String;
 
       function Quote (C : Wide_Wide_Character) return String_Type
@@ -470,8 +470,8 @@ is
          declare
             Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
             Lbl_Len : constant Natural :=
-              Aclida.CLI.Style_Seam.Visible_Width
-                (To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text")));
+              Aclida.Style.Visible_Width
+                (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text"));
          begin
             if Lbl_Len > Label_Col then
                Label_Col := Lbl_Len;
@@ -486,7 +486,7 @@ is
               To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text"));
             Desc    : constant String_Type :=
               To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Detail), "app-text"));
-            Lbl_Len : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Label);
+            Lbl_Len : constant Natural := Aclida.Style.Visible_Width (Seam.Message_Text_Of (Label));
          begin
             Result :=
               Result & Spaces (Indent + 2) & Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder, Label, Caps);
@@ -731,7 +731,7 @@ is
          declare
             Def_Entry  : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
             Left_Width : constant Natural :=
-              Aclida.CLI.Style_Seam.Visible_Width (Format_Entry (Def_Entry, Config, Context).Left_Text);
+              Aclida.Style.Visible_Width (Seam.Message_Text_Of (Format_Entry (Def_Entry, Config, Context).Left_Text));
          begin
             if not Def_Entry.Is_Hidden and then Left_Width > Max_Left then
                Max_Left := Left_Width;
@@ -788,8 +788,8 @@ is
       Gap         : constant Natural := Context.Layout.Column_Gap;
       Right_Start : constant Natural := Indent + Left_Width + Gap;
       Right_Width : constant Positive := (if Right_Start < Width then Width - Right_Start else 1);
-      Text_W      : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Right_Text);
-      Annot_W     : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Joined_Annotations);
+      Text_W      : constant Natural := Aclida.Style.Visible_Width (Seam.Message_Text_Of (Right_Text));
+      Annot_W     : constant Natural := Aclida.Style.Visible_Width (Seam.Message_Text_Of (Joined_Annotations));
 
       function Wrapped (Text : String_Type) return String_Type
       is (To_String_Type (Lay.Hanging_Wrap (Seam.Message_Text_Of (Text), Width, Right_Start)));
@@ -831,7 +831,7 @@ is
          declare
             Def_Entry : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
             Formatted : constant Formatted_Entry := Format_Entry (Def_Entry, Config, Context);
-            Left_W    : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Formatted.Left_Text);
+            Left_W    : constant Natural := Aclida.Style.Visible_Width (Seam.Message_Text_Of (Formatted.Left_Text));
          begin
             if not Def_Entry.Is_Hidden then
                if Length (Formatted.Right_Text) > 0 then
@@ -984,7 +984,8 @@ is
       for I in 1 .. Count loop
          declare
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Left_W             : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Def_Entry.Left_Column);
+            Left_W             : constant Natural :=
+              Aclida.Style.Visible_Width (Seam.Message_Text_Of (Def_Entry.Left_Column));
             Left_Styled        : constant String_Type := Style_Left_Column (Def_Entry.Left_Column, Context);
             Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations, Context);
             Joined_Annotations : constant String_Type :=
@@ -1125,7 +1126,8 @@ is
       for I in 1 .. Count loop
          declare
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Left_W             : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Def_Entry.Left_Column);
+            Left_W             : constant Natural :=
+              Aclida.Style.Visible_Width (Seam.Message_Text_Of (Def_Entry.Left_Column));
             --  Sub-command names take the whole Command_Name role; an
             --  Environment-variables entry keeps it on the name only and styles
             --  its trailing type/value placeholder with the option/argument
@@ -1180,7 +1182,8 @@ is
       for I in 1 .. Count loop
          declare
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Left_W             : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Def_Entry.Left_Column);
+            Left_W             : constant Natural :=
+              Aclida.Style.Visible_Width (Seam.Message_Text_Of (Def_Entry.Left_Column));
             Left_Styled        : constant String_Type := Style_Placeholder_Token (Def_Entry.Left_Column, Context);
             Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations, Context);
             Joined_Annotations : constant String_Type :=
