@@ -198,6 +198,11 @@ is
                   Put_U (16#DC00# + Offset mod 16#400#);
                end;
             end if;
+            --  Step <= Value'Last - Position + 1 (Decode): testing it against
+            --  Value'Last - Position leaves the loop on the last sequence without
+            --  forming Position + Step, which overflows when Value'Last is
+            --  Natural'Last.
+            exit when Point.Step > Value'Last - Position;
             Position := Position + Point.Step;
          end;
       end loop;
