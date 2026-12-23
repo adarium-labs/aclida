@@ -32,9 +32,12 @@
 --      the shared version parser Version_Meets_Minimum.
 --
 --  Design Notes:
---    Every name, alias, script, formatted-output, probe and install-path value
---    crossed by the contract is a String_Type (ADR-0006); no Standard.String
---    appears in a public profile.
+--    Every name, alias, display name, usage example, script and formatted
+--    output value crossed by the contract is a UTF_8_String (ADR-0045); no
+--    Standard.String appears in a public profile.  Two boundary exceptions
+--    stay String_Type: the version probed from the environment
+--    (Is_Version_Supported, Version_Meets_Minimum) and the install path
+--    (Resolved_Install_Path.Path).
 --
 --    The type is tagged limited and the framework holds only non-owning
 --    access values (ADR-0015): registering a backend copies an access value,
