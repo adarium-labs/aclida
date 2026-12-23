@@ -344,6 +344,9 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   déborde pour une chaîne d'un octet indexée à Natural'Last) → REFUS P4 = 2/2 → ESCALADE Sonnet 5.5 neuf (règle 3).
   Avis Emit_Quoted : concordant avec ma position (dump sans borne globale, préexistant, hors U5d) → Q-U5d-P4-2 bis.
 - Runner P4+P5 Haiku 4f4e62ca-2847-4298-9bcf-23df770b4d30 (VPS @a54ac2c5), 2026-12-23.
+- (archivé) Terra r3 P4 cad6e916 : SHIPS, F1 ACCEPTED, aucun finding (doc A-U5d-P4-2 conforme). P4 revue close
+  (3 rounds, refus P0/P1 : 2, escalade Sonnet). Ensuite : gate VPS final
+  P4+P5 sur la tête (si le runner 4f4e62ca @a54ac2c5 est vert, seul le delta est à re-gater).
 - (archivé) Codeur Sonnet P4 fix r2 b8b41dbe : d23c479f (`exit when Point.Step > Value'Last - Position` avant
   l'incrément), 780bad77 (Test_Text_Ending_At_Natural_Last : 1-4 octets finissant à Natural'Last), docs(cli) spec
   Serialize_To_JSON, b5d696dd (LLR .12 + meta.decision A-U5d-P4-2 + miroir migration-map) ; tableau de toutes les
