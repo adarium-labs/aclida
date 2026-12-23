@@ -20,7 +20,10 @@
 --    The provider is user code. On the registry path, every call to it goes
 --    through the Off child Aclida.CLI.Shortcuts.Handle.Callbacks (boundary
 --    B-CB-1, docs/proof/boundaries.md). The serializer goes through the same
---    dispatch (Try_Name, Try_List), so every provider call is on that boundary.
+--    dispatch (Try_Name, Try_List). The Name, List and Lookup calls of the registry,
+--    execution and serialization paths all go through it. The built-in shortcut
+--    add and remove handlers call Add and Remove directly (Root_Command
+--    Handle_Shortcut_Add, Handle_Shortcut_Remove): those two calls are outside it.
 --
 --    There is no table, no index and no package-level state.
 --
