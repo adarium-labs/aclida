@@ -9,6 +9,7 @@
 --    @relation(FUNC-SHELL-009)
 
 with Aclida.CLI.Completion.Shells.Builtins;
+with Aclida.Containers.String_Vectors;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Env_Text;
 with Aclida.OS_Ingress;
@@ -28,6 +29,19 @@ is
 
    --  Executable-suffix ending stripped before $SHELL suffix matching.
    Exe_Suffix : constant String_Type := To_String_Type (".exe");
+
+   --  The shell-name lists of a backend as String_Type names, for the
+   --  environment probes (a name is an environment variable name, ASCII).
+   type Name_Array is array (Positive range <>) of String_Type;
+
+   function As_Names (Names : Shell_Name_Array) return Name_Array is
+      Result : Name_Array (1 .. Natural (Aclida.Containers.String_Vectors.Length (Names)));
+   begin
+      for Position in Result'Range loop
+         Result (Position) := To_String_Type (Aclida.Containers.String_Vectors.Element (Names, Position));
+      end loop;
+      return Result;
+   end As_Names;
 
    --  A wrapper is required because access-to-class-wide types lack a
    --  visible "=" for generic element matching (the registry's
@@ -166,7 +180,7 @@ is
          declare
             B : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
          begin
-            for V of B.Version_Env_Vars loop
+            for V of As_Names (B.Version_Env_Vars) loop
                if Length (Read (V)) > 0 then
                   return Qualified (B, Read (V));
                end if;
@@ -180,7 +194,7 @@ is
          declare
             B : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
          begin
-            for V of B.Edition_Env_Vars loop
+            for V of As_Names (B.Edition_Env_Vars) loop
                if Length (Read (V)) > 0 then
                   return Qualified (B, Empty_String);
                end if;
@@ -203,7 +217,7 @@ is
                declare
                   B : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
                begin
-                  for S of B.Shell_Name_Suffixes loop
+                  for S of As_Names (B.Shell_Name_Suffixes) loop
                      if Ends_With (Stripped, Simple_To_Lower (S)) then
                         return Qualified (B, Empty_String);
                      end if;
@@ -220,7 +234,7 @@ is
          declare
             B : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
          begin
-            for V of B.Hint_Env_Vars loop
+            for V of As_Names (B.Hint_Env_Vars) loop
                if Length (Read (V)) > 0 then
                   return Qualified (B, Empty_String);
                end if;
@@ -281,13 +295,13 @@ is
          declare
             B : constant Shell_Backend_Access := Aclida.CLI.Completion.Shells.Registry.Element (Registry.all, I);
          begin
-            for V of B.Version_Env_Vars loop
+            for V of As_Names (B.Version_Env_Vars) loop
                Add_Name (V);
             end loop;
-            for V of B.Edition_Env_Vars loop
+            for V of As_Names (B.Edition_Env_Vars) loop
                Add_Name (V);
             end loop;
-            for V of B.Hint_Env_Vars loop
+            for V of As_Names (B.Hint_Env_Vars) loop
                Add_Name (V);
             end loop;
          end;

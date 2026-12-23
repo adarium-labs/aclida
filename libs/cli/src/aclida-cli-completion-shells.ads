@@ -57,6 +57,9 @@
 --  Thread Safety: Thread-safe (no mutable state)
 --  SPARK Status: Non-SPARK (complex string operations)
 
+with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
+
 package Aclida.CLI.Completion.Shells is
 
    ---------------------------------------------------------------------------
@@ -74,7 +77,7 @@ package Aclida.CLI.Completion.Shells is
    --  the child Backend's parent, so a parent-child `with` cycle forbids the
    --  reverse placement) and inherited by Aclida.CLI.Completion.Shells.Backend,
    --  Registry, Builtins and Detect, which share this one type.
-   type Shell_Name_Array is array (Positive range <>) of String_Type;
+   subtype Shell_Name_Array is Aclida.Containers.String_Vectors.Vector;
 
    ---------------------------------------------------------------------------
    --  Shell Catalog (single source of truth, FUNC-SHELL-009)
@@ -86,16 +89,16 @@ package Aclida.CLI.Completion.Shells is
    --  Canonical lower-case shell name ("bash", "powershell").  Used in
    --  help text, error messages and shell selection.
    --  @relation(FUNC-SHELL-009)
-   function Kind_Name (Kind : Shell_Kind) return String_Type;
+   function Kind_Name (Kind : Shell_Kind) return Aclida.UTF_8.UTF_8_String;
 
    --  Human-facing shell name ("Bash", "PowerShell") for example headers.
    --  @relation(FUNC-SHELL-009)
-   function Kind_Display_Name (Kind : Shell_Kind) return String_Type;
+   function Kind_Display_Name (Kind : Shell_Kind) return Aclida.UTF_8.UTF_8_String;
 
    --  Short description ("Bash completion script") used in the
    --  "Supported shells:" listing and completion results.
    --  @relation(FUNC-SHELL-009)
-   function Kind_Description (Kind : Shell_Kind) return String_Type;
+   function Kind_Description (Kind : Shell_Kind) return Aclida.UTF_8.UTF_8_String;
 
    --  Additional accepted names for Parse_Shell_Name, excluding the
    --  canonical Kind_Name (empty array when the shell has no alias).
@@ -105,12 +108,13 @@ package Aclida.CLI.Completion.Shells is
    --  One-line install/usage example rendered under "Examples:" in
    --  Generate_Usage, for the given application name.
    --  @relation(FUNC-SHELL-009)
-   function Kind_Usage_Example (Kind : Shell_Kind; App_Name : String_Type) return String_Type;
+   function Kind_Usage_Example
+     (Kind : Shell_Kind; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    --  Minimum version of Kind whose completion generation is supported, as
    --  "major.minor" (bash >= 4.4, zsh >= 5.0, fish >= 3.0,
    --  powershell >= 5.1).  @relation(FUNC-SHELL-001)
-   function Minimum_Version (Kind : Shell_Kind) return String_Type;
+   function Minimum_Version (Kind : Shell_Kind) return Aclida.UTF_8.UTF_8_String;
 
    --  True when Version meets Kind's minimum.  Only the leading
    --  "major[.minor]" digit run is compared, so decorated values such as
@@ -153,17 +157,17 @@ package Aclida.CLI.Completion.Shells is
 
    --  Canonical names, comma-separated ("bash, zsh, fish, powershell").
    --  Used by the "Unknown shell" error message. @relation(FUNC-SHELL-016)
-   function Supported_Shell_Names return String_Type;
+   function Supported_Shell_Names return Aclida.UTF_8.UTF_8_String;
 
    --  Canonical names, bar-separated ("bash|zsh|fish|powershell") for the
    --  "Invoke '<app> completion <...>'" error message.
    --  @relation(FUNC-SHELL-016)
-   function Supported_Shell_Selectors return String_Type;
+   function Supported_Shell_Selectors return Aclida.UTF_8.UTF_8_String;
 
    --  One-line listing of supported shells and their minimum versions,
    --  e.g. "bash >= 4.4, zsh >= 5.0, fish >= 3.0, powershell >= 5.1".
    --  @relation(FUNC-SHELL-001)
-   function Supported_Version_Summary return String_Type;
+   function Supported_Version_Summary return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Shell Name Parsing
@@ -177,7 +181,7 @@ package Aclida.CLI.Completion.Shells is
    --  @param Name The shell name to parse
    --  @param Shell Output: the parsed Shell_Kind
    --  @return True if the name was recognized, False otherwise
-   function Parse_Shell_Name (Name : String_Type; Shell : out Shell_Kind) return Boolean;
+   function Parse_Shell_Name (Name : Aclida.UTF_8.UTF_8_String; Shell : out Shell_Kind) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Script Generation
@@ -196,7 +200,7 @@ package Aclida.CLI.Completion.Shells is
    --  @param App_Name The application binary name (used in the script)
    --  @return The complete shell script as a string
    --  @relation(FUNC-SHELL-004) @relation(FUNC-SHELL-012)
-   function Generate_Script (Shell : Shell_Kind; App_Name : String_Type) return String_Type;
+   function Generate_Script (Shell : Shell_Kind; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Output Formatting
@@ -214,7 +218,7 @@ package Aclida.CLI.Completion.Shells is
    --  @param Result The completion candidates to format
    --  @return Formatted output string (written to stdout by caller)
    --  @relation(FUNC-SHELL-012) @relation(FUNC-SHELL-013)
-   function Format_Output (Shell : Shell_Kind; Result : Completion_Result) return String_Type;
+   function Format_Output (Shell : Shell_Kind; Result : Completion_Result) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Installation Instructions
@@ -228,7 +232,8 @@ package Aclida.CLI.Completion.Shells is
    --  @param App_Name The application binary name
    --  @return Multi-line instruction text
    --  @relation(FUNC-SHELL-016)
-   function Generate_Install_Instructions (Shell : Shell_Kind; App_Name : String_Type) return String_Type;
+   function Generate_Install_Instructions
+     (Shell : Shell_Kind; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    --  Generate the usage text for the completion subcommand.  The
    --  "Supported shells:" table and the per-shell "Examples:" entries are
@@ -238,6 +243,6 @@ package Aclida.CLI.Completion.Shells is
    --  @param App_Name The application binary name
    --  @return Multi-line usage text
    --  @relation(FUNC-SHELL-009) @relation(FUNC-SHELL-016)
-   function Generate_Usage (App_Name : String_Type) return String_Type;
+   function Generate_Usage (App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
 end Aclida.CLI.Completion.Shells;

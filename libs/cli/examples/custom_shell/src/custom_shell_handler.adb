@@ -6,9 +6,21 @@
 -------------------------------------------------------------------------------
 
 with Ada.Characters.Latin_1;
+with Aclida.Containers.String_Vectors;
 with Ada.Text_IO;
 
 package body Custom_Shell_Handler is
+
+   --  Shell-name lists are String_Vectors (the backend contract type): none, or one name.
+   function No_Names return Aclida.CLI.Completion.Shells.Shell_Name_Array
+   is (Aclida.Containers.String_Vectors.Empty_Vector (0));
+
+   function One_Name (Name : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Completion.Shells.Shell_Name_Array is
+      Result : Aclida.CLI.Completion.Shells.Shell_Name_Array := Aclida.Containers.String_Vectors.Empty_Vector (1);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, Name);
+      return Result;
+   end One_Name;
 
    package IO renames Ada.Text_IO;
 
@@ -20,38 +32,38 @@ package body Custom_Shell_Handler is
    ---------------------------------------------------------------------------
 
    overriding
-   function Name (Self : Nu_Backend) return String_Type is
+   function Name (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("nu");
+      return ("nu");
    end Name;
 
    overriding
-   function Display_Name (Self : Nu_Backend) return String_Type is
+   function Display_Name (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("Nushell");
+      return ("Nushell");
    end Display_Name;
 
    overriding
-   function Description (Self : Nu_Backend) return String_Type is
+   function Description (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("Nushell completion script");
+      return ("Nushell completion script");
    end Description;
 
    overriding
-   function Usage_Example (Self : Nu_Backend; App_Name : String_Type) return String_Type is
+   function Usage_Example (Self : Nu_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("source <(") & App_Name & To_String_Type (" completion nu)");
+      return "source <(" & App_Name & " completion nu)";
    end Usage_Example;
 
    overriding
    function Aliases (Self : Nu_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 => To_String_Type ("nushell")];
+      return One_Name ("nushell");
    end Aliases;
 
    ---------------------------------------------------------------------------
@@ -59,10 +71,10 @@ package body Custom_Shell_Handler is
    ---------------------------------------------------------------------------
 
    overriding
-   function Minimum_Version (Self : Nu_Backend) return String_Type is
+   function Minimum_Version (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("0.90");
+      return ("0.90");
    end Minimum_Version;
 
    ---------------------------------------------------------------------------
@@ -70,14 +82,15 @@ package body Custom_Shell_Handler is
    ---------------------------------------------------------------------------
 
    overriding
-   function Generate_Script (Self : Nu_Backend; App_Name : String_Type) return String_Type is
+   function Generate_Script (Self : Nu_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("# Nushell completion for ") & App_Name;
+      return ("# Nushell completion for ") & App_Name;
    end Generate_Script;
 
    overriding
-   function Format_Output (Self : Nu_Backend; Result : Completion.Completion_Result) return String_Type is
+   function Format_Output (Self : Nu_Backend; Result : Completion.Completion_Result) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
       Output : String_Type := Empty_String;
    begin
@@ -93,7 +106,7 @@ package body Custom_Shell_Handler is
             Output := Output & New_Line;
          end;
       end loop;
-      return Output;
+      return To_UTF_8 (Output);
    end Format_Output;
 
    ---------------------------------------------------------------------------
@@ -104,28 +117,28 @@ package body Custom_Shell_Handler is
    function Version_Env_Vars (Self : Nu_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 => To_String_Type ("NU_VERSION")];
+      return One_Name ("NU_VERSION");
    end Version_Env_Vars;
 
    overriding
    function Edition_Env_Vars (Self : Nu_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 .. 0 => Empty_String];
+      return No_Names;
    end Edition_Env_Vars;
 
    overriding
    function Hint_Env_Vars (Self : Nu_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 .. 0 => Empty_String];
+      return No_Names;
    end Hint_Env_Vars;
 
    overriding
    function Shell_Name_Suffixes (Self : Nu_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 => To_String_Type ("nu")];
+      return One_Name ("nu");
    end Shell_Name_Suffixes;
 
    overriding
@@ -149,7 +162,7 @@ package body Custom_Shell_Handler is
    overriding
    function Resolve_Install_Path
      (Self            : Nu_Backend;
-      App_Name        : String_Type;
+      App_Name        : Aclida.UTF_8.UTF_8_String;
       Home            : String_Type;
       XDG_Data_Home   : String_Type;
       XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path
@@ -167,14 +180,15 @@ package body Custom_Shell_Handler is
       end if;
       return
         (Status => Backend.Supported,
-         Path   => Base & To_String_Type ("/nushell/completions/") & App_Name & To_String_Type (".nu"));
+         Path   =>
+           Base & To_String_Type ("/nushell/completions/") & To_String_Type (App_Name) & To_String_Type (".nu"));
    end Resolve_Install_Path;
 
    overriding
-   function Reload_Hint (Self : Nu_Backend) return String_Type is
+   function Reload_Hint (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("Restart nu");
+      return ("Restart nu");
    end Reload_Hint;
 
    ---------------------------------------------------------------------------

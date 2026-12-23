@@ -907,7 +907,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
 
    --  A completion provider with no candidate (the provider marker is what
    --  the dump carries).
-   function No_Completion (Incomplete : String_Type) return Aclida.CLI.Completion.Completion_Result is
+   function No_Completion (Incomplete : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Completion.Completion_Result is
       pragma Unreferenced (Incomplete);
       Result : Aclida.CLI.Completion.Completion_Result;
    begin

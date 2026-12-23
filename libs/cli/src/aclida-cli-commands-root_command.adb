@@ -10356,7 +10356,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  report the written location plus any follow-up action.
       procedure Write_And_Report (Path : String_Type; Backend : Shell_Backend.Shell_Backend_Access) is
          use Ada.Directories;
-         Script : constant String := To_UTF_8 (Backend.Generate_Script (App_Name));
+         Script : constant String := Backend.Generate_Script (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name));
       begin
          --  Convert to Standard.String for Ada.Directories / Stream_IO.
          declare
@@ -10387,7 +10387,7 @@ package body Aclida.CLI.Commands.Root_Command is
                & Backend.Name
                & To_String_Type (": ")
                & Path));
-         Term.Emit_Line (Active_Stdout.all, Term.Plain (Backend.Reload_Hint));
+         Term.Emit_Line (Active_Stdout.all, Term.Plain (To_String_Type (Backend.Reload_Hint)));
       end Write_And_Report;
    begin
 
@@ -10472,11 +10472,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      I18n_Calls.Tr_Text
                        (Msgid   => "supported shells: {0}",
                         Ctxt    => "note",
-                        Params  =>
-                          [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Supported_Version_Summary))],
-                        Default =>
-                          Aclida.CLI.Text_Seam.Message_Text_Of
-                            (To_String_Type ("supported shells: ") & Supported_Version_Summary)));
+                        Params  => [1 => I18n_Calls.To_Param (Supported_Version_Summary)],
+                        Default => "supported shells: " & Supported_Version_Summary));
                   Builtin_Failure (Context, D);
                end;
                return;
@@ -10489,15 +10486,14 @@ package body Aclida.CLI.Commands.Root_Command is
                          (Msgid   => "version {1} of {0} is not supported",
                           Ctxt    => "error",
                           Params  =>
-                            [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Detection.Backend.Name)),
+                            [1 => I18n_Calls.To_Param (Detection.Backend.Name),
                              2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Detection.Version))],
                           Default =>
-                            Aclida.CLI.Text_Seam.Message_Text_Of
-                              (To_String_Type ("version ")
-                               & Detection.Version
-                               & To_String_Type (" of ")
-                               & Detection.Backend.Name
-                               & To_String_Type (" is not supported"))));
+                            "version "
+                            & Aclida.CLI.Text_Seam.Message_Text_Of (Detection.Version)
+                            & " of "
+                            & Detection.Backend.Name
+                            & " is not supported"));
                begin
                   Diag.Add_Note
                     (D,
@@ -10505,23 +10501,21 @@ package body Aclida.CLI.Commands.Root_Command is
                        (Msgid   => "the minimum version is {0} {1}",
                         Ctxt    => "note",
                         Params  =>
-                          [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Detection.Backend.Name)),
-                           2 =>
-                             I18n_Calls.To_Param
-                               (Aclida.CLI.Text_Seam.Message_Text_Of (Detection.Backend.Minimum_Version))],
+                          [1 => I18n_Calls.To_Param (Detection.Backend.Name),
+                           2 => I18n_Calls.To_Param (Detection.Backend.Minimum_Version)],
                         Default =>
-                          Aclida.CLI.Text_Seam.Message_Text_Of
-                            (To_String_Type ("the minimum version is ")
-                             & Detection.Backend.Name
-                             & To_String_Type (" ")
-                             & Detection.Backend.Minimum_Version)));
+                          "the minimum version is " & Detection.Backend.Name & " " & Detection.Backend.Minimum_Version));
                   Builtin_Failure (Context, D);
                end;
                return;
             end if;
 
             --  Detection succeeded: emit the script for the detected backend.
-            Term.Emit (Active_Stdout.all, Term.Plain (Detection.Backend.Generate_Script (App_Name)));
+            Term.Emit
+              (Active_Stdout.all,
+               Term.Plain
+                 (To_String_Type
+                    (Detection.Backend.Generate_Script (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name)))));
             return;
          end;
       else
@@ -10533,9 +10527,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Selected : Shell_Backend.Nullable_Shell_Backend_Access;
          begin
             Shell_Registry.Find
-              (Current_Root.Shell_Backends,
-               To_String_Type (Args.Get_Value (Running_Builtins.Completion_Shell_Arg)),
-               Selected);
+              (Current_Root.Shell_Backends, Args.Get_Value (Running_Builtins.Completion_Shell_Arg), Selected);
             if Selected = null then
                --  Defensive: the parser rejects unknown shells before the
                --  handler runs; keep the diagnostic registry-derived.
@@ -10561,7 +10553,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
             if not Install_Requested then
                --  Default mode: emit the backend's script to stdout.
-               Term.Emit (Active_Stdout.all, Term.Plain (Selected.Generate_Script (App_Name)));
+               Term.Emit
+                 (Active_Stdout.all,
+                  Term.Plain
+                    (To_String_Type (Selected.Generate_Script (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name)))));
                return;
             end if;
 
@@ -10571,13 +10566,14 @@ package body Aclida.CLI.Commands.Root_Command is
                  (Context,
                   Diag.Error
                     ("completion-error",
-                     Aclida.CLI.Text_Seam.Message_Text_Of (Selected.Unsupported_Message (App_Name))));
+                     To_String_Type (Selected.Unsupported_Message (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name)))));
                return;
             end if;
 
             declare
                Resolved : constant Inst.Resolved_Install_Path :=
-                 Inst.Resolve_Install_Path_From_Environment (Selected.all, App_Name);
+                 Inst.Resolve_Install_Path_From_Environment
+                   (Selected.all, Aclida.CLI.Text_Seam.Message_Text_Of (App_Name));
             begin
                if Resolved.Status = Shell_Backend.Undeterminable or else Is_Empty (Resolved.Path) then
                   declare
@@ -10587,11 +10583,8 @@ package body Aclida.CLI.Commands.Root_Command is
                           I18n_Calls.Tr_Text
                             (Msgid   => "cannot find the installation path for {0}",
                              Ctxt    => "error",
-                             Params  =>
-                               [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Selected.Name))],
-                             Default =>
-                               Aclida.CLI.Text_Seam.Message_Text_Of
-                                 (To_String_Type ("cannot find the installation path for ") & Selected.Name)));
+                             Params  => [1 => I18n_Calls.To_Param (Selected.Name)],
+                             Default => "cannot find the installation path for " & Selected.Name));
                   begin
                      Diag.Add_Help
                        (D,
@@ -10675,7 +10668,10 @@ package body Aclida.CLI.Commands.Root_Command is
             Shell_Name : constant String_Type := To_String_Type ("ACLIDA_COMPLETE_SHELL");
             Selected   : Shell_Backend.Nullable_Shell_Backend_Access;
          begin
-            Shell_Registry.Find (Current_Root.Shell_Backends, Env_Shell_Name (Env.Read (Shell_Name)), Selected);
+            Shell_Registry.Find
+              (Current_Root.Shell_Backends,
+               Aclida.CLI.Text_Seam.Message_Text_Of (Env_Shell_Name (Env.Read (Shell_Name))),
+               Selected);
 
             if Selected = null and then Shell_Registry.Length (Current_Root.Shell_Backends) > 0 then
                Selected := Shell_Registry.Element (Current_Root.Shell_Backends, 1);
@@ -10683,7 +10679,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
             if Selected /= null then
                --  Output formatted result for the shell to parse
-               Term.Emit (Active_Stdout.all, Term.Plain (Selected.Format_Output (Result)));
+               Term.Emit (Active_Stdout.all, Term.Plain (To_String_Type (Selected.Format_Output (Result))));
             end if;
          end;
       end;

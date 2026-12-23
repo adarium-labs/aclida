@@ -12,6 +12,7 @@
 --  (T8 Phase 2a, commits 742e22f and 8559f06), so one cover is
 --  representative for the regression test.
 
+with Aclida.UTF_8;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
@@ -43,13 +44,9 @@ package body Aclida_Unicode_Completion_Tests is
    --  App_Name carrying the unicode payload. Real shell binary names
    --  rarely contain such bytes, but Generate_Script embeds the name in
    --  comments and prompts so the bytes should appear verbatim.
-   function Unicode_App_Name return String_Type is
+   function Unicode_App_Name return Aclida.UTF_8.UTF_8_String is
    begin
-      return
-        To_String_Type ("uapp")
-        & To_String_Type (Ellipsis_Bytes)
-        & To_String_Type ("-")
-        & To_String_Type (Emoji_ZWJ_Bytes);
+      return ("uapp") & (Ellipsis_Bytes) & ("-") & (Emoji_ZWJ_Bytes);
    end Unicode_App_Name;
 
    ---------------------------------------------------------------------------
@@ -91,7 +88,7 @@ package body Aclida_Unicode_Completion_Tests is
       --@covers none: Bash Generate_Script byte-preservation of a non-Latin-1 app name; llr_20_shell.33 pins output
       --  determinism, not encoding passthrough
       pragma Unreferenced (T);
-      Script  : constant String_Type := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
+      Script  : constant String_Type := To_String_Type (Shells.Generate_Script (Shells.Bash, Unicode_App_Name));
       Pattern : constant String_Type := To_String_Type (Ellipsis_Bytes);
    begin
       Assert (Index (Script, Pattern) > 0, "Generate_Script (Bash) must preserve the U+2026 byte sequence");
@@ -101,7 +98,7 @@ package body Aclida_Unicode_Completion_Tests is
       --@covers none: Bash Generate_Script byte-preservation of a non-Latin-1 app name; llr_20_shell.33 pins output
       --  determinism, not encoding passthrough
       pragma Unreferenced (T);
-      Script  : constant String_Type := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
+      Script  : constant String_Type := To_String_Type (Shells.Generate_Script (Shells.Bash, Unicode_App_Name));
       Pattern : constant String_Type := To_String_Type (Emoji_ZWJ_Bytes);
    begin
       Assert (Index (Script, Pattern) > 0, "Generate_Script (Bash) must preserve the emoji ZWJ byte sequence");
@@ -111,7 +108,7 @@ package body Aclida_Unicode_Completion_Tests is
       --@covers none: asserts only that the Bash script is non-empty; no content, shell syntax or TAB-completion
       --  behaviour of llr_20_shell.30 is checked
       pragma Unreferenced (T);
-      Script : constant String_Type := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
+      Script : constant String_Type := To_String_Type (Shells.Generate_Script (Shells.Bash, Unicode_App_Name));
    begin
       Assert (Length (Script) > 0, "Generate_Script (Bash) must return non-empty output");
    end Test_Bash_Script_Is_Non_Empty;

@@ -7,13 +7,19 @@
 --  Requirements Implementation:
 --    @relation(FUNC-SHELL-009)
 
+with Ada.Strings.Unbounded;
+
+with Aclida.CLI.Completion.Shells.Ascii_Text;
+
 package body Aclida.CLI.Completion.Shells.Backend
   with SPARK_Mode => On
 is
 
-   --  ASCII line feed, built from its code position so it survives the wide
-   --  backends (the default install instructions are plain text).
-   LF_S : constant String_Type := To_String_Type ([1 => Character'Val (10)]);
+   package Ascii_Text renames Aclida.CLI.Completion.Shells.Ascii_Text;
+
+   --  ASCII line feed, built from its code position (the default install
+   --  instructions are plain text).
+   LF_S : constant Aclida.UTF_8.UTF_8_String := [1 => Character'Val (10)];
 
    --  Working bound of the join helper below: far above any bounded developer
    --  string yet far below Natural'Last.
@@ -24,11 +30,10 @@ is
    --  inputs (FUNC-SHELL-001).
    Max_Version_Part : constant := 10_000;
 
-   --  Decimal value of a digit Character_Type (ASCII digits keep the same
-   --  code position on all anystrings backends).
-   function Digit_Value (C : Character_Type) return Natural
-   is (Character_Type'Pos (C) - Character_Type'Pos ('0'))
-   with Pre => Is_Digit (C), Post => Digit_Value'Result <= 9;
+   --  Decimal value of an ASCII digit.
+   function Digit_Value (C : Character) return Natural
+   is (Character'Pos (C) - Character'Pos ('0'))
+   with Pre => C in '0' .. '9', Post => Digit_Value'Result <= 9;
 
    ---------------------------------------------------------------------------
    --  Version Parsing (FUNC-SHELL-001)
@@ -38,10 +43,10 @@ is
    --  Version inputs are the shells' own variables, ASCII by nature (e.g.
    --  "5.2.15(1)-release", "5.9", "3.7.1").  Known is False when the string
    --  carries no leading digit run, leaving Major/Minor at 0.
-   procedure Parse_Major_Minor (Version : String_Type; Major : out Natural; Minor : out Natural; Known : out Boolean) is
-      Len : constant Natural := Length (Version);
+   procedure Parse_Major_Minor (Version : String; Major : out Natural; Minor : out Natural; Known : out Boolean) is
+      Len : constant Natural := Version'Length;
       Idx : Natural := 0;
-      C   : Character_Type;
+      C   : Character;
    begin
       Major := 0;
       Minor := 0;
@@ -49,9 +54,9 @@ is
 
       --  Skip leading decoration (defensive; shells emit a digit first).
       while Idx < Len loop
-         pragma Loop_Variant (Decreases => Len - Idx);
-         C := Element (Version, Idx + 1);
-         exit when Is_Digit (C);
+         pragma Loop_Variant (Increases => Idx);
+         C := Version (Version'First + Idx);
+         exit when C in '0' .. '9';
          Idx := Idx + 1;
       end loop;
 
@@ -61,23 +66,23 @@ is
 
       --  Major digits.
       while Idx < Len loop
-         pragma Loop_Variant (Decreases => Len - Idx);
+         pragma Loop_Variant (Increases => Idx);
          pragma Loop_Invariant (Major < Max_Version_Part);
-         C := Element (Version, Idx + 1);
-         exit when not Is_Digit (C);
+         C := Version (Version'First + Idx);
+         exit when C not in '0' .. '9';
          Major := Major * 10 + Digit_Value (C);
          Idx := Idx + 1;
          exit when Major >= Max_Version_Part;
       end loop;
 
       --  Optional ".minor" digits.
-      if Idx < Len and then Element (Version, Idx + 1) = '.' then
+      if Idx < Len and then Version (Version'First + Idx) = '.' then
          Idx := Idx + 1;
          while Idx < Len loop
-            pragma Loop_Variant (Decreases => Len - Idx);
+            pragma Loop_Variant (Increases => Idx);
             pragma Loop_Invariant (Minor < Max_Version_Part);
-            C := Element (Version, Idx + 1);
-            exit when not Is_Digit (C);
+            C := Version (Version'First + Idx);
+            exit when C not in '0' .. '9';
             Minor := Minor * 10 + Digit_Value (C);
             Idx := Idx + 1;
             exit when Minor >= Max_Version_Part;
@@ -91,41 +96,42 @@ is
    --  Identity
    ---------------------------------------------------------------------------
 
-   function Name (Self : Shell_Backend) return String_Type is
+   function Name (Self : Shell_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("");
+      return "";
    end Name;
 
-   function Display_Name (Self : Shell_Backend) return String_Type is
+   function Display_Name (Self : Shell_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("");
+      return "";
    end Display_Name;
 
-   function Usage_Example (Self : Shell_Backend; App_Name : String_Type) return String_Type is
+   function Usage_Example (Self : Shell_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
       pragma Unreferenced (Self, App_Name);
    begin
-      return To_String_Type ("");
+      return "";
    end Usage_Example;
 
    function Aliases (Self : Shell_Backend) return Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return Shell_Name_Array'(1 .. 0 => Empty_String);
+      return Aclida.Containers.String_Vectors.Empty_Vector (0);
    end Aliases;
 
-   procedure Matches_Name (Self : Shell_Backend; Value : String_Type; Matched : out Boolean) is
-      Lower : constant String_Type := Simple_To_Lower (Value);
+   procedure Matches_Name (Self : Shell_Backend; Value : Aclida.UTF_8.UTF_8_String; Matched : out Boolean) is
+      Lower : constant String := Ascii_Text.Lower (Value);
       Names : constant Shell_Name_Array := Aliases (Shell_Backend'Class (Self));
    begin
       Matched := True;
-      if Lower = Simple_To_Lower (Name (Shell_Backend'Class (Self))) then
+      if Lower = Ascii_Text.Lower (Name (Shell_Backend'Class (Self))) then
          return;
       end if;
 
-      for Index in Names'Range loop
-         if Lower = Simple_To_Lower (Names (Index)) then
+      for Position in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Names)) loop
+         if Lower = Ascii_Text.Lower (Aclida.Containers.String_Vectors.Element (Names, Position)) then
             return;
          end if;
       end loop;
@@ -137,9 +143,10 @@ is
    --  Version Gate
    ---------------------------------------------------------------------------
 
-   function Version_Meets_Minimum (Minimum, Version : String_Type) return Boolean is
-      Clean_Min : constant String_Type := Trim (Minimum);
-      Clean_Ver : constant String_Type := Trim (Version);
+   function Version_Meets_Minimum (Minimum : Aclida.UTF_8.UTF_8_String; Version : String_Type) return Boolean is
+      --  The observed version is an environment value: raw octets.
+      Clean_Min : constant String := Ascii_Text.Trim (Minimum);
+      Clean_Ver : constant String := Ascii_Text.Trim (Ada.Strings.Unbounded.To_String (Version));
       Min_Major : Natural;
       Min_Minor : Natural;
       Major     : Natural;
@@ -149,7 +156,7 @@ is
    begin
       --  Nothing to compare against, or nothing observed: the gate cannot
       --  reject what it cannot parse.
-      if Length (Clean_Min) = 0 or else Length (Clean_Ver) = 0 then
+      if Clean_Min'Length = 0 or else Clean_Ver'Length = 0 then
          return True;
       end if;
 
@@ -163,8 +170,10 @@ is
    end Version_Meets_Minimum;
 
    procedure Is_Version_Supported (Self : Shell_Backend; Version : String_Type; Supported : out Boolean) is
+      --  The version is an environment value: raw octets, kept as they are.
+      Clean_Ver : constant String := Ascii_Text.Trim (Ada.Strings.Unbounded.To_String (Version));
    begin
-      if Length (Trim (Version)) = 0 then
+      if Clean_Ver'Length = 0 then
          --  The environment exposes no version to check: the incompatibility
          --  cannot be proven, assume the shell is capable.
          Supported := True;
@@ -180,65 +189,67 @@ is
    --  Concatenation whose result length is stated exactly, so each step of a
    --  chained assembly is a small linear-arithmetic obligation rather than one
    --  deep nested-concatenation proof.
-   function Join (Left, Right : String_Type) return String_Type
+   function Join (Left, Right : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is (Left & Right)
    with
-     Pre  => Length (Left) <= Max_Joined_Length and then Length (Right) <= Max_Joined_Length,
-     Post => Length (Join'Result) = Length (Left) + Length (Right);
+     Pre  => Left'Length <= Max_Joined_Length and then Right'Length <= Max_Joined_Length,
+     Post => Join'Result'Length = Left'Length + Right'Length;
 
-   procedure Generate_Install_Instructions
-     (Self : Shell_Backend; App_Name : String_Type; Instructions : out String_Type)
+   function Generate_Install_Instructions
+     (Self : Shell_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is
-      Display : constant String_Type := Display_Name (Shell_Backend'Class (Self));
-      Example : constant String_Type := Usage_Example (Shell_Backend'Class (Self), App_Name);
-      Head    : constant String_Type := Join (To_String_Type ("To enable "), Display);
-      Intro   : constant String_Type := Join (Head, To_String_Type (" completions for "));
-      Named   : constant String_Type := Join (Intro, App_Name);
-      Colon   : constant String_Type := Join (Named, To_String_Type (":"));
-      Broken  : constant String_Type := Join (Colon, LF_S);
-      Indent  : constant String_Type := Join (Broken, To_String_Type ("  "));
+      Display : constant Aclida.UTF_8.UTF_8_String := Display_Name (Shell_Backend'Class (Self));
+      Example : constant Aclida.UTF_8.UTF_8_String := Usage_Example (Shell_Backend'Class (Self), App_Name);
+      Head    : constant Aclida.UTF_8.UTF_8_String := Join ("To enable ", Display);
+      Intro   : constant Aclida.UTF_8.UTF_8_String := Join (Head, " completions for ");
+      Named   : constant Aclida.UTF_8.UTF_8_String := Join (Intro, App_Name);
+      Colon   : constant Aclida.UTF_8.UTF_8_String := Join (Named, ":");
+      Broken  : constant Aclida.UTF_8.UTF_8_String := Join (Colon, LF_S);
+      Indent  : constant Aclida.UTF_8.UTF_8_String := Join (Broken, "  ");
    begin
-      Instructions := Join (Indent, Example);
+      return Join (Indent, Example);
    end Generate_Install_Instructions;
 
    function Version_Env_Vars (Self : Shell_Backend) return Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return Shell_Name_Array'(1 .. 0 => Empty_String);
+      return Aclida.Containers.String_Vectors.Empty_Vector (0);
    end Version_Env_Vars;
 
    function Edition_Env_Vars (Self : Shell_Backend) return Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return Shell_Name_Array'(1 .. 0 => Empty_String);
+      return Aclida.Containers.String_Vectors.Empty_Vector (0);
    end Edition_Env_Vars;
 
    function Hint_Env_Vars (Self : Shell_Backend) return Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return Shell_Name_Array'(1 .. 0 => Empty_String);
+      return Aclida.Containers.String_Vectors.Empty_Vector (0);
    end Hint_Env_Vars;
 
    function Shell_Name_Suffixes (Self : Shell_Backend) return Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return Shell_Name_Array'(1 .. 0 => Empty_String);
+      return Aclida.Containers.String_Vectors.Empty_Vector (0);
    end Shell_Name_Suffixes;
 
    ---------------------------------------------------------------------------
    --  Installation Conveniences
    ---------------------------------------------------------------------------
 
-   function Reload_Hint (Self : Shell_Backend) return String_Type is
+   function Reload_Hint (Self : Shell_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return Empty_String;
+      return "";
    end Reload_Hint;
 
-   function Unsupported_Message (Self : Shell_Backend; App_Name : String_Type) return String_Type is
+   function Unsupported_Message
+     (Self : Shell_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
       pragma Unreferenced (Self, App_Name);
    begin
-      return Empty_String;
+      return "";
    end Unsupported_Message;
 
 end Aclida.CLI.Completion.Shells.Backend;

@@ -83,6 +83,9 @@
 --  SPARK Status: Compatible (SPARK_Mode => On; abstract primitives have no
 --    bodies, the derived totals are provable)
 
+with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
+
 package Aclida.CLI.Completion.Shells.Backend
   with SPARK_Mode => On
 is
@@ -165,8 +168,8 @@ is
    --  @param Self The backend instance (dispatching).
    --  @return The canonical shell name.
    --  @relation(FUNC-SHELL-009)
-   function Name (Self : Shell_Backend) return String_Type
-   with Post'Class => Length (Name'Result) <= Max_Name_Length;
+   function Name (Self : Shell_Backend) return Aclida.UTF_8.UTF_8_String
+   with Post'Class => Name'Result'Length <= Max_Name_Length;
 
    --  Human-facing shell name ("Bash", "PowerShell") for example headers.  A
    --  backend should override it: the default is the empty name.
@@ -177,8 +180,8 @@ is
    --  @param Self The backend instance (dispatching).
    --  @return The display name.
    --  @relation(FUNC-SHELL-009)
-   function Display_Name (Self : Shell_Backend) return String_Type
-   with Post'Class => Length (Display_Name'Result) <= Max_Name_Length;
+   function Display_Name (Self : Shell_Backend) return Aclida.UTF_8.UTF_8_String
+   with Post'Class => Display_Name'Result'Length <= Max_Name_Length;
 
    --  Short description ("Bash completion script") used in the supported-shell
    --  listing, the IR per-value descriptions and completion results.
@@ -186,7 +189,7 @@ is
    --  @param Self The backend instance (dispatching).
    --  @return The description.
    --  @relation(FUNC-SHELL-009)
-   function Description (Self : Shell_Backend) return String_Type is abstract;
+   function Description (Self : Shell_Backend) return Aclida.UTF_8.UTF_8_String is abstract;
 
    --  One-line install/usage example rendered under "Examples:" in the
    --  completion usage text, for the given application name.  A backend
@@ -202,10 +205,8 @@ is
    --  @param App_Name The application binary name.
    --  @return The usage example.
    --  @relation(FUNC-SHELL-009)
-   function Usage_Example (Self : Shell_Backend; App_Name : String_Type) return String_Type
-   with
-     Pre'Class  => Length (App_Name) <= Max_Text_Length,
-     Post'Class => Length (Usage_Example'Result) <= Max_Text_Length;
+   function Usage_Example (Self : Shell_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   with Pre'Class => App_Name'Length <= Max_Text_Length, Post'Class => Usage_Example'Result'Length <= Max_Text_Length;
 
    --  Additional accepted names for this backend, excluding the canonical
    --  Name (empty array when the backend has no alias).
@@ -217,7 +218,10 @@ is
    --  @return The alias names, in author-declared order.
    --  @relation(FUNC-SHELL-009)
    function Aliases (Self : Shell_Backend) return Shell_Name_Array
-   with Post'Class => (for all Index in Aliases'Result'Range => Length (Aliases'Result (Index)) <= Max_Name_Length);
+   with
+     Post'Class =>
+       (for all Index in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Aliases'Result)) =>
+          Aclida.Containers.String_Vectors.Element (Aliases'Result, Index)'Length <= Max_Name_Length);
 
    --  Report whether Value matches the canonical Name or any alias of this
    --  backend, case-insensitively.
@@ -226,7 +230,7 @@ is
    --  @param Value   The candidate shell name.
    --  @param Matched Output: True on a case-insensitive match.
    --  @relation(FUNC-SHELL-009)
-   procedure Matches_Name (Self : Shell_Backend; Value : String_Type; Matched : out Boolean)
+   procedure Matches_Name (Self : Shell_Backend; Value : Aclida.UTF_8.UTF_8_String; Matched : out Boolean)
    with Global => null, Extensions_Visible => True;
 
    ---------------------------------------------------------------------------
@@ -239,7 +243,7 @@ is
    --  @param Self The backend instance (dispatching).
    --  @return The minimum supported version.
    --  @relation(FUNC-SHELL-009)
-   function Minimum_Version (Self : Shell_Backend) return String_Type is abstract;
+   function Minimum_Version (Self : Shell_Backend) return Aclida.UTF_8.UTF_8_String is abstract;
 
    --  Report whether Version meets this backend's Minimum_Version.  Only the
    --  leading "major[.minor]" digit run is compared, so decorated values such
@@ -261,7 +265,7 @@ is
    --  @param Version The observed shell version.
    --  @return True when Version is not below Minimum.
    --  @relation(FUNC-SHELL-009)
-   function Version_Meets_Minimum (Minimum, Version : String_Type) return Boolean
+   function Version_Meets_Minimum (Minimum : Aclida.UTF_8.UTF_8_String; Version : String_Type) return Boolean
    with Global => null;
 
    ---------------------------------------------------------------------------
@@ -276,7 +280,9 @@ is
    --  @param App_Name The application binary name (used in the script).
    --  @return The complete shell script as a string.
    --  @relation(FUNC-SHELL-009)
-   function Generate_Script (Self : Shell_Backend; App_Name : String_Type) return String_Type is abstract;
+   function Generate_Script
+     (Self : Shell_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is abstract;
 
    --  Format a completion result for the shell script to parse.  Each shell
    --  expects a different output format from the __complete hidden subcommand.
@@ -285,7 +291,8 @@ is
    --  @param Self   The backend instance (dispatching).
    --  @return Formatted output string (written to stdout by the caller).
    --  @relation(FUNC-SHELL-009)
-   function Format_Output (Self : Shell_Backend; Result : Aclida.CLI.Completion.Completion_Result) return String_Type
+   function Format_Output
+     (Self : Shell_Backend; Result : Aclida.CLI.Completion.Completion_Result) return Aclida.UTF_8.UTF_8_String
    is abstract;
 
    --  Generate installation instructions for this backend: shown when the
@@ -298,9 +305,12 @@ is
    --  @param App_Name     The application binary name.
    --  @param Instructions Output: multi-line instruction text.
    --  @relation(FUNC-SHELL-009)
-   procedure Generate_Install_Instructions
-     (Self : Shell_Backend; App_Name : String_Type; Instructions : out String_Type)
-   with Pre'Class => Length (App_Name) <= Max_Text_Length, Global => null, Extensions_Visible => True;
+   --  A function, not a procedure with an out parameter: an out parameter of
+   --  the unconstrained UTF-8 type takes the bounds of its actual object, which
+   --  an Ada caller cannot size before the call (ADR-0045).
+   function Generate_Install_Instructions
+     (Self : Shell_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   with Pre'Class => App_Name'Length <= Max_Text_Length, Global => null, Extensions_Visible => True;
 
    ---------------------------------------------------------------------------
    --  Detection Descriptors
@@ -375,7 +385,7 @@ is
    --  @relation(FUNC-SHELL-009)
    function Resolve_Install_Path
      (Self            : Shell_Backend;
-      App_Name        : String_Type;
+      App_Name        : Aclida.UTF_8.UTF_8_String;
       Home            : String_Type;
       XDG_Data_Home   : String_Type;
       XDG_Config_Home : String_Type) return Resolved_Install_Path
@@ -388,7 +398,7 @@ is
    --  @param Self The backend instance (dispatching).
    --  @return Follow-up hint text, or Empty_String if none is required.
    --  @relation(FUNC-SHELL-009)
-   function Reload_Hint (Self : Shell_Backend) return String_Type;
+   function Reload_Hint (Self : Shell_Backend) return Aclida.UTF_8.UTF_8_String;
 
    --  Return a short human-readable explanation of why --install is not
    --  supported for this backend, including what to do instead.  Empty when
@@ -398,7 +408,8 @@ is
    --  @param App_Name The application binary name.
    --  @return Unsupported-install message, or Empty_String if supported.
    --  @relation(FUNC-SHELL-009)
-   function Unsupported_Message (Self : Shell_Backend; App_Name : String_Type) return String_Type;
+   function Unsupported_Message
+     (Self : Shell_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
 private
 

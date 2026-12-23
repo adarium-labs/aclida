@@ -23,19 +23,20 @@ package body Aclida.CLI.Completion.Shells.Builtins is
    ---------------------------------------------------------------------------
 
    overriding
-   function Name (Self : Builtin_Backend) return String_Type
+   function Name (Self : Builtin_Backend) return Aclida.UTF_8.UTF_8_String
    is (Kind_Name (Self.Kind));
 
    overriding
-   function Display_Name (Self : Builtin_Backend) return String_Type
+   function Display_Name (Self : Builtin_Backend) return Aclida.UTF_8.UTF_8_String
    is (Kind_Display_Name (Self.Kind));
 
    overriding
-   function Description (Self : Builtin_Backend) return String_Type
+   function Description (Self : Builtin_Backend) return Aclida.UTF_8.UTF_8_String
    is (Kind_Description (Self.Kind));
 
    overriding
-   function Usage_Example (Self : Builtin_Backend; App_Name : String_Type) return String_Type
+   function Usage_Example
+     (Self : Builtin_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is (Kind_Usage_Example (Self.Kind, App_Name));
 
    overriding
@@ -47,7 +48,7 @@ package body Aclida.CLI.Completion.Shells.Builtins is
    ---------------------------------------------------------------------------
 
    overriding
-   function Minimum_Version (Self : Builtin_Backend) return String_Type
+   function Minimum_Version (Self : Builtin_Backend) return Aclida.UTF_8.UTF_8_String
    is (Aclida.CLI.Completion.Shells.Minimum_Version (Self.Kind));
 
    overriding
@@ -58,16 +59,19 @@ package body Aclida.CLI.Completion.Shells.Builtins is
    ---------------------------------------------------------------------------
 
    overriding
-   function Generate_Script (Self : Builtin_Backend; App_Name : String_Type) return String_Type
+   function Generate_Script
+     (Self : Builtin_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is (Aclida.CLI.Completion.Shells.Generate_Script (Self.Kind, App_Name));
 
    overriding
-   function Format_Output (Self : Builtin_Backend; Result : Aclida.CLI.Completion.Completion_Result) return String_Type
+   function Format_Output
+     (Self : Builtin_Backend; Result : Aclida.CLI.Completion.Completion_Result) return Aclida.UTF_8.UTF_8_String
    is (Aclida.CLI.Completion.Shells.Format_Output (Self.Kind, Result));
 
    overriding
-   procedure Generate_Install_Instructions
-     (Self : Builtin_Backend; App_Name : String_Type; Instructions : out String_Type);
+   function Generate_Install_Instructions
+     (Self : Builtin_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Completion.Shells.Generate_Install_Instructions (Self.Kind, App_Name));
 
    ---------------------------------------------------------------------------
    --  Detection Descriptors
@@ -108,18 +112,19 @@ package body Aclida.CLI.Completion.Shells.Builtins is
    overriding
    function Resolve_Install_Path
      (Self            : Builtin_Backend;
-      App_Name        : String_Type;
+      App_Name        : Aclida.UTF_8.UTF_8_String;
       Home            : String_Type;
       XDG_Data_Home   : String_Type;
       XDG_Config_Home : String_Type) return Resolved_Install_Path
    is (Aclida.CLI.Completion.Install.Resolve_Install_Path (Self.Kind, App_Name, Home, XDG_Data_Home, XDG_Config_Home));
 
    overriding
-   function Reload_Hint (Self : Builtin_Backend) return String_Type
+   function Reload_Hint (Self : Builtin_Backend) return Aclida.UTF_8.UTF_8_String
    is (Aclida.CLI.Completion.Install.Reload_Hint (Self.Kind));
 
    overriding
-   function Unsupported_Message (Self : Builtin_Backend; App_Name : String_Type) return String_Type
+   function Unsupported_Message
+     (Self : Builtin_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is (Aclida.CLI.Completion.Install.Unsupported_Message (Self.Kind, App_Name));
 
    ---------------------------------------------------------------------------
@@ -131,13 +136,6 @@ package body Aclida.CLI.Completion.Shells.Builtins is
    begin
       Supported := Aclida.CLI.Completion.Shells.Is_Version_Supported (Self.Kind, Version);
    end Is_Version_Supported;
-
-   overriding
-   procedure Generate_Install_Instructions
-     (Self : Builtin_Backend; App_Name : String_Type; Instructions : out String_Type) is
-   begin
-      Instructions := Aclida.CLI.Completion.Shells.Generate_Install_Instructions (Self.Kind, App_Name);
-   end Generate_Install_Instructions;
 
    ---------------------------------------------------------------------------
    --  Library-level instances (immutable, framework-owned)

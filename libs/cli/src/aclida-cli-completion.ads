@@ -40,6 +40,7 @@
 --  SPARK Status: SPARK-compatible (all types are SPARK-safe)
 
 with Ada.Containers;
+with Aclida.UTF_8;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with String_Types; use String_Types;
 
@@ -184,7 +185,7 @@ package Aclida.CLI.Completion is
    --    end Format_Completer;
    --
    --  @relation(FUNC-SHELL-006)
-   type Completion_Provider_Access is access function (Incomplete : String_Type) return Completion_Result;
+   type Completion_Provider_Access is access function (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result;
 
    --  Generate a completion result based on a value hint.
    --  For hints with shell-native support (File_Path, Dir_Path), this

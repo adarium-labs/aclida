@@ -6,6 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Arguments;
+with Aclida.UTF_8;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Enumerations;
@@ -20,7 +21,7 @@ package Completion_Demo_Handler is
    package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
    procedure Register_Constraints;
-   function Provide_Format_Completions (Incomplete : String_Type) return Completion.Completion_Result;
+   function Provide_Format_Completions (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion.Completion_Result;
 
    Output_Option : constant Args.Argument_Access :=
      Strings.Create_Option

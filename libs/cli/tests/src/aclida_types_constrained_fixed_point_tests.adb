@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
@@ -49,9 +50,9 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    Payment_Options_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
      Aclida.CLI.Arguments.Make_Category (Name => "Payment Options", Description => "");
 
-   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
+   function Static_Completion_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result;
 
-   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result is
+   function Static_Completion_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result is
       pragma Unreferenced (Incomplete);
    begin
       return Single_Result (To_String_Type ("10.00"), To_String_Type ("Example amount"));

@@ -46,6 +46,7 @@
 
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Completion.Shells.Backend;
+with Aclida.UTF_8;
 
 package Aclida.CLI.Completion.Install is
 
@@ -110,7 +111,7 @@ package Aclida.CLI.Completion.Install is
    --  @relation(FUNC-SHELL-016)
    function Resolve_Install_Path
      (Shell           : Shells.Shell_Kind;
-      App_Name        : String_Type;
+      App_Name        : Aclida.UTF_8.UTF_8_String;
       Home            : String_Type;
       XDG_Data_Home   : String_Type;
       XDG_Config_Home : String_Type) return Resolved_Install_Path;
@@ -144,7 +145,7 @@ package Aclida.CLI.Completion.Install is
    --          Supported.
    --  @relation(FUNC-SHELL-009)
    function Resolve_Install_Path_From_Environment
-     (Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend'Class; App_Name : String_Type)
+     (Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend'Class; App_Name : Aclida.UTF_8.UTF_8_String)
       return Resolved_Install_Path;
 
    ---------------------------------------------------------------------------
@@ -159,7 +160,7 @@ package Aclida.CLI.Completion.Install is
    --  @param Shell The target shell.
    --  @return Follow-up hint text, or Empty_String if none is required.
    --  @relation(FUNC-SHELL-016)
-   function Reload_Hint (Shell : Shells.Shell_Kind) return String_Type;
+   function Reload_Hint (Shell : Shells.Shell_Kind) return Aclida.UTF_8.UTF_8_String;
 
    --  Return a short human-readable explanation of why --install is not
    --  supported for a shell (used for PowerShell), including what to do
@@ -170,6 +171,7 @@ package Aclida.CLI.Completion.Install is
    --  @return Unsupported-install message, or Empty_String if the shell is
    --          supported.
    --  @relation(FUNC-SHELL-016)
-   function Unsupported_Message (Shell : Shells.Shell_Kind; App_Name : String_Type) return String_Type;
+   function Unsupported_Message
+     (Shell : Shells.Shell_Kind; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
 end Aclida.CLI.Completion.Install;

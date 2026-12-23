@@ -190,7 +190,8 @@ is
    --  @param Name     The candidate shell name.
    --  @param Backend  Output: the matching backend, or null.
    --  @relation(FUNC-SHELL-009)
-   procedure Find (Registry : Shell_Backend_Registry; Name : String_Type; Backend : out Nullable_Shell_Backend_Access)
+   procedure Find
+     (Registry : Shell_Backend_Registry; Name : Aclida.UTF_8.UTF_8_String; Backend : out Nullable_Shell_Backend_Access)
    with Pre => Is_Valid (Registry);
 
    --  Return the number of registered backends.

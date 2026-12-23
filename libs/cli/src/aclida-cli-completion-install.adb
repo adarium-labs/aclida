@@ -52,11 +52,15 @@ package body Aclida.CLI.Completion.Install is
 
    function Resolve_Install_Path
      (Shell           : Shells.Shell_Kind;
-      App_Name        : String_Type;
+      App_Name        : Aclida.UTF_8.UTF_8_String;
       Home            : String_Type;
       XDG_Data_Home   : String_Type;
       XDG_Config_Home : String_Type) return Resolved_Install_Path
    is
+      --  The application name joins the raw path octets: its text is copied
+      --  as it is (ADR-0045).
+      Name_Octets : constant String_Type := To_String_Type (App_Name);
+
       --  XDG spec: XDG_DATA_HOME defaults to $HOME/.local/share.
       function Effective_Data_Home return String_Type is
       begin
@@ -98,7 +102,7 @@ package body Aclida.CLI.Completion.Install is
                     & Slash_S
                     & To_String_Type ("completions")
                     & Slash_S
-                    & App_Name);
+                    & Name_Octets);
             end;
 
          when Shells.Zsh        =>
@@ -107,7 +111,7 @@ package body Aclida.CLI.Completion.Install is
             end if;
             return
               (Status => Supported,
-               Path   => Home & Slash_S & To_String_Type (".zfunc") & Slash_S & To_String_Type ("_") & App_Name);
+               Path   => Home & Slash_S & To_String_Type (".zfunc") & Slash_S & To_String_Type ("_") & Name_Octets);
 
          when Shells.Fish       =>
             declare
@@ -125,7 +129,7 @@ package body Aclida.CLI.Completion.Install is
                     & Slash_S
                     & To_String_Type ("completions")
                     & Slash_S
-                    & App_Name
+                    & Name_Octets
                     & Dot_S
                     & To_String_Type ("fish"));
             end;
@@ -166,7 +170,8 @@ package body Aclida.CLI.Completion.Install is
       return
         Resolve_Install_Path
           (Shell           => Shell,
-           App_Name        => App_Name,
+           --  Boundary U5c: the environment overload keeps the String_Type application name.
+           App_Name        => Aclida.CLI.Text_Seam.Message_Text_Of (App_Name),
            Home            => Home_Value,
            XDG_Data_Home   => XDG_Data_Home_Value,
            XDG_Config_Home => XDG_Config_Home_Value);
@@ -175,7 +180,7 @@ package body Aclida.CLI.Completion.Install is
    --  Backend-agnostic form (llr_20_shell.48): the same three environment
    --  reads, then the pure path decision is delegated to the backend itself.
    function Resolve_Install_Path_From_Environment
-     (Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend'Class; App_Name : String_Type)
+     (Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend'Class; App_Name : Aclida.UTF_8.UTF_8_String)
       return Resolved_Install_Path
    is
       Home_Value            : String_Type;
@@ -200,52 +205,46 @@ package body Aclida.CLI.Completion.Install is
    --  Follow-Up Guidance
    ---------------------------------------------------------------------------
 
-   function Reload_Hint (Shell : Shells.Shell_Kind) return String_Type is
+   function Reload_Hint (Shell : Shells.Shell_Kind) return Aclida.UTF_8.UTF_8_String is
    begin
       --  §4.6.AB (ctxt "info"): emitted verbatim to the terminal after a
       --  successful install; identity keeps today's bytes.
       case Shell is
          when Shells.Bash       =>
-            return To_String_Type (I18n_Calls.Tr ("Restart your shell or run: source ~/.bashrc", "info"));
+            return I18n_Calls.Tr ("Restart your shell or run: source ~/.bashrc", "info");
 
          when Shells.Zsh        =>
-            return To_String_Type (I18n_Calls.Tr ("Add ~/.zfunc to your fpath and run: compinit", "info"));
+            return I18n_Calls.Tr ("Add ~/.zfunc to your fpath and run: compinit", "info");
 
          when Shells.Fish       =>
             --  Fish auto-loads completions from ~/.config/fish/completions; a
             --  new shell (or `exec fish`) picks them up.
-            return To_String_Type (I18n_Calls.Tr ("Start a new shell (or run: exec fish)", "info"));
+            return I18n_Calls.Tr ("Start a new shell (or run: exec fish)", "info");
 
          when Shells.Powershell =>
-            return Empty_String;
+            return "";
       end case;
    end Reload_Hint;
 
-   function Unsupported_Message (Shell : Shells.Shell_Kind; App_Name : String_Type) return String_Type is
+   function Unsupported_Message
+     (Shell : Shells.Shell_Kind; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       case Shell is
          when Shells.Powershell =>
             --  §4.6.AB (ctxt "error", D4): the whole guidance is one
             --  template; slot 0 carries the composed example command.
             return
-              String_Types.To_String_Type
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "automatic installation is not available for PowerShell: append the script with '{0}'",
-                    Ctxt    => "error",
-                    Params  =>
-                      [1 =>
-                         I18n_Calls.To_Param
-                           (Aclida.CLI.Text_Seam.Message_Text_Of
-                              (App_Name & To_String_Type (" completion powershell >> $PROFILE")))],
-                    Default =>
-                      Aclida.CLI.Text_Seam.Message_Text_Of
-                        (To_String_Type
-                           ("automatic installation is not available for PowerShell: append the script with '")
-                         & App_Name
-                         & To_String_Type (" completion powershell >> $PROFILE'"))));
+              I18n_Calls.Tr_Template
+                (Msgid   => "automatic installation is not available for PowerShell: append the script with '{0}'",
+                 Ctxt    => "error",
+                 Params  => [1 => I18n_Calls.To_Param (App_Name & " completion powershell >> $PROFILE")],
+                 Default =>
+                   "automatic installation is not available for PowerShell: append the script with '"
+                   & App_Name
+                   & " completion powershell >> $PROFILE'");
 
          when others            =>
-            return Empty_String;
+            return "";
       end case;
    end Unsupported_Message;
 

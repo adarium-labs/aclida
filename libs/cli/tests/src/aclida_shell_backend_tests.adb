@@ -13,6 +13,7 @@
 --  commands to exercise the open extension point without perturbing the four
 --  byte-identical built-ins.
 
+with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
 with Ada.Containers;
 with Ada.Strings.Fixed;
@@ -69,6 +70,17 @@ package body Aclida_Shell_Backend_Tests is
    function Has (Source : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (Source, Pattern) > 0);
 
+   --  Shell-name lists are String_Vectors (a backend contract type): no names, or one name.
+   function No_Names return Shells.Shell_Name_Array
+   is (Aclida.Containers.String_Vectors.Empty_Vector (0));
+
+   function One_Name (Name : Aclida.UTF_8.UTF_8_String) return Shells.Shell_Name_Array is
+      Result : Shells.Shell_Name_Array := Aclida.Containers.String_Vectors.Empty_Vector (1);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, Name);
+      return Result;
+   end One_Name;
+
    ---------------------------------------------------------------------------
    --  Toy backends
    --
@@ -81,21 +93,21 @@ package body Aclida_Shell_Backend_Tests is
    type Toy_Backend is new Backend.Shell_Backend with null record;
 
    overriding
-   function Name (Self : Toy_Backend) return String_Type;
+   function Name (Self : Toy_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Display_Name (Self : Toy_Backend) return String_Type;
+   function Display_Name (Self : Toy_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Description (Self : Toy_Backend) return String_Type;
+   function Description (Self : Toy_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Usage_Example (Self : Toy_Backend; App_Name : String_Type) return String_Type;
+   function Usage_Example (Self : Toy_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
    overriding
    function Aliases (Self : Toy_Backend) return Shells.Shell_Name_Array;
    overriding
-   function Minimum_Version (Self : Toy_Backend) return String_Type;
+   function Minimum_Version (Self : Toy_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Generate_Script (Self : Toy_Backend; App_Name : String_Type) return String_Type;
+   function Generate_Script (Self : Toy_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Format_Output (Self : Toy_Backend; Result : Completion.Completion_Result) return String_Type;
+   function Format_Output (Self : Toy_Backend; Result : Completion.Completion_Result) return Aclida.UTF_8.UTF_8_String;
    overriding
    function Version_Env_Vars (Self : Toy_Backend) return Shells.Shell_Name_Array;
    overriding
@@ -111,7 +123,7 @@ package body Aclida_Shell_Backend_Tests is
    overriding
    function Resolve_Install_Path
      (Self            : Toy_Backend;
-      App_Name        : String_Type;
+      App_Name        : Aclida.UTF_8.UTF_8_String;
       Home            : String_Type;
       XDG_Data_Home   : String_Type;
       XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path;
@@ -121,87 +133,89 @@ package body Aclida_Shell_Backend_Tests is
    ---------------------------------------------------------------------------
 
    overriding
-   function Name (Self : Toy_Backend) return String_Type is
+   function Name (Self : Toy_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"toy";
+      return "toy";
    end Name;
 
    overriding
-   function Display_Name (Self : Toy_Backend) return String_Type is
+   function Display_Name (Self : Toy_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"Toy";
+      return "Toy";
    end Display_Name;
 
    overriding
-   function Description (Self : Toy_Backend) return String_Type is
+   function Description (Self : Toy_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"Toy completion script";
+      return "Toy completion script";
    end Description;
 
    overriding
-   function Usage_Example (Self : Toy_Backend; App_Name : String_Type) return String_Type is
+   function Usage_Example (Self : Toy_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"toy " & App_Name;
+      return "toy " & App_Name;
    end Usage_Example;
 
    overriding
    function Aliases (Self : Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 => +"t"];
+      return One_Name ("t");
    end Aliases;
 
    overriding
-   function Minimum_Version (Self : Toy_Backend) return String_Type is
+   function Minimum_Version (Self : Toy_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"0.1";
+      return "0.1";
    end Minimum_Version;
 
    overriding
-   function Generate_Script (Self : Toy_Backend; App_Name : String_Type) return String_Type is
+   function Generate_Script (Self : Toy_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
       pragma Unreferenced (Self);
    begin
-      return +"# toy " & App_Name;
+      return "# toy " & App_Name;
    end Generate_Script;
 
    overriding
-   function Format_Output (Self : Toy_Backend; Result : Completion.Completion_Result) return String_Type is
+   function Format_Output (Self : Toy_Backend; Result : Completion.Completion_Result) return Aclida.UTF_8.UTF_8_String
+   is
       pragma Unreferenced (Self, Result);
    begin
-      return +"T";
+      return "T";
    end Format_Output;
 
    overriding
    function Version_Env_Vars (Self : Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 => +"TOY_VERSION"];
+      return One_Name ("TOY_VERSION");
    end Version_Env_Vars;
 
    overriding
    function Edition_Env_Vars (Self : Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 .. 0 => Empty_String];
+      return No_Names;
    end Edition_Env_Vars;
 
    overriding
    function Hint_Env_Vars (Self : Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 => +"TOY_HINT"];
+      return One_Name ("TOY_HINT");
    end Hint_Env_Vars;
 
    overriding
    function Shell_Name_Suffixes (Self : Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 => +"toy"];
+      return One_Name ("toy");
    end Shell_Name_Suffixes;
 
    overriding
@@ -221,7 +235,7 @@ package body Aclida_Shell_Backend_Tests is
    overriding
    function Resolve_Install_Path
      (Self            : Toy_Backend;
-      App_Name        : String_Type;
+      App_Name        : Aclida.UTF_8.UTF_8_String;
       Home            : String_Type;
       XDG_Data_Home   : String_Type;
       XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path
@@ -238,110 +252,111 @@ package body Aclida_Shell_Backend_Tests is
    type Second_Toy_Backend is new Toy_Backend with null record;
 
    overriding
-   function Name (Self : Second_Toy_Backend) return String_Type;
+   function Name (Self : Second_Toy_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
    function Aliases (Self : Second_Toy_Backend) return Shells.Shell_Name_Array;
 
    type Aliasless_Backend is new Toy_Backend with null record;
 
    overriding
-   function Name (Self : Aliasless_Backend) return String_Type;
+   function Name (Self : Aliasless_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
    function Aliases (Self : Aliasless_Backend) return Shells.Shell_Name_Array;
 
    type Bash_Clone_Backend is new Toy_Backend with null record;
 
    overriding
-   function Name (Self : Bash_Clone_Backend) return String_Type;
+   function Name (Self : Bash_Clone_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
    function Aliases (Self : Bash_Clone_Backend) return Shells.Shell_Name_Array;
 
    type Alias_Clash_Backend is new Toy_Backend with null record;
 
    overriding
-   function Name (Self : Alias_Clash_Backend) return String_Type;
+   function Name (Self : Alias_Clash_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
    function Aliases (Self : Alias_Clash_Backend) return Shells.Shell_Name_Array;
 
    type Unsupported_Toy_Backend is new Toy_Backend with null record;
 
    overriding
-   function Name (Self : Unsupported_Toy_Backend) return String_Type;
+   function Name (Self : Unsupported_Toy_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
    function Aliases (Self : Unsupported_Toy_Backend) return Shells.Shell_Name_Array;
    overriding
    function Is_Install_Supported (Self : Unsupported_Toy_Backend) return Boolean;
    overriding
-   function Unsupported_Message (Self : Unsupported_Toy_Backend; App_Name : String_Type) return String_Type;
+   function Unsupported_Message
+     (Self : Unsupported_Toy_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Name (Self : Second_Toy_Backend) return String_Type is
+   function Name (Self : Second_Toy_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"toy2";
+      return "toy2";
    end Name;
 
    overriding
    function Aliases (Self : Second_Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 .. 0 => Empty_String];
+      return No_Names;
    end Aliases;
 
    overriding
-   function Name (Self : Aliasless_Backend) return String_Type is
+   function Name (Self : Aliasless_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"notoy";
+      return "notoy";
    end Name;
 
    overriding
    function Aliases (Self : Aliasless_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 .. 0 => Empty_String];
+      return No_Names;
    end Aliases;
 
    overriding
-   function Name (Self : Bash_Clone_Backend) return String_Type is
+   function Name (Self : Bash_Clone_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"bash";
+      return "bash";
    end Name;
 
    overriding
    function Aliases (Self : Bash_Clone_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 .. 0 => Empty_String];
+      return No_Names;
    end Aliases;
 
    overriding
-   function Name (Self : Alias_Clash_Backend) return String_Type is
+   function Name (Self : Alias_Clash_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"aliasclash";
+      return "aliasclash";
    end Name;
 
    overriding
    function Aliases (Self : Alias_Clash_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 => +"PWSH"];
+      return One_Name ("PWSH");
    end Aliases;
 
    overriding
-   function Name (Self : Unsupported_Toy_Backend) return String_Type is
+   function Name (Self : Unsupported_Toy_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"utoy";
+      return "utoy";
    end Name;
 
    overriding
    function Aliases (Self : Unsupported_Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 .. 0 => Empty_String];
+      return No_Names;
    end Aliases;
 
    overriding
@@ -352,10 +367,12 @@ package body Aclida_Shell_Backend_Tests is
    end Is_Install_Supported;
 
    overriding
-   function Unsupported_Message (Self : Unsupported_Toy_Backend; App_Name : String_Type) return String_Type is
+   function Unsupported_Message
+     (Self : Unsupported_Toy_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
       pragma Unreferenced (Self, App_Name);
    begin
-      return +"toy cannot be installed automatically";
+      return "toy cannot be installed automatically";
    end Unsupported_Message;
 
    --  A toy variant whose every value lacks a registered description, so the
@@ -364,13 +381,13 @@ package body Aclida_Shell_Backend_Tests is
    type Silent_Backend is new Toy_Backend with null record;
 
    overriding
-   function Description (Self : Silent_Backend) return String_Type;
+   function Description (Self : Silent_Backend) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Description (Self : Silent_Backend) return String_Type is
+   function Description (Self : Silent_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return Empty_String;
+      return "";
    end Description;
 
    --  A minimal concrete backend that overrides only the abstract contract and
@@ -379,19 +396,21 @@ package body Aclida_Shell_Backend_Tests is
    type Naked_Backend is new Backend.Shell_Backend with null record;
 
    overriding
-   function Name (Self : Naked_Backend) return String_Type;
+   function Name (Self : Naked_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Display_Name (Self : Naked_Backend) return String_Type;
+   function Display_Name (Self : Naked_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Description (Self : Naked_Backend) return String_Type;
+   function Description (Self : Naked_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Usage_Example (Self : Naked_Backend; App_Name : String_Type) return String_Type;
+   function Usage_Example (Self : Naked_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Minimum_Version (Self : Naked_Backend) return String_Type;
+   function Minimum_Version (Self : Naked_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Generate_Script (Self : Naked_Backend; App_Name : String_Type) return String_Type;
+   function Generate_Script
+     (Self : Naked_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Format_Output (Self : Naked_Backend; Result : Completion.Completion_Result) return String_Type;
+   function Format_Output
+     (Self : Naked_Backend; Result : Completion.Completion_Result) return Aclida.UTF_8.UTF_8_String;
    overriding
    function Version_Env_Vars (Self : Naked_Backend) return Shells.Shell_Name_Array;
    overriding
@@ -407,86 +426,90 @@ package body Aclida_Shell_Backend_Tests is
    overriding
    function Resolve_Install_Path
      (Self            : Naked_Backend;
-      App_Name        : String_Type;
+      App_Name        : Aclida.UTF_8.UTF_8_String;
       Home            : String_Type;
       XDG_Data_Home   : String_Type;
       XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path;
 
    overriding
-   function Name (Self : Naked_Backend) return String_Type is
+   function Name (Self : Naked_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"naked";
+      return "naked";
    end Name;
 
    overriding
-   function Display_Name (Self : Naked_Backend) return String_Type is
+   function Display_Name (Self : Naked_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"Naked";
+      return "Naked";
    end Display_Name;
 
    overriding
-   function Description (Self : Naked_Backend) return String_Type is
+   function Description (Self : Naked_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"Naked backend";
+      return "Naked backend";
    end Description;
 
    overriding
-   function Usage_Example (Self : Naked_Backend; App_Name : String_Type) return String_Type is
+   function Usage_Example (Self : Naked_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
       pragma Unreferenced (Self);
    begin
       return App_Name;
    end Usage_Example;
 
    overriding
-   function Minimum_Version (Self : Naked_Backend) return String_Type is
+   function Minimum_Version (Self : Naked_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"0.0";
+      return "0.0";
    end Minimum_Version;
 
    overriding
-   function Generate_Script (Self : Naked_Backend; App_Name : String_Type) return String_Type is
+   function Generate_Script
+     (Self : Naked_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
       pragma Unreferenced (Self, App_Name);
    begin
-      return Empty_String;
+      return "";
    end Generate_Script;
 
    overriding
-   function Format_Output (Self : Naked_Backend; Result : Completion.Completion_Result) return String_Type is
+   function Format_Output (Self : Naked_Backend; Result : Completion.Completion_Result) return Aclida.UTF_8.UTF_8_String
+   is
       pragma Unreferenced (Self, Result);
    begin
-      return Empty_String;
+      return "";
    end Format_Output;
 
    overriding
    function Version_Env_Vars (Self : Naked_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 .. 0 => Empty_String];
+      return No_Names;
    end Version_Env_Vars;
 
    overriding
    function Edition_Env_Vars (Self : Naked_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 .. 0 => Empty_String];
+      return No_Names;
    end Edition_Env_Vars;
 
    overriding
    function Hint_Env_Vars (Self : Naked_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 .. 0 => Empty_String];
+      return No_Names;
    end Hint_Env_Vars;
 
    overriding
    function Shell_Name_Suffixes (Self : Naked_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 .. 0 => Empty_String];
+      return No_Names;
    end Shell_Name_Suffixes;
 
    overriding
@@ -506,7 +529,7 @@ package body Aclida_Shell_Backend_Tests is
    overriding
    function Resolve_Install_Path
      (Self            : Naked_Backend;
-      App_Name        : String_Type;
+      App_Name        : Aclida.UTF_8.UTF_8_String;
       Home            : String_Type;
       XDG_Data_Home   : String_Type;
       XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path
@@ -527,43 +550,43 @@ package body Aclida_Shell_Backend_Tests is
    end record;
 
    overriding
-   function Name (Self : Numbered_Backend) return String_Type;
+   function Name (Self : Numbered_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
    function Aliases (Self : Numbered_Backend) return Shells.Shell_Name_Array;
 
    overriding
-   function Name (Self : Numbered_Backend) return String_Type is
+   function Name (Self : Numbered_Backend) return Aclida.UTF_8.UTF_8_String is
    begin
-      return +("numbered" & Natural'Image (Self.Number));
+      return ("numbered" & Natural'Image (Self.Number));
    end Name;
 
    overriding
    function Aliases (Self : Numbered_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 .. 0 => Empty_String];
+      return No_Names;
    end Aliases;
 
    --  A named backend declaring one empty alias (llr_20_shell.53).
    type Empty_Alias_Backend is new Toy_Backend with null record;
 
    overriding
-   function Name (Self : Empty_Alias_Backend) return String_Type;
+   function Name (Self : Empty_Alias_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
    function Aliases (Self : Empty_Alias_Backend) return Shells.Shell_Name_Array;
 
    overriding
-   function Name (Self : Empty_Alias_Backend) return String_Type is
+   function Name (Self : Empty_Alias_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"emptyalias";
+      return "emptyalias";
    end Name;
 
    overriding
    function Aliases (Self : Empty_Alias_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return [1 => Empty_String];
+      return One_Name ("");
    end Aliases;
 
    --  A backend that overrides only the abstract contract, so every
@@ -572,13 +595,15 @@ package body Aclida_Shell_Backend_Tests is
    type Defaults_Backend is new Backend.Shell_Backend with null record;
 
    overriding
-   function Description (Self : Defaults_Backend) return String_Type;
+   function Description (Self : Defaults_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Minimum_Version (Self : Defaults_Backend) return String_Type;
+   function Minimum_Version (Self : Defaults_Backend) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Generate_Script (Self : Defaults_Backend; App_Name : String_Type) return String_Type;
+   function Generate_Script
+     (Self : Defaults_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Format_Output (Self : Defaults_Backend; Result : Completion.Completion_Result) return String_Type;
+   function Format_Output
+     (Self : Defaults_Backend; Result : Completion.Completion_Result) return Aclida.UTF_8.UTF_8_String;
    overriding
    function Detection_Priority (Self : Defaults_Backend) return Natural;
    overriding
@@ -586,37 +611,41 @@ package body Aclida_Shell_Backend_Tests is
    overriding
    function Resolve_Install_Path
      (Self            : Defaults_Backend;
-      App_Name        : String_Type;
+      App_Name        : Aclida.UTF_8.UTF_8_String;
       Home            : String_Type;
       XDG_Data_Home   : String_Type;
       XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path;
 
    overriding
-   function Description (Self : Defaults_Backend) return String_Type is
+   function Description (Self : Defaults_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return Empty_String;
+      return "";
    end Description;
 
    overriding
-   function Minimum_Version (Self : Defaults_Backend) return String_Type is
+   function Minimum_Version (Self : Defaults_Backend) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return Empty_String;
+      return "";
    end Minimum_Version;
 
    overriding
-   function Generate_Script (Self : Defaults_Backend; App_Name : String_Type) return String_Type is
+   function Generate_Script
+     (Self : Defaults_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
       pragma Unreferenced (Self, App_Name);
    begin
-      return Empty_String;
+      return "";
    end Generate_Script;
 
    overriding
-   function Format_Output (Self : Defaults_Backend; Result : Completion.Completion_Result) return String_Type is
+   function Format_Output
+     (Self : Defaults_Backend; Result : Completion.Completion_Result) return Aclida.UTF_8.UTF_8_String
+   is
       pragma Unreferenced (Self, Result);
    begin
-      return Empty_String;
+      return "";
    end Format_Output;
 
    overriding
@@ -636,7 +665,7 @@ package body Aclida_Shell_Backend_Tests is
    overriding
    function Resolve_Install_Path
      (Self            : Defaults_Backend;
-      App_Name        : String_Type;
+      App_Name        : Aclida.UTF_8.UTF_8_String;
       Home            : String_Type;
       XDG_Data_Home   : String_Type;
       XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path
@@ -798,6 +827,9 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_IR_Allowed_Description_Registry_Derived (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.48
    procedure Test_Install_Uses_Backend_Path (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Non_ASCII_Text_Through_Every_Backend (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Install_Env_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Detect_Version_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.48
    procedure Test_Install_Unsupported_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.49
@@ -874,6 +906,9 @@ package body Aclida_Shell_Backend_Tests is
       Add (Test_IR_Allowed_Description_Registry_Derived'Access, "IR allowed description is registry-derived (.47)");
       Add (Test_Install_Uses_Backend_Path'Access, "Install resolves through the backend (.48)");
       Add (Test_Install_Unsupported_Falls_Back'Access, "Install unsupported falls back (.48)");
+      Add (Test_Non_ASCII_Text_Through_Every_Backend'Access, "Non-ASCII text through every backend (.30)");
+      Add (Test_Install_Env_Raw_Octets_Kept'Access, "Install keeps raw environment octets (.48)");
+      Add (Test_Detect_Version_Raw_Octets_Kept'Access, "Detection keeps raw version octets (.49)");
       Add (Test_Detect_Builtins_First_Then_Registration'Access, "Detection: built-ins first, then registration (.49)");
       Add (Test_Detect_Custom_Backend_Probes'Access, "Detection: custom backend probes (.49)");
       Add (Test_Detect_Unsupported_Version'Access, "Detection: unsupported version (.49)");
@@ -903,22 +938,31 @@ package body Aclida_Shell_Backend_Tests is
       --@covers llr_20_shell.32
       pragma Unreferenced (T);
       Class_Wide : constant Backend.Shell_Backend_Access := Toy_Ptr;
-      Resolved   : constant Backend.Resolved_Install_Path := Class_Wide.Resolve_Install_Path (+"myapp", +"", +"", +"");
+      Resolved   : constant Backend.Resolved_Install_Path := Class_Wide.Resolve_Install_Path ("myapp", +"", +"", +"");
    begin
-      Assert (To_Latin_1 (Class_Wide.Name) = "toy", "Name must dispatch to the toy backend");
-      Assert (To_Latin_1 (Class_Wide.Display_Name) = "Toy", "Display_Name must dispatch");
-      Assert (To_Latin_1 (Class_Wide.Description) = "Toy completion script", "Description must dispatch");
-      Assert (To_Latin_1 (Class_Wide.Usage_Example (+"myapp")) = "toy myapp", "Usage_Example must dispatch");
+      Assert ((Class_Wide.Name) = "toy", "Name must dispatch to the toy backend");
+      Assert ((Class_Wide.Display_Name) = "Toy", "Display_Name must dispatch");
+      Assert ((Class_Wide.Description) = "Toy completion script", "Description must dispatch");
+      Assert ((Class_Wide.Usage_Example ("myapp")) = "toy myapp", "Usage_Example must dispatch");
       Assert
-        (To_Latin_1 (Class_Wide.Generate_Script (+"myapp")) = "# toy myapp",
-         "Generate_Script must dispatch to the toy script");
-      Assert (To_Latin_1 (Class_Wide.Format_Output (Completion.Empty_Result)) = "T", "Format_Output must dispatch");
-      Assert (To_Latin_1 (Class_Wide.Minimum_Version) = "0.1", "Minimum_Version must dispatch");
-      Assert (Class_Wide.Version_Env_Vars'Length = 1, "Version_Env_Vars must dispatch");
-      Assert (To_Latin_1 (Class_Wide.Version_Env_Vars (1)) = "TOY_VERSION", "Version_Env_Vars content");
-      Assert (Class_Wide.Edition_Env_Vars'Length = 0, "Edition_Env_Vars must be empty for the toy");
-      Assert (To_Latin_1 (Class_Wide.Hint_Env_Vars (1)) = "TOY_HINT", "Hint_Env_Vars must dispatch");
-      Assert (To_Latin_1 (Class_Wide.Shell_Name_Suffixes (1)) = "toy", "Shell_Name_Suffixes must dispatch");
+        ((Class_Wide.Generate_Script ("myapp")) = "# toy myapp", "Generate_Script must dispatch to the toy script");
+      Assert ((Class_Wide.Format_Output (Completion.Empty_Result)) = "T", "Format_Output must dispatch");
+      Assert ((Class_Wide.Minimum_Version) = "0.1", "Minimum_Version must dispatch");
+      Assert
+        (Natural (Aclida.Containers.String_Vectors.Length (Class_Wide.Version_Env_Vars)) = 1,
+         "Version_Env_Vars must dispatch");
+      Assert
+        ((Aclida.Containers.String_Vectors.Element (Class_Wide.Version_Env_Vars, 1)) = "TOY_VERSION",
+         "Version_Env_Vars content");
+      Assert
+        (Natural (Aclida.Containers.String_Vectors.Length (Class_Wide.Edition_Env_Vars)) = 0,
+         "Edition_Env_Vars must be empty for the toy");
+      Assert
+        ((Aclida.Containers.String_Vectors.Element (Class_Wide.Hint_Env_Vars, 1)) = "TOY_HINT",
+         "Hint_Env_Vars must dispatch");
+      Assert
+        ((Aclida.Containers.String_Vectors.Element (Class_Wide.Shell_Name_Suffixes, 1)) = "toy",
+         "Shell_Name_Suffixes must dispatch");
       Assert (Class_Wide.Detection_Priority = 100, "Detection_Priority must dispatch");
       Assert (Class_Wide.Is_Install_Supported, "Is_Install_Supported must dispatch");
       Assert (Resolved.Status = Backend.Supported, "Resolved install path must be Supported");
@@ -927,7 +971,7 @@ package body Aclida_Shell_Backend_Tests is
 
    --  Function-style views of the procedure forms of the derived operations,
    --  so the assertions below stay expressions.
-   function Matches (B : Backend.Shell_Backend_Access; Value : String_Type) return Boolean is
+   function Matches (B : Backend.Shell_Backend_Access; Value : Aclida.UTF_8.UTF_8_String) return Boolean is
       Matched : Boolean;
    begin
       B.Matches_Name (Value, Matched);
@@ -941,15 +985,15 @@ package body Aclida_Shell_Backend_Tests is
       return Supported;
    end Version_Ok;
 
-   function Install_Text (B : Backend.Shell_Backend_Access; App_Name : String_Type) return String_Type is
-      Text : String_Type;
+   function Install_Text
+     (B : Backend.Shell_Backend_Access; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
-      B.Generate_Install_Instructions (App_Name, Text);
-      return Text;
+      return B.Generate_Install_Instructions (App_Name);
    end Install_Text;
 
    function Find_Handle
-     (Reg : Registry.Shell_Backend_Registry; Value : String_Type) return Backend.Nullable_Shell_Backend_Access
+     (Reg : Registry.Shell_Backend_Registry; Value : Aclida.UTF_8.UTF_8_String)
+      return Backend.Nullable_Shell_Backend_Access
    is
       Backend_Found : Backend.Nullable_Shell_Backend_Access;
    begin
@@ -962,15 +1006,21 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
       Aliasless : constant Backend.Shell_Backend_Access := Aliasless_Object'Access;
    begin
-      Assert (Aliasless.Aliases'Length = 0, "Aliases must default to an empty array");
-      Assert (Toy_Ptr.Aliases'Length = 1, "Aliases must expose the declared alias");
+      Assert
+        (Natural (Aclida.Containers.String_Vectors.Length (Aliasless.Aliases)) = 0,
+         "Aliases must default to an empty array");
+      Assert
+        (Natural (Aclida.Containers.String_Vectors.Length (Toy_Ptr.Aliases)) = 1,
+         "Aliases must expose the declared alias");
       Assert (Version_Ok (Toy_Ptr, +"0.1"), "Is_Version_Supported must accept the minimum version");
       Assert (not Version_Ok (Toy_Ptr, +"0.0"), "Is_Version_Supported must reject a lower version");
       Assert (Version_Ok (Toy_Ptr, +""), "Is_Version_Supported must accept an empty version");
-      Assert (Is_Empty (Toy_Ptr.Reload_Hint), "Reload_Hint must default to Empty_String");
-      Assert (Is_Empty (Toy_Ptr.Unsupported_Message (+"myapp")), "Unsupported_Message must default to Empty_String");
+      Assert (Is_Empty (To_String_Type (Toy_Ptr.Reload_Hint)), "Reload_Hint must default to Empty_String");
       Assert
-        (not Is_Empty (Install_Text (Toy_Ptr, +"myapp")),
+        (Is_Empty (To_String_Type (Toy_Ptr.Unsupported_Message ("myapp"))),
+         "Unsupported_Message must default to Empty_String");
+      Assert
+        (not Is_Empty (To_String_Type (Install_Text (Toy_Ptr, "myapp"))),
          "Generate_Install_Instructions must have a non-empty default");
    end Test_Backend_Convenience_Totals;
 
@@ -979,13 +1029,13 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
       Backend_Class : constant Backend.Shell_Backend_Access := Toy_Ptr;
    begin
-      Assert (Matches (Backend_Class, +"toy"), "Matches_Name must accept the canonical name");
-      Assert (Matches (Backend_Class, +"TOY"), "Matches_Name must be case-insensitive");
-      Assert (Matches (Backend_Class, +"t"), "Matches_Name must accept an alias");
-      Assert (Matches (Backend_Class, +"T"), "Matches_Name must match aliases case-insensitively");
-      Assert (not Matches (Backend_Class, +"bash"), "Matches_Name must reject an unrelated name");
-      Assert (not Matches (Backend_Class, +"toy2"), "Matches_Name must reject a prefix-extended name");
-      Assert (not Matches (Backend_Class, +"notoy"), "Matches_Name must reject an unrelated name with a shared prefix");
+      Assert (Matches (Backend_Class, "toy"), "Matches_Name must accept the canonical name");
+      Assert (Matches (Backend_Class, "TOY"), "Matches_Name must be case-insensitive");
+      Assert (Matches (Backend_Class, "t"), "Matches_Name must accept an alias");
+      Assert (Matches (Backend_Class, "T"), "Matches_Name must match aliases case-insensitively");
+      Assert (not Matches (Backend_Class, "bash"), "Matches_Name must reject an unrelated name");
+      Assert (not Matches (Backend_Class, "toy2"), "Matches_Name must reject a prefix-extended name");
+      Assert (not Matches (Backend_Class, "notoy"), "Matches_Name must reject an unrelated name with a shared prefix");
    end Test_Matches_Name_Case_Insensitive;
 
    ---------------------------------------------------------------------------
@@ -998,10 +1048,10 @@ package body Aclida_Shell_Backend_Tests is
       App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
    begin
       Assert (Root.Shell_Backend_Count (App) = 4, "A fresh root must hold exactly the four built-ins");
-      Assert (To_Latin_1 (Root.Shell_Backend_At (App, 1).Name) = "bash", "Built-in 1 must be Bash");
-      Assert (To_Latin_1 (Root.Shell_Backend_At (App, 2).Name) = "zsh", "Built-in 2 must be Zsh");
-      Assert (To_Latin_1 (Root.Shell_Backend_At (App, 3).Name) = "fish", "Built-in 3 must be Fish");
-      Assert (To_Latin_1 (Root.Shell_Backend_At (App, 4).Name) = "powershell", "Built-in 4 must be PowerShell");
+      Assert ((Root.Shell_Backend_At (App, 1).Name) = "bash", "Built-in 1 must be Bash");
+      Assert ((Root.Shell_Backend_At (App, 2).Name) = "zsh", "Built-in 2 must be Zsh");
+      Assert ((Root.Shell_Backend_At (App, 3).Name) = "fish", "Built-in 3 must be Fish");
+      Assert ((Root.Shell_Backend_At (App, 4).Name) = "powershell", "Built-in 4 must be PowerShell");
    end Test_New_Root_Registers_Builtins_In_Order;
 
    --  Two registries built the same way are equal; one with a further backend
@@ -1031,7 +1081,7 @@ package body Aclida_Shell_Backend_Tests is
       Assert (Registry.Element (Reg.all, 5) = Toy_Ptr, "The fifth entry must be the first registered backend");
       Assert
         (Registry.Element (Reg.all, 6) = Second_Object'Access, "The sixth entry must be the second registered one");
-      Assert (To_Latin_1 (Registry.Element (Reg.all, 5).Name) = "toy", "Registration order must be observable");
+      Assert ((Registry.Element (Reg.all, 5).Name) = "toy", "Registration order must be observable");
    end Test_Register_Appends_In_Order;
 
    procedure Test_Register_Returns_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1055,7 +1105,7 @@ package body Aclida_Shell_Backend_Tests is
       Assert
         (Registry.Element (Reg.all, 1) = Toy_Ptr,
          "The registry must store the caller's access value, not a copy of the backend");
-      Assert (Find_Handle (Reg.all, +"toy") = Toy_Ptr, "Find must return the exact registered handle");
+      Assert (Find_Handle (Reg.all, "toy") = Toy_Ptr, "Find must return the exact registered handle");
    end Test_Registry_Holds_Non_Owning_Handle;
 
    procedure Test_Root_Register_Shell_Backend_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1503,12 +1553,12 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Install_Uses_Backend_Path (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.48
       pragma Unreferenced (T);
-      Resolved : constant Backend.Resolved_Install_Path := Toy_Ptr.Resolve_Install_Path (+"myapp", +"", +"", +"");
+      Resolved : constant Backend.Resolved_Install_Path := Toy_Ptr.Resolve_Install_Path ("myapp", +"", +"", +"");
       From_Env : Backend.Resolved_Install_Path;
    begin
       Assert (Resolved.Status = Backend.Supported, "The toy backend must report its install as supported");
       Assert (To_Latin_1 (Resolved.Path) = "/toy/myapp", "The install path must come from the backend");
-      From_Env := Install.Resolve_Install_Path_From_Environment (Toy_Object, +"myapp");
+      From_Env := Install.Resolve_Install_Path_From_Environment (Toy_Object, "myapp");
       Assert (From_Env.Status = Backend.Supported, "The backend-agnostic resolver must delegate to the backend");
       Assert (To_Latin_1 (From_Env.Path) = "/toy/myapp", "The resolved path must be the backend's path");
    end Test_Install_Uses_Backend_Path;
@@ -1602,7 +1652,7 @@ package body Aclida_Shell_Backend_Tests is
    begin
       for K in Shells.Shell_Kind loop
          Assert
-           (Shells.Generate_Script (K, +"myapp") = Builtins.Backend (K).Generate_Script (+"myapp"),
+           (Shells.Generate_Script (K, "myapp") = Builtins.Backend (K).Generate_Script ("myapp"),
             "The backend instance's script must stay byte-identical to the catalog generator");
       end loop;
    end Test_Builtin_Scripts_Byte_Identical;
@@ -1626,8 +1676,8 @@ package body Aclida_Shell_Backend_Tests is
       Instance : Backend.Resolved_Install_Path;
    begin
       for K in Shells.Shell_Kind loop
-         Catalog := Install.Resolve_Install_Path (K, +"myapp", +"/home/u", +"/xdg/data", +"/xdg/config");
-         Instance := Builtins.Backend (K).Resolve_Install_Path (+"myapp", +"/home/u", +"/xdg/data", +"/xdg/config");
+         Catalog := Install.Resolve_Install_Path (K, "myapp", +"/home/u", +"/xdg/data", +"/xdg/config");
+         Instance := Builtins.Backend (K).Resolve_Install_Path ("myapp", +"/home/u", +"/xdg/data", +"/xdg/config");
          Assert (Catalog.Status = Instance.Status, "The install status must stay byte-identical");
          Assert (Catalog.Path = Instance.Path, "The install path must stay byte-identical");
       end loop;
@@ -1651,7 +1701,8 @@ package body Aclida_Shell_Backend_Tests is
          Acc := Acc & Root.Shell_Backend_At (App, I).Name;
       end loop;
       Assert
-        (Acc = Shells.Supported_Shell_Names, "The registry listing must stay byte-identical to the catalog listing");
+        (Acc = To_String_Type (Shells.Supported_Shell_Names),
+         "The registry listing must stay byte-identical to the catalog listing");
    end Test_Builtin_Listing_Byte_Identical;
 
    procedure Test_Builtin_Detection_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1664,18 +1715,22 @@ package body Aclida_Shell_Backend_Tests is
    begin
 
       for K in Shells.Shell_Kind loop
-         if Shells.Version_Env_Vars (K)'Length > 0 then
-            Bindings (1) := Detect.Env_Binding'(Name => Shells.Version_Env_Vars (K) (1), Value => +"5.9");
-         elsif Shells.Edition_Env_Vars (K)'Length > 0 then
-            Bindings (1) := Detect.Env_Binding'(Name => Shells.Edition_Env_Vars (K) (1), Value => +"Core");
+         if Natural (Aclida.Containers.String_Vectors.Length (Shells.Version_Env_Vars (K))) > 0 then
+            Bindings (1) :=
+              Detect.Env_Binding'
+                (Name  => To_String_Type (Aclida.Containers.String_Vectors.Element (Shells.Version_Env_Vars (K), 1)),
+                 Value => +"5.9");
+         elsif Natural (Aclida.Containers.String_Vectors.Length (Shells.Edition_Env_Vars (K))) > 0 then
+            Bindings (1) :=
+              Detect.Env_Binding'
+                (Name  => To_String_Type (Aclida.Containers.String_Vectors.Element (Shells.Edition_Env_Vars (K), 1)),
+                 Value => +"Core");
          else
             Bindings (1) := Detect.Env_Binding'(Name => +"ACLIDA_NONE", Value => Empty_String);
          end if;
 
          Detection := Detect_With (Reg, Bindings);
-         Assert
-           (Detection.Status = Detect.Detected,
-            "The catalog probe must still identify " & To_Latin_1 (Shells.Kind_Name (K)));
+         Assert (Detection.Status = Detect.Detected, "The catalog probe must still identify " & (Shells.Kind_Name (K)));
          Assert
            (Detection.Backend = Builtins.Backend (K),
             "The detected backend must be the byte-identical catalog instance");
@@ -1691,7 +1746,7 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
 
       function Meets (Minimum : String; Version : String) return Boolean
-      is (Backend.Version_Meets_Minimum (To_String_Type (Minimum), To_String_Type (Version)));
+      is (Backend.Version_Meets_Minimum (Minimum, To_String_Type (Version)));
    begin
       --  Empty minimum / empty version / unparseable inputs cannot reject.
       Assert (Meets ("", "1.0"), "An empty minimum must accept any version");
@@ -1719,9 +1774,11 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
       Naked : constant Backend.Shell_Backend_Access := Naked_Object'Access;
    begin
-      Assert (Naked.Aliases'Length = 0, "A backend declaring no alias must inherit an empty alias array");
-      Assert (Matches (Naked, +"naked"), "The default Matches_Name must accept the canonical name");
-      Assert (not Matches (Naked, +"other"), "The default Matches_Name must reject a different name");
+      Assert
+        (Natural (Aclida.Containers.String_Vectors.Length (Naked.Aliases)) = 0,
+         "A backend declaring no alias must inherit an empty alias array");
+      Assert (Matches (Naked, "naked"), "The default Matches_Name must accept the canonical name");
+      Assert (not Matches (Naked, "other"), "The default Matches_Name must reject a different name");
    end Test_Default_Aliases_Empty;
 
    procedure Test_Backend_Developer_Data_Within_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1730,13 +1787,19 @@ package body Aclida_Shell_Backend_Tests is
 
       procedure Check (B : Backend.Shell_Backend_Access) is
       begin
-         Assert (Length (B.Name) <= Backend.Max_Name_Length, "A name must stay within Max_Name_Length");
-         Assert (Length (B.Display_Name) <= Backend.Max_Name_Length, "A display name must stay within Max_Name_Length");
          Assert
-           (Length (B.Usage_Example (+"myapp")) <= Backend.Max_Text_Length,
+           (Length (To_String_Type (B.Name)) <= Backend.Max_Name_Length, "A name must stay within Max_Name_Length");
+         Assert
+           (Length (To_String_Type (B.Display_Name)) <= Backend.Max_Name_Length,
+            "A display name must stay within Max_Name_Length");
+         Assert
+           (Length (To_String_Type (B.Usage_Example ("myapp"))) <= Backend.Max_Text_Length,
             "A usage example must stay within Max_Text_Length");
-         for Alias of B.Aliases loop
-            Assert (Length (Alias) <= Backend.Max_Name_Length, "An alias must stay within Max_Name_Length");
+         for Position in 1 .. Natural (Aclida.Containers.String_Vectors.Length (B.Aliases)) loop
+            Assert
+              (Length (To_String_Type (Aclida.Containers.String_Vectors.Element (B.Aliases, Position)))
+               <= Backend.Max_Name_Length,
+               "An alias must stay within Max_Name_Length");
          end loop;
       end Check;
    begin
@@ -1751,16 +1814,24 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
       Plain : constant Backend.Shell_Backend_Access := Defaults_Object'Access;
    begin
-      Assert (Is_Empty (Plain.Name), "The default Name is empty");
-      Assert (Is_Empty (Plain.Display_Name), "The default Display_Name is empty");
-      Assert (Is_Empty (Plain.Usage_Example (+"myapp")), "The default Usage_Example is empty");
-      Assert (Plain.Aliases'Length = 0, "The default Aliases is empty");
-      Assert (Plain.Version_Env_Vars'Length = 0, "The default Version_Env_Vars is empty");
-      Assert (Plain.Edition_Env_Vars'Length = 0, "The default Edition_Env_Vars is empty");
-      Assert (Plain.Hint_Env_Vars'Length = 0, "The default Hint_Env_Vars is empty");
-      Assert (Plain.Shell_Name_Suffixes'Length = 0, "The default Shell_Name_Suffixes is empty");
+      Assert (Is_Empty (To_String_Type (Plain.Name)), "The default Name is empty");
+      Assert (Is_Empty (To_String_Type (Plain.Display_Name)), "The default Display_Name is empty");
+      Assert (Is_Empty (To_String_Type (Plain.Usage_Example ("myapp"))), "The default Usage_Example is empty");
+      Assert (Natural (Aclida.Containers.String_Vectors.Length (Plain.Aliases)) = 0, "The default Aliases is empty");
       Assert
-        (To_Latin_1 (Install_Text (Plain, +"myapp")) = "To enable  completions for myapp:" & ASCII.LF & "  ",
+        (Natural (Aclida.Containers.String_Vectors.Length (Plain.Version_Env_Vars)) = 0,
+         "The default Version_Env_Vars is empty");
+      Assert
+        (Natural (Aclida.Containers.String_Vectors.Length (Plain.Edition_Env_Vars)) = 0,
+         "The default Edition_Env_Vars is empty");
+      Assert
+        (Natural (Aclida.Containers.String_Vectors.Length (Plain.Hint_Env_Vars)) = 0,
+         "The default Hint_Env_Vars is empty");
+      Assert
+        (Natural (Aclida.Containers.String_Vectors.Length (Plain.Shell_Name_Suffixes)) = 0,
+         "The default Shell_Name_Suffixes is empty");
+      Assert
+        ((Install_Text (Plain, "myapp")) = "To enable  completions for myapp:" & ASCII.LF & "  ",
          "The default install instructions are the header around the empty display name and example");
    end Test_Backend_Primitive_Defaults;
 
@@ -1809,16 +1880,16 @@ package body Aclida_Shell_Backend_Tests is
            (Builtins.Backend (K).Display_Name = Shells.Kind_Display_Name (K),
             "The built-in display name must delegate to the catalog");
          Assert
-           (Builtins.Backend (K).Usage_Example (+"myapp") = Shells.Kind_Usage_Example (K, +"myapp"),
+           (Builtins.Backend (K).Usage_Example ("myapp") = Shells.Kind_Usage_Example (K, "myapp"),
             "The built-in usage example must delegate to the catalog");
          Assert
            (Builtins.Backend (K).Minimum_Version = Shells.Minimum_Version (K),
             "The built-in minimum version must delegate to the catalog");
          Assert
-           (Install_Text (Builtins.Backend (K), +"myapp") = Shells.Generate_Install_Instructions (K, +"myapp"),
+           (Install_Text (Builtins.Backend (K), "myapp") = Shells.Generate_Install_Instructions (K, "myapp"),
             "The built-in install instructions must delegate to the catalog");
          Assert
-           (Builtins.Backend (K).Unsupported_Message (+"myapp") = Install.Unsupported_Message (K, +"myapp"),
+           (Builtins.Backend (K).Unsupported_Message ("myapp") = Install.Unsupported_Message (K, "myapp"),
             "The built-in unsupported message must delegate to the catalog");
       end loop;
       Assert (Builtins.Backend (Shells.Bash).Detection_Priority = 2, "Bash priority is 2");
@@ -1826,7 +1897,7 @@ package body Aclida_Shell_Backend_Tests is
       Assert (Builtins.Backend (Shells.Fish).Detection_Priority = 3, "Fish priority is 3");
       Assert (Builtins.Backend (Shells.Powershell).Detection_Priority = 4, "PowerShell priority is 4");
       Assert
-        (not Is_Empty (Builtins.Backend (Shells.Powershell).Unsupported_Message (+"myapp")),
+        (not Is_Empty (To_String_Type (Builtins.Backend (Shells.Powershell).Unsupported_Message ("myapp"))),
          "PowerShell must explain why automatic installation is unsupported");
    end Test_Builtin_Delegation_Primitives;
 
@@ -1878,11 +1949,11 @@ package body Aclida_Shell_Backend_Tests is
 
       --  Backend-agnostic resolver: HOME absent, XDG_DATA_HOME present.
       Set_Env ("XDG_DATA_HOME", "/xdg/data2");
-      From_Env := Install.Resolve_Install_Path_From_Environment (Toy_Object, +"myapp");
+      From_Env := Install.Resolve_Install_Path_From_Environment (Toy_Object, "myapp");
       Assert (To_Latin_1 (From_Env.Path) = "/toy/myapp", "The backend resolver must delegate to the backend");
 
       --  PowerShell has no follow-up action after an install.
-      Assert (Is_Empty (Install.Reload_Hint (Shells.Powershell)), "PowerShell has no reload hint");
+      Assert (Is_Empty (To_String_Type (Install.Reload_Hint (Shells.Powershell))), "PowerShell has no reload hint");
    end Test_Install_Env_Resolution_And_Reload;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -1892,5 +1963,61 @@ package body Aclida_Shell_Backend_Tests is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shell_Backend_Test_Case));
       return Result;
    end Suite;
+
+   procedure Test_Non_ASCII_Text_Through_Every_Backend (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.30
+      pragma Unreferenced (T);
+      --  U+00E9 in UTF-8: the name, the value and the description carry it.
+      Acute  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      App    : constant Aclida.UTF_8.UTF_8_String := "app" & Acute;
+      Result : Completion.Completion_Result := Completion.Empty_Result;
+   begin
+      Completion.Append (Result, To_String_Type ("v" & Acute & ":x"), To_String_Type ("d" & Acute));
+      for K in Shells.Shell_Kind loop
+         declare
+            Script  : constant String := Shells.Generate_Script (K, App);
+            Install : constant String := Shells.Generate_Install_Instructions (K, App);
+            Output  : constant String := Shells.Format_Output (K, Result);
+         begin
+            Assert (Has (Script, App), "Generate_Script must carry the non-ASCII name verbatim");
+            Assert (Has (Install, App), "Generate_Install_Instructions must carry the non-ASCII name verbatim");
+            Assert (Has (Output, "v" & Acute), "Format_Output must carry the non-ASCII value verbatim");
+            --  Bash emits the values only: no description line.
+            if K /= Shells.Bash then
+               Assert (Has (Output, "d" & Acute), "Format_Output must carry the non-ASCII description verbatim");
+            end if;
+         end;
+      end loop;
+      Assert
+        (Shells.Format_Output (Shells.Bash, Result) = "0" & ASCII.LF & "v" & Acute & ":x" & ASCII.LF,
+         "Bash output must be the directive then the value, byte for byte");
+   end Test_Non_ASCII_Text_Through_Every_Backend;
+
+   procedure Test_Install_Env_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.48
+      pragma Unreferenced (T);
+      --  Not UTF-8: a HOME value is raw octets (ADR-0045, A5) and must reach the path unchanged.
+      Raw      : constant String := Character'Val (16#FF#) & "/home";
+      Resolved : Install.Resolved_Install_Path;
+   begin
+      Resolved := Install.Resolve_Install_Path (Shells.Bash, "myapp", To_String_Type (Raw), Empty_String, Empty_String);
+      Assert (Resolved.Status = Backend.Supported, "Bash install must resolve from HOME");
+      Assert
+        (To_UTF_8 (Resolved.Path) = Raw & "/.local/share/bash-completion/completions/myapp",
+         "the HOME octets must reach the Bash path unchanged");
+      Resolved := Install.Resolve_Install_Path (Shells.Zsh, "myapp", To_String_Type (Raw), Empty_String, Empty_String);
+      Assert (To_UTF_8 (Resolved.Path) = Raw & "/.zfunc/_myapp", "the HOME octets must reach the Zsh path unchanged");
+   end Test_Install_Env_Raw_Octets_Kept;
+
+   procedure Test_Detect_Version_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.49
+      pragma Unreferenced (T);
+      --  Not UTF-8 in front of a parsable version: the version octets are kept as they are.
+      Raw      : constant String := Character'Val (16#FF#) & "5.2";
+      Detected : constant Detect.Shell_Detection := Detect_With (Builtin_Registry, [E ("BASH_VERSION", Raw)]);
+   begin
+      Assert (Detected.Status = Detect.Detected, "a BASH_VERSION signal must detect Bash");
+      Assert (To_UTF_8 (Detected.Version) = Raw, "the version octets must reach the detection unchanged");
+   end Test_Detect_Version_Raw_Octets_Kept;
 
 end Aclida_Shell_Backend_Tests;

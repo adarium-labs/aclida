@@ -3,6 +3,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -57,7 +58,7 @@ package body Aclida_Unified_Defaults_Tests is
    end Count_Occurrences;
 
    --  A dynamic completion provider that always returns 300 candidates.
-   function Many_Candidates (Incomplete : String_Type) return Comp.Completion_Result is
+   function Many_Candidates (Incomplete : Aclida.UTF_8.UTF_8_String) return Comp.Completion_Result is
       pragma Unreferenced (Incomplete);
       Result : Comp.Completion_Result := Comp.Empty_Result;
    begin

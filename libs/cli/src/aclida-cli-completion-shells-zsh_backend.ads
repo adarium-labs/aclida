@@ -23,6 +23,8 @@
 --  Thread Safety: Thread-safe
 --  SPARK Status: Non-SPARK
 
+with Aclida.UTF_8;
+
 package Aclida.CLI.Completion.Shells.Zsh_Backend is
 
    --  Generate the Zsh completion script.
@@ -31,7 +33,7 @@ package Aclida.CLI.Completion.Shells.Zsh_Backend is
    --
    --  @param App_Name The application binary name
    --  @return Complete Zsh script as a string
-   function Generate_Script (App_Name : String_Type) return String_Type;
+   function Generate_Script (App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    --  Format completion result for Zsh.
    --  Line 1: directive code. Lines 2+: value:description per line.
@@ -39,12 +41,12 @@ package Aclida.CLI.Completion.Shells.Zsh_Backend is
    --
    --  @param Result The completion candidates
    --  @return Formatted output string
-   function Format_Output (Result : Completion_Result) return String_Type;
+   function Format_Output (Result : Completion_Result) return Aclida.UTF_8.UTF_8_String;
 
    --  Generate Zsh-specific installation instructions.
    --
    --  @param App_Name The application binary name
    --  @return Multi-line instruction text
-   function Generate_Install_Instructions (App_Name : String_Type) return String_Type;
+   function Generate_Install_Instructions (App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
 end Aclida.CLI.Completion.Shells.Zsh_Backend;

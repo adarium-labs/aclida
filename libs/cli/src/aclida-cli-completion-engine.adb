@@ -573,7 +573,8 @@ package body Aclida.CLI.Completion.Engine is
          Result   : Completion_Result := Empty_Result;
       begin
          if Provider /= null then
-            return Provider (Prefix);
+            --  Boundary U5c: the provider takes the UTF-8 word (Completion_Provider_Access).
+            return Provider (Aclida.CLI.Text_Seam.Message_Text_Of (Prefix));
          elsif Hint /= No_Hint then
             return Apply_Value_Hint (Hint);
          end if;

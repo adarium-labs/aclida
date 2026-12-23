@@ -1885,7 +1885,7 @@ package body Aclida_I18n_Tests is
       --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Message : constant String :=
-        To_Latin_1 (Install.Unsupported_Message (Shells.Powershell, To_String_Type ("myapp")));
+        To_Latin_1 (To_String_Type (Install.Unsupported_Message (Shells.Powershell, "myapp")));
    begin
       I18n.Deactivate;
       Assert
@@ -1904,14 +1904,14 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       Assert
-        (To_Latin_1 (Shells.Kind_Description (Shells.Bash)) = "Bash completion script",
+        ((Shells.Kind_Description (Shells.Bash)) = "Bash completion script",
          String'("Kind_Description identity golden for Bash mismatch, got '")
-         & To_Latin_1 (Shells.Kind_Description (Shells.Bash))
+         & (Shells.Kind_Description (Shells.Bash))
          & String'("'"));
       Assert
-        (To_Latin_1 (Shells.Kind_Description (Shells.Zsh)) = "Zsh completion script",
+        ((Shells.Kind_Description (Shells.Zsh)) = "Zsh completion script",
          String'("Kind_Description identity golden for Zsh mismatch, got '")
-         & To_Latin_1 (Shells.Kind_Description (Shells.Zsh))
+         & (Shells.Kind_Description (Shells.Zsh))
          & String'("'"));
    end Test_Completion_Shell_Descriptions_Identity;
 

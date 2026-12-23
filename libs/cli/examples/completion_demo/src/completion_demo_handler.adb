@@ -31,7 +31,7 @@ package body Completion_Demo_Handler is
       Strings.Allow_Values (Tag_Option, Allowed_Tags);
    end Register_Constraints;
 
-   function Provide_Format_Completions (Incomplete : String_Type) return Completion.Completion_Result is
+   function Provide_Format_Completions (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion.Completion_Result is
       pragma Unreferenced (Incomplete);
       Result : Completion_Result := Empty_Result;
    begin

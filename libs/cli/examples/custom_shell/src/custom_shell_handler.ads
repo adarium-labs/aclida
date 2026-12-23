@@ -42,6 +42,7 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Completion;
+with Aclida.UTF_8;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Completion.Shells.Backend;
 with Aclida.CLI.Context;
@@ -63,28 +64,28 @@ package Custom_Shell_Handler is
    type Nu_Backend is new Backend.Shell_Backend with null record;
 
    overriding
-   function Name (Self : Nu_Backend) return String_Type;
+   function Name (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Display_Name (Self : Nu_Backend) return String_Type;
+   function Display_Name (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Description (Self : Nu_Backend) return String_Type;
+   function Description (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Usage_Example (Self : Nu_Backend; App_Name : String_Type) return String_Type;
+   function Usage_Example (Self : Nu_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Aliases (Self : Nu_Backend) return Shells.Shell_Name_Array;
 
    overriding
-   function Minimum_Version (Self : Nu_Backend) return String_Type;
+   function Minimum_Version (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Generate_Script (Self : Nu_Backend; App_Name : String_Type) return String_Type;
+   function Generate_Script (Self : Nu_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Format_Output (Self : Nu_Backend; Result : Completion.Completion_Result) return String_Type;
+   function Format_Output (Self : Nu_Backend; Result : Completion.Completion_Result) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Version_Env_Vars (Self : Nu_Backend) return Shells.Shell_Name_Array;
@@ -107,13 +108,13 @@ package Custom_Shell_Handler is
    overriding
    function Resolve_Install_Path
      (Self            : Nu_Backend;
-      App_Name        : String_Type;
+      App_Name        : Aclida.UTF_8.UTF_8_String;
       Home            : String_Type;
       XDG_Data_Home   : String_Type;
       XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path;
 
    overriding
-   function Reload_Hint (Self : Nu_Backend) return String_Type;
+   function Reload_Hint (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String;
 
    --  The single application-owned instance.  Library level + aliased so its
    --  'Access value can be stored in the per-root registry (ADR-0015).

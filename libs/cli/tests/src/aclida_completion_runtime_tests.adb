@@ -17,6 +17,7 @@
 --  options, with ACLIDA_COMPLETE_SHELL=bash (words split on '=') and
 --  ACLIDA_COMPLETE_SHELL=zsh (one cursor word, zsh output format).
 
+with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 
 with AUnit.Assertions; use AUnit.Assertions;
@@ -195,7 +196,7 @@ package body Aclida_Completion_Runtime_Tests is
       Add (A);
       Add (B);
       Add (C);
-      return To_UTF_8 (Zsh_Backend.Format_Output (Result));
+      return Zsh_Backend.Format_Output (Result);
    end Zsh_Values;
 
    --  True when Output has a candidate line that starts with Value.
@@ -487,9 +488,9 @@ package body Aclida_Completion_Runtime_Tests is
       Restore_Env;
    end Test_Absent_Or_Empty_Variables_Keep_Cursor_And_Backend;
 
-   function Raising_Provider (Incomplete : String_Type) return Comp.Completion_Result;
+   function Raising_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Comp.Completion_Result;
 
-   function Raising_Provider (Incomplete : String_Type) return Comp.Completion_Result is
+   function Raising_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Comp.Completion_Result is
       pragma Unreferenced (Incomplete);
    begin
       return raise Program_Error with "provider defect";

@@ -7,24 +7,24 @@
 --  Requirements Implementation:
 --    @relation(FUNC-SHELL-009)
 
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Completion.Shells.Ascii_Text;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Types;
 with Aclida.Containers.String_Vectors;
-with String_Types; use String_Types;
+with String_Types;
+
+with Aclida.UTF_8_Storage;
 
 package body Aclida.CLI.Completion.Shells.Registry is
+   package Storage renames Aclida.UTF_8_Storage;
 
    package Args renames Aclida.CLI.Arguments;
    package Info_Vectors renames Aclida.CLI.Arguments.Enumeration_Value_Info_Vectors;
    package Value_Vectors renames Aclida.Containers.String_Vectors;
-
-   --  A backend text (String_Type) as UTF-8: the total path (ADR-0045).
-   function Backend_Text (Item : String_Type) return Aclida.UTF_8.UTF_8_String
-   is (Aclida.CLI.Text_Seam.Message_Text (String_Types.To_UTF_8 (Item), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
    package Detail_Vectors renames Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Ascii_Text renames Aclida.CLI.Completion.Shells.Ascii_Text;
 
    ---------------------------------------------------------------------------
    --  Registry-aware selector argument
@@ -77,64 +77,52 @@ package body Aclida.CLI.Completion.Shells.Registry is
    --  With Quoted, every name and alias is wrapped in single quotes, exactly
    --  as the enumeration diagnostics do (FUNC-DIAG-010), so the rejection
    --  message is byte-identical to the catalog channel (A68).
-   function Allowed_Description (Arg : Shell_Selector_Argument; Quoted : Boolean) return String_Type is
-      function Q (S : String_Type) return String_Type
-      is (if Quoted then To_String_Type ("'") & S & To_String_Type ("'") else S);
+   function Allowed_Description (Arg : Shell_Selector_Argument; Quoted : Boolean) return Aclida.UTF_8.UTF_8_String is
+      function Q (S : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+      is (if Quoted then "'" & S & "'" else S);
 
-      Result : String_Type := Empty_String;
+      Result : Storage.Stored_String;
       First  : Boolean := True;
    begin
       for I in 1 .. Length (Arg.Registry_Handle.all) loop
          declare
-            B : constant Shell_Backend_Access := Element (Arg.Registry_Handle.all, I);
+            B       : constant Shell_Backend_Access := Element (Arg.Registry_Handle.all, I);
+            Aliases : constant Shell_Name_Array := B.Aliases;
          begin
             if not First then
-               Result := Result & To_String_Type (", ");
+               Storage.Append (Result, ", ");
             end if;
-            Result := Result & Q (B.Name);
-            for Alias of B.Aliases loop
-               Result := Result & To_String_Type ("/") & Q (Alias);
+            Storage.Append (Result, Q (B.Name));
+            for Position in 1 .. Natural (Value_Vectors.Length (Aliases)) loop
+               Storage.Append (Result, "/" & Q (Value_Vectors.Element (Aliases, Position)));
             end loop;
             First := False;
          end;
       end loop;
-      return Result;
+      return Storage.Value (Result);
    end Allowed_Description;
 
    ---------------------------------------------------------------------------
    --  Registry storage
    ---------------------------------------------------------------------------
 
-   --  Working bound of the join helper below: far above any bounded developer
-   --  string yet far below Natural'Last.
-   Max_Joined_Length : constant := 1_000_000;
+   --  Simple case folding of a developer-provided name, ASCII letters only:
+   --  one octet to one octet, so the length is kept and no UTF-8 sequence is
+   --  altered.
+   function Lowered (Source : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Ascii_Text.Lower (Source))
+   with SPARK_Mode => On, Pre => Source'Length <= Max_Name_Length, Post => Lowered'Result'Length = Source'Length;
 
-   --  Simple case folding of a developer-provided name: one code point to one, so
-   --  the length is kept (the contract of Simple_To_Lower).
-   function Lowered (Source : String_Type) return String_Type
-   with SPARK_Mode => On, Pre => Length (Source) <= Max_Name_Length, Post => Length (Lowered'Result) = Length (Source)
-   is
-   begin
-      return Simple_To_Lower (Source);
-   end Lowered;
-
-   --  Concatenation whose result length is stated exactly, so the collision
-   --  message is a chain of small linear-arithmetic obligations.
-   function Join (Left, Right : String_Type) return String_Type
-   is (Left & Right)
-   with
-     SPARK_Mode => On,
-     Pre        => Length (Left) <= Max_Joined_Length and then Length (Right) <= Max_Joined_Length,
-     Post       => Length (Join'Result) = Length (Left) + Length (Right);
+   --  A developer-provided name or alias fits the documented bound.
+   function Within_Name_Bound (Name : Aclida.UTF_8.UTF_8_String) return Boolean
+   is (Name'Length <= Max_Name_Length);
 
    --  The "already registered" failure naming a developer-provided value.
-   function Collision_Error (Value : String_Type) return Aclida.Errors.String_Error
-   with SPARK_Mode => On, Pre => Length (Value) <= Max_Name_Length
+   function Collision_Error (Value : Aclida.UTF_8.UTF_8_String) return Aclida.Errors.String_Error
+   with SPARK_Mode => On, Pre => Value'Length <= Max_Name_Length
    is
-      Prefix : constant String_Type := To_String_Type ("shell backend name '");
-      Suffix : constant String_Type := To_String_Type ("' is already registered");
    begin
-      return Aclida.CLI.Text_Seam.Make_Error (Join (Join (Prefix, Lowered (Value)), Suffix));
+      return Aclida.CLI.Text_Seam.Make_Error ("shell backend name '" & Lowered (Value) & "' is already registered");
    end Collision_Error;
 
    --  Why a candidate backend is refused, if it is.
@@ -147,59 +135,62 @@ package body Aclida.CLI.Completion.Shells.Registry is
    --  backend (Colliding then holds the first such value), else Accepted.
    procedure Find_Collision
      (Registry          : Shell_Backend_Registry;
-      Candidate_Name    : String_Type;
+      Candidate_Name    : Aclida.UTF_8.UTF_8_String;
       Candidate_Aliases : Shell_Name_Array;
       Reason            : out Rejection_Reason;
-      Colliding         : out String_Type)
+      Colliding         : out Storage.Stored_String)
    with
      SPARK_Mode => On,
      Pre        =>
        Is_Valid (Registry)
        and then Length (Registry) <= Max_Registered_Backends
-       and then Length (Candidate_Name) <= Max_Name_Length
-       and then (for all Index in Candidate_Aliases'Range => Length (Candidate_Aliases (Index)) <= Max_Name_Length),
+       and then Candidate_Name'Length <= Max_Name_Length
+       and then (for all Index in 1 .. Natural (Value_Vectors.Length (Candidate_Aliases)) =>
+                   Within_Name_Bound (Value_Vectors.Element (Candidate_Aliases, Index))),
      Post       =>
-       Length (Colliding) <= Max_Name_Length
+       Storage.Length (Colliding) <= Max_Name_Length
        and then (if Reason = Accepted then Length (Registry) < Max_Registered_Backends)
    is
       Matched : Boolean;
    begin
-      Colliding := To_String_Type ("");
+      Colliding := Storage.To_Stored ("");
       if Length (Registry) >= Max_Registered_Backends then
          Reason := Registry_Full;
          return;
       end if;
-      if Length (Candidate_Name) = 0 then
+      if Candidate_Name'Length = 0 then
          Reason := Empty_Name;
          return;
       end if;
-      for Index in Candidate_Aliases'Range loop
-         if Length (Candidate_Aliases (Index)) = 0 then
-            Reason := Empty_Alias;
-            return;
-         end if;
+      for Index in 1 .. Natural (Value_Vectors.Length (Candidate_Aliases)) loop
+         declare
+            Alias : constant Aclida.UTF_8.UTF_8_String := Value_Vectors.Element (Candidate_Aliases, Index);
+         begin
+            if Alias'Length = 0 then
+               Reason := Empty_Alias;
+               return;
+            end if;
+         end;
       end loop;
 
       Reason := Name_Collision;
       for I in 1 .. Length (Registry) loop
          declare
-            Existing  : constant Shell_Backend_Access := Element (Registry, I);
-            --  Local copies: a formal cannot be the actual of Matches_Name (Extensions_Visible, uxstring).
-            Name_Copy : constant String_Type := Candidate_Name;
+            Existing : constant Shell_Backend_Access := Element (Registry, I);
          begin
-            Existing.Matches_Name (Name_Copy, Matched);
+            Existing.Matches_Name (Candidate_Name, Matched);
             if Matched then
-               Colliding := Candidate_Name;
+               Colliding := Storage.To_Stored (Candidate_Name);
                return;
             end if;
 
-            for Index in Candidate_Aliases'Range loop
+            for Index in 1 .. Natural (Value_Vectors.Length (Candidate_Aliases)) loop
                declare
-                  Alias_Copy : constant String_Type := Candidate_Aliases (Index);
+                  Alias : constant Aclida.UTF_8.UTF_8_String := Value_Vectors.Element (Candidate_Aliases, Index);
                begin
-                  Existing.Matches_Name (Alias_Copy, Matched);
+                  Existing.Matches_Name (Alias, Matched);
                   if Matched then
-                     Colliding := Alias_Copy;
+                     Colliding := Storage.To_Stored (Alias);
                      return;
                   end if;
                end;
@@ -225,8 +216,9 @@ package body Aclida.CLI.Completion.Shells.Registry is
    end Append_Handle;
 
    --  The failure reported for a refused candidate.
-   function Rejection_Error (Reason : Rejection_Reason; Colliding : String_Type) return Aclida.Errors.String_Error
-   with SPARK_Mode => On, Pre => Length (Colliding) <= Max_Name_Length
+   function Rejection_Error
+     (Reason : Rejection_Reason; Colliding : Storage.Stored_String) return Aclida.Errors.String_Error
+   with SPARK_Mode => On, Pre => Storage.Length (Colliding) <= Max_Name_Length
    is
    begin
       case Reason is
@@ -240,7 +232,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
             return Aclida.CLI.Text_Seam.Make_Error ("shell backend alias must not be empty");
 
          when Name_Collision | Accepted =>
-            return Collision_Error (Colliding);
+            return Collision_Error (Storage.Value (Colliding));
       end case;
    end Rejection_Error;
 
@@ -248,10 +240,10 @@ package body Aclida.CLI.Completion.Shells.Registry is
      (Registry : in out Shell_Backend_Registry; Backend : Shell_Backend_Access; Result : out Result_Type)
    with SPARK_Mode => On
    is
-      Candidate_Name    : constant String_Type := Backend.Name;
+      Candidate_Name    : constant Aclida.UTF_8.UTF_8_String := Backend.Name;
       Candidate_Aliases : constant Shell_Name_Array := Backend.Aliases;
       Reason            : Rejection_Reason;
-      Colliding         : String_Type;
+      Colliding         : Storage.Stored_String;
    begin
       --  Fail-fast: the registry is left unchanged and the failure names the
       --  colliding value (llr_20_shell.43), the full registry (.52), or the
@@ -272,18 +264,17 @@ package body Aclida.CLI.Completion.Shells.Registry is
    --  Lookup and listing
    ---------------------------------------------------------------------------
 
-   procedure Find (Registry : Shell_Backend_Registry; Name : String_Type; Backend : out Nullable_Shell_Backend_Access)
+   procedure Find
+     (Registry : Shell_Backend_Registry; Name : Aclida.UTF_8.UTF_8_String; Backend : out Nullable_Shell_Backend_Access)
    with SPARK_Mode => On
    is
-      --  A local copy: a formal cannot be the actual of Matches_Name (Extensions_Visible, uxstring).
-      Name_Copy : constant String_Type := Name;
-      Matched   : Boolean;
+      Matched : Boolean;
    begin
       for I in 1 .. Length (Registry) loop
          declare
             B : constant Shell_Backend_Access := Element (Registry, I);
          begin
-            B.Matches_Name (Name_Copy, Matched);
+            B.Matches_Name (Name, Matched);
             if Matched then
                Backend := B;
                return;
@@ -293,7 +284,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
       Backend := null;
    end Find;
 
-   function Is_Registered (Registry : Shell_Backend_Registry; Name : String_Type) return Boolean is
+   function Is_Registered (Registry : Shell_Backend_Registry; Name : Aclida.UTF_8.UTF_8_String) return Boolean is
       Found : Nullable_Shell_Backend_Access;
    begin
       Find (Registry, Name, Found);
@@ -334,30 +325,18 @@ package body Aclida.CLI.Completion.Shells.Registry is
    function Rejection_Message
      (Argument_Instance : Shell_Selector_Argument; Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is
-      Name : constant String_Type := To_String_Type (Value);
+      Allowed : constant Aclida.UTF_8.UTF_8_String := Allowed_Description (Argument_Instance, Quoted => True);
    begin
-      if Is_Registered (Argument_Instance.Registry_Handle.all, Name) then
+      if Is_Registered (Argument_Instance.Registry_Handle.all, Value) then
          return "";
       end if;
 
       return
-        To_UTF_8
-          (String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "value '{0}' is not one of the allowed values: {1}",
-                 Ctxt    => "error",
-                 Params  =>
-                   [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Name)),
-                    2 =>
-                      I18n_Calls.To_Param
-                        (Aclida.CLI.Text_Seam.Message_Text_Of
-                           (Allowed_Description (Argument_Instance, Quoted => True)))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type ("value '")
-                      & Name
-                      & To_String_Type ("' is not one of the allowed values: ")
-                      & Allowed_Description (Argument_Instance, Quoted => True)))));
+        I18n_Calls.Tr_Template
+          (Msgid   => "value '{0}' is not one of the allowed values: {1}",
+           Ctxt    => "error",
+           Params  => [1 => I18n_Calls.To_Param (Value), 2 => I18n_Calls.To_Param (Allowed)],
+           Default => "value '" & Value & "' is not one of the allowed values: " & Allowed);
    end Rejection_Message;
 
    overriding
@@ -368,7 +347,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
    begin
       --  A rejected value leaves Arg unchanged and returns the registry's
       --  rejection (ADR-0041); the source boundary appends it.
-      if Is_Registered (Arg.Registry_Handle.all, To_String_Type (Value)) then
+      if Is_Registered (Arg.Registry_Handle.all, Value) then
          Args.Add_Value_From_String (Args.Argument (Arg), Value, Outcome);
       else
          Outcome := Aclida.CLI.Types.Validation_Failure (Rejection_Message (Arg, Value));
@@ -378,7 +357,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
    overriding
    function Get_Allowed_Values_Description (Arg : Shell_Selector_Argument) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_UTF_8 (Allowed_Description (Arg, Quoted => False));
+      return Allowed_Description (Arg, Quoted => False);
    end Get_Allowed_Values_Description;
 
    overriding
@@ -387,9 +366,13 @@ package body Aclida.CLI.Completion.Shells.Registry is
       Any     : Boolean := False;
    begin
       for I in 1 .. Length (Arg.Registry_Handle.all) loop
-         if Length (Element (Arg.Registry_Handle.all, I).Description) > 0 then
-            Any := True;
-         end if;
+         declare
+            Description : constant Aclida.UTF_8.UTF_8_String := Element (Arg.Registry_Handle.all, I).Description;
+         begin
+            if Description'Length > 0 then
+               Any := True;
+            end if;
+         end;
       end loop;
 
       if not Any then
@@ -401,14 +384,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
             B : constant Shell_Backend_Access := Element (Arg.Registry_Handle.all, I);
          begin
             Detail_Vectors.Append
-              (Details,
-               Args.Make_Allowed_Value_Detail
-                 (Label       =>
-                    Aclida.CLI.Text_Seam.Message_Text
-                      (String_Types.To_UTF_8 (B.Name), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
-                  Description =>
-                    Aclida.CLI.Text_Seam.Message_Text
-                      (String_Types.To_UTF_8 (B.Description), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)));
+              (Details, Args.Make_Allowed_Value_Detail (Label => B.Name, Description => B.Description));
          end;
       end loop;
       return Details;
@@ -419,7 +395,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
       Values : Args.Text_Lists.List := Args.Text_Lists.Empty_List;
    begin
       for I in 1 .. Length (Arg.Registry_Handle.all) loop
-         Args.Text_Lists.Append (Values, Backend_Text (Element (Arg.Registry_Handle.all, I).Name));
+         Args.Text_Lists.Append (Values, Element (Arg.Registry_Handle.all, I).Name);
       end loop;
       return Args.Text_Lists.To_Vector (Values);
    end Get_Completion_Values;
@@ -429,12 +405,16 @@ package body Aclida.CLI.Completion.Shells.Registry is
       Values : Args.Text_Lists.List := Args.Text_Lists.Empty_List;
    begin
       for I in 1 .. Length (Arg.Registry_Handle.all) loop
-         Args.Text_Lists.Append (Values, Backend_Text (Element (Arg.Registry_Handle.all, I).Name));
+         Args.Text_Lists.Append (Values, Element (Arg.Registry_Handle.all, I).Name);
       end loop;
       for I in 1 .. Length (Arg.Registry_Handle.all) loop
-         for Alias of Element (Arg.Registry_Handle.all, I).Aliases loop
-            Args.Text_Lists.Append (Values, Backend_Text (Alias));
-         end loop;
+         declare
+            Aliases : constant Shell_Name_Array := Element (Arg.Registry_Handle.all, I).Aliases;
+         begin
+            for Position in 1 .. Natural (Value_Vectors.Length (Aliases)) loop
+               Args.Text_Lists.Append (Values, Value_Vectors.Element (Aliases, Position));
+            end loop;
+         end;
       end loop;
       return Args.Text_Lists.To_Vector (Values);
    end Get_Accepted_Values;
@@ -447,23 +427,18 @@ package body Aclida.CLI.Completion.Shells.Registry is
          declare
             B       : constant Shell_Backend_Access := Element (Arg.Registry_Handle.all, I);
             Aliases : Args.Text_Lists.List := Args.Text_Lists.Empty_List;
+            Names   : constant Shell_Name_Array := B.Aliases;
          begin
-            for Alias of B.Aliases loop
-               Args.Text_Lists.Append (Aliases, Backend_Text (Alias));
+            for Position in 1 .. Natural (Value_Vectors.Length (Names)) loop
+               Args.Text_Lists.Append (Aliases, Value_Vectors.Element (Names, Position));
             end loop;
             Info_Vectors.Append
               (Info.Values,
                Args.Make_Enumeration_Value_Info
-                 (Value       =>
-                    Aclida.CLI.Text_Seam.Message_Text
-                      (String_Types.To_UTF_8 (B.Name), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
-                  Image       =>
-                    Aclida.CLI.Text_Seam.Message_Text
-                      (String_Types.To_UTF_8 (To_Upper (B.Name)), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
+                 (Value       => B.Name,
+                  Image       => Aclida.UTF_8.UTF_8_String'(Ascii_Text.Upper (B.Name)),
                   Aliases     => Args.Text_Lists.To_Vector (Aliases),
-                  Description =>
-                    Aclida.CLI.Text_Seam.Message_Text
-                      (String_Types.To_UTF_8 (B.Description), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)));
+                  Description => B.Description));
          end;
       end loop;
       return Info;

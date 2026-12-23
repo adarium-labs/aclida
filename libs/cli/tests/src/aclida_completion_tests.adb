@@ -209,18 +209,18 @@ package body Aclida_Completion_Tests is
    function Join_Text (List : Shells.Shell_Name_Array; Separator : String) return String is
       Acc : String_Type := +"";
    begin
-      for I in List'Range loop
-         if I /= List'First then
+      for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (List)) loop
+         if I /= 1 then
             Acc := Acc & To_String_Type (Separator);
          end if;
-         Acc := Acc & List (I);
+         Acc := Acc & To_String_Type (Aclida.Containers.String_Vectors.Element (List, I));
       end loop;
       return To_Latin_1 (Acc);
    end Join_Text;
 
-   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
+   function Static_Completion_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result;
 
-   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result is
+   function Static_Completion_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result is
       pragma Unreferenced (Incomplete);
    begin
       return Single_Result (+"json", +"JSON output");
@@ -496,16 +496,16 @@ package body Aclida_Completion_Tests is
       Shell : Shells.Shell_Kind;
       Found : Boolean;
    begin
-      Found := Shells.Parse_Shell_Name (+"bash", Shell);
+      Found := Shells.Parse_Shell_Name ("bash", Shell);
       Assert (Found and then Shell = Shells.Bash, "Parse_Shell_Name should parse bash");
 
-      Found := Shells.Parse_Shell_Name (+"zsh", Shell);
+      Found := Shells.Parse_Shell_Name ("zsh", Shell);
       Assert (Found and then Shell = Shells.Zsh, "Parse_Shell_Name should parse zsh");
 
-      Found := Shells.Parse_Shell_Name (+"fish", Shell);
+      Found := Shells.Parse_Shell_Name ("fish", Shell);
       Assert (Found and then Shell = Shells.Fish, "Parse_Shell_Name should parse fish");
 
-      Found := Shells.Parse_Shell_Name (+"powershell", Shell);
+      Found := Shells.Parse_Shell_Name ("powershell", Shell);
       Assert (Found and then Shell = Shells.Powershell, "Parse_Shell_Name should parse powershell");
    end Test_Parse_Shell_Name_Values;
 
@@ -1450,7 +1450,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Format_Output_Trims_Default_Directive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
       pragma Unreferenced (T);
-      Output : constant String := To_Latin_1 (Bash_Backend.Format_Output (Empty_Result));
+      Output : constant String := (Bash_Backend.Format_Output (Empty_Result));
    begin
       Assert (Output'Length >= 2, "Format_Output should include directive line and trailing LF");
       Assert (Output (Output'First .. Output'First) = "0", "Directive_Default should start with 0");
@@ -1466,7 +1466,7 @@ package body Aclida_Completion_Tests is
       Append (Result, +"value1");
       Append (Result, +"value2");
 
-      Output := Bash_Backend.Format_Output (Result);
+      Output := To_String_Type (Bash_Backend.Format_Output (Result));
 
       Assert
         (To_Latin_1 (Output) = String'("0") & ASCII.LF & String'("value1") & ASCII.LF & String'("value2") & ASCII.LF,
@@ -1476,7 +1476,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Bash_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Script : constant String := (Bash_Backend.Generate_Script ("myapp"));
    begin
       Assert (Contains (Script, "ACLIDA_COMPLETE_SHELL=bash"), "Bash script should export bash shell marker");
       Assert (Contains (Script, "ACLIDA_COMP_CWORD"), "Bash script should export ACLIDA_COMP_CWORD");
@@ -1485,7 +1485,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Zsh_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      Script : constant String := To_Latin_1 (Zsh_Backend.Generate_Script (+"myapp"));
+      Script : constant String := (Zsh_Backend.Generate_Script ("myapp"));
    begin
       Assert (Contains (Script, "ACLIDA_COMPLETE_SHELL=zsh"), "Zsh script should export zsh shell marker");
       Assert (Contains (Script, "ACLIDA_COMP_CWORD"), "Zsh script should export ACLIDA_COMP_CWORD");
@@ -1494,7 +1494,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Fish_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      Script : constant String := To_Latin_1 (Fish_Backend.Generate_Script (+"myapp"));
+      Script : constant String := (Fish_Backend.Generate_Script ("myapp"));
    begin
       Assert (Contains (Script, "ACLIDA_COMPLETE_SHELL fish"), "Fish script should export fish shell marker");
       Assert (Contains (Script, "ACLIDA_COMP_CWORD"), "Fish script should export ACLIDA_COMP_CWORD");
@@ -1503,7 +1503,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Powershell_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      Script : constant String := To_Latin_1 (Powershell_Backend.Generate_Script (+"myapp"));
+      Script : constant String := (Powershell_Backend.Generate_Script ("myapp"));
    begin
       Assert (Contains (Script, "ACLIDA_COMPLETE_SHELL"), "PowerShell script should reference shell env variable");
       Assert (Contains (Script, "powershell"), "PowerShell script should identify powershell shell marker");
@@ -1513,7 +1513,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Bash_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
       pragma Unreferenced (T);
-      Output : constant String := To_Latin_1 (Bash_Backend.Format_Output (Sample_Result));
+      Output : constant String := (Bash_Backend.Format_Output (Sample_Result));
    begin
       Assert
         (Output = String'("0") & ASCII.LF & String'("alpha") & ASCII.LF & String'("beta") & ASCII.LF,
@@ -1523,7 +1523,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Zsh_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
       pragma Unreferenced (T);
-      Output : constant String := To_Latin_1 (Zsh_Backend.Format_Output (Sample_Result));
+      Output : constant String := (Zsh_Backend.Format_Output (Sample_Result));
    begin
       Assert
         (Output
@@ -1534,7 +1534,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Fish_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
       pragma Unreferenced (T);
-      Output : constant String := To_Latin_1 (Fish_Backend.Format_Output (Sample_Result));
+      Output : constant String := (Fish_Backend.Format_Output (Sample_Result));
    begin
       Assert
         (Output
@@ -1554,7 +1554,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Powershell_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
       pragma Unreferenced (T);
-      Output : constant String := To_Latin_1 (Powershell_Backend.Format_Output (Sample_Result));
+      Output : constant String := (Powershell_Backend.Format_Output (Sample_Result));
    begin
       Assert
         (Output
@@ -1601,7 +1601,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Generate_Script_Does_Not_Expose_Complete_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Script : constant String := (Bash_Backend.Generate_Script ("myapp"));
    begin
       Assert (Contains (Script, "__complete --"), "Generated script should call the hidden completion callback");
       Assert
@@ -1782,7 +1782,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Bash     : constant String := Find_Bash_Executable;
-      Script   : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Script   : constant String := (Bash_Backend.Generate_Script ("myapp"));
       Tmp_Path : constant String := "obj/completion_bash_syntax.sh";
    begin
       if Bash = "" then
@@ -1816,7 +1816,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Bash_Script_Declares_Completion_Function (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Script : constant String := (Bash_Backend.Generate_Script ("myapp"));
    begin
       --  The bash backend names the completion function _<app>_completions
       --  and the shell invokes it via `complete -F`. Ensure the function is
@@ -1829,7 +1829,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Bash_Script_Registers_Complete_Builtin (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Script : constant String := (Bash_Backend.Generate_Script ("myapp"));
    begin
       Assert (Contains (Script, "complete "), "Generated bash script must invoke `complete` builtin");
       Assert
@@ -1851,7 +1851,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Bash   : constant String := Find_Bash_Executable;
-      Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Script : constant String := (Bash_Backend.Generate_Script ("myapp"));
 
       Obj_Dir       : constant String := "obj";
       Script_Path   : constant String := Obj_Dir & String'("/comp_script.sh");
@@ -1999,7 +1999,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Zsh      : constant String := Find_Zsh_Executable;
-      Script   : constant String := To_Latin_1 (Zsh_Backend.Generate_Script (+"myapp"));
+      Script   : constant String := (Zsh_Backend.Generate_Script ("myapp"));
       Tmp_Path : constant String := "obj/completion_zsh_syntax.zsh";
    begin
       if Zsh = "" then
@@ -2053,7 +2053,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Shellcheck : constant String := Find_Shellcheck_Executable;
-      Script     : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Script     : constant String := (Bash_Backend.Generate_Script ("myapp"));
       Tmp_Path   : constant String := "obj/completion_bash_shellcheck.sh";
    begin
       if Shellcheck = "" then
@@ -2344,28 +2344,28 @@ package body Aclida_Completion_Tests is
       Second : String_Type;
    begin
       --  Bash: repeated Format_Output must be byte-identical.
-      First := Bash_Backend.Format_Output (Sample_Result);
-      Second := Bash_Backend.Format_Output (Sample_Result);
+      First := To_String_Type (Bash_Backend.Format_Output (Sample_Result));
+      Second := To_String_Type (Bash_Backend.Format_Output (Sample_Result));
       Assert (First = Second, "Bash Format_Output must be deterministic across runs");
 
       --  Zsh
-      First := Zsh_Backend.Format_Output (Sample_Result);
-      Second := Zsh_Backend.Format_Output (Sample_Result);
+      First := To_String_Type (Zsh_Backend.Format_Output (Sample_Result));
+      Second := To_String_Type (Zsh_Backend.Format_Output (Sample_Result));
       Assert (First = Second, "Zsh Format_Output must be deterministic across runs");
 
       --  Fish
-      First := Fish_Backend.Format_Output (Sample_Result);
-      Second := Fish_Backend.Format_Output (Sample_Result);
+      First := To_String_Type (Fish_Backend.Format_Output (Sample_Result));
+      Second := To_String_Type (Fish_Backend.Format_Output (Sample_Result));
       Assert (First = Second, "Fish Format_Output must be deterministic across runs");
 
       --  PowerShell
-      First := Powershell_Backend.Format_Output (Sample_Result);
-      Second := Powershell_Backend.Format_Output (Sample_Result);
+      First := To_String_Type (Powershell_Backend.Format_Output (Sample_Result));
+      Second := To_String_Type (Powershell_Backend.Format_Output (Sample_Result));
       Assert (First = Second, "PowerShell Format_Output must be deterministic across runs");
 
       --  Pin a representative output (Bash) as a checked-in golden literal.
       Assert
-        (To_Latin_1 (Bash_Backend.Format_Output (Sample_Result))
+        ((Bash_Backend.Format_Output (Sample_Result))
          = String'("0") & ASCII.LF & String'("alpha") & ASCII.LF & String'("beta") & ASCII.LF,
          "Bash Format_Output golden output changed unexpectedly");
    end Test_Format_Output_Deterministic;
@@ -2379,25 +2379,25 @@ package body Aclida_Completion_Tests is
       Second : String_Type;
    begin
       --  Each backend's generated script must be byte-identical across runs.
-      First := Shells.Generate_Script (Shells.Bash, +"myapp");
-      Second := Shells.Generate_Script (Shells.Bash, +"myapp");
+      First := To_String_Type (Shells.Generate_Script (Shells.Bash, "myapp"));
+      Second := To_String_Type (Shells.Generate_Script (Shells.Bash, "myapp"));
       Assert (First = Second, "Bash Generate_Script must be deterministic across runs");
 
-      First := Shells.Generate_Script (Shells.Zsh, +"myapp");
-      Second := Shells.Generate_Script (Shells.Zsh, +"myapp");
+      First := To_String_Type (Shells.Generate_Script (Shells.Zsh, "myapp"));
+      Second := To_String_Type (Shells.Generate_Script (Shells.Zsh, "myapp"));
       Assert (First = Second, "Zsh Generate_Script must be deterministic across runs");
 
-      First := Shells.Generate_Script (Shells.Fish, +"myapp");
-      Second := Shells.Generate_Script (Shells.Fish, +"myapp");
+      First := To_String_Type (Shells.Generate_Script (Shells.Fish, "myapp"));
+      Second := To_String_Type (Shells.Generate_Script (Shells.Fish, "myapp"));
       Assert (First = Second, "Fish Generate_Script must be deterministic across runs");
 
-      First := Shells.Generate_Script (Shells.Powershell, +"myapp");
-      Second := Shells.Generate_Script (Shells.Powershell, +"myapp");
+      First := To_String_Type (Shells.Generate_Script (Shells.Powershell, "myapp"));
+      Second := To_String_Type (Shells.Generate_Script (Shells.Powershell, "myapp"));
       Assert (First = Second, "PowerShell Generate_Script must be deterministic across runs");
 
       --  Pin a stable marker for one representative backend's script.
       Assert
-        (Contains (To_Latin_1 (Shells.Generate_Script (Shells.Bash, +"myapp")), "ACLIDA_COMPLETE_SHELL=bash"),
+        (Contains ((Shells.Generate_Script (Shells.Bash, "myapp")), "ACLIDA_COMPLETE_SHELL=bash"),
          "Bash Generate_Script golden marker missing");
    end Test_Generate_Script_Deterministic;
 
@@ -2408,7 +2408,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Zsh_Script_Registers_Compdef (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      Zsh_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Zsh, +"myapp"));
+      Zsh_Script : constant String := (Shells.Generate_Script (Shells.Zsh, "myapp"));
    begin
       Assert
         (Contains (Zsh_Script, "compdef _myapp myapp"), "Zsh Generate_Script must emit a compdef registration line");
@@ -2420,7 +2420,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Bash_Script_Is_Self_Contained (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      Bash_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Bash, +"myapp"));
+      Bash_Script : constant String := (Shells.Generate_Script (Shells.Bash, "myapp"));
    begin
       Assert
         (not Contains (Bash_Script, "_init_completion"),
@@ -2434,7 +2434,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Bash_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      Bash_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Bash, +"myapp"));
+      Bash_Script : constant String := (Shells.Generate_Script (Shells.Bash, "myapp"));
    begin
       Assert
         (Contains (Bash_Script, "${COMP_WORDS[@]:1}"),
@@ -2447,7 +2447,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Zsh_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      Zsh_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Zsh, +"myapp"));
+      Zsh_Script : constant String := (Shells.Generate_Script (Shells.Zsh, "myapp"));
    begin
       Assert
         (Contains (Zsh_Script, "${words[@]:1}"),
@@ -2460,7 +2460,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Fish_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      Fish_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Fish, +"myapp"));
+      Fish_Script : constant String := (Shells.Generate_Script (Shells.Fish, "myapp"));
    begin
       Assert
         (Contains (Fish_Script, "set -l words (commandline -cop)"),
@@ -2476,7 +2476,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Powershell_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      PS_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Powershell, +"myapp"));
+      PS_Script : constant String := (Shells.Generate_Script (Shells.Powershell, "myapp"));
    begin
       Assert
         (Contains (PS_Script, "$words[1..($words.Count - 1)]"),
@@ -2493,7 +2493,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Fish_No_Description_No_Trailing_Tab (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
       pragma Unreferenced (T);
-      Output : constant String := To_Latin_1 (Fish_Backend.Format_Output (Single_Result (+"json")));
+      Output : constant String := (Fish_Backend.Format_Output (Single_Result (+"json")));
    begin
       Assert
         (Output = String'(" 0") & ASCII.LF & String'("json") & ASCII.LF,
@@ -2722,17 +2722,16 @@ package body Aclida_Completion_Tests is
    procedure Test_Install_Instructions_Contain_XDG_Paths (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
-      Usage_Text : constant String := To_Latin_1 (Shells.Generate_Usage (+"myapp"));
+      Usage_Text : constant String := (Shells.Generate_Usage ("myapp"));
    begin
       --  Fish XDG config-home path.
       Assert
-        (Contains
-           (To_Latin_1 (Shells.Generate_Install_Instructions (Shells.Fish, +"myapp")), "~/.config/fish/completions"),
+        (Contains ((Shells.Generate_Install_Instructions (Shells.Fish, "myapp")), "~/.config/fish/completions"),
          "Fish install guidance must reference the XDG fish completions path");
       --  Bash XDG data-home path.
       Assert
         (Contains
-           (To_Latin_1 (Shells.Generate_Install_Instructions (Shells.Bash, +"myapp")),
+           ((Shells.Generate_Install_Instructions (Shells.Bash, "myapp")),
             "~/.local/share/bash-completion/completions"),
          "Bash install guidance must reference the XDG bash-completion path");
       --  The single positional shell selector is documented, and the redundant
@@ -2864,7 +2863,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"/home/u", +"/xdg/data", +"");
+        Install.Resolve_Install_Path (Shells.Bash, "myapp", +"/home/u", +"/xdg/data", +"");
    begin
       Assert (Resolved.Status = Shell_Backend.Supported, "bash with XDG_DATA_HOME must be Supported");
       Assert
@@ -2877,7 +2876,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"/home/u", +"", +"");
+        Install.Resolve_Install_Path (Shells.Bash, "myapp", +"/home/u", +"", +"");
    begin
       Assert (Resolved.Status = Shell_Backend.Supported, "bash must fall back to HOME");
       Assert
@@ -2890,7 +2889,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"", +"", +"");
+        Install.Resolve_Install_Path (Shells.Bash, "myapp", +"", +"", +"");
    begin
       Assert (Resolved.Status = Shell_Backend.Undeterminable, "bash without HOME/XDG must be Undeterminable");
       Assert (Is_Empty (Resolved.Path), "Undeterminable path must be empty");
@@ -2901,7 +2900,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Zsh, +"myapp", +"/home/u", +"", +"");
+        Install.Resolve_Install_Path (Shells.Zsh, "myapp", +"/home/u", +"", +"");
    begin
       Assert (Resolved.Status = Shell_Backend.Supported, "zsh with HOME must be Supported");
       Assert (To_Latin_1 (Resolved.Path) = "/home/u/.zfunc/_myapp", "zsh path must be ~/.zfunc/_<app>");
@@ -2912,7 +2911,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Zsh, +"myapp", +"", +"", +"");
+        Install.Resolve_Install_Path (Shells.Zsh, "myapp", +"", +"", +"");
    begin
       Assert (Resolved.Status = Shell_Backend.Undeterminable, "zsh without HOME must be Undeterminable");
       Assert (Is_Empty (Resolved.Path), "Undeterminable path must be empty");
@@ -2923,7 +2922,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Fish, +"myapp", +"/home/u", +"", +"/xdg/config");
+        Install.Resolve_Install_Path (Shells.Fish, "myapp", +"/home/u", +"", +"/xdg/config");
    begin
       Assert (Resolved.Status = Shell_Backend.Supported, "fish with XDG_CONFIG_HOME must be Supported");
       Assert
@@ -2936,7 +2935,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Fish, +"myapp", +"/home/u", +"", +"");
+        Install.Resolve_Install_Path (Shells.Fish, "myapp", +"/home/u", +"", +"");
    begin
       Assert (Resolved.Status = Shell_Backend.Supported, "fish must fall back to HOME");
       Assert
@@ -2949,7 +2948,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Fish, +"myapp", +"", +"", +"");
+        Install.Resolve_Install_Path (Shells.Fish, "myapp", +"", +"", +"");
    begin
       Assert (Resolved.Status = Shell_Backend.Undeterminable, "fish without HOME/XDG must be Undeterminable");
       Assert (Is_Empty (Resolved.Path), "Undeterminable path must be empty");
@@ -2960,7 +2959,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Powershell, +"myapp", +"/home/u", +"", +"");
+        Install.Resolve_Install_Path (Shells.Powershell, "myapp", +"/home/u", +"", +"");
    begin
       Assert (Resolved.Status = Shell_Backend.Unsupported, "powershell must report --install unsupported");
       Assert (Is_Empty (Resolved.Path), "Unsupported path must be empty");
@@ -2982,15 +2981,17 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
    begin
-      Assert (Length (Install.Reload_Hint (Shells.Bash)) > 0, "bash must provide a reload hint after install");
       Assert
-        (Contains (To_Latin_1 (Install.Reload_Hint (Shells.Zsh)), "compinit"), "zsh reload hint must mention compinit");
-      Assert (Length (Install.Reload_Hint (Shells.Fish)) > 0, "fish must provide a reload/new-shell hint");
+        (Length (To_String_Type (Install.Reload_Hint (Shells.Bash))) > 0,
+         "bash must provide a reload hint after install");
+      Assert (Contains ((Install.Reload_Hint (Shells.Zsh)), "compinit"), "zsh reload hint must mention compinit");
       Assert
-        (Contains (To_Latin_1 (Install.Unsupported_Message (Shells.Powershell, +"myapp")), "$PROFILE"),
+        (Length (To_String_Type (Install.Reload_Hint (Shells.Fish))) > 0, "fish must provide a reload/new-shell hint");
+      Assert
+        (Contains ((Install.Unsupported_Message (Shells.Powershell, "myapp")), "$PROFILE"),
          "powershell unsupported message must point at $PROFILE");
       Assert
-        (Is_Empty (Install.Unsupported_Message (Shells.Bash, +"myapp")),
+        (Is_Empty (To_String_Type (Install.Unsupported_Message (Shells.Bash, "myapp"))),
          "supported shells must have no unsupported-message");
    end Test_Reload_Hint_And_Unsupported_Message;
 
@@ -3003,7 +3004,7 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Temp_Data : constant String := "obj/install_tmp/xdg_data";
       Resolved  : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"/home/u", +Temp_Data, +"");
+        Install.Resolve_Install_Path (Shells.Bash, "myapp", +"/home/u", +Temp_Data, +"");
       Target    : constant String := To_Latin_1 (Resolved.Path);
    begin
       Assert (Resolved.Status = Shell_Backend.Supported, "injected bash path must be supported");
@@ -3017,7 +3018,7 @@ package body Aclida_Completion_Tests is
          File : Ada.Text_IO.File_Type;
       begin
          Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, Target);
-         Ada.Text_IO.Put (File, To_Latin_1 (Shells.Generate_Script (Shells.Bash, +"myapp")));
+         Ada.Text_IO.Put (File, (Shells.Generate_Script (Shells.Bash, "myapp")));
          Ada.Text_IO.Close (File);
       end;
 
@@ -3297,9 +3298,9 @@ package body Aclida_Completion_Tests is
    procedure Test_Minimum_Version_Summary (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
-      Summary : constant String := To_Latin_1 (Shells.Supported_Version_Summary);
+      Summary : constant String := (Shells.Supported_Version_Summary);
    begin
-      Assert (Length (Shells.Minimum_Version (Shells.Bash)) > 0, "Minimum_Version must be non-empty");
+      Assert (Length (To_String_Type (Shells.Minimum_Version (Shells.Bash))) > 0, "Minimum_Version must be non-empty");
       Assert (Contains (Summary, "bash >= 4.4"), "Summary must list the bash minimum version");
       Assert (Contains (Summary, "zsh >= 5.0"), "Summary must list the zsh minimum version");
       Assert (Contains (Summary, "fish >= 3.0"), "Summary must list the fish minimum version");
@@ -3312,22 +3313,20 @@ package body Aclida_Completion_Tests is
       --  backend is registered (llr_20_shell.32)
       pragma Unreferenced (T);
    begin
-      Assert (To_Latin_1 (Shells.Kind_Name (Shells.Bash)) = "bash", "bash must have a lowercase canonical name");
-      Assert
-        (To_Latin_1 (Shells.Kind_Name (Shells.Powershell)) = "powershell",
-         "powershell must have a lowercase canonical name");
-      Assert
-        (To_Latin_1 (Shells.Kind_Display_Name (Shells.Powershell)) = "PowerShell",
-         "powershell display name is PowerShell");
+      Assert ((Shells.Kind_Name (Shells.Bash)) = "bash", "bash must have a lowercase canonical name");
+      Assert ((Shells.Kind_Name (Shells.Powershell)) = "powershell", "powershell must have a lowercase canonical name");
+      Assert ((Shells.Kind_Display_Name (Shells.Powershell)) = "PowerShell", "powershell display name is PowerShell");
       for K in Shells.Shell_Kind loop
-         Assert (Length (Shells.Kind_Description (K)) > 0, "every shell must have a description");
-         Assert (Length (Shells.Minimum_Version (K)) > 0, "every shell must have a minimum version");
+         Assert (Length (To_String_Type (Shells.Kind_Description (K))) > 0, "every shell must have a description");
+         Assert (Length (To_String_Type (Shells.Minimum_Version (K))) > 0, "every shell must have a minimum version");
       end loop;
       Assert
-        (Shells.Kind_Aliases (Shells.Powershell)'Length = 1
-         and then To_Latin_1 (Shells.Kind_Aliases (Shells.Powershell) (1)) = "pwsh",
+        (Natural (Aclida.Containers.String_Vectors.Length (Shells.Kind_Aliases (Shells.Powershell))) = 1
+         and then Aclida.Containers.String_Vectors.Element (Shells.Kind_Aliases (Shells.Powershell), 1) = "pwsh",
          "powershell must declare the pwsh alias");
-      Assert (Shells.Kind_Aliases (Shells.Bash)'Length = 0, "bash must not declare aliases");
+      Assert
+        (Natural (Aclida.Containers.String_Vectors.Length (Shells.Kind_Aliases (Shells.Bash))) = 0,
+         "bash must not declare aliases");
       Assert
         (Join_Text (Shells.Version_Env_Vars (Shells.Bash), ",") = "BASH_VERSION",
          "bash must probe BASH_VERSION for its version");
@@ -3337,7 +3336,9 @@ package body Aclida_Completion_Tests is
       Assert
         (Join_Text (Shells.Version_Env_Vars (Shells.Fish), ",") = "FISH_VERSION,version",
          "fish must probe FISH_VERSION then the legacy variable");
-      Assert (Shells.Version_Env_Vars (Shells.Powershell)'Length = 0, "powershell must not publish version variables");
+      Assert
+        (Natural (Aclida.Containers.String_Vectors.Length (Shells.Version_Env_Vars (Shells.Powershell))) = 0,
+         "powershell must not publish version variables");
       Assert
         (Join_Text (Shells.Edition_Env_Vars (Shells.Powershell), ",") = "PSEDITION",
          "powershell must probe PSEDITION as an edition marker");
@@ -3357,13 +3358,13 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (To_Latin_1 (Shells.Supported_Shell_Names) = "bash, zsh, fish, powershell",
+        ((Shells.Supported_Shell_Names) = "bash, zsh, fish, powershell",
          "Supported_Shell_Names must list each catalog kind, comma separated");
       Assert
-        (To_Latin_1 (Shells.Supported_Shell_Selectors) = "bash|zsh|fish|powershell",
+        ((Shells.Supported_Shell_Selectors) = "bash|zsh|fish|powershell",
          "Supported_Shell_Selectors must list each catalog kind, bar separated");
       Assert
-        (To_Latin_1 (Shells.Supported_Version_Summary) = "bash >= 4.4, zsh >= 5.0, fish >= 3.0, powershell >= 5.1",
+        ((Shells.Supported_Version_Summary) = "bash >= 4.4, zsh >= 5.0, fish >= 3.0, powershell >= 5.1",
          "Supported_Version_Summary must combine names and minimum versions");
    end Test_Supported_Shell_Listings;
 
@@ -3375,16 +3376,16 @@ package body Aclida_Completion_Tests is
       Shell : Shells.Shell_Kind;
       Found : Boolean;
    begin
-      Found := Shells.Parse_Shell_Name (+"pwsh", Shell);
+      Found := Shells.Parse_Shell_Name ("pwsh", Shell);
       Assert (Found and then Shell = Shells.Powershell, "pwsh alias must parse to Powershell");
 
-      Found := Shells.Parse_Shell_Name (+"PWSH", Shell);
+      Found := Shells.Parse_Shell_Name ("PWSH", Shell);
       Assert (Found and then Shell = Shells.Powershell, "alias matching must be case-insensitive");
 
-      Found := Shells.Parse_Shell_Name (+"BASH", Shell);
+      Found := Shells.Parse_Shell_Name ("BASH", Shell);
       Assert (Found and then Shell = Shells.Bash, "canonical matching must be case-insensitive");
 
-      Found := Shells.Parse_Shell_Name (+"", Shell);
+      Found := Shells.Parse_Shell_Name ("", Shell);
       Assert
         (not Found and then Shell = Shells.Shell_Kind'First,
          "empty name must not parse to a shell (Shell defaults to the first kind)");
@@ -3394,7 +3395,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Generate_Usage_Lists_Catalog (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
-      Usage : constant String := To_Latin_1 (Shells.Generate_Usage (+"myapp"));
+      Usage : constant String := (Shells.Generate_Usage ("myapp"));
    begin
       Assert (Contains (Usage, "completion <shell>"), "Usage must present the <shell> placeholder");
       Assert
@@ -3642,9 +3643,9 @@ package body Aclida_Completion_Tests is
    Label_Provider_Input : String_Type := +"";
    Label_Provider_Calls : Natural := 0;
 
-   function Label_Provider (Incomplete : String_Type) return Completion_Result is
+   function Label_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result is
    begin
-      Label_Provider_Input := Incomplete;
+      Label_Provider_Input := To_String_Type (Incomplete);
       Label_Provider_Calls := Label_Provider_Calls + 1;
       return Single_Result (+"abc", +"");
    end Label_Provider;
@@ -4170,7 +4171,7 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Saved    : constant Env_Snapshot := Take_Snapshot;
       Expected : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"", +"", +"");
+        Install.Resolve_Install_Path (Shells.Bash, "myapp", +"", +"", +"");
    begin
       Ada.Environment_Variables.Clear ("HOME");
       Ada.Environment_Variables.Clear ("XDG_DATA_HOME");

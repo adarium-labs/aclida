@@ -1,3 +1,4 @@
+with Aclida.UTF_8;
 with Aclida.Containers.String_Vectors;
 -------------------------------------------------------------------------------
 --  Aclida_Types_Constrained_Enumerations_Tests - Tests for Enumeration Type System
@@ -65,9 +66,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    Logging_Options_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
      Aclida.CLI.Arguments.Make_Category (Name => "Logging Options", Description => "");
 
-   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
+   function Static_Completion_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result;
 
-   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result is
+   function Static_Completion_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result is
       pragma Unreferenced (Incomplete);
    begin
       return Single_Result (To_String_Type ("info"), To_String_Type ("Informational logging"));
