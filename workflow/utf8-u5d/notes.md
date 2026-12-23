@@ -250,6 +250,24 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   pre-review : TREE (mes notes) + 5 NEEDS-EVIDENCE P1 (îlots Off préexistants) ; sites U5c et expressions Tr_*
   intacts (auto-revue 6-7). Écart : Pre publique `Shortcuts.Create` `Path'Length <= Natural'Last - 5` → Q-U5d-P2-2
   (humain ; non bloquante, défaut A). root_command garde String_Type en interne (conversions aux appels).
+- (archivé) Terra r1 P2 5d138e11 : DO NOT SHIP, P2 seuls (refus P0/P1 : 0) : F1 callbacks.ads:12 commentaire
+  B-CB-1 faux (le sérialiseur passe par Callbacks) ; F2 handle.ads:23 « every provider call » faux (Add/Remove
+  directs root_command ~3160/3209) ; F3 test du placeholder de message malformé > MAX_INPUT_LENGTH absent.
+  Avis aveugle Pre de Create : « nécessaire, correcte et minimale » = concordant → Q-U5d-P2-2 envoyée au parent.
+- (archivé) Codeur fix r1 P2 c3553b8a : F1 CONFIRMED 26c87133, F2 CONFIRMED 5416d16f, F3 REFUTED
+  (MAX_INPUT_LENGTH = Natural'Last / 3 ≈ 715 Mo ; placeholder testé au seam, ingress_tests.adb:178-182) ; tests
+  3284/3284. Signale docs/proof/boundaries.md:36 (« only calls of provider user code ») contredit par Add/Remove
+  directs. 1er tour fini sur un test en arrière-plan au log vide → relancé au premier plan (leçon : à rappeler
+  dans les packets).
+- (archivé) Terra r2 P2 2f6f767a : DO NOT SHIP, P2 seul (refus P0/P1 : 0) ; F1/F2 vérifiés corrigés ; F3 ACCEPTED ;
+  F4 (P2) boundaries.md:36 faux depuis avant le lot (Add/Remove directs déjà à c60a125f :3145/:3194).
+- (archivé) Codeur fix r2 P2 ada287c3 : F4 CONFIRMED 3edde737 ; fait : Add/Remove sans bloc exception dans les
+  handlers, exception capturée par Run_Handler (middleware_chain-callbacks.adb:270-273, callback-error, sortie 3)
+  → pas d'item backlog.
+- (archivé) Terra r3 P2 d9be2452 : SHIPS, F4 ACCEPTED, aucun finding. P2 revue close (3 rounds, refus P0/P1 : 0).
+  P2 attend seulement son gate VPS (runner 4bd218c5 @427dc1fb ; delta ultérieur = commentaires/docs).
+- Runner P2 Haiku 4bd218c5-9ed5-4581-9325-b94d2bd46ec3 (VPS build-dev test-cli e2e prove prove-diff-cli @427dc1fb).
+- Prochain écrivain : P3 (pile shells) après le verdict P2 ; Q-U5d-P2-2 envoyée au parent après l'avis Terra.
 - (archivé) Runner P1 0e36375d : VPS run 8fe5f673 @364276a8, state=ok gate_rc=0 ; build-dev 0, test-cli 0
   (3277/3277), e2e 0, prove 0, prove-diff-cli 0 (111 = 111, NEW 0). Vérifié par moi (final.rc 0, report local).
   P1 = oracle-passed.
