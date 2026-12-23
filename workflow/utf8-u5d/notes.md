@@ -334,6 +334,11 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   gmake format avait régénéré docs/requirements-migration-map.md (miroir de la meta.decision) → revert ; à régénérer
   dans un commit docs (D5 ou correctif suivant). Q-U5d-P4-2 : Emit_Quoted (adb:928) ne peut pas établir la Pre
   (Message_Text_Of sans borne de longueur, text_seam.ads:117-118).
+- (archivé) Terra 5850852d : P5 r1 SHIPS (Decode_Run équivalent, tampon proportionné, test pertinent, réservés
+  intacts) → P5 revue close. P4 r2 DO NOT SHIP : F1 MAINTAINED P1 (adb:200 `Position := Position + Point.Step`
+  déborde pour une chaîne d'un octet indexée à Natural'Last) → REFUS P4 = 2/2 → ESCALADE Sonnet 5.5 neuf (règle 3).
+  Avis Emit_Quoted : concordant avec ma position (dump sans borne globale, préexistant, hors U5d) → Q-U5d-P4-2 bis.
+- Runner P4+P5 Haiku 4f4e62ca-2847-4298-9bcf-23df770b4d30 (VPS @a54ac2c5), 2026-12-23.
 ## Position Q-U5d-P4-2 (écrite AVANT l'avis Terra r2)
 - B du codeur (« 358 Mio hors de portée réaliste ») est contraire à la règle 16 (AoRTE : pas d'« inatteignable en
   pratique »). Fond : le dump IR entier n'a aucune borne globale de taille (Document lui-même peut déborder) ;

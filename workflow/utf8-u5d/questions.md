@@ -350,3 +350,33 @@ décisions d'API ou de contrat à arbitrer séparément. A si vous voulez une ga
 
 **Sans réponse.** Le code reste en l'état : compilation et tests verts, précondition d'exécution sur l'appel. P4 reste
 en attente de la revue Terra r2, qui devra trancher ce point.
+
+## Q-U5d-P4-2 bis (2026-12-23, orchestrateur) — réécriture de Q-U5d-P4-2 après avis Codex aveugle
+
+Remplace la recommandation du codeur ci-dessus (B « hors de portée réaliste », contraire à la règle AoRTE : pas
+d'« inatteignable en pratique »). **Projet et lot** : Aclida, lot U5d (passage de l'aide, de la complétion, de la
+sérialisation et des raccourcis de libs/cli de `String_Type` à `UTF_8_String`, ADR-0045), sous-lot P4 (dump IR JSON).
+
+**Fait.** Après A-U5d-P4-1, `To_Json_String` exige `Value'Length <= Natural'Last / 6`. Son seul appelant,
+`Emit_Quoted` (interne à `Serialize_To_JSON`), ne peut pas l'établir : aucun contrat ne borne la longueur des textes
+du registre. Plus largement (Terra aveugle 5850852d) : `Serialize_To_JSON` accumule TOUT le document sans aucune borne
+(`Doc_Buffer`, `App_T`, `App_S`) ; une borne par chaîne ne borne ni leur somme ni les séparateurs. Défaut PRÉEXISTANT
+(identique avant la migration), qui touche tout le dump. Exemple : un registre dont les descriptions totalisent plus
+de ~2 Gio fait lever le dump au lieu de rendre une erreur.
+
+**Options.**
+- **A (recommandée).** Garder la Pre locale (A-U5d-P4-1) ; documenter dans la spec de `Serialize_To_JSON` et la LLR
+  .12 que la totalité vaut pour un document représentable, et inscrire le défaut de capacité du dump au backlog avec
+  destinataire KI-045 (capacités dérivées de la taille d'entrée) / Track 3. Exception explicite et tracée à la règle
+  AoRTE pour ce défaut préexistant. Coût : un commit de documentation. Réversible.
+- **B.** Traiter maintenant dans U5d : contrat de capacité PUBLIC sur `Serialize_To_JSON` (borne sur chaque texte ET
+  sur le document final) ou API de sortie qui rapporte la saturation. Change l'API publique, hors plan ; coût élevé
+  (conception, Astra, preuve, tests) ; retarde la clôture de U5d.
+
+**Avis.** Orchestrateur (position écrite avant l'avis) : A. Terra aveugle 5850852d : « problème plus général et
+préexistant ; la correction cohérente est un contrat de capacité public sur Serialize_To_JSON […] ; cela dépasse le
+sous-lot U5d ». Concordants sur le diagnostic et le périmètre.
+
+**Sans réponse.** Le correctif interne de `To_Json_String` (finding F1 maintenu : incrément de `Position` en fin de
+chaîne indexée à `Natural'Last`) avance (codeur Sonnet, escalade après 2 refus) ; seul l'item de documentation et de
+backlog attend.
