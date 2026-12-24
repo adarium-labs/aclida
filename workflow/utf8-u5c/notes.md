@@ -469,3 +469,17 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   long préfixe UTF-8 complet, unité Failure_Cut) au texte transmis à l'observateur ; changement d'octets seulement
   quand la coupure tombait dans un caractère ; conséquence d'ADR-0045 + A-U5b-2, test dédié ; pas de question si
   Terra concorde.
+- Terra f59af2bd (archivé) : observateur = coupe `Whole (1 .. 200)` en octets sans marqueur ; enregistré par
+  Root_Command (Record_Translator_Failure → diagnostic callback-error) ; tests figent la coupe ASCII
+  (i18n_failure_tests.adb:271-319, 750-762) ; aucune coupe multi-octets testée. Classement Terra : DÉCISION HUMAINE
+  (A-U5b-2 visait Bounded_Failure_Text 65 536 ; changement visible dans le diagnostic). DIVERGENCE avec ma position
+  → Q-U5c-5 au parent (recommandation : plus long préfixe complet sans marqueur, ASCII inchangé).
+- A-U5c-5 (humain) : observateur = plus long préfixe UTF-8 complet ≤ 200 octets, sans marqueur ; test 199 a + é + z → 199 a. À inclure dans le commit S3a « collection/records/observateur ».
+- S3a-loc codeur Haiku 062fe62d : 9d4a41b8 (locales UTF-8 ; Root_Command.Set_Locale/Get_Locale UTF-8, cache
+  Stored_String ; pot régénéré références seules ; 3279/0 ; prove --unit i18n.adb 0 constat). Boundary_Cuts déplacé
+  vers l'enfant privé Aclida.CLI.Boundary_Cuts (accepté, interne). Pliage ASCII dans Normalize_Locale REFUSÉ
+  (changement non ASCII, ex. POSİX) → Simple_Lower + To_Well_Formed (total, octets identiques si bien formé), amend.
+  Leçon : sous -gnatW8 un littéral "é" de test = 1 octet Latin-1 → écrire les octets UTF-8 par Character'Val.
+  Serena find_referencing_symbols vide sur Ada (édition texte).
+- Amend b6574f9e : Normalize_Locale passé SPARK Off (Simple_Lower Off) ; le codeur montre que POSİX ne changeait pas (Simple_Lower ne replie que les séquences de même longueur ⇒ pliage ASCII équivalent pour la comparaison). Mon refus reposait sur une prémisse fausse → retour à la version 9d4a41b8 (SPARK On) + tests POSİX + commentaire d'équivalence (à faire vérifier par Terra).
+- S3a-loc final : 46f437a5 (= 9d4a41b8 + commentaire d'équivalence + tests POSİX ; 3279/0 ; prove --unit i18n.adb 0). Codeur 062fe62d archivé. Revue Terra + runner VPS lancés.
