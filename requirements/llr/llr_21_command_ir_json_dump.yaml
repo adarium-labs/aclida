@@ -824,10 +824,14 @@ description:
           ``"required": false``; every other value holder keeps
           ``"required": true``. Its ``arity`` stays the per-occurrence arity
           (minimum >= 1).
-        * IMPLICIT VALUES: that holder carries ``"x-aclida-implicit-value"`` whenever the option declares at least one implicit value, even an empty one (``""``), a
-          string built with the same convention as the display string of
-          ``x-aclida-default`` (the display string of the implicit value or
-          values). The member is absent when no implicit value is declared (ADR-0043 D16d) and on every other holder.
+        * IMPLICIT VALUES: that holder carries ``"x-aclida-implicit-value"``
+          whenever the option declares at least one implicit value, even an
+          empty one (``""``). Its text is the implicit value (one value) or the
+          implicit values joined by the canonical delimiter of the option (the
+          first character of its declared delimiters, the spelling that binds
+          the same values attached, e.g. ``a,b`` for ``--tags=a,b``). The member
+          is absent when no implicit value is declared (ADR-0043 D16d) and on
+          every other holder.
         * DELIMITERS (llr_8_parse.17): the value holder of an option with
           declared delimiters carries ``"x-aclida-delimiter"``, a one-character
           string holding the canonical (first) delimiter, and, when more than
@@ -890,7 +894,7 @@ description:
         - FUNC-HELP-020
       priority: should
       status: implemented
-      decision: "ADR-0043 D16d: x-aclida-implicit-value is emitted whenever an implicit value is declared, even an empty one"
+      decision: "A-U5c-12 (humain, 2026-12-24): several implicit values are joined by the canonical delimiter of the option, as the attached spelling; ADR-0043 D16d: x-aclida-implicit-value is emitted whenever an implicit value is declared, even an empty one"
 
   # --- REQ-IRJSON-019 ---
   22:

@@ -18,7 +18,7 @@
 --    @relation(FUNC-HELP-008)
 --    @relation(FUNC-HELP-009)
 
-with Aclida.CLI.Conversion_Boundary;
+with Aclida.UTF_8.Case_Mapping;
 
 package body Aclida.CLI.Arguments is
 
@@ -621,11 +621,16 @@ package body Aclida.CLI.Arguments is
       return Get_Delimiters (Argument_Instance)'Length > 0;
    end Has_Delimiters;
 
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-029)
+   function Has_Delimiters (Argument_Instance : Option'Class) return Boolean is
+   begin
+      return Aclida.UTF_8_Storage.Value (Argument_Instance.Delimiters)'Length > 0;
+   end Has_Delimiters;
+
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-023)
    function Canonical_Delimiter (Argument_Instance : Argument_Access) return Character_Type is
-      Wide       : constant Wide_Wide_String :=
-        Aclida.CLI.Conversion_Boundary.To_Wide (To_String_Type (Get_Delimiters (Argument_Instance)));
-      Code_Point : constant Natural := Wide_Wide_Character'Pos (Wide (Wide'First));
+      Delimiters : constant Aclida.UTF_8.UTF_8_String := Get_Delimiters (Argument_Instance);
+      Code_Point : constant Natural := Aclida.UTF_8.Case_Mapping.Decode (Delimiters, Delimiters'First).Code_Point;
    begin
       --  The code point itself (not a UTF-8 byte): exact whenever the
       --  backend's Character_Type can hold it.  The test is static under
@@ -692,17 +697,17 @@ package body Aclida.CLI.Arguments is
 
    --  @relation(FUNC-PARSE-029, REQ-IRJSON-018)
    function Get_Implicit_Value_As_String (Argument_Instance : Argument_Access) return String_Type is
-      Count  : constant Natural := Implicit_Count (Argument_Instance);
-      Result : String_Type := Empty_String;
+      Count      : constant Natural := Implicit_Count (Argument_Instance);
+      Delimiters : constant Aclida.UTF_8.UTF_8_String := Get_Delimiters (Argument_Instance);
+      Result     : String_Type := Empty_String;
    begin
       for I in 1 .. Count loop
          if I > 1 then
-            --  The canonical delimiter as text (code point, every backend)
+            --  The canonical delimiter: the octets of its first code point
             declare
-               Wide : constant Wide_Wide_String :=
-                 Aclida.CLI.Conversion_Boundary.To_Wide (To_String_Type (Get_Delimiters (Argument_Instance)));
+               Width : constant Natural := Aclida.UTF_8.Sequence_Width_At (Delimiters, 0);
             begin
-               Result := Result & From_Wide_Wide_String (Wide (Wide'First .. Wide'First));
+               Result := Result & To_String_Type (Delimiters (Delimiters'First .. Delimiters'First + Width - 1));
             end;
          end if;
          Result := Result & To_String_Type (Get_Implicit_Value (Argument_Instance, I));

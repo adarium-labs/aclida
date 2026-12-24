@@ -1344,6 +1344,11 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-PARSE-015)
    function Has_Delimiters (Argument_Instance : Argument_Access) return Boolean;
 
+   --  Same answer for the option itself: the precondition of
+   --  Set_Optional_Value takes the option by reference, not as an access.
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-029)
+   function Has_Delimiters (Argument_Instance : Option'Class) return Boolean;
+
    --  Returns the canonical delimiter: the first code point of the declared
    --  set.  Used to join values (surplus hint, x-aclida-implicit-value).
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-023)
@@ -1367,14 +1372,18 @@ package Aclida.CLI.Arguments is
    --  rendered as text in declaration order (FUNC-PARSE-029, ADR-0043 D16a).
    --  The empty vector is legal: the option then takes its value only attached,
    --  and a bare occurrence binds nothing.  Called by the typed
-   --  Create_Optional_Value_Option factories only.
+   --  Create_Optional_Value_Option factories only.  Several values are joined
+   --  by the canonical delimiter, so they need a declared delimiter.
    --
    --  @param Argument_Instance The option to update
    --  @param Values            The implicit values as text ([] for none)
    --  @relation(FUNC-PARSE-029)
    procedure Set_Optional_Value
      (Argument_Instance : in out Option'Class; Values : Aclida.Containers.String_Vectors.Vector)
-   with Pre => Natural (Aclida.Containers.String_Vectors.Length (Values)) < Positive'Last;
+   with
+     Pre =>
+       Natural (Aclida.Containers.String_Vectors.Length (Values)) < Positive'Last
+       and then (Aclida.Containers.String_Vectors.Length (Values) <= 1 or else Has_Delimiters (Argument_Instance));
 
    --  Returns True for an optional-value option, whatever its number of
    --  implicit values (only an attached value is a value; a bare occurrence
