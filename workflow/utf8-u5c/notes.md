@@ -668,3 +668,15 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   avant/après X ; 😀^5000 → borne octets ; vide.
 - A-U5c-12 (humain) : (A)/(A) ; commit Arguments débloqué.
 - S3c-0 : 10cfdb83 (Store_Suggestions : Pre privée, clamp retiré ; 3282/0 ; prove --unit errors 0). Constat répété : `gmake format` reformate 4 fichiers hors périmètre (showcase_app_types.adb, constrained-booleans.adb, enumerations-boolean_forms.adb, constrained-integers.adb) → dérive de format sur la branche (37e89d10 ?) à vérifier/corriger avant clôture.
+- S3c-1 codeur 226a151d : d9915bfd (format 4 fichiers, tokens identiques), e5ed5468 (Pre Set_Optional_Value,
+  To_Wide retirés d'arguments.adb, REQ-IRJSON-018 amendée, tests llr_8_parse.45 ; gmake test RC 0, sondes 0,
+  prove --unit arguments 0). NON PRÉVU : surcharge PUBLIQUE ajoutée `Has_Delimiters (Option'Class)` (pour la Pre) ;
+  défaut RÉSIDUEL : Set_Delimiters (O, "") après 2 valeurs implicites rétablit l'état invalide.
+- Position orchestrateur (AVANT Terra) : invariant à garantir aux deux mutateurs : Pre publique sur Set_Delimiters
+  `Delimiters'Length > 0 or else Implicit_Value_Count (O) <= 1` (lecteur existant ? sinon nouveau) ; la surcharge
+  Has_Delimiters (Option'Class) est la façon minimale d'exprimer la Pre. Les deux = question humaine.
+- Terra 493687c4 (archivé) : CONCORDANT : chemin résiduel confirmé ; seul mutateur fautif = Set_Delimiters
+  (arguments.adb:604) ; fabriques typées sûres ; forme : Pre publique sur Set_Delimiters `Delimiters'Length > 0 or
+  else Implicit_Count (O) <= 1` ; nécessite une surcharge publique `Implicit_Count (Option'Class)` (l'existante
+  prend Argument_Access, arguments.ads:1395) ; `Has_Delimiters (Option'Class)` (arguments.ads:1350) nécessaire.
+  → Q-U5c-13 au parent (2 surcharges publiques + Pre publique sur Set_Delimiters).

@@ -74,3 +74,7 @@ llr_8_parse.yaml:1134 ; 4 095 a + é → 4 095 a + é (+ marqueur si coupé) ; p
 ≤ 4 × 4 096 octets prouvée ; tests coupe avant/après caractère de 2, 3, 4 octets ; meta.decision si besoin ; avis
 Codex sur la forme du contrat interne.
 A-U5c-12 (humain via parent, 2026-12-24) : (1) Pre publique Length (Values) <= 1 or else Has_Delimiters (O) sur Set_Optional_Value + tests autorisé/refusé ; (2) code inchangé, REQ-IRJSON-018 amendée (meta.decision).
+
+## Q-U5c-13 (2026-12-24) — invariant « plusieurs valeurs implicites ⇒ délimiteur » : surcharges publiques
+Has_Delimiters (Option'Class) (ajoutée en e5ed5468) et Implicit_Count (Option'Class) + Pre publique sur
+Set_Delimiters. (A) recommandée (Terra 493687c4) ; (B) Pre sur le getter seulement ; (C) Type_Invariant.
