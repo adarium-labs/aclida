@@ -543,3 +543,11 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
 - O-U5c-11 (consensus) : Param_Value + To_Param + Param_Array (conséquence d'A9/O-U5b-3) ; pas de réutilisation.
 - À faire : commit docs/tests/LLR/CHANGELOG du renommage Tr_Template_ST (avec S3b) ; extracteur → parent.
 - Preuve S3a-rest : run 215585139e194809861b6d0efcb431fc sur d55793d7 : prove RC 0, prove-diff-cli RC 0, 88/111, NEW 0 (vérifié). S3a CLOS (46f437a5, 479313ba, 712cd5d6, 9f2afbdf, 87a5d712, 0b5f010f).
+
+## Position orchestrateur sur la forme d'API S3b errors (écrite AVANT l'avis Astra)
+- Records publics d'Aclida.CLI.Errors portant du texte (message, détails, suggestions, nom d'option…) → textes dans
+  un composant privé (Stored_String) + fabriques et lecteurs UTF-8 (A9, précédents O-U5b-2/10, O-U5c-5) ; vecteurs
+  de textes → collection privée ou String_Vectors (O-U5b-3) ; rendu des messages via Tr* déjà UTF-8.
+- `Types.Validation_Failure (Message : String_Type)` (types.ads:76) → `UTF_8_String` (A-U5b-45), sans nouvelle Pre ;
+  ses ~68 appels qualifiés : littéraux nus ou textes déjà UTF-8.
+- Troncatures/bornes existantes : reprendre Failure_Cut (A-U5b-2) si un texte est borné.
