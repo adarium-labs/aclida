@@ -611,3 +611,27 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   Get_Implicit_Value_As_String : aller-retour String_Type supprimé si le consommateur accepte UTF-8).
 - Parsing : champs Message/Token de Parse_Result/Tokenize_Result (paquet parent Parsing) alignés sur la nouvelle
   forme ; Localized_Message déjà UTF-8.
+- Parent : O-U5c-13 révisée → option CONTRAT : Store_Suggestions (errors.adb:127-134, privé) porte un clamp `Natural'Min (Suggestions'Length, Max_Error_Suggestions)` (pas de branche, pas de violation de couverture, mais clamp = code défensif) → Pre privée `Suggestions'Length <= Max_Error_Suggestions` prouvée depuis la Post de Suggest_* (Length <= Policy.Max_Count, politique par défaut = même constante), clamp retiré ; à faire en tête de S3c.
+
+## Avis Astra ac113bf5 (S3c, lu après ma position) — archivé ; concordant sur le fond
+- Diagnostics : profils texte simples → UTF-8 (Code des 4 constructeurs, Error/Warning/Add_Help/Add_Note/Point_At
+  applicatifs, texte d'Add_Highlight, Rendering.Quote_Token) ; Diagnostic.Code en Stored_String privé ;
+  Redacted_Marker "***" gardé ; Translated_Text/Span.Label/Pending_Point.Label… gardés (structurés) ; String_Lists
+  = Indefinite_Vectors (Positive, UTF_8_String) (précédent effect_interface.ads:56) ; Highlight PRIVÉ (texte + rôle)
+  → NOUVEAUX lecteurs publics Get_Text (H), Get_Role (H) → QUESTION.
+- Rendering : garder les algorithmes en Wide_Wide_String, décoder par Aclida.UTF_8.Case_Mapping.Decode_Run
+  (1 Wide_Wide_Character par scalaire, comme l'ancien décodeur sur entrée valide) ; géométrie MIXTE à préserver
+  (First/Last en code points ; départs et plages internes en largeur Umwi.Count par scalaire ; longueur des labels
+  et QL en code points) ; "***" ; réencodage sans BOM. Spéc du rendu à compléter (commentaire).
+- Arguments : Canonical_Delimiter par Case_Mapping.Decode (S, S'First).Code_Point (Pre et repli `?` gardés) ;
+  jointure : octets du premier scalaire (Sequence_Width_At (S, 0)). RISQUE PRÉEXISTANT : Set_Optional_Value permet
+  plusieurs valeurs sans délimiteur → le getter indexe une chaîne vide (AoRTE) → à classer.
+- Parsing : Parse_Diagnostic (partagé par Parse_Result/Tokenize_Result) : Kind, Is_Long, Loc, Position publics ;
+  Message + Token dans un porteur privé → NOUVEAUX : type Parse_Diagnostic_Text (vue privée), Make_Parse_Diagnostic,
+  Get_Message, Get_Token → QUESTION. Troncature à 4 096 (llr_8_parse.yaml:1134 dit « caractères », backend coupe en
+  octets, rendu répare par U+FFFD) → QUESTION de sémantique.
+- Commits : (1) Arguments ; (2) Parsing (porteur, troncature, tests) ; (3) Diagnostics API ; (4) Rendering (8
+  To_Wide, comparaison d'octets : couleur, CJK, combinants, quotes, fenêtres, insertions, secrets ; golden
+  libs/cli/tests/golden/diagnostics.golden).
+- O-U5c-14 (consensus) : plan ci-dessus ; commit 0 = Pre privée de Store_Suggestions (clamp retiré).
+  Q-U5c-10 (API nouvelle) et Q-U5c-11 (4 096) au parent ; risque Set_Optional_Value à faire classer par Terra.
