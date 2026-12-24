@@ -666,3 +666,5 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   unité privée. Pas de question (exigence existante appliquée) ; meta.decision A-U5c-11 sur llr_8_parse.55.
   Tests : P = a^4095 & X (X ∈ é, €, 😀) → entier ; P & z → coupé (4 084 cp + marqueur) ; a^4084 & X & … → coupe
   avant/après X ; 😀^5000 → borne octets ; vide.
+- A-U5c-12 (humain) : (A)/(A) ; commit Arguments débloqué.
+- S3c-0 : 10cfdb83 (Store_Suggestions : Pre privée, clamp retiré ; 3282/0 ; prove --unit errors 0). Constat répété : `gmake format` reformate 4 fichiers hors périmètre (showcase_app_types.adb, constrained-booleans.adb, enumerations-boolean_forms.adb, constrained-integers.adb) → dérive de format sur la branche (37e89d10 ?) à vérifier/corriger avant clôture.
