@@ -58,3 +58,12 @@ Options : (A) `Get_Suggestion (Error, Index) return Error_Suggestion`, Pre `Inde
 (recommandée, Terra 0a89c0e0) ; (B) `Get_Suggestions (Error) return Suggestion_Storage` (tableau fixe de 3, cellules
 sentinelles visibles) ; (C) retirer les assertions (affaiblissement, exclu). + compte borné à 0 .. 3.
 A-U5c-9 (humain via parent, 2026-12-24) : (A) Get_Suggestion (Error, Index) return Error_Suggestion, Pre Index <= Get_Suggestion_Count (Error), compte borné 0 .. 3 par contrat ; tests llr_9_val.5 gardent leurs assertions.
+
+## Q-U5c-10 (2026-12-24, AVANT commit) — Highlight privé (Get_Text, Get_Role) ; Parse_Diagnostic_Text,
+Make_Parse_Diagnostic, Get_Message, Get_Token. (A) ajouts (recommandée) ; (B) champs String_Type publics jusqu'à U5e.
+## Q-U5c-11 (2026-12-24) — troncature du token de diagnostic à 4 096 : (A) octets + réparation U+FFFD identique,
+LLR amendée (recommandée) ; (B) plus long préfixe complet ; (C) 4 096 caractères.
+
+## Q-U5c-12 (2026-12-24) — valeurs implicites multiples d'une option : défaut AoRTE + convention de jointure
+(1) Pre publique sur Set_Optional_Value `Length (Values) <= 1 or else Has_Delimiters (O)` (recommandée) vs garde ;
+(2) jointure : délimiteur canonique (code) vs ", " (REQ-IRJSON-018) — recommandé : garder le code, amender la LLR.

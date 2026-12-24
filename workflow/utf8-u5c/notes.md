@@ -635,3 +635,15 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   libs/cli/tests/golden/diagnostics.golden).
 - O-U5c-14 (consensus) : plan ci-dessus ; commit 0 = Pre privée de Store_Suggestions (clamp retiré).
   Q-U5c-10 (API nouvelle) et Q-U5c-11 (4 096) au parent ; risque Set_Optional_Value à faire classer par Terra.
+- Position orchestrateur (AVANT Terra) sur le risque Set_Optional_Value : si plusieurs valeurs implicites sans
+  délimiteur sont possibles par l'API publique, Get_Implicit_Value_As_String indexe une chaîne vide → défaut AoRTE
+  préexistant ATTEIGNABLE ; correction par contrat (Pre sur Set_Optional_Value : délimiteur non vide si plusieurs
+  valeurs, ou sous-type) = changement de contrat public → question humaine ; si inatteignable par construction
+  (un seul chemin, délimiteur garanti), le documenter par une Pre privée.
+- Terra 97950433 (archivé) : CONCORDANT : défaut AoRTE ATTEIGNABLE par l'API publique (Option aliased +
+  Set_Optional_Value (O, ["a","b"]) sans délimiteur + Get_Implicit_Value_As_String → `Wide (Wide'First ..
+  Wide'First)` sur chaîne vide, arguments.adb:694-709) ; fabriques typées l'empêchent déjà (types-constrained-
+  strings.ads:791-806) ; forme conforme = Pre publique sur Set_Optional_Value `Length (Values) <= 1 or else
+  Has_Delimiters (O)` → QUESTION. Divergence exigence/code : REQ-IRJSON-018 (llr_21_command_ir_json_dump.yaml:
+  827-830) dit « même convention » que les défauts = ", " (llr_12_help.yaml:139-144) alors que le code joint par le
+  délimiteur canonique → QUESTION (Q-U5c-12).
