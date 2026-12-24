@@ -647,3 +647,22 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   Has_Delimiters (O)` → QUESTION. Divergence exigence/code : REQ-IRJSON-018 (llr_21_command_ir_json_dump.yaml:
   827-830) dit « même convention » que les défauts = ", " (llr_12_help.yaml:139-144) alors que le code joint par le
   délimiteur canonique → QUESTION (Q-U5c-12).
+- A-U5c-10 (A), A-U5c-11 (C : 4 096 code points, contre ma recommandation). Position orchestrateur (AVANT avis Codex)
+  sur le contrat interne de la coupe : fonction privée `Cut_At_Code_Points (Token : UTF_8_String; Max : Positive)
+  return UTF_8_String` avec Post `Code_Point_Count (Result) <= Max`, `Result'Length <= 4 * Max`, Result préfixe de
+  Token à une frontière (Boundary_Cuts.Is_Boundary), `Result = Token` si Code_Point_Count (Token) <= Max ; compteur
+  linéaire par Sequence_Width_At + lemmes Ghost Static existants (boundary_cuts) ; marqueur ajouté après.
+- Astra 7d7bf1db (archivé) : unité privée dédiée, Kept_Octets (B ≤ S'Length, B ≤ 4K, Is_Boundary, C(S,B) = min
+  (N,K)), Cut (R'First = 1, longueur bornée, identité si court, préfixe B octets & marqueur sinon), compteur ghost
+  opaque itératif C (octets hors 80..BF), lemmes Static (vide, avancement, croissance, préfixe + marqueur ASCII),
+  copie indexée depuis 1 ; tests é/€/😀 autour de la borne, exactement K, K + 1, vide, 😀^K & z. Astra proposait
+  de couper à la construction (Token stocké borné) ; MAIS llr_8_parse.55 (yaml:1106-1121) et parsing.ads:70-120
+  disent : borne sur le texte CITÉ seulement (Bounded_Token/Dashed), marqueur COMPTÉ DANS les 4 096,
+  Parse_Diagnostic.Token garde le token entier ; A-U5c-11 = « conforme au texte actuel de llr_8_parse ».
+- O-U5c-15 (décision, alignée sur l'exigence humaine existante) : `Bounded_Token (UTF_8_String) return UTF_8_String`
+  en CODE POINTS : identité si ≤ 4 096 code points ; sinon préfixe de 4 096 − 12 = 4 084 code points & marqueur
+  (exactement 4 096 code points) ; borne en octets prouvée (≤ 4 × 4 084 + 12) ; Dashed ≤ 4 096 + 2 code points ;
+  Token stocké ENTIER ; contrat interne selon Astra (Kept_Octets/compteur ghost opaque/lemmes Static) dans une
+  unité privée. Pas de question (exigence existante appliquée) ; meta.decision A-U5c-11 sur llr_8_parse.55.
+  Tests : P = a^4095 & X (X ∈ é, €, 😀) → entier ; P & z → coupé (4 084 cp + marqueur) ; a^4084 & X & … → coupe
+  avant/après X ; 😀^5000 → borne octets ; vide.

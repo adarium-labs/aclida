@@ -67,3 +67,9 @@ LLR amendée (recommandée) ; (B) plus long préfixe complet ; (C) 4 096 caract�
 ## Q-U5c-12 (2026-12-24) — valeurs implicites multiples d'une option : défaut AoRTE + convention de jointure
 (1) Pre publique sur Set_Optional_Value `Length (Values) <= 1 or else Has_Delimiters (O)` (recommandée) vs garde ;
 (2) jointure : délimiteur canonique (code) vs ", " (REQ-IRJSON-018) — recommandé : garder le code, amender la LLR.
+A-U5c-10 (humain via parent, 2026-12-24) : (A) Highlight privé + Get_Text/Get_Role ; Parse_Diagnostic_Text privé +
+Make_Parse_Diagnostic + Get_Message/Get_Token (forme O-U5b-10).
+A-U5c-11 (humain via parent, 2026-12-24) : (C) token de diagnostic coupé à 4 096 CARACTÈRES (code points), conforme à
+llr_8_parse.yaml:1134 ; 4 095 a + é → 4 095 a + é (+ marqueur si coupé) ; pas d'U+FFFD de coupe ; borne mémoire
+≤ 4 × 4 096 octets prouvée ; tests coupe avant/après caractère de 2, 3, 4 octets ; meta.decision si besoin ; avis
+Codex sur la forme du contrat interne.
