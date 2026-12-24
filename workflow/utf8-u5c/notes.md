@@ -599,3 +599,5 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   inatteignable par les fabriques Unknown_* qui utilisent Default_Suggestion_Policy (Max_Count =
   Default_Max_Suggestions = Max_Error_Suggestions, même constante, configurable ensemble) → pas d'action ; à faire
   confirmer par Terra.
+- Terra b2065550 (archivé) : ec927e96, 8e20d6c9, 861e044b SHIPS, 0 finding. Q1 : troncature Store_Suggestions INATTEIGNABLE (fabriques Unknown_* : Default_Suggestion_Policy, Max_Count = Default_Max_Suggestions = Max_Error_Suggestions ; Store_Suggestions privé) → O-U5c-13 (consensus) : aucune action.
+- Preuve S3b : run ee71d604d6b543aa8a9578597c1bed64 sur 551e4a7c : prove RC 0, prove-diff-cli RC 0, 88/111, NEW 0 (vérifié). S3b CLOS (2a149ebe, 37e89d10, ec927e96, 8e20d6c9, 861e044b).
