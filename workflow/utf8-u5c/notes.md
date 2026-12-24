@@ -579,3 +579,23 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   3280/0). docs/improvement-backlog.md garde Tr_Template_ST (historique, laissé). Terra + runner VPS lancés.
 - Terra 36e3f9ea (archivé) : 2a149ebe SHIPS (suppression du test doublon légitime : corps identique, même --@covers llr_16_i18n.3), 37e89d10 SHIPS. P2 : lignes > 120 ajoutées dans docs/proof/boundaries.md:596,647 et llr_16_i18n.yaml:327 → replier (prochain codeur) ; .pot:273 ligne générée (artefact, pas d'action).
 - A-U5c-8 (humain) : (A). Codeur S3b-2/3 lancé.
+- Preuve S3b-1 : run 3799ab45b2d94d2fa7ea69c03bdf21d2 sur 22af088a : prove RC 0, prove-diff-cli RC 0, 88/111, NEW 0 (vérifié). S3b-2/3 en vol : codeur 2110768c-a3cd-435d-b934-6446c5a36890.
+- S3b codeur 2110768c : ec927e96 (repli lignes), 8e20d6c9 (Substitution privé, Make_Sub, lecteurs, débordement
+  terminal corrigé + tests ; gmake test RC 0, sondes 0, pot #:). Commit CLI_Error PRÊT NON COMMITÉ : nécessite un
+  accesseur hors liste pour les tests llr_9_val.5 (ordre/distance des suggestions) ; aussi composant public
+  `Content : Error_Content` (type privé) dans CLI_Error (forme O-U5b-10, couvert par A-U5c-8 ?).
+- Position orchestrateur (AVANT avis Terra) : préférer un accesseur indexé `Get_Suggestion (Error, Index) return
+  Error_Suggestion` avec Pre `Index <= Get_Suggestion_Count (Error)` (Get_Suggestion_Count existe déjà ; même forme
+  que Param, A-U5c-6) plutôt que `Get_Suggestions` qui expose tout le stockage fixe ; question humaine dans les
+  deux cas (sous-programme public nouveau).
+- Terra 0a89c0e0 (archivé) : CONCORDANT : (b) `Get_Suggestion (Error, Index)` Pre `Index <= Get_Suggestion_Count`,
+  retirer Get_Suggestions ; tests inchangés hormis l'appel ; borner le compte à 0 .. Max_Error_Suggestions
+  (errors.adb:126-134 copie au plus le max mais stocke la longueur entière). Content : Error_Content = forme
+  O-U5b-10 (couverte par A-U5c-8). → Q-U5c-9 au parent.
+- A-U5c-9 (humain) : (A). Codeur 2110768c FERMÉ par Paseo, travail CLI_Error non commité dans le worktree → codeur neuf depuis l'état du worktree.
+- S3b-3 codeur 4a6db992 (archivé) : 861e044b (CLI_Error UTF-8, Get_Suggestion indexé A-U5c-9, compte 0 .. 3 privé,
+  Store_Suggestions = nombre copié ; gmake test RC 0 (4163 tests), sondes 0, help_styles_demo 0, pot #: (15),
+  prove --unit errors 0). Question du codeur : Max_Count > 3 → troncature. Position orchestrateur (AVANT Terra) :
+  inatteignable par les fabriques Unknown_* qui utilisent Default_Suggestion_Policy (Max_Count =
+  Default_Max_Suggestions = Max_Error_Suggestions, même constante, configurable ensemble) → pas d'action ; à faire
+  confirmer par Terra.

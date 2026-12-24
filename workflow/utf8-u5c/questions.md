@@ -52,3 +52,9 @@ constructeur + lecteurs. Options : (A) ces ajouts ; (B) champs String_Type laiss
 d'ajout, migration incomplète) ; (C) records publics à champs UTF-8 bornés (sous-types de longueur fixe) — non
 retenue (A9).
 A-U5c-8 (humain via parent, 2026-12-24) : (A) migration complète d'Errors (Substitution privé + Make_Sub + lecteurs ; 7 textes CLI_Error privés + 4 lecteurs ; type privé de suggestion propre à Errors, capacité 3).
+
+## Q-U5c-9 (2026-12-24, AVANT commit) — accès public aux suggestions d'une CLI_Error
+Options : (A) `Get_Suggestion (Error, Index) return Error_Suggestion`, Pre `Index <= Get_Suggestion_Count (Error)`
+(recommandée, Terra 0a89c0e0) ; (B) `Get_Suggestions (Error) return Suggestion_Storage` (tableau fixe de 3, cellules
+sentinelles visibles) ; (C) retirer les assertions (affaiblissement, exclu). + compte borné à 0 .. 3.
+A-U5c-9 (humain via parent, 2026-12-24) : (A) Get_Suggestion (Error, Index) return Error_Suggestion, Pre Index <= Get_Suggestion_Count (Error), compte borné 0 .. 3 par contrat ; tests llr_9_val.5 gardent leurs assertions.
