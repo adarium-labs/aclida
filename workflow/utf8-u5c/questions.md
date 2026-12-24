@@ -51,3 +51,4 @@ Proposé (O-U5c-12) : Make_Sub + lecteurs Placeholder/Value (Substitution privé
 constructeur + lecteurs. Options : (A) ces ajouts ; (B) champs String_Type laissés publics jusqu'à U5e (pas
 d'ajout, migration incomplète) ; (C) records publics à champs UTF-8 bornés (sous-types de longueur fixe) — non
 retenue (A9).
+A-U5c-8 (humain via parent, 2026-12-24) : (A) migration complète d'Errors (Substitution privé + Make_Sub + lecteurs ; 7 textes CLI_Error privés + 4 lecteurs ; type privé de suggestion propre à Errors, capacité 3).

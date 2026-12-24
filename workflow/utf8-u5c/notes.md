@@ -577,3 +577,5 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   Test_Empty_Translation_Tr_Template_ST_Uses_Default SUPPRIMÉ → à confirmer par Terra ; CHANGELOG:166 est dans
   Unreleased) ; 37e89d10 (Types.Validation_Failure UTF-8 ; gmake test RC 0, sondes 0, 5 exemples, pot #: seules ;
   3280/0). docs/improvement-backlog.md garde Tr_Template_ST (historique, laissé). Terra + runner VPS lancés.
+- Terra 36e3f9ea (archivé) : 2a149ebe SHIPS (suppression du test doublon légitime : corps identique, même --@covers llr_16_i18n.3), 37e89d10 SHIPS. P2 : lignes > 120 ajoutées dans docs/proof/boundaries.md:596,647 et llr_16_i18n.yaml:327 → replier (prochain codeur) ; .pot:273 ligne générée (artefact, pas d'action).
+- A-U5c-8 (humain) : (A). Codeur S3b-2/3 lancé.
