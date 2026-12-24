@@ -123,14 +123,16 @@ package body Aclida.CLI.Errors is
       return Make_Suggestion (Aclida.CLI.Text_Seam.Message_Text_Of (Item.Name), Item.Distance);
    end Adapt;
 
-   --  Store the first Count suggestions of Suggestions in Result.
-   procedure Store_Suggestions (Result : in out CLI_Error; Suggestions : Sug.Suggestion_Array) is
-      Copied : constant Natural := Natural'Min (Suggestions'Length, Max_Error_Suggestions);
+   --  Store every suggestion of Suggestions in Result. The caller bounds the
+   --  count (the suggestion engine returns at most its policy Max_Count).
+   procedure Store_Suggestions (Result : in out CLI_Error; Suggestions : Sug.Suggestion_Array)
+   with Pre => Suggestions'Length <= Max_Error_Suggestions
+   is
    begin
-      for I in 1 .. Copied loop
-         Result.Content.Suggestions (I) := Adapt (Suggestions (I));
+      for I in 1 .. Suggestions'Length loop
+         Result.Content.Suggestions (I) := Adapt (Suggestions (Suggestions'First + (I - 1)));
       end loop;
-      Result.Content.Suggestion_Count := Copied;
+      Result.Content.Suggestion_Count := Suggestions'Length;
    end Store_Suggestions;
 
    --  -------------------------------------------------------------------
