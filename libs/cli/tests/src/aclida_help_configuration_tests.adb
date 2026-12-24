@@ -21,6 +21,7 @@ with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder.Test_Seam;
 with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.I18n;
+with Aclida.UTF_8;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Style;
 with Aclida_Test_Style;
@@ -242,10 +243,10 @@ package body Aclida_Help_Configuration_Tests is
    end Record_Styles_Renderer;
 
    --  Spy callback for the annotation templates.
-   function Template_Spy (Request : I18n.Translation_Request) return String_Type is
-      Msgid : constant String := To_Latin_1 (Request.Msgid);
+   function Template_Spy (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
+      Msgid : constant String := To_Latin_1 (To_String_Type (I18n.Msgid (Request)));
    begin
-      if To_Latin_1 (Request.Msgctxt) = "annotation" then
+      if To_Latin_1 (To_String_Type (I18n.Msgctxt (Request))) = "annotation" then
          if Msgid = "[default: {0}]" then
             Saw_Default_Template := True;
          elsif Msgid = "Allowed: {0}" then
@@ -257,16 +258,36 @@ package body Aclida_Help_Configuration_Tests is
       return I18n.Compose_Identity (Request);
    end Template_Spy;
 
+   --  Request with the msgid replaced by New_Msgid: same kind, msgctxt, count and parameters.
+   function Renamed (Request : I18n.Translation_Request; New_Msgid : String) return I18n.Translation_Request is
+      Result : I18n.Translation_Request :=
+        I18n.Make_Request
+          (Kind              => Request.Kind,
+           Msgid_Text        => New_Msgid,
+           Msgctxt_Text      => I18n.Msgctxt (Request),
+           Msgid_Plural_Text => I18n.Msgid_Plural (Request),
+           Count             => Request.N);
+   begin
+      for I in 1 .. I18n.Param_Count (Request) loop
+         I18n.Add_Param (Result, I18n.Param (Request, I));
+      end loop;
+      return Result;
+   end Renamed;
+
    --  Renaming callback for the help texts.
-   function Rename_Help (Request : I18n.Translation_Request) return String_Type is
+   function Rename_Help (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       Modified : I18n.Translation_Request := Request;
    begin
-      if To_Latin_1 (Request.Msgid) = "Options:" and then To_Latin_1 (Request.Msgctxt) = "section-title" then
-         Modified.Msgid := +"Flags:";
-      elsif To_Latin_1 (Request.Msgid) = "Usage:" and then To_Latin_1 (Request.Msgctxt) = "usage-prefix" then
-         Modified.Msgid := +"Use:";
-      elsif To_Latin_1 (Request.Msgid) = "[default: {0}]" then
-         Modified.Msgid := +"(default {0})";
+      if To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "Options:"
+        and then To_Latin_1 (To_String_Type (I18n.Msgctxt (Request))) = "section-title"
+      then
+         Modified := Renamed (Request, "Flags:");
+      elsif To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "Usage:"
+        and then To_Latin_1 (To_String_Type (I18n.Msgctxt (Request))) = "usage-prefix"
+      then
+         Modified := Renamed (Request, "Use:");
+      elsif To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "[default: {0}]" then
+         Modified := Renamed (Request, "(default {0})");
       end if;
       return I18n.Compose_Identity (Modified);
    end Rename_Help;

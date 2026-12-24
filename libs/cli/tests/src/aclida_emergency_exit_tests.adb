@@ -30,6 +30,7 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Help;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
+with Aclida.UTF_8;
 with Aclida.CLI.I18n.Call_Sites;
 
 with Aclida_Test_Terminal;
@@ -123,12 +124,12 @@ package body Aclida_Emergency_Exit_Tests is
    end Finalize_Hook;
 
    --  Translator that fails on one msgid only (the record of the run).
-   function Failing_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Failing_Translation (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
-      if Request.Msgid = To_String_Type (Fail_Msgid) then
+      if Aclida.CLI.I18n.Msgid (Request) = Fail_Msgid then
          raise Constraint_Error with "translation boom";
       end if;
-      return Request.Msgid;
+      return Aclida.CLI.I18n.Msgid (Request);
    end Failing_Translation;
 
    procedure Reset_State is

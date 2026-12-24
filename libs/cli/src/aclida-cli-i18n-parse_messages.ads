@@ -32,6 +32,7 @@
 --      render time
 
 with Aclida.CLI.Parsing;
+with String_Types; use String_Types;
 
 package Aclida.CLI.I18n.Parse_Messages
   with SPARK_Mode => Off

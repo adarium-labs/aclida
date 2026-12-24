@@ -560,10 +560,10 @@ package body Aclida_Diagnostics_Rendering_Tests is
            Params  => [1 => +"--jsn"],
            Default => +"unknown option '--jsn'");
    begin
-      Assert (To_UTF_8 (M.Msgid) = "unknown option '{0}'", "msgid kept");
-      Assert (To_UTF_8 (M.Msgctxt) = "error", "msgctxt kept");
-      Assert (M.Param_Count = 1 and then To_UTF_8 (M.Params (1)) = "--jsn", "parameter kept");
-      Assert (To_UTF_8 (M.Text) = "unknown option '--jsn'", "identity text");
+      Assert (Aclida.CLI.I18n.Msgid (M) = "unknown option '{0}'", "msgid kept");
+      Assert (Aclida.CLI.I18n.Msgctxt (M) = "error", "msgctxt kept");
+      Assert (Aclida.CLI.I18n.Param_Count (M) = 1 and then Aclida.CLI.I18n.Param (M, 1) = "--jsn", "parameter kept");
+      Assert (Aclida.CLI.I18n.Text (M) = "unknown option '--jsn'", "identity text");
    end Test_Translated_Text_Data;
 
    --  llr_15_diagnostics.14 / A89+A86: a character-range span inside a token

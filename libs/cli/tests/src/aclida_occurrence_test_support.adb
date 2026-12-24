@@ -6,7 +6,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.UTF_8;
 with Ada.Environment_Variables;
 
 with Aclida.CLI.Arity;
@@ -72,56 +71,56 @@ package body Aclida_Occurrence_Test_Support is
       return Text'Length >= Prefix'Length and then Text (Text'First .. Text'First + Prefix'Length - 1) = Prefix;
    end Starts;
 
-   function Spy_Translate (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Spy_Translate (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
-      if Request.Msgid = To_String_Type (REPEAT_MSGID) then
+      if Aclida.CLI.I18n.Msgid (Request) = REPEAT_MSGID then
          Repeat_Calls := Repeat_Calls + 1;
-         Repeat_Ctxt := Request.Msgctxt;
-         Repeat_Param_Count := Request.Param_Count;
-         if Request.Param_Count >= 1 then
-            Repeat_Param := Request.Params (1);
+         Repeat_Ctxt := To_String_Type (Aclida.CLI.I18n.Msgctxt (Request));
+         Repeat_Param_Count := Aclida.CLI.I18n.Param_Count (Request);
+         if Aclida.CLI.I18n.Param_Count (Request) >= 1 then
+            Repeat_Param := To_String_Type (Aclida.CLI.I18n.Param (Request, 1));
          end if;
          if Rewrite_Repeat then
-            return To_String_Type (REWRITTEN_TEXT);
+            return REWRITTEN_TEXT;
          end if;
-      elsif Request.Msgid = To_String_Type (UNEXPECTED_MSGID) then
+      elsif Aclida.CLI.I18n.Msgid (Request) = UNEXPECTED_MSGID then
          Unexpected_Calls := Unexpected_Calls + 1;
-         if Request.Param_Count >= 1 then
-            Unexpected_Param := Request.Params (1);
+         if Aclida.CLI.I18n.Param_Count (Request) >= 1 then
+            Unexpected_Param := To_String_Type (Aclida.CLI.I18n.Param (Request, 1));
          end if;
-      elsif Request.Msgid = To_String_Type (UNKNOWN_OPTION_MSGID) then
+      elsif Aclida.CLI.I18n.Msgid (Request) = UNKNOWN_OPTION_MSGID then
          Unknown_Option_Calls := Unknown_Option_Calls + 1;
-         Unknown_Option_Ctxt := Request.Msgctxt;
-         if Request.Param_Count >= 1 then
-            Unknown_Option_Param := Request.Params (1);
+         Unknown_Option_Ctxt := To_String_Type (Aclida.CLI.I18n.Msgctxt (Request));
+         if Aclida.CLI.I18n.Param_Count (Request) >= 1 then
+            Unknown_Option_Param := To_String_Type (Aclida.CLI.I18n.Param (Request, 1));
          end if;
-      elsif Request.Msgid = To_String_Type (REQUIRED_MSGID) then
+      elsif Aclida.CLI.I18n.Msgid (Request) = REQUIRED_MSGID then
          Required_Calls := Required_Calls + 1;
-         Required_Ctxt := Request.Msgctxt;
-         Required_Param_Count := Request.Param_Count;
+         Required_Ctxt := To_String_Type (Aclida.CLI.I18n.Msgctxt (Request));
+         Required_Param_Count := Aclida.CLI.I18n.Param_Count (Request);
          if Rewrite_Required then
-            return To_String_Type (REWRITTEN_TEXT);
+            return REWRITTEN_TEXT;
          end if;
-      elsif Starts (Request.Msgid, "expected exactly")
-        or else Starts (Request.Msgid, "expected at least")
-        or else Starts (Request.Msgid, "expected at most")
-        or else Starts (Request.Msgid, "expected no value")
-        or else Starts (Request.Msgid, "expected {0} to {1} values")
+      elsif Starts (To_String_Type (Aclida.CLI.I18n.Msgid (Request)), "expected exactly")
+        or else Starts (To_String_Type (Aclida.CLI.I18n.Msgid (Request)), "expected at least")
+        or else Starts (To_String_Type (Aclida.CLI.I18n.Msgid (Request)), "expected at most")
+        or else Starts (To_String_Type (Aclida.CLI.I18n.Msgid (Request)), "expected no value")
+        or else Starts (To_String_Type (Aclida.CLI.I18n.Msgid (Request)), "expected {0} to {1} values")
       then
          Arity_Calls := Arity_Calls + 1;
-         Arity_Msgid := Request.Msgid;
-         Arity_Param_Count := Request.Param_Count;
-         if Request.Param_Count >= 1 then
-            Arity_Param_1 := Request.Params (1);
+         Arity_Msgid := To_String_Type (Aclida.CLI.I18n.Msgid (Request));
+         Arity_Param_Count := Aclida.CLI.I18n.Param_Count (Request);
+         if Aclida.CLI.I18n.Param_Count (Request) >= 1 then
+            Arity_Param_1 := To_String_Type (Aclida.CLI.I18n.Param (Request, 1));
          end if;
          --  Arity_Param_2 is the value count ("got {N}"): the range msgid
          --  "expected {0} to {1} values, got {2}" carries it third.
-         if Starts (Request.Msgid, "expected {0} to {1} values") then
-            if Request.Param_Count >= 3 then
-               Arity_Param_2 := Request.Params (3);
+         if Starts (To_String_Type (Aclida.CLI.I18n.Msgid (Request)), "expected {0} to {1} values") then
+            if Aclida.CLI.I18n.Param_Count (Request) >= 3 then
+               Arity_Param_2 := To_String_Type (Aclida.CLI.I18n.Param (Request, 3));
             end if;
-         elsif Request.Param_Count >= 2 then
-            Arity_Param_2 := Request.Params (2);
+         elsif Aclida.CLI.I18n.Param_Count (Request) >= 2 then
+            Arity_Param_2 := To_String_Type (Aclida.CLI.I18n.Param (Request, 2));
          end if;
       end if;
       --  llr_16_i18n.4: placeholder substitution happens only when the

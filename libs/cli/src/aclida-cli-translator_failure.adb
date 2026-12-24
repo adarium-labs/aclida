@@ -11,6 +11,7 @@
 with Ada.Containers.Vectors;
 
 with Aclida.CLI.Context;
+with Aclida.CLI.Failure_Cut;
 
 package body Aclida.CLI.Translator_Failure is
 
@@ -113,16 +114,16 @@ package body Aclida.CLI.Translator_Failure is
       Marker : constant String_Type := To_String_Type (Redaction_Marker);
    begin
       Redacted := False;
-      for I in 1 .. Request.Param_Count loop
-         if Request.Params (I) = Marker then
+      for I in 1 .. Aclida.CLI.I18n.Param_Count (Request) loop
+         if To_String_Type (Aclida.CLI.I18n.Param (Request, I)) = Marker then
             Redacted := True;
          else
             declare
-               Lower : constant String_Type := Simple_To_Lower (Request.Params (I));
+               Lower : constant String_Type := Simple_To_Lower (To_String_Type (Aclida.CLI.I18n.Param (Request, I)));
             begin
                for Value of Sensitive_Values loop
                   if Holds_Delimited (Lower, Simple_To_Lower (Value)) then
-                     Request.Params (I) := Marker;
+                     Aclida.CLI.I18n.Set_Param (Request, I, Redaction_Marker);
                      Redacted := True;
                      exit;
                   end if;
@@ -138,8 +139,8 @@ package body Aclida.CLI.Translator_Failure is
               Exempt_On,
               "fail-closed handler of Redact: reached only when the examination raises Storage_Error "
                 & "(heap exhaustion), which no test can provoke; the parameters are masked instead");
-         for I in 1 .. Request.Param_Count loop
-            Request.Params (I) := Marker;
+         for I in 1 .. Aclida.CLI.I18n.Param_Count (Request) loop
+            Aclida.CLI.I18n.Set_Param (Request, I, Redaction_Marker);
          end loop;
          Redacted := True;
          pragma Annotate (Xcov, Exempt_Off);
@@ -254,13 +255,21 @@ package body Aclida.CLI.Translator_Failure is
          pragma Annotate (Xcov, Exempt_Off);
    end Redact_Text;
 
-   function Bounded_Message (Message : String) return String is
+   --  The longest complete UTF-8 prefix of Message within Max_Failure_Text octets
+   --  (A-U5c-5): Failure_Cut.Kept_Octets finds the last character boundary that does
+   --  not exceed the bound, and no marker is added.
+   function Bounded_Message (Message : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       if Message'Length <= Max_Failure_Text then
          return Message;
       end if;
 
-      return Message (Message'First .. Message'First + Max_Failure_Text - 1);
+      --  Rebased to 1: Failure_Cut works on texts that start at 1.
+      declare
+         Text : constant Aclida.UTF_8.UTF_8_String (1 .. Message'Length) := Message;
+      begin
+         return Text (1 .. Aclida.CLI.Failure_Cut.Kept_Octets (Text, Max_Failure_Text));
+      end;
    end Bounded_Message;
 
 end Aclida.CLI.Translator_Failure;

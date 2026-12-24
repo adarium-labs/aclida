@@ -27,7 +27,6 @@
 with Aclida.CLI.Boundary_Cuts;
 with Aclida.CLI.Env_Text;
 with Aclida.OS_Ingress;
-with Aclida.UTF_8_Storage;
 with Aclida.CLI.Ingress;
 
 package body Aclida.CLI.I18n is
@@ -53,6 +52,121 @@ package body Aclida.CLI.I18n is
    --  the normalized resolution is cached after the first query.
    Detection_Cached : Boolean := False;
    Detected_Cache   : Storage.Stored_String := Storage.To_Stored ("");
+
+   ---------------------------------------------------------------------------
+   --  Translation requests
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-I18N-001)
+   function Make_Request
+     (Kind              : Translation_Kind;
+      Msgid_Text        : Aclida.UTF_8.UTF_8_String;
+      Msgctxt_Text      : Aclida.UTF_8.UTF_8_String := "";
+      Msgid_Plural_Text : Aclida.UTF_8.UTF_8_String := "";
+      Count             : Natural := 0) return Translation_Request
+   with SPARK_Mode => On
+   is
+      Empty : constant Storage.Stored_String := Storage.To_Stored ("");
+   begin
+      return
+        (Kind   => Kind,
+         N      => Count,
+         Texts  =>
+           (Msgid        => Storage.To_Stored (Msgid_Text),
+            Msgctxt      => Storage.To_Stored (Msgctxt_Text),
+            Msgid_Plural => Storage.To_Stored (Msgid_Plural_Text)),
+         Params => (Cells => [others => Empty], Count => 0));
+   end Make_Request;
+
+   function Msgid (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Storage.Value (Request.Texts.Msgid);
+   end Msgid;
+
+   function Msgctxt (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Storage.Value (Request.Texts.Msgctxt);
+   end Msgctxt;
+
+   function Msgid_Plural (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Storage.Value (Request.Texts.Msgid_Plural);
+   end Msgid_Plural;
+
+   function Param_Count (Request : Translation_Request) return Translation_Param_Count is
+   begin
+      return Request.Params.Count;
+   end Param_Count;
+
+   function Param (Request : Translation_Request; Index : Positive) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Storage.Value (Request.Params.Cells (Index));
+   end Param;
+
+   procedure Add_Param (Request : in out Translation_Request; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Request.Params.Count := Request.Params.Count + 1;
+      Request.Params.Cells (Request.Params.Count) := Storage.To_Stored (Value);
+   end Add_Param;
+
+   procedure Set_Param (Request : in out Translation_Request; Index : Positive; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Request.Params.Cells (Index) := Storage.To_Stored (Value);
+   end Set_Param;
+
+   ---------------------------------------------------------------------------
+   --  Translated texts
+   ---------------------------------------------------------------------------
+
+   function Make_Translated
+     (Msgid_Text   : Aclida.UTF_8.UTF_8_String;
+      Msgctxt_Text : Aclida.UTF_8.UTF_8_String;
+      Text_Value   : Aclida.UTF_8.UTF_8_String) return Translated_Text
+   with SPARK_Mode => On
+   is
+      Empty : constant Storage.Stored_String := Storage.To_Stored ("");
+   begin
+      return
+        (Msgid   => Storage.To_Stored (Msgid_Text),
+         Msgctxt => Storage.To_Stored (Msgctxt_Text),
+         Params  => (Cells => [others => Empty], Count => 0),
+         Text    => Storage.To_Stored (Text_Value));
+   end Make_Translated;
+
+   procedure Add_Text_Param (Item : in out Translated_Text; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Params.Count := Item.Params.Count + 1;
+      Item.Params.Cells (Item.Params.Count) := Storage.To_Stored (Value);
+   end Add_Text_Param;
+
+   function Msgid (Item : Translated_Text) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Storage.Value (Item.Msgid);
+   end Msgid;
+
+   function Msgctxt (Item : Translated_Text) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Storage.Value (Item.Msgctxt);
+   end Msgctxt;
+
+   function Text (Item : Translated_Text) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Storage.Value (Item.Text);
+   end Text;
+
+   function Param_Count (Item : Translated_Text) return Translation_Param_Count is
+   begin
+      return Item.Params.Count;
+   end Param_Count;
+
+   function Param (Item : Translated_Text; Index : Positive) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Storage.Value (Item.Params.Cells (Index));
+   end Param;
+
+   ---------------------------------------------------------------------------
+   --  Seam
+   ---------------------------------------------------------------------------
 
    --  Install the active translation seam.  Null Translator installs the
    --  identity mapping — the Deactivate equivalent (callback and locale
@@ -80,10 +194,10 @@ package body Aclida.CLI.I18n is
    --  Consult the seam: identity when no callback is active; otherwise the
    --  callback's result, rendered verbatim by the caller (FUNC-I18N-004).
    --  @relation(FUNC-I18N-001) @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-   function Translate (Request : Translation_Request) return String_Type is
+   function Translate (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
       if Active_Translator = null then
-         return Request.Msgid;  --  identity, never Msgid_Plural
+         return Msgid (Request);  --  identity, never Msgid_Plural
 
       end if;
 
@@ -96,68 +210,133 @@ package body Aclida.CLI.I18n is
       return Active_Translator /= null;
    end Active_Translation_Installed;
 
+   ---------------------------------------------------------------------------
+   --  Composition
+   ---------------------------------------------------------------------------
+
    --  True when the concatenation Left & Right cannot exceed the underlying
    --  string-length bound (i.e. when the concatenation precondition holds).
    --  Keeps Compose_Identity total even at the representational length limit.
-   function Can_Append (Left, Right : String_Type) return Boolean
-   is (Length (Left) <= Natural'Last - Length (Right))
+   function Fits (Current : Natural; Piece : Aclida.UTF_8.UTF_8_String) return Boolean
+   is (Current <= Natural'Last - Piece'Length)
    with SPARK_Mode => On;
+
+   --  The template composed: Msgid, or for a plural request with N /= 1
+   --  Msgid_Plural (the count-driven pick, FUNC-I18N-006).
+   function Selected_Template (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String is
+   begin
+      if Request.Kind = Message_Plural and then Request.N /= 1 then
+         return Msgid_Plural (Request);
+      end if;
+      return Msgid (Request);
+   end Selected_Template;
 
    --  Identity composition for a translation callback that overrides only
    --  some msgids and delegates every other request to it (llr_16_i18n.7).
+   --
+   --  The template is scanned octet by octet: `{`, the digits and `}` are
+   --  ASCII, so every token boundary is a character boundary, and the plain
+   --  runs between tokens are copied as whole UTF-8 slices.  Each append is
+   --  guarded by Can_Append; a composition that would exceed the length bound
+   --  returns the selected template intact.
    --  @relation(FUNC-I18N-007)
-   function Compose_Identity (Request : Translation_Request) return String_Type with SPARK_Mode => On is
-      Template : constant String_Type :=
-        (if Request.Kind = Message_Plural and then Request.N /= 1 then Request.Msgid_Plural else Request.Msgid);
-      W        : constant Wide_Wide_String := To_Wide_Wide_String (Template);
-      Result   : String_Type := Empty_String;
-      Skip     : Natural := 0;   --  characters of a substituted token still to pass over
+   function Compose_Identity (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String with SPARK_Mode => On is
+      Template : constant Aclida.UTF_8.UTF_8_String := Selected_Template (Request);
+      Result   : Storage.Stored_String := Storage.To_Stored ("");
+      Run      : Positive := Template'First;   --  first octet of the plain run not yet appended
+      I        : Positive := Template'First;
    begin
       --  Without parameters no `{k}` token is in range: the selected template
       --  is returned as is, byte for byte.
-      if Request.Param_Count = 0 then
+      if Param_Count (Request) = 0 then
          return Template;
       end if;
 
-      --  One pass over the code points.  After a substituted token `{k}` the
-      --  Tok.Last - I characters that follow its brace are passed over.  Every
-      --  append is guarded by Can_Append so the underlying concatenation
-      --  length precondition is discharged at each step.
-      --
-      --  Overflow behaviour (practically unreachable here, the request and
-      --  parameter strings come from the small framework message inventory):
-      --  a composition that would exceed Natural'Last is not representable as
-      --  a String_Type, so the function returns the selected template
-      --  unchanged instead of a truncated substitution.  The llr_16_i18n.7
-      --  Post only constrains the no-parameter case, which returns before any
-      --  append, so it holds for this fallback too.
-      for I in W'Range loop
-         if Skip > 0 then
-            Skip := Skip - 1;
-         else
+      while I <= Template'Last loop
+         pragma Loop_Variant (Increases => I);
+         if Template (I) = '{' then
             declare
-               Piece : String_Type := From_Wide_Wide_String ([1 => W (I)]);
+               Tok : constant Token_Scan := Scan_Token (Template, I);
             begin
-               if W (I) = '{' then
+               if Tok.Found and then Tok.Index < Param_Count (Request) then
+                  --  The plain run that precedes the token, then the parameter.
                   declare
-                     Tok : constant Token_Scan := Scan_Token (W, I);
+                     Plain : constant Aclida.UTF_8.UTF_8_String := Template (Run .. I - 1);
+                     Value : constant Aclida.UTF_8.UTF_8_String := Param (Request, Tok.Index + 1);
                   begin
-                     if Tok.Found and then Tok.Index < Request.Param_Count then
-                        Piece := Request.Params (Tok.Index + 1);
-                        Skip := Tok.Last - I;
+                     if not Fits (Storage.Length (Result), Plain) then
+                        return Template;
                      end if;
+                     Storage.Append (Result, Plain);
+                     if not Fits (Storage.Length (Result), Value) then
+                        return Template;
+                     end if;
+                     Storage.Append (Result, Value);
                   end;
+                  Run := Tok.Last + 1;
+                  I := Tok.Last + 1;
+               else
+                  I := I + 1;
                end if;
-               if not Can_Append (Result, Piece) then
-                  return Template;
-               end if;
-               Result := Result & Piece;
             end;
+         else
+            I := I + 1;
          end if;
       end loop;
 
-      return Result;
+      --  The plain run that ends the template.
+      declare
+         Tail : constant Aclida.UTF_8.UTF_8_String := Template (Run .. Template'Last);
+      begin
+         if not Fits (Storage.Length (Result), Tail) then
+            return Template;
+         end if;
+         Storage.Append (Result, Tail);
+         return Storage.Value (Result);
+      end;
    end Compose_Identity;
+
+   --  Scan a `{` + one or two decimal digits + `}` token at First.  Anything
+   --  else sets Found = False, and the caller copies the `{` verbatim.
+   --  @relation(FUNC-I18N-007)
+   function Scan_Token (Text : Aclida.UTF_8.UTF_8_String; First : Positive) return Token_Scan with SPARK_Mode => On is
+      Result      : Token_Scan;
+      I           : Positive := First;   --  index of the last character consumed
+      Digit_Count : Natural := 0;        --  digits consumed so far, at most two
+      Value       : Natural := 0;        --  decimal value of the digits consumed
+
+      function Is_Digit (C : Character) return Boolean
+      is (C in '0' .. '9');
+   begin
+      --  Consume the digits that follow the brace.  I never passes Text'Last,
+      --  so I + 1 cannot overflow even when Text'Last = Positive'Last.
+      while I < Text'Last and then Is_Digit (Text (I + 1)) loop
+         pragma Loop_Invariant (I in First .. Text'Last - 1);
+         pragma Loop_Invariant (Digit_Count = I - First);
+         pragma Loop_Invariant (Digit_Count <= 2);
+         pragma
+           Loop_Invariant (if Digit_Count = 0 then Value = 0 elsif Digit_Count = 1 then Value <= 9 else Value <= 99);
+         pragma Loop_Variant (Increases => I);
+         if Digit_Count = 2 then
+            --  A third digit: not a token.
+            return Result;
+         end if;
+         I := I + 1;
+         Value := Value * 10 + (Character'Pos (Text (I)) - Character'Pos ('0'));
+         Digit_Count := Digit_Count + 1;
+      end loop;
+
+      if Digit_Count >= 1 and then I < Text'Last and then Text (I + 1) = '}' then
+         Result.Found := True;
+         Result.Last := I + 1;
+         Result.Index := Value;
+      end if;
+      return Result;
+   end Scan_Token;
+
+   ---------------------------------------------------------------------------
+   --  Locale metadata
+   ---------------------------------------------------------------------------
 
    --  @relation(FUNC-I18N-002)
    function Get_Active_Locale return Aclida.UTF_8.UTF_8_String is
@@ -176,15 +355,9 @@ package body Aclida.CLI.I18n is
    --       (codeset/modifier first, then territory): the surviving prefix
    --       is the same primary language subtag either way;
    --    3. "" -> "".
-   --  Case folding is delegated to the backend Simple_To_Lower; character
-   --  comparisons are Character_Type work portable across the four
-   --  anystrings backends.
+   --  Only ASCII letters are folded here; every other octet is unchanged, so
+   --  a non-ASCII octet never equals an ASCII sub-tag (c, posix).
    --  @relation(FUNC-I18N-002)
-   --  Equivalence with Simple_To_Lower (the former backend mapping): Simple_Lower
-   --  folds only sequences of the same byte length, so no non-ASCII octet
-   --  becomes ASCII; the comparison to the ASCII sub-tags c and posix therefore
-   --  gives the same result as an ASCII fold.  Only ASCII letters are folded
-   --  here; every other octet is unchanged.
    function Fold (C : Character) return Character
    is (if C in 'A' .. 'Z' then Character'Val (Character'Pos (C) + 32) else C)
    with SPARK_Mode => On;
@@ -292,43 +465,5 @@ package body Aclida.CLI.I18n is
       Detection_Cached := True;
       return Storage.Value (Detected_Cache);
    end Detect_Locale;
-
-   --  Scan a `{` + one or two decimal digits + `}` token at First.  Anything
-   --  else sets Found = False, and the caller copies the `{` verbatim.
-   --  @relation(FUNC-I18N-007)
-   function Scan_Token (Text : Wide_Wide_String; First : Positive) return Token_Scan with SPARK_Mode => On is
-      Result      : Token_Scan;
-      I           : Positive := First;   --  index of the last character consumed
-      Digit_Count : Natural := 0;        --  digits consumed so far, at most two
-      Value       : Natural := 0;        --  decimal value of the digits consumed
-
-      function Is_Digit (C : Wide_Wide_Character) return Boolean
-      is (C in '0' .. '9');
-   begin
-      --  Consume the digits that follow the brace.  I never passes Text'Last,
-      --  so I + 1 cannot overflow even when Text'Last = Positive'Last.
-      while I < Text'Last and then Is_Digit (Text (I + 1)) loop
-         pragma Loop_Invariant (I in First .. Text'Last - 1);
-         pragma Loop_Invariant (Digit_Count = I - First);
-         pragma Loop_Invariant (Digit_Count <= 2);
-         pragma
-           Loop_Invariant (if Digit_Count = 0 then Value = 0 elsif Digit_Count = 1 then Value <= 9 else Value <= 99);
-         pragma Loop_Variant (Increases => I);
-         if Digit_Count = 2 then
-            --  A third digit: not a token.
-            return Result;
-         end if;
-         I := I + 1;
-         Value := Value * 10 + (Wide_Wide_Character'Pos (Text (I)) - Wide_Wide_Character'Pos ('0'));
-         Digit_Count := Digit_Count + 1;
-      end loop;
-
-      if Digit_Count >= 1 and then I < Text'Last and then Text (I + 1) = '}' then
-         Result.Found := True;
-         Result.Last := I + 1;
-         Result.Index := Value;
-      end if;
-      return Result;
-   end Scan_Token;
 
 end Aclida.CLI.I18n;

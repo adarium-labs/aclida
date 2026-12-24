@@ -15,6 +15,7 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Middleware_Chain;
 with Aclida.CLI.Middleware_Chain.Callbacks;
 with Aclida.CLI.I18n;
+with Aclida.UTF_8;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -1265,14 +1266,14 @@ package body Aclida_Middleware_Outcome_Tests is
    --  construction of the first raise fails (Aclida.CLI.I18n.Activate, the host callback).
    Translation_Calls : Natural := 0;
 
-   function Failing_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Failing_Translation (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Request);
    begin
       Translation_Calls := Translation_Calls + 1;
       if Translation_Calls > 0 then
          raise Translation_Fail with "translator";
       end if;
-      return Empty_String;
+      return "";
    end Failing_Translation;
 
    procedure Raise_Boom_Middleware (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
@@ -1357,14 +1358,14 @@ package body Aclida_Middleware_Outcome_Tests is
    --  builds a raise message, so a failure of the driver's own bookkeeping can be raised there.
    Injected_Calls : Natural := 0;
 
-   function Injected_Driver_Fault (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Injected_Driver_Fault (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Request);
    begin
       Injected_Calls := Injected_Calls + 1;
       if Injected_Calls > 0 then
          raise Mw_Callbacks.Driver_Fault with "injected driver fault";
       end if;
-      return Empty_String;
+      return "";
    end Injected_Driver_Fault;
 
    --  A raise whose message construction fails, through an enclosing frame: the translation failure propagates
@@ -1476,7 +1477,7 @@ package body Aclida_Middleware_Outcome_Tests is
    --  The translator fails only while the handler below has armed it, so the run's own translations are unaffected.
    Handler_Translation_Armed : Boolean := False;
 
-   function Armed_Driver_Fault (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Armed_Driver_Fault (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
       if Handler_Translation_Armed then
          raise Mw_Callbacks.Driver_Fault with "injected driver fault";
@@ -1720,14 +1721,14 @@ package body Aclida_Middleware_Outcome_Tests is
 
    --  A user translation callback that fails with an assertion, while a raise message is built: a user exception, which
    --  keeps its identity through the frames (the Recording rule).
-   function Asserting_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Asserting_Translation (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Request);
    begin
       Assertion_Translation_Calls := Assertion_Translation_Calls + 1;
       if Assertion_Translation_Calls > 0 then
          raise Ada.Assertions.Assertion_Error with "translator assertion";
       end if;
-      return Empty_String;
+      return "";
    end Asserting_Translation;
 
    --  An assertion raised by a user translation callback during raise-message construction, through an enclosing frame:

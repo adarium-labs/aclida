@@ -29,7 +29,7 @@
 --
 -------------------------------------------------------------------------------
 
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 with Aclida.CLI.I18n;
 
 package Showcase_App_I18n is
@@ -46,6 +46,6 @@ package Showcase_App_I18n is
    --  @return The French text to render, or Request.Msgid when the
    --          catalog has no entry
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-   function French_Translate (Request : Aclida.CLI.I18n.Translation_Request) return String_Type;
+   function French_Translate (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String;
 
 end Showcase_App_I18n;

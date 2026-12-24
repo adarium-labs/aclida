@@ -19,7 +19,7 @@
 --  SPARK Status: Not Applicable (example application)
 -------------------------------------------------------------------------------
 
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 with Aclida.CLI.I18n;
 
 package Defaults_Demo_I18n is
@@ -29,6 +29,6 @@ package Defaults_Demo_I18n is
    --
    --  @param Request The translation request
    --  @return The renamed or composed message
-   function Rename_Options (Request : Aclida.CLI.I18n.Translation_Request) return String_Type;
+   function Rename_Options (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String;
 
 end Defaults_Demo_I18n;

@@ -365,9 +365,11 @@ package body Aclida.CLI.Commands.Root_Command is
    --  translator raised, Call_Sites.Consult contained the failure and its default
    --  text stands.  Record it as a numbered callback-error with exit code 3 and
    --  the bounded identity text (llr_7_exit_codes.20).  It calls no translator.
-   procedure Record_Translator_Failure (Name : String_Type; Message : String_Type) is
-      Text : constant String_Type := (if Length (Message) = 0 then Name else Name & To_String_Type (": ") & Message);
-      D    : Diag.Diagnostic := Diag.Error ("callback-error", Text);
+   procedure Record_Translator_Failure (Name : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String) is
+      Name_Text : constant String_Type := To_String_Type (Name);
+      Text      : constant String_Type :=
+        (if Message'Length = 0 then Name_Text else Name_Text & To_String_Type (": ") & To_String_Type (Message));
+      D         : Diag.Diagnostic := Diag.Error ("callback-error", Text);
    begin
       Diag.Set_Exit_Code (D, Integer (Exit_Internal));
       Diag.Record_Reported (D);
@@ -459,6 +461,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
    subtype Source_Loc is Aclida.CLI.Parsing.Source_Loc;
    subtype Translated_Text is Aclida.CLI.I18n.Translated_Text;
+
+   --  The rendered text of a translated text, as the String_Type of the run state and the hooks.
+   function Rendered (Item : Translated_Text) return String_Type
+   is (To_String_Type (Aclida.CLI.I18n.Text (Item)));
 
    --  The width a diagnostic is fitted to (FUNC-DIAG-004): the terminal
    --  width, or the Termicap default for a Capture sink.
@@ -762,7 +768,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Emit_Diagnostic (D : Diag.Diagnostic) is
    begin
       if Diag."=" (Diag.Severity (D), Diag.Error) then
-         Current_Run.Last_Error := Diag.Message (D).Text;
+         Current_Run.Last_Error := Rendered (Diag.Message (D));
       end if;
       Term.Emit (Active_Stderr.all, Diag_Render.Render (Completed (D), Diagnostic_Width));
    end Emit_Diagnostic;
@@ -787,7 +793,7 @@ package body Aclida.CLI.Commands.Root_Command is
       for K in 1 .. Diag.Length (Sorted) loop
          Diag.Replace_Element (Sorted, K, Completed (Diag.Element (Sorted, K)));
          if Diag."=" (Diag.Severity (Diag.Element (Sorted, K)), Diag.Error) then
-            Current_Run.Last_Error := Diag.Message (Diag.Element (Sorted, K)).Text;
+            Current_Run.Last_Error := Rendered (Diag.Message (Diag.Element (Sorted, K)));
          end if;
       end loop;
       Diag.Sort_By_Position (Sorted);
@@ -7680,7 +7686,7 @@ package body Aclida.CLI.Commands.Root_Command is
                  Default => To_String_Type ("unknown option ") & Quoted (Spelling)));
          Owner    : Cmd.Command_Id_Extended := Cmd.No_Command;
       begin
-         Fire_Error_Hooks (Hks.On_Parse_Error, Diag.Message (D).Text);
+         Fire_Error_Hooks (Hks.On_Parse_Error, Rendered (Diag.Message (D)));
          Diag.Add_Span (D, Span_Of (Loc));
 
          for I in 1 .. Root_Cmd.Custom_Args.Count loop
@@ -8005,7 +8011,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                   & Typed_Name (Spelling)
                                   & To_String_Type (" requires a value")));
                      begin
-                        Fire_Error_Hooks (Hks.On_Parse_Error, Diag.Message (D).Text);
+                        Fire_Error_Hooks (Hks.On_Parse_Error, Rendered (Diag.Message (D)));
                         Diag.Add_Span (D, Diag.Insertion_Span (Diagnostic.Loc.Arg));
                         Diag.Add_Help
                           (D,
@@ -8026,7 +8032,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         D : Diag.Diagnostic :=
                           Diag.Error ("unexpected-value", Parse_Messages.Localized_Message (Diagnostic));
                      begin
-                        Fire_Error_Hooks (Hks.On_Parse_Error, Diag.Message (D).Text);
+                        Fire_Error_Hooks (Hks.On_Parse_Error, Rendered (Diag.Message (D)));
                         Diag.Add_Span (D, Span_Of (Diagnostic.Loc));
                         Add_Shortcut_Note (D);
                         Emit_Diagnostic (D);
@@ -8037,7 +8043,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         D : Diag.Diagnostic :=
                           Diag.Error ("parse-error", Parse_Messages.Localized_Message (Diagnostic));
                      begin
-                        Fire_Error_Hooks (Hks.On_Parse_Error, Diag.Message (D).Text);
+                        Fire_Error_Hooks (Hks.On_Parse_Error, Rendered (Diag.Message (D)));
                         Diag.Add_Span (D, Span_Of (Diagnostic.Loc));
                         Add_Shortcut_Note (D);
                         Emit_Diagnostic (D);
@@ -8195,7 +8201,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  begin
                                     Fire_Error_Hooks
                                       (Hks.On_Command_Not_Found,
-                                       Diag.Message (D).Text,
+                                       Rendered (Diag.Message (D)),
                                        Cmd.Path_Leaf (Resolution.Path),
                                        Resolution.Path);
                                     Diag.Add_Span
@@ -8353,7 +8359,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                    Diag.Error ("parse-error", To_String_Type (Par.Too_Many_Unknown_Message));
                               begin
                                  Fire_Error_Hooks
-                                   (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
+                                   (Hks.On_Parse_Error, Rendered (Diag.Message (D)), Resolved_Cmd_Id, Resolution.Path);
                                  if First_Surplus_Index > 0 then
                                     Diag.Add_Span
                                       (D, Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, First_Surplus_Index)));
@@ -8619,7 +8625,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Emit_Each (Before);
                                  Report_Raised_Hook
                                    (Joined_Failure
-                                      (Diag.Message (Diag.Element (Diags, 1)).Text, Pending_Failure.Message),
+                                      (Rendered (Diag.Message (Diag.Element (Diags, 1))), Pending_Failure.Message),
                                     Hook_Raised);
                                  Emit_Diagnostics (After_First (Diags));
                                  Emit_Each (After);
@@ -8645,7 +8651,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Emit_Each (Before);
                                  Emit_Hook_Rejection
                                    (Joined_Failure
-                                      (Diag.Message (Diag.Element (Diags, 1)).Text, Pending_Failure.Message));
+                                      (Rendered (Diag.Message (Diag.Element (Diags, 1))), Pending_Failure.Message));
                                  Emit_Diagnostics (After_First (Diags));
                                  Emit_Each (After);
                                  return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Concat (Before, Diags));
@@ -8678,7 +8684,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                      & To_String_Type (")")));
                         begin
                            Fire_Error_Hooks
-                             (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
+                             (Hks.On_Parse_Error, Rendered (Diag.Message (D)), Resolved_Cmd_Id, Resolution.Path);
                            Add_Shortcut_Note (D);
                            Emit_Diagnostic (D);
                         end;
@@ -8698,7 +8704,7 @@ package body Aclida.CLI.Commands.Root_Command is
                              Build_Unexpected_Argument (Root_Cmd, Parse_Result.Tree, Node_Target, First_Surplus_Index);
                         begin
                            Fire_Error_Hooks
-                             (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
+                             (Hks.On_Parse_Error, Rendered (Diag.Message (D)), Resolved_Cmd_Id, Resolution.Path);
                            Emit_Diagnostic (D);
                         end;
                         return Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
@@ -8772,7 +8778,7 @@ package body Aclida.CLI.Commands.Root_Command is
                              Build_Repeated_Option (Parse_Result.Tree, First_Of_Repeat, First_Repeat_Node);
                         begin
                            Fire_Error_Hooks
-                             (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
+                             (Hks.On_Parse_Error, Rendered (Diag.Message (D)), Resolved_Cmd_Id, Resolution.Path);
                            Emit_Diagnostic (D);
                         end;
                         return Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);

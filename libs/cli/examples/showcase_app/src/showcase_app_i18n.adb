@@ -6,6 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.I18n; use Aclida.CLI.I18n;
+with String_Types;    use String_Types;
 
 package body Showcase_App_I18n is
 
@@ -52,16 +53,21 @@ package body Showcase_App_I18n is
    is
       At_Slot : constant Natural := Index (Template, String'("{0}"));
    begin
-      if At_Slot = 0 or else Request.Param_Count = 0 then
+      if At_Slot = 0 or else Param_Count (Request) = 0 then
          return Template;
       end if;
       return
         Slice (Template, 1, At_Slot - 1)
-        & Request.Params (1)
+        & To_String_Type (Param (Request, 1))
         & (if At_Slot + 3 <= Length (Template) then Slice (Template, At_Slot + 3, Length (Template)) else Empty_String);
    end Expand_First_Slot;
 
-   function French_Translate (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function French_Text (Request : Aclida.CLI.I18n.Translation_Request) return String_Type;
+
+   --  The catalog lookup of a request, in String_Type (the example's text type).
+   function French_Text (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+      Key  : constant String_Type := To_String_Type (Msgid (Request));
+      Ctxt : constant String_Type := To_String_Type (Msgctxt (Request));
    begin
       --  Contextual requests (Message_Contextual) match on
       --  (msgctxt, msgid); plain and plural requests match on the bare
@@ -70,8 +76,7 @@ package body Showcase_App_I18n is
       --  Message_Plural is not used by any framework msgid this slice;
       --  the stub simply falls back to the msgid text.
       for E of French_Catalog loop
-         if E.Key = Request.Msgid
-           and then (if Request.Kind = Message_Contextual then E.Ctxt = Request.Msgctxt else E.Ctxt = Empty_String)
+         if E.Key = Key and then (if Request.Kind = Message_Contextual then E.Ctxt = Ctxt else E.Ctxt = Empty_String)
          then
             return Expand_First_Slot (E.Text, Request);
          end if;
@@ -79,7 +84,13 @@ package body Showcase_App_I18n is
 
       --  Not in catalog: return the msgid untranslated (byte-identical
       --  en-US source, FUNC-I18N-003 identity posture).
-      return Request.Msgid;
+      return Key;
+   end French_Text;
+
+   function French_Translate (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
+   begin
+      --  The stub catalog is ASCII-plus-accents text held as String_Type: the same octets, as UTF-8.
+      return String_Types.To_UTF_8 (French_Text (Request));
    end French_Translate;
 
 end Showcase_App_I18n;

@@ -626,49 +626,42 @@ begin
    Put_Demo_Line
      ("simple               : "
       & To_Latin_1
-          (I18n.Translate
-             (I18n.Translation_Request'
-                (Kind   => I18n.Message_Simple,
-                 Msgid  => To_String_Type ("Install a package from the registry"),
-                 others => <>))));
+          (To_String_Type
+             (I18n.Translate
+                (I18n.Make_Request
+                   (Kind => I18n.Message_Simple, Msgid_Text => "Install a package from the registry")))));
 
    --  (2) Contextual message — msgctxt disambiguates framework-owned
    --  labels (pgettext(msgctxt, msgid)).
    Put_Demo_Line
      ("contextual           : "
       & To_Latin_1
-          (I18n.Translate
-             (I18n.Translation_Request'
-                (Kind    => Message_Contextual,
-                 Msgid   => To_String_Type ("Usage:"),
-                 Msgctxt => To_String_Type ("usage-prefix"),
-                 others  => <>))));
+          (To_String_Type
+             (I18n.Translate
+                (I18n.Make_Request
+                   (Kind => Message_Contextual, Msgid_Text => "Usage:", Msgctxt_Text => "usage-prefix")))));
 
    --  (3) Parameterized message — the parameters travel AS-IS in the
    --  fixed documented per-msgid order (FUNC-I18N-004); expanding the
    --  "{0}" slot is the host's job (done inside the callback).
-   Put_Demo_Line
-     ("parameterized        : "
-      & To_Latin_1
-          (I18n.Translate
-             (I18n.Translation_Request'
-                (Kind        => Message_Contextual,
-                 Msgid       => To_String_Type ("a similar command exists: '{0}'"),
-                 Msgctxt     => To_String_Type ("help"),
-                 Params      => [1 => To_String_Type ("install"), others => <>],
-                 Param_Count => 1,
-                 others      => <>))));
+   declare
+      Parameterized : I18n.Translation_Request :=
+        I18n.Make_Request
+          (Kind => Message_Contextual, Msgid_Text => "a similar command exists: '{0}'", Msgctxt_Text => "help");
+   begin
+      I18n.Add_Param (Parameterized, "install");
+      Put_Demo_Line ("parameterized        : " & To_Latin_1 (To_String_Type (I18n.Translate (Parameterized))));
+   end;
 
    --  (4) Untranslated msgid — a gettext host returns the msgid verbatim;
    --  the framework renders that result unchanged (identity fallback).
    Put_Demo_Line
      ("untranslated msgid   : "
       & To_Latin_1
-          (I18n.Translate
-             (I18n.Translation_Request'
-                (Kind   => I18n.Message_Simple,
-                 Msgid  => To_String_Type ("Remove one or more installed packages"),
-                 others => <>))));
+          (To_String_Type
+             (I18n.Translate
+                (I18n.Make_Request
+                   (Kind => I18n.Message_Simple, Msgid_Text => "Remove one or more installed packages")))));
 
    Put_Demo_Line
      ("seam active/locale   : "

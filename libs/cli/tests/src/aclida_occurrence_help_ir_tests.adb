@@ -23,6 +23,7 @@ with Aclida.CLI.Command.Serialization;
 with Aclida_Dump_Feed_Support;
 with Aclida.CLI.Help;
 with Aclida.CLI.I18n;
+with Aclida.UTF_8;
 with Aclida.CLI.Occurrences;
 with Aclida_Parse_Support;
 
@@ -139,18 +140,24 @@ package body Aclida_Occurrence_Help_IR_Tests is
    Records      : array (1 .. Max_Records) of Annotation_Record;
    Record_Count : Natural := 0;
 
-   function Annotation_Spy (Request : I18n.Translation_Request) return String_Type is
+   function Annotation_Spy (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
       if Record_Count < Max_Records then
          Record_Count := Record_Count + 1;
          Records (Record_Count) :=
-           (Msgid       => Request.Msgid,
-            Ctxt        => Request.Msgctxt,
-            Param_Count => Request.Param_Count,
-            Param_1     => (if Request.Param_Count >= 1 then Request.Params (1) else To_String_Type ("")),
-            Param_2     => (if Request.Param_Count >= 2 then Request.Params (2) else To_String_Type ("")));
+           (Msgid       => To_String_Type (I18n.Msgid (Request)),
+            Ctxt        => To_String_Type (I18n.Msgctxt (Request)),
+            Param_Count => I18n.Param_Count (Request),
+            Param_1     =>
+              (if I18n.Param_Count (Request) >= 1
+               then To_String_Type (I18n.Param (Request, 1))
+               else To_String_Type ("")),
+            Param_2     =>
+              (if I18n.Param_Count (Request) >= 2
+               then To_String_Type (I18n.Param (Request, 2))
+               else To_String_Type ("")));
       end if;
-      return Request.Msgid;
+      return I18n.Msgid (Request);
    end Annotation_Spy;
 
    --  Index of the last recorded request with Msgid (0 when none).

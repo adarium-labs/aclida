@@ -34,54 +34,54 @@ package body Aclida_I18n_Failure_Tests is
    Observed_Disabled : Boolean := False;
 
    --  Raises on every call, counting the calls it receives.
-   function Raising (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Raising (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Request);
    begin
       Spy_Calls := Spy_Calls + 1;
       raise Spy_Failure with "boom";
-      return Empty_String;  --  not reached; GNAT requires a return on every path
+      return "";  --  not reached; GNAT requires a return on every path
    end Raising;
 
    --  Raises with a message far longer than the bounded observer text.
-   function Raising_Long (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Raising_Long (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Request);
    begin
       Spy_Calls := Spy_Calls + 1;
       raise Spy_Failure with [1 .. 300 => 'x'];
-      return Empty_String;  --  not reached; GNAT requires a return on every path
+      return "";  --  not reached; GNAT requires a return on every path
    end Raising_Long;
 
    --  A message of 200 characters: "a a a ... a " (the GNAT runtime cap). Redacting the value "a"
    --  replaces each whole word by the 10-character marker, so the redacted text outgrows the bound.
    Spaced_Words : constant String := [for I in 1 .. 200 => (if I mod 2 = 1 then 'a' else ' ')];
 
-   function Raising_Words (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Raising_Words (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Request);
    begin
       Spy_Calls := Spy_Calls + 1;
       raise Spy_Failure with Spaced_Words;
-      return Empty_String;  --  not reached; GNAT requires a return on every path
+      return "";  --  not reached; GNAT requires a return on every path
    end Raising_Words;
 
    --  Raises with an empty message (GNAT fills in a location for a bare raise).
-   function Raising_Empty (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Raising_Empty (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Request);
    begin
       Spy_Calls := Spy_Calls + 1;
       raise Spy_Failure with "";
-      return Empty_String;  --  not reached; GNAT requires a return on every path
+      return "";  --  not reached; GNAT requires a return on every path
    end Raising_Empty;
 
-   procedure Observe (Name : String_Type; Message : String_Type) is
+   procedure Observe (Name : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String) is
       pragma Unreferenced (Name);
    begin
       Observed_Calls := Observed_Calls + 1;
-      Observed_Message := Message;
+      Observed_Message := To_String_Type (Message);
       Observed_Disabled := Seam.Translator_Disabled;
    end Observe;
 
    --  An observer that raises: the failure must be ignored, not propagated.
-   procedure Observe_And_Raise (Name : String_Type; Message : String_Type) is
+   procedure Observe_And_Raise (Name : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String) is
       pragma Unreferenced (Name, Message);
    begin
       Observed_Calls := Observed_Calls + 1;
@@ -161,12 +161,18 @@ package body Aclida_I18n_Failure_Tests is
       --  Tr_Text and Tr_Text_Plural carry the Default text.
       Arm (Raising'Access);
       Text := Sites.Tr_Text ("Unit {0} is bad", "error", One_Param, To_String_Type ("Unit x is bad"));
-      Assert (To_Latin_1 (Text.Text) = "Unit x is bad", "Tr_Text shall carry the Default text");
-      Assert (To_Latin_1 (Text.Msgid) = "Unit {0} is bad", "Tr_Text shall keep the msgid");
+      Assert
+        (To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Text (Text))) = "Unit x is bad",
+         "Tr_Text shall carry the Default text");
+      Assert
+        (To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Msgid (Text))) = "Unit {0} is bad",
+         "Tr_Text shall keep the msgid");
 
       Arm (Raising'Access);
       Text := Sites.Tr_Text_Plural ("{0} file", "{0} files", "ctx", 2, Two, To_String_Type ("2 files"));
-      Assert (To_Latin_1 (Text.Text) = "2 files", "Tr_Text_Plural shall carry the plural Default text");
+      Assert
+        (To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Text (Text))) = "2 files",
+         "Tr_Text_Plural shall carry the plural Default text");
    end Test_Fallback_Defaults_Per_Helper;
 
    --  @relation(FUNC-I18N-003)
@@ -268,6 +274,34 @@ package body Aclida_I18n_Failure_Tests is
       Assert (Length (Observed_Message) = 0, "an empty exception message shall reach the observer as empty text");
    end Test_Contain_Empty_Exception_Message;
 
+   --  A message of 199 'a', one two-octet character (E9, U+00E9 written as its UTF-8 octets C3 A9) and 'z':
+   --  202 octets.  The observer keeps the longest complete UTF-8 prefix within 200 octets, so it gets
+   --  the 199 'a' only: the character that would be cut in two is dropped whole (A-U5c-5).
+   function Raising_Utf8_Boundary (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
+      pragma Unreferenced (Request);
+      Message : constant String := String'(1 .. 199 => 'a') & Character'Val (16#C3#) & Character'Val (16#A9#) & 'z';
+   begin
+      Spy_Calls := Spy_Calls + 1;
+      raise Spy_Failure with Message;
+      return "";  --  not reached; GNAT requires a return on every path
+   end Raising_Utf8_Boundary;
+
+   --  The observer receives the bounded message, cut on a character boundary, with no marker.
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Observer_Cut_At_Character_Boundary (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.8
+      pragma Unreferenced (T);
+   begin
+      Arm (Raising_Utf8_Boundary'Access);
+      Seam.Set_Observer (Observe'Access);
+
+      Assert (To_Latin_1 (Sites.Tr (To_String_Type ("Hello"), "error")) = "Hello", "the call shall return its default");
+      Assert (Observed_Calls = 1, "the observer shall be told once");
+      Assert
+        (To_Latin_1 (Observed_Message) = String'(1 .. 199 => 'a'),
+         "the observer shall receive the 199 'a' only: the two-octet character is not split");
+   end Test_Observer_Cut_At_Character_Boundary;
+
    --  The bound: Bounded_Message keeps at most 200 characters, its prefix, and
    --  the observer gets at most that many even when the translator raises a
    --  very long message.
@@ -364,22 +398,22 @@ package body Aclida_I18n_Failure_Tests is
    Seen_Params : String_Type := Empty_String;
 
    --  Records its parameters and answers with the msgid.
-   function Recording (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Recording (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
       Seen_Params := Empty_String;
-      for I in 1 .. Request.Param_Count loop
-         Seen_Params := Seen_Params & Request.Params (I) & To_String_Type ("|");
+      for I in 1 .. Aclida.CLI.I18n.Param_Count (Request) loop
+         Seen_Params := Seen_Params & Aclida.CLI.I18n.Param (Request, I) & To_String_Type ("|");
       end loop;
-      return Request.Msgid;
+      return Aclida.CLI.I18n.Msgid (Request);
    end Recording;
 
    --  Records its parameters, then raises.
-   function Recording_And_Raising (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
-      Ignored : constant String_Type := Recording (Request);
+   function Recording_And_Raising (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
+      Ignored : constant Aclida.UTF_8.UTF_8_String := Recording (Request);
       pragma Unreferenced (Ignored);
    begin
       raise Spy_Failure with "secret-in-message";
-      return Empty_String;  --  not reached; GNAT requires a return on every path
+      return "";  --  not reached; GNAT requires a return on every path
    end Recording_And_Raising;
 
    --  llr_16_i18n.11: a parameter that holds a registered sensitive value reaches
@@ -436,7 +470,7 @@ package body Aclida_I18n_Failure_Tests is
       begin
          Assert (To_Latin_1 (Seen_Params) = "<redacted>|", "Tr_Text redacts: " & To_Latin_1 (Seen_Params));
          Assert
-           (To_Latin_1 (Text.Params (1)) = "hunter2",
+           (To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Param (Text, 1))) = "hunter2",
             "the diagnostic text keeps the caller's own parameter (the framework masks it where it did)");
       end;
 
@@ -856,11 +890,11 @@ package body Aclida_I18n_Failure_Tests is
    end Test_Length_Preserving_Lower_Case_Matches_Values;
 
    --  A translator that returns the empty string: an empty translation is not a translation (llr_16_i18n.3).
-   function Empty_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Empty_Translation (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Request);
    begin
       Spy_Calls := Spy_Calls + 1;
-      return Empty_String;
+      return "";
    end Empty_Translation;
 
    --  A run with the empty-returning translator installed, nothing failed.
@@ -922,8 +956,11 @@ package body Aclida_I18n_Failure_Tests is
       Arm_Empty;
       Text := Sites.Tr_Text ("Unit {0} is bad", "error", One_Param, To_String_Type ("Unit x is bad"));
       Assert
-        (To_Latin_1 (Text.Text) = "Unit x is bad", "Tr_Text shall carry the Default when the translation is empty");
-      Assert (To_Latin_1 (Text.Msgid) = "Unit {0} is bad", "Tr_Text shall keep the msgid");
+        (To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Text (Text))) = "Unit x is bad",
+         "Tr_Text shall carry the Default when the translation is empty");
+      Assert
+        (To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Msgid (Text))) = "Unit {0} is bad",
+         "Tr_Text shall keep the msgid");
       Assert (Spy_Calls = 1, "Tr_Text: the translator shall be called once");
    end Test_Empty_Translation_Tr_Text_Carries_Default;
 
@@ -956,6 +993,8 @@ package body Aclida_I18n_Failure_Tests is
            ("Test_Propagate_Reraises_Translator_Failure", Test_Propagate_Reraises_Translator_Failure'Access));
       S.Add_Test (Caller.Create ("Test_Activate_Does_Not_Reset_Guard", Test_Activate_Does_Not_Reset_Guard'Access));
       S.Add_Test (Caller.Create ("Test_Contain_Empty_Exception_Message", Test_Contain_Empty_Exception_Message'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Observer_Cut_At_Character_Boundary", Test_Observer_Cut_At_Character_Boundary'Access));
       S.Add_Test (Caller.Create ("Test_Contain_Bounds_Long_Message", Test_Contain_Bounds_Long_Message'Access));
       S.Add_Test
         (Caller.Create ("Test_Contain_Bounds_Redacted_Expansion", Test_Contain_Bounds_Redacted_Expansion'Access));

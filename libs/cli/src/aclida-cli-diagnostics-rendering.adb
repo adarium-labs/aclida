@@ -189,6 +189,11 @@ package body Aclida.CLI.Diagnostics.Rendering is
 
    type Placed_Array is array (Positive range <>) of Placed;
 
+   --  The rendered text of a translated text, as the String_Type the renderer works on
+   --  (the same octets, A-U5c: the renderer keeps its String_Type helpers).
+   function Label_Text (Item : Translated_Text) return String_Type
+   is (To_String_Type (Aclida.CLI.I18n.Text (Item)));
+
    function WW_Length (S : String_Type) return Natural
    is (Aclida.CLI.Conversion_Boundary.To_Wide (S)'Length);
 
@@ -373,8 +378,8 @@ package body Aclida.CLI.Diagnostics.Rendering is
       for S of Spans loop
          if S.Visible then
             Max_C2 := Natural'Max (Max_C2, S.C2);
-            Max_Label := Natural'Max (Max_Label, WW_Length (S.Label.Text));
-            if Length (S.Label.Text) > 0 then
+            Max_Label := Natural'Max (Max_Label, WW_Length (Label_Text (S.Label)));
+            if Length (Label_Text (S.Label)) > 0 then
                --  Insertion sort by C1 (stable)
                declare
                   J : Natural := Count;
@@ -422,7 +427,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
                   Put_Text
                     (Marker,
                      Max_C2 + 2,
-                     Aclida.CLI.Conversion_Boundary.To_Wide (Labeled (Count).Label.Text),
+                     Aclida.CLI.Conversion_Boundary.To_Wide (Label_Text (Labeled (Count).Label)),
                      Cell_Of (Labeled (Count).Kind));
                   Hanging := Count - 1;
                else
@@ -447,7 +452,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
                Put_Text
                  (Label,
                   Labeled (K).C1,
-                  Aclida.CLI.Conversion_Boundary.To_Wide (Labeled (K).Label.Text),
+                  Aclida.CLI.Conversion_Boundary.To_Wide (Label_Text (Labeled (K).Label)),
                   Cell_Of (Labeled (K).Kind));
                Result := Result & Row_Buffer (Bars, Severity) & Row_Buffer (Label, Severity);
             end;
@@ -626,7 +631,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
          (Term.Plain (To_String_Type ("  = "))
           & Term.Styled (Bold_Style, Word)
           & Term.Plain (To_String_Type (": "))
-          & Highlighted (D, Argv_Wide, Text.Text, Bold => False)));
+          & Highlighted (D, Argv_Wide, Label_Text (Text), Bold => False)));
 
    --  The command-line rows of D.  Dropped receives the notes of the
    --  secondary spans that the window leaves out.
@@ -814,8 +819,8 @@ package body Aclida.CLI.Diagnostics.Rendering is
                         S.Visible := False;
                         declare
                            Lbl : constant String_Type :=
-                             (if Length (S.Label.Text) > 0
-                              then S.Label.Text
+                             (if Length (Label_Text (S.Label)) > 0
+                              then Label_Text (S.Label)
                               else Calls.Tr (To_String_Type ("related token"), "label"));
                         begin
                            Dropped.Append
@@ -846,7 +851,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
       Result    : Term.Terminal_Buffer :=
         Term.Append_Newline
           (Term.Styled (Severity_Style (Severity (D)), Word)
-           & Highlighted (D, Argv_Wide, Cat (To_String_Type (": "), Message (D).Text), Bold => True));
+           & Highlighted (D, Argv_Wide, Cat (To_String_Type (": "), Label_Text (Message (D))), Bold => True));
       Dropped   : Text_Vectors.Vector;
    begin
       if Span_Count (D) > 0 and then not Diagnostics.Argv (D).Is_Empty then

@@ -32,6 +32,7 @@
 --  Thread Safety: Not thread-safe (library-level spy state).
 --  SPARK Status: Not Applicable (test code).
 
+with Aclida.UTF_8;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
@@ -129,7 +130,7 @@ package Aclida_Occurrence_Test_Support is
 
    --  Translation-callback spy (records the requests listed above and
    --  returns the msgid unchanged unless a rewrite is requested).
-   function Spy_Translate (Request : Aclida.CLI.I18n.Translation_Request) return String_Type;
+   function Spy_Translate (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Handler spies (library level: stored access-to-subprogram values must

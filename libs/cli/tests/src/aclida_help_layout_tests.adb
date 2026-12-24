@@ -340,21 +340,24 @@ package body Aclida_Help_Layout_Tests is
       return Source (Source'First .. Position - 1) & By & Source (Position + Token'Length .. Source'Last);
    end Replace_First;
 
-   function Marker_Spy (Request : I18n.Translation_Request) return String_Type is
-      Text : constant String := To_Latin_1 (Request.Msgid);
+   function Marker_Spy (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
+      Text : constant String := To_Latin_1 (To_String_Type (I18n.Msgid (Request)));
    begin
       if Spy_Count < Max_Spy_Records then
          Spy_Count := Spy_Count + 1;
          Spy_Records (Spy_Count) :=
-           (Msgid       => Request.Msgid,
-            Msgctxt     => Request.Msgctxt,
-            Param_Count => Natural (Request.Param_Count),
-            Param_1     => (if Request.Param_Count >= 1 then Request.Params (1) else To_String_Type ("")));
+           (Msgid       => To_String_Type (I18n.Msgid (Request)),
+            Msgctxt     => To_String_Type (I18n.Msgctxt (Request)),
+            Param_Count => Natural (I18n.Param_Count (Request)),
+            Param_1     =>
+              (if I18n.Param_Count (Request) >= 1
+               then To_String_Type (I18n.Param (Request, 1))
+               else To_String_Type ("")));
       end if;
-      if Request.Param_Count >= 1 then
-         return +("T(" & Replace_First (Text, "{0}", To_Latin_1 (Request.Params (1))) & ")");
+      if I18n.Param_Count (Request) >= 1 then
+         return "T(" & Replace_First (Text, "{0}", I18n.Param (Request, 1)) & ")";
       end if;
-      return +("T(" & Text & ")");
+      return "T(" & Text & ")";
    end Marker_Spy;
 
    function Spy_Requested (Msgid : String; Ctxt : String) return Boolean is
@@ -382,12 +385,14 @@ package body Aclida_Help_Layout_Tests is
    --  Translation seam for the Q13 collision test: the application category
    --  "Weird" translates to the overflow title, everything else passes
    --  through unchanged.
-   function Collision_Spy (Request : I18n.Translation_Request) return String_Type is
+   function Collision_Spy (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
-      if To_Latin_1 (Request.Msgctxt) = "app-text" and then To_Latin_1 (Request.Msgid) = "Weird" then
-         return +"Other options";
+      if To_Latin_1 (To_String_Type (I18n.Msgctxt (Request))) = "app-text"
+        and then To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "Weird"
+      then
+         return "Other options";
       end if;
-      return Request.Msgid;
+      return I18n.Msgid (Request);
    end Collision_Spy;
 
    ---------------------------------------------------------------------------
@@ -1319,7 +1324,9 @@ package body Aclida_Help_Layout_Tests is
       I18n.Activate (Collision_Spy'Access, "");
       declare
          Translated : constant String_Type :=
-           I18n.Translate ((Msgid => +"Weird", Msgctxt => +"app-text", others => <>));
+           To_String_Type
+             (I18n.Translate
+                (I18n.Make_Request (Kind => I18n.Message_Simple, Msgid_Text => "Weird", Msgctxt_Text => "app-text")));
       begin
          Seam_Append (Translated, +"--late2 ", 2);
       end;
@@ -1413,7 +1420,9 @@ package body Aclida_Help_Layout_Tests is
       I18n.Activate (Collision_Spy'Access, "");
       declare
          Translated : constant String_Type :=
-           I18n.Translate ((Msgid => +"Weird", Msgctxt => +"app-text", others => <>));
+           To_String_Type
+             (I18n.Translate
+                (I18n.Make_Request (Kind => I18n.Message_Simple, Msgid_Text => "Weird", Msgctxt_Text => "app-text")));
       begin
          Seam_Append (Translated, +"--first ", 2);
       end;

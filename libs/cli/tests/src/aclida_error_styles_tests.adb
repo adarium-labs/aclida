@@ -17,6 +17,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Errors;
 with Aclida.CLI.I18n;
+with Aclida.UTF_8;
 with Aclida.CLI.Suggestions;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Style;
@@ -111,22 +112,38 @@ package body Aclida_Error_Styles_Tests is
          (Errs.With_Command_Path (Errs.Unknown_Command_Error (+"comit", [+"commit", +"checkout"]), +"app"), +"file"));
 
    --  The spy records the two unknown-* msgids and delegates composition.
-   function Error_Spy (Request : I18n.Translation_Request) return String_Type is
+   function Error_Spy (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
-      if To_Latin_1 (Request.Msgid) = "unknown command '{0}'" then
+      if To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "unknown command '{0}'" then
          Seen_Unknown_Command := True;
-      elsif To_Latin_1 (Request.Msgid) = "unknown option '{0}'" then
+      elsif To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "unknown option '{0}'" then
          Seen_Unknown_Option := True;
       end if;
       return I18n.Compose_Identity (Request);
    end Error_Spy;
 
+   --  Request with the msgid replaced by New_Msgid: same kind, msgctxt, count and parameters.
+   function Renamed (Request : I18n.Translation_Request; New_Msgid : String) return I18n.Translation_Request is
+      Result : I18n.Translation_Request :=
+        I18n.Make_Request
+          (Kind              => Request.Kind,
+           Msgid_Text        => New_Msgid,
+           Msgctxt_Text      => I18n.Msgctxt (Request),
+           Msgid_Plural_Text => I18n.Msgid_Plural (Request),
+           Count             => Request.N);
+   begin
+      for I in 1 .. I18n.Param_Count (Request) loop
+         I18n.Add_Param (Result, I18n.Param (Request, I));
+      end loop;
+      return Result;
+   end Renamed;
+
    --  The renaming callback rewrites the unknown-command msgid.
-   function Rename_Error (Request : I18n.Translation_Request) return String_Type is
+   function Rename_Error (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       Modified : I18n.Translation_Request := Request;
    begin
-      if To_Latin_1 (Request.Msgid) = "unknown command '{0}'" then
-         Modified.Msgid := +"no such command: {0}";
+      if To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "unknown command '{0}'" then
+         Modified := Renamed (Request, "no such command: {0}");
       end if;
       return I18n.Compose_Identity (Modified);
    end Rename_Error;

@@ -44,7 +44,7 @@ package body Aclida.CLI.I18n.Failure_Test_Seam is
       Aclida.CLI.Translator_Failure.Clear_Sensitive_Values;
    end Clear_Sensitive_Values;
 
-   function Bounded_Message (Message : String) return String is
+   function Bounded_Message (Message : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       return Aclida.CLI.Translator_Failure.Bounded_Message (Message);
    end Bounded_Message;

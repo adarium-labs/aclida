@@ -9,13 +9,13 @@ package body Defaults_Demo_I18n is
 
    use type Aclida.CLI.I18n.Translation_Kind;
 
-   function Rename_Options (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Rename_Options (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
       if Request.Kind = Aclida.CLI.I18n.Message_Contextual
-        and then Request.Msgctxt = To_String_Type ("section-title")
-        and then Request.Msgid = To_String_Type ("Options:")
+        and then Aclida.CLI.I18n.Msgctxt (Request) = "section-title"
+        and then Aclida.CLI.I18n.Msgid (Request) = "Options:"
       then
-         return To_String_Type ("Flags:");
+         return "Flags:";
       end if;
 
       return Aclida.CLI.I18n.Compose_Identity (Request);

@@ -13,6 +13,7 @@
 --    @relation(FUNC-VAL-009)
 
 with Aclida.CLI.Failure_Cut;
+with Aclida.CLI.I18n;
 with Aclida.CLI.Text_Seam;
 with Aclida.Defaults;
 
@@ -665,7 +666,7 @@ is
       begin
          Aclida.CLI.Diagnostics.Record_Reported (D);
          if Aclida.CLI.Diagnostics.Severity (D) = Aclida.CLI.Diagnostics.Error then
-            Set_Error (Ctx, Aclida.CLI.Diagnostics.Message (D).Text);
+            Set_Error (Ctx, To_String_Type (Aclida.CLI.I18n.Text (Aclida.CLI.Diagnostics.Message (D))));
             Set_Exit_Code
               (Ctx,
                (if Aclida.CLI.Diagnostics.Has_Explicit_Exit_Code (D)

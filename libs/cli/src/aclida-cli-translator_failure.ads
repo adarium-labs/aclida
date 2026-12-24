@@ -29,6 +29,7 @@
 --    - ADR-0027: Framework-agnostic translation seam
 
 with Aclida.CLI.I18n;
+with Aclida.UTF_8;
 with String_Types; use String_Types;
 
 private package Aclida.CLI.Translator_Failure
@@ -92,12 +93,15 @@ is
    --  joined by anything else.
    function Redact_Text (Text : String_Type) return String_Type;
 
-   --  Longest message the observer receives, in characters.
+   --  Longest message the observer receives, in octets (UTF-8, ADR-0045).
    Max_Failure_Text : constant := 200;
 
    --  The text handed to the observer: Message itself when it is at most
-   --  Max_Failure_Text characters, else its prefix of that length.  Total: no
-   --  precondition, no exception, nothing allocated beyond the result.
-   function Bounded_Message (Message : String) return String;
+   --  Max_Failure_Text octets, else its longest complete UTF-8 prefix within that
+   --  bound (A-U5c-5: a character cut in two is dropped whole, and no marker is
+   --  added).  A message that fits comes back unchanged (its bounds too); a cut
+   --  one is a 1-based prefix.  Total: no precondition, no exception.
+   function Bounded_Message (Message : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   with Post => Bounded_Message'Result'Length <= Max_Failure_Text or else Bounded_Message'Result = Message;
 
 end Aclida.CLI.Translator_Failure;

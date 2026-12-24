@@ -14,6 +14,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.I18n;
+with Aclida.UTF_8;
 with Aclida.CLI.Types.Constrained.Strings;
 
 package body Aclida_Compose_Identity_Tests is
@@ -33,36 +34,40 @@ package body Aclida_Compose_Identity_Tests is
    --  A contextual request with up to two ordered parameters.
    function Ctx_Request
      (Msgid : String; P1 : String := ""; P2 : String := ""; Count : Natural := 0) return I18n.Translation_Request
-   is ((Kind         => I18n.Message_Contextual,
-        Msgid        => +Msgid,
-        Msgctxt      => +"annotation",
-        Msgid_Plural => +"",
-        N            => 0,
-        Params       => [1 => +P1, 2 => +P2, others => +""],
-        Param_Count  => Count));
+   is
+      Request : I18n.Translation_Request :=
+        I18n.Make_Request (Kind => I18n.Message_Contextual, Msgid_Text => Msgid, Msgctxt_Text => "annotation");
+   begin
+      for I in 1 .. Count loop
+         I18n.Add_Param (Request, (if I = 1 then P1 elsif I = 2 then P2 else ""));
+      end loop;
+      return Request;
+   end Ctx_Request;
 
    --  A plural request with one ordered parameter.
    function Plural_Request
      (Msgid : String; Msgid_Plural : String; N : Natural; P : String) return I18n.Translation_Request
-   is ((Kind         => I18n.Message_Plural,
-        Msgid        => +Msgid,
-        Msgctxt      => +"",
-        Msgid_Plural => +Msgid_Plural,
-        N            => N,
-        Params       => [1 => +P, others => +""],
-        Param_Count  => 1));
+   is
+      Request : I18n.Translation_Request :=
+        I18n.Make_Request
+          (Kind => I18n.Message_Plural, Msgid_Text => Msgid, Msgid_Plural_Text => Msgid_Plural, Count => N);
+   begin
+      I18n.Add_Param (Request, P);
+      return Request;
+   end Plural_Request;
 
    --  Identity callback: returns the msgid against which the family is
    --  checked.
-   function Raw_Msgid (Request : I18n.Translation_Request) return String_Type
-   is (Request.Msgid);
+   function Raw_Msgid (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String
+   is (I18n.Msgid (Request));
 
    --  Delegating callback: the opt-in path.
-   function Composing (Request : I18n.Translation_Request) return String_Type
+   function Composing (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String
    is (I18n.Compose_Identity (Request));
 
-   function WW (Code : Natural) return Wide_Wide_Character
-   is (Wide_Wide_Character'Val (Code));
+   --  The composed text of Request as a String_Type, for the assertions on String_Type results.
+   function Compose_Str (Request : I18n.Translation_Request) return String_Type
+   is (To_String_Type (I18n.Compose_Identity (Request)));
 
    ---------------------------------------------------------------------------
    --  Test Bodies
@@ -71,7 +76,7 @@ package body Aclida_Compose_Identity_Tests is
    procedure Test_Compose_Identity_No_Params (T : in out Compose_Identity_Test) is
       --@covers llr_16_i18n.7
       pragma Unreferenced (T);
-      Result : constant String := To_Latin_1 (I18n.Compose_Identity (Ctx_Request ("Options:")));
+      Result : constant String := To_Latin_1 (Compose_Str (Ctx_Request ("Options:")));
    begin
       Assert (Result = "Options:", "a no-parameter template is returned unchanged, got '" & Result & "'");
    end Test_Compose_Identity_No_Params;
@@ -79,8 +84,7 @@ package body Aclida_Compose_Identity_Tests is
    procedure Test_Compose_Identity_Substitutes_In_Order (T : in out Compose_Identity_Test) is
       --@covers llr_16_i18n.7
       pragma Unreferenced (T);
-      Result : constant String :=
-        To_Latin_1 (I18n.Compose_Identity (Ctx_Request ("[env: {0}{1}]", "NAME", ", sensitive", 2)));
+      Result : constant String := To_Latin_1 (Compose_Str (Ctx_Request ("[env: {0}{1}]", "NAME", ", sensitive", 2)));
    begin
       Assert (Result = "[env: NAME, sensitive]", "the two tokens substitute in order, got '" & Result & "'");
    end Test_Compose_Identity_Substitutes_In_Order;
@@ -88,7 +92,7 @@ package body Aclida_Compose_Identity_Tests is
    procedure Test_Compose_Identity_Repeated_Token (T : in out Compose_Identity_Test) is
       --@covers llr_16_i18n.7
       pragma Unreferenced (T);
-      Result : constant String := To_Latin_1 (I18n.Compose_Identity (Ctx_Request ("{0}-{0}", "x", "", 1)));
+      Result : constant String := To_Latin_1 (Compose_Str (Ctx_Request ("{0}-{0}", "x", "", 1)));
    begin
       Assert (Result = "x-x", "a repeated token substitutes every occurrence, got '" & Result & "'");
    end Test_Compose_Identity_Repeated_Token;
@@ -96,7 +100,7 @@ package body Aclida_Compose_Identity_Tests is
    procedure Test_Compose_Identity_Out_Of_Range_Token_Verbatim (T : in out Compose_Identity_Test) is
       --@covers llr_16_i18n.7
       pragma Unreferenced (T);
-      Result : constant String := To_Latin_1 (I18n.Compose_Identity (Ctx_Request ("{9} {1}", "x", "", 1)));
+      Result : constant String := To_Latin_1 (Compose_Str (Ctx_Request ("{9} {1}", "x", "", 1)));
    begin
       Assert (Result = "{9} {1}", "out-of-range tokens are copied verbatim, got '" & Result & "'");
    end Test_Compose_Identity_Out_Of_Range_Token_Verbatim;
@@ -108,7 +112,7 @@ package body Aclida_Compose_Identity_Tests is
    begin
       for I in Cases'Range loop
          declare
-            Result : constant String_Type := I18n.Compose_Identity (Ctx_Request (To_Latin_1 (Cases (I)), "x", "", 1));
+            Result : constant String_Type := Compose_Str (Ctx_Request (To_Latin_1 (Cases (I)), "x", "", 1));
          begin
             Assert
               (Result = Cases (I),
@@ -122,20 +126,17 @@ package body Aclida_Compose_Identity_Tests is
       pragma Unreferenced (T);
    begin
       declare
-         Result : constant String :=
-           To_Latin_1 (I18n.Compose_Identity (Plural_Request ("{0} file", "{0} files", 1, "1")));
+         Result : constant String := To_Latin_1 (Compose_Str (Plural_Request ("{0} file", "{0} files", 1, "1")));
       begin
          Assert (Result = "1 file", "N = 1 selects the singular msgid, got '" & Result & "'");
       end;
       declare
-         Result : constant String :=
-           To_Latin_1 (I18n.Compose_Identity (Plural_Request ("{0} file", "{0} files", 2, "2")));
+         Result : constant String := To_Latin_1 (Compose_Str (Plural_Request ("{0} file", "{0} files", 2, "2")));
       begin
          Assert (Result = "2 files", "N = 2 selects the plural msgid, got '" & Result & "'");
       end;
       declare
-         Result : constant String :=
-           To_Latin_1 (I18n.Compose_Identity (Plural_Request ("{0} file", "{0} files", 0, "0")));
+         Result : constant String := To_Latin_1 (Compose_Str (Plural_Request ("{0} file", "{0} files", 0, "0")));
       begin
          Assert (Result = "0 files", "N = 0 selects the plural msgid, got '" & Result & "'");
       end;
@@ -147,21 +148,25 @@ package body Aclida_Compose_Identity_Tests is
       --  «{0}» with the parameter é—✓, built from code points so the source
       --  encoding never matters and every anystrings backend sees the same
       --  code-point sequence.
-      Template : constant Wide_Wide_String := [WW (171), WW (123), WW (48), WW (125), WW (187)];
-      Param    : constant Wide_Wide_String := [WW (233), WW (8212), WW (10003)];
-      Expected : constant Wide_Wide_String := [WW (171), WW (233), WW (8212), WW (10003), WW (187)];
-      Req      : constant I18n.Translation_Request :=
-        (Kind         => I18n.Message_Contextual,
-         Msgid        => From_Wide_Wide_String (Template),
-         Msgctxt      => +"annotation",
-         Msgid_Plural => +"",
-         N            => 0,
-         Params       => [1 => From_Wide_Wide_String (Param), others => +""],
-         Param_Count  => 1);
+      --  The UTF-8 octets of « (U+00AB), é (U+00E9), — (U+2014), ✓ (U+2713) and » (U+00BB).
+      Open_Quote  : constant String := Character'Val (16#C2#) & Character'Val (16#AB#);
+      Close_Quote : constant String := Character'Val (16#C2#) & Character'Val (16#BB#);
+      Param       : constant String :=
+        Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & Character'Val (16#E2#)
+        & Character'Val (16#80#)
+        & Character'Val (16#94#)
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
+      Template    : constant String := Open_Quote & "{0}" & Close_Quote;
+      Expected    : constant String := Open_Quote & Param & Close_Quote;
+      Req         : I18n.Translation_Request :=
+        I18n.Make_Request (Kind => I18n.Message_Contextual, Msgid_Text => Template, Msgctxt_Text => "annotation");
    begin
-      Assert
-        (To_Wide_Wide_String (I18n.Compose_Identity (Req)) = Expected,
-         "non-ASCII parameters must survive the token scan");
+      I18n.Add_Param (Req, Param);
+      Assert (I18n.Compose_Identity (Req) = Expected, "non-ASCII parameters must survive the token scan");
    end Test_Compose_Identity_Non_ASCII_Params;
 
    procedure Test_Compose_Identity_Is_Opt_In (T : in out Compose_Identity_Test) is

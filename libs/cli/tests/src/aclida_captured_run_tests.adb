@@ -591,13 +591,13 @@ package body Aclida_Captured_Run_Tests is
    Raising_Translation_At : Natural := 0;
    Translation_Calls      : Natural := 0;
 
-   function Raising_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Raising_Translation (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
       Translation_Calls := Translation_Calls + 1;
       if Raising_Translation_At > 0 and then Translation_Calls >= Raising_Translation_At then
          raise Constraint_Error with "translation boom";
       end if;
-      return Request.Msgid;
+      return Aclida.CLI.I18n.Msgid (Request);
    end Raising_Translation;
 
    use type Root.Exit_Code;
@@ -3785,18 +3785,19 @@ package body Aclida_Captured_Run_Tests is
    --  When set, a failing call raises without a message (an empty Message).
    Spy_Bare_Raise : Boolean := False;
 
-   function Spy_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Spy_Translation (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       Fails : Boolean;
    begin
       Spy_Calls := Spy_Calls + 1;
-      Spy_Msgids := Spy_Msgids & Request.Msgid & To_String_Type ("|");
-      for I in 1 .. Request.Param_Count loop
-         Spy_Seen := Spy_Seen & Request.Params (I) & To_String_Type ("|");
+      Spy_Msgids := Spy_Msgids & Aclida.CLI.I18n.Msgid (Request) & To_String_Type ("|");
+      for I in 1 .. Aclida.CLI.I18n.Param_Count (Request) loop
+         Spy_Seen := Spy_Seen & Aclida.CLI.I18n.Param (Request, I) & To_String_Type ("|");
       end loop;
       Fails :=
         (Spy_Fail_At > 0 and then Spy_Calls = Spy_Fail_At)
         or else (Spy_Fail_From > 0 and then Spy_Calls >= Spy_Fail_From)
-        or else (Length (Spy_Fail_Msgid) > 0 and then Request.Msgid = Spy_Fail_Msgid);
+        or else (Length (Spy_Fail_Msgid) > 0
+                 and then To_String_Type (Aclida.CLI.I18n.Msgid (Request)) = Spy_Fail_Msgid);
       if Fails then
          if Spy_Bare_Raise then
             --  An empty message: GNAT would otherwise add the raise location to it.
@@ -3804,7 +3805,7 @@ package body Aclida_Captured_Run_Tests is
          end if;
          raise Constraint_Error with "translation boom";
       end if;
-      return Request.Msgid;
+      return Aclida.CLI.I18n.Msgid (Request);
    end Spy_Translation;
 
    procedure Spy_Reset (Fail_At : Natural := 0; Fail_From : Natural := 0; Fail_Msgid : String_Type := +"") is
@@ -4189,11 +4190,11 @@ package body Aclida_Captured_Run_Tests is
    Observed_Redacted_Message : String_Type := +"";
    Observed_Redacted_Calls   : Natural := 0;
 
-   procedure Capture_Redacted (Name : String_Type; Message : String_Type) is
+   procedure Capture_Redacted (Name : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String) is
       pragma Unreferenced (Name);
    begin
       Observed_Redacted_Calls := Observed_Redacted_Calls + 1;
-      Observed_Redacted_Message := Message;
+      Observed_Redacted_Message := To_String_Type (Message);
    end Capture_Redacted;
 
    procedure Test_Redacted_Consultation_Masks_Failure_Report (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -4619,20 +4620,18 @@ package body Aclida_Captured_Run_Tests is
    --  Translates the two messages of the expansion path into French (the
    --  llr_20_shell.23 note and the unknown-option diagnostic); every other msgid
    --  is answered unchanged.
-   function Translating_Expansion (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Translating_Expansion (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
-      if String_Types."="
-           (Request.Msgid, To_String_Type ("the command line comes from the shortcut '{0}' provided by {1}"))
-      then
+      if Aclida.CLI.I18n.Msgid (Request) = "the command line comes from the shortcut '{0}' provided by {1}" then
          return
-           To_String_Type ("la ligne de commande vient du raccourci '")
-           & Request.Params (1)
-           & To_String_Type ("' fourni par ")
-           & Request.Params (2);
-      elsif String_Types."=" (Request.Msgid, To_String_Type ("unknown option '{0}'")) then
-         return To_String_Type ("option inconnue '") & Request.Params (1) & To_String_Type ("'");
+           "la ligne de commande vient du raccourci '"
+           & Aclida.CLI.I18n.Param (Request, 1)
+           & "' fourni par "
+           & Aclida.CLI.I18n.Param (Request, 2);
+      elsif Aclida.CLI.I18n.Msgid (Request) = "unknown option '{0}'" then
+         return "option inconnue '" & Aclida.CLI.I18n.Param (Request, 1) & "'";
       end if;
-      return Request.Msgid;
+      return Aclida.CLI.I18n.Msgid (Request);
    end Translating_Expansion;
 
    --  A global On_Pre_Parse hook that reports a warning on the context.
@@ -5497,8 +5496,9 @@ package body Aclida_Captured_Run_Tests is
 
    --  Rows 5 and 6 on the middleware chain.  The translator seam is armed as a run
    --  arms it, with an observer that records the failure in the reported list.
-   procedure Record_To_Reported (Name : String_Type; Message : String_Type) is
-      D : Diag.Diagnostic := Diag.Error ("callback-error", Name & To_String_Type (": ") & Message);
+   procedure Record_To_Reported (Name : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String) is
+      D : Diag.Diagnostic :=
+        Diag.Error ("callback-error", To_String_Type (Name) & To_String_Type (": ") & To_String_Type (Message));
    begin
       Diag.Set_Exit_Code (D, Integer (Root.Exit_Internal));
       Diag.Record_Reported (D);
@@ -5543,7 +5543,10 @@ package body Aclida_Captured_Run_Tests is
          Aclida_Execution_Mirror.Execute_Checked (Engine, Context, Result);
          Reported := +"";
          for K in 1 .. Diag.Length (Diag.Reported) loop
-            Reported := Reported & Diag.Message (Diag.Element (Diag.Reported, K)).Text & To_String_Type ("|");
+            Reported :=
+              Reported
+              & To_String_Type (Aclida.CLI.I18n.Text (Diag.Message (Diag.Element (Diag.Reported, K))))
+              & To_String_Type ("|");
          end loop;
          Guard := Aclida.CLI.I18n.Failure_Test_Seam.Translator_Disabled;
          Calls := Spy_Calls;

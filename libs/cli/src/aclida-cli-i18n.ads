@@ -41,8 +41,8 @@
 --      over a flat, definite, default-constructible Translation_Request —
 --      not three access types (three null states per host) and not tagged
 --      dispatching (class-wide access lacks a visible "=").  Kind selects
---      which gettext primitive the call corresponds to; unused fields are
---      Empty_String / 0 by convention.
+--      which gettext primitive the call corresponds to; the texts that a
+--      kind does not use are empty.
 --    * D2 (active seam as process state): the currently-active
 --      Translation_Func + resolved locale live as package state installed
 --      at pipeline entry, mirroring the existing Current_Root package
@@ -51,13 +51,18 @@
 --      helpers inside the renderer, Errors factories) do not receive the
 --      root, so threading Root_Command_Access through them would couple
 --      Errors to Root_Command (cycle risk).
+--    * D3 (UTF-8 texts, private storage, ADR-0045): every text of the seam
+--      is UTF-8 (Aclida.UTF_8.UTF_8_String).  The texts of a request and of
+--      a translated text are stored in private components (Stored_String
+--      cells, well-formed by invariant); clients read them through the
+--      functions below and build them through Make_Request, Add_Param and
+--      Make_Translated.
 --    * msgid = source string (never an invented key): every IR-carried
 --      translatable datum already carries its msgid, so this package owns
 --      no message inventory and no key registry (FUNC-I18N-001).
---    * The callback structurally cannot receive the locale:
---      Translation_Request has no locale field (FUNC-I18N-002).  Locale is
---      metadata for the host, read via Get_Active_Locale or
---      Root_Command.Get_Locale.
+--    * The callback structurally cannot receive the locale: the request
+--      has no locale field (FUNC-I18N-002).  Locale is metadata for the
+--      host, read via Get_Active_Locale or Root_Command.Get_Locale.
 --    * Parameters travel to the callback AS-IS in a fixed, documented
 --      per-msgid order (the published message inventory, tech-spec
 --      docs/tech-specs/i18n.md §4.6); the framework never selects plural
@@ -80,14 +85,14 @@
 --                   with the single-rooted Root_Command architecture
 --                   (Current_Root precedent).
 --  SPARK Status:    SPARK_Mode On; the pure core is provable:
---                   Translation_Request (definite record),
---                   Normalize_Locale (pure function of its input) and
---                   Active_Translation_Installed.  Indirect calls
---                   (Translate), package-state mutation (Activate,
---                   Deactivate) and environment reads (Detect_Locale) are
---                   isolated in subprogram-level SPARK_Mode => Off islands,
---                   following the Renderer_Func / Invoke_Hook_Internal seam
---                   pattern (ADR-0003).
+--                   Translation_Request accessors, Compose_Identity,
+--                   Normalize_Locale and Active_Translation_Installed.
+--                   Indirect calls (Translate), package-state mutation
+--                   (Activate, Deactivate) and environment reads
+--                   (Detect_Locale) are isolated in subprogram-level
+--                   SPARK_Mode => Off islands, following the
+--                   Renderer_Func / Invoke_Hook_Internal seam pattern
+--                   (ADR-0003).
 --
 --  Requirements Coverage:
 --    - FUNC-I18N-001: gettext-friendly extension point, msgid = source
@@ -104,14 +109,16 @@
 --  Architecture:
 --    - ADR-0027: Framework-Agnostic Translation Seam for User-Visible
 --      Messages (primary)
---    - ADR-0006: String_Type-only public API; Aclida.CLI.Env_Text as
---      the sole environment bridge
+--    - ADR-0045: one UTF-8 text representation (this package's texts)
+--    - ADR-0006: String_Type-only public API of the Call_Sites helpers;
+--      Aclida.CLI.Env_Text as the sole environment bridge
 --    - ADR-0003: SPARK_Mode island pattern for access-to-function seams
 --    - ADR-0015: captured callback handles, no name/index lookup
 --    - ADR-0023/0024/0025: extraction and doc-tool output stay external
 
 with Aclida.UTF_8;
-with String_Types; use String_Types;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.I18n is
 
@@ -130,11 +137,12 @@ package Aclida.CLI.I18n is
 
    subtype Translation_Param_Count is Natural range 0 .. Max_Translation_Params;
 
-   --  Ordered parameters for templated messages (FUNC-I18N-004): values,
-   --  counters, names — unformatted, unlocalized, in the fixed per-msgid
-   --  order of the published message inventory.  Only the prefix
-   --  Params (1 .. Param_Count) is meaningful.
-   type Message_Param_Array is array (1 .. Max_Translation_Params) of String_Type;
+   --  The texts and the ordered parameters of a request.  Both are private:
+   --  they are built by Make_Request and Add_Param and read by the functions
+   --  of this package (Msgid, Msgctxt, Msgid_Plural, Param_Count, Param).
+   type Request_Texts is private;
+
+   type Param_Collection is private;
 
    --  One translation request: everything a host catalog needs.  Msgid is
    --  the canonical en-US source string (a template with {N} slots when
@@ -143,45 +151,109 @@ package Aclida.CLI.I18n is
    --  Message_Plural — N travels AS-IS and is never used by the framework
    --  to pre-select a plural form (FUNC-I18N-004).  The record has no
    --  locale field: the callback structurally cannot receive the locale
-   --  (FUNC-I18N-002).  @relation(FUNC-I18N-001) @relation(FUNC-I18N-004)
+   --  (FUNC-I18N-002).  Kind and N are public; the texts and the parameters
+   --  are private.  @relation(FUNC-I18N-001) @relation(FUNC-I18N-004)
    type Translation_Request is record
-      Kind         : Translation_Kind := Message_Simple;
-      Msgid        : String_Type;                     --  canonical en-US source string
-      Msgctxt      : String_Type := Empty_String;     --  non-empty only for Message_Contextual
-      Msgid_Plural : String_Type := Empty_String;     --  non-empty only for Message_Plural
-      N            : Natural := 0;                --  count for Message_Plural (as-is, never used to select)
-      Params       : Message_Param_Array;             --  ordered parameters (FUNC-I18N-004)
-      Param_Count  : Translation_Param_Count := 0;
+      Kind   : Translation_Kind := Message_Simple;
+      N      : Natural := 0;   --  count for Message_Plural (as-is, never used to select)
+      Texts  : Request_Texts;  --  Msgid, Msgctxt and Msgid_Plural (UTF-8, private)
+      Params : Param_Collection;  --  ordered parameters (UTF-8, private, FUNC-I18N-004)
    end record;
+
+   --  Build a request with no parameter.  Msgid_Text is the canonical en-US
+   --  source string; Msgctxt_Text and Msgid_Plural_Text are kept only when the
+   --  kind uses them (the caller passes "" otherwise).
+   --
+   --  @param Kind The gettext primitive the request corresponds to
+   --  @param Msgid_Text The canonical en-US source string
+   --  @param Msgctxt_Text The msgctxt, or ""
+   --  @param Msgid_Plural_Text The plural source string, or ""
+   --  @param Count The count of a Message_Plural request (AS-IS)
+   --  @return The request, with Param_Count = 0
+   --  @relation(FUNC-I18N-001)
+   function Make_Request
+     (Kind              : Translation_Kind;
+      Msgid_Text        : Aclida.UTF_8.UTF_8_String;
+      Msgctxt_Text      : Aclida.UTF_8.UTF_8_String := "";
+      Msgid_Plural_Text : Aclida.UTF_8.UTF_8_String := "";
+      Count             : Natural := 0) return Translation_Request
+   with SPARK_Mode => On, Post => Make_Request'Result.Kind = Kind and then Make_Request'Result.N = Count;
+
+   --  The canonical en-US source string of Request.  Its lower bound is 1.
+   --  @relation(FUNC-I18N-001)
+   function Msgid (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String
+   with SPARK_Mode => On, Global => null, Post => Msgid'Result'First = 1;
+
+   --  The msgctxt of Request ("" unless the kind is Message_Contextual).
+   --  @relation(FUNC-I18N-005)
+   function Msgctxt (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String
+   with SPARK_Mode => On, Global => null, Post => Msgctxt'Result'First = 1;
+
+   --  The plural source string of Request ("" unless the kind is Message_Plural).
+   --  @relation(FUNC-I18N-001)
+   function Msgid_Plural (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String
+   with SPARK_Mode => On, Global => null, Post => Msgid_Plural'Result'First = 1;
+
+   --  Number of ordered parameters of Request (0 .. Max_Translation_Params).
+   function Param_Count (Request : Translation_Request) return Translation_Param_Count
+   with SPARK_Mode => On, Global => null;
+
+   --  The Index-th parameter of Request, in the per-msgid order (FUNC-I18N-004).
+   --  Its lower bound is 1.
+   --  @relation(FUNC-I18N-004)
+   function Param (Request : Translation_Request; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   with SPARK_Mode => On, Global => null, Pre => Index <= Param_Count (Request), Post => Param'Result'First = 1;
+
+   --  Append Value as the next parameter of Request.  The caller keeps the
+   --  count within Max_Translation_Params (the message inventory has at most
+   --  eight parameters per msgid).
+   --  @relation(FUNC-I18N-004)
+   procedure Add_Param (Request : in out Translation_Request; Value : Aclida.UTF_8.UTF_8_String)
+   with
+     SPARK_Mode => On,
+     Global     => null,
+     Pre        => Param_Count (Request) < Max_Translation_Params,
+     Post       =>
+       Param_Count (Request) = Param_Count (Request)'Old + 1 and then Param (Request, Param_Count (Request)) = Value;
+
+   --  Replace the Index-th parameter of Request by Value (the framework's
+   --  redaction, llr_16_i18n.11).  The count does not change.
+   procedure Set_Param (Request : in out Translation_Request; Index : Positive; Value : Aclida.UTF_8.UTF_8_String)
+   with
+     SPARK_Mode => On,
+     Global     => null,
+     Pre        => Index <= Param_Count (Request),
+     Post       => Param_Count (Request) = Param_Count (Request)'Old and then Param (Request, Index) = Value;
 
    --  Host-installed translation callback.  Follows the Renderer_Func
    --  precedent (access-to-subprogram types are named *_Func; *_Ptr is
    --  reserved for access-to-object).  Declared in the spec so Root_Command
    --  (storage) and every call site share the type without a package
-   --  cycle.  @relation(FUNC-I18N-003)
-   type Translation_Func is access function (Request : Translation_Request) return String_Type;
+   --  cycle.  Its result is UTF-8.  @relation(FUNC-I18N-003)
+   type Translation_Func is access function (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String;
 
    --  Identity composition for a translation callback that overrides only
    --  some msgids and delegates every other request to it (llr_16_i18n.7).
    --
-   --  Selects Request.Msgid, or for a Message_Plural request Request.Msgid
-   --  when Request.N = 1 and Request.Msgid_Plural otherwise, and returns it
-   --  with every `{k}` token whose decimal index k is less than
-   --  Request.Param_Count replaced by Request.Params (k + 1) and every other
-   --  character — an out-of-range or malformed token included — copied
-   --  verbatim.  Total, with no precondition: if the composed result would
-   --  exceed the representational length limit of String_Type, the selected
-   --  template is returned unchanged (a defined, non-raising fallback).
+   --  Selects Msgid, or for a Message_Plural request Msgid when N = 1 and
+   --  Msgid_Plural otherwise, and returns it with every `{k}` token whose
+   --  decimal index k is less than Param_Count replaced by the k + 1-th
+   --  parameter and every other character — an out-of-range or malformed
+   --  token included — copied verbatim.  The plain runs are copied as whole
+   --  UTF-8 slices (a token is an ASCII brace, digits, a brace).  Total, with
+   --  no precondition: if the composed result would exceed the representational
+   --  length limit, the selected template is returned unchanged (a defined,
+   --  non-raising fallback).
    --
    --  @param Request The message to compose (Msgid or plural pick + params)
    --  @return The selected template with in-range {k} tokens substituted
-   function Compose_Identity (Request : Translation_Request) return String_Type
+   function Compose_Identity (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String
    with
      SPARK_Mode => On,
      --@covers llr_16_i18n.7
      Post       =>
-       (if Request.Param_Count = 0 and then Request.Kind /= Message_Plural
-        then Length (Compose_Identity'Result) = Length (Request.Msgid));
+       (if Param_Count (Request) = 0 and then Request.Kind /= Message_Plural
+        then Compose_Identity'Result = Msgid (Request));
 
    ---------------------------------------------------------------------------
    --  Translated Text  @relation(FUNC-DIAG-001)
@@ -194,16 +266,44 @@ package Aclida.CLI.I18n is
    --  Msgid: the application owns its catalogue.  Built by
    --  Call_Sites.Tr_Text / Tr_Text_Plural / App_Text.
    --  @relation(FUNC-DIAG-001)
-   type Translated_Text is record
-      Msgid       : String_Type := Empty_String;
-      Msgctxt     : String_Type := Empty_String;
-      Params      : Message_Param_Array;
-      Param_Count : Translation_Param_Count := 0;
-      Text        : String_Type := Empty_String;
-   end record;
+   type Translated_Text is private;
 
    --  The empty text (no label, no message).
-   No_Text : constant Translated_Text := (others => <>);
+   No_Text : constant Translated_Text;
+
+   --  Build a translated text with no parameter, from its msgid, msgctxt and
+   --  rendered text (the caller passes "" for the parts it does not have).
+   --  @relation(FUNC-DIAG-001)
+   function Make_Translated
+     (Msgid_Text   : Aclida.UTF_8.UTF_8_String;
+      Msgctxt_Text : Aclida.UTF_8.UTF_8_String;
+      Text_Value   : Aclida.UTF_8.UTF_8_String) return Translated_Text
+   with SPARK_Mode => On, Global => null;
+
+   --  Append Value as the next parameter kept beside the text.
+   --  @relation(FUNC-DIAG-001)
+   procedure Add_Text_Param (Item : in out Translated_Text; Value : Aclida.UTF_8.UTF_8_String)
+   with
+     SPARK_Mode => On,
+     Global     => null,
+     Pre        => Param_Count (Item) < Max_Translation_Params,
+     Post       => Param_Count (Item) = Param_Count (Item)'Old + 1;
+
+   --  Readers of a translated text.  Their results have lower bound 1.
+   function Msgid (Item : Translated_Text) return Aclida.UTF_8.UTF_8_String
+   with SPARK_Mode => On, Global => null, Post => Msgid'Result'First = 1;
+
+   function Msgctxt (Item : Translated_Text) return Aclida.UTF_8.UTF_8_String
+   with SPARK_Mode => On, Global => null, Post => Msgctxt'Result'First = 1;
+
+   function Text (Item : Translated_Text) return Aclida.UTF_8.UTF_8_String
+   with SPARK_Mode => On, Global => null, Post => Text'Result'First = 1;
+
+   function Param_Count (Item : Translated_Text) return Translation_Param_Count
+   with SPARK_Mode => On, Global => null;
+
+   function Param (Item : Translated_Text; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   with SPARK_Mode => On, Global => null, Pre => Index <= Param_Count (Item), Post => Param'Result'First = 1;
 
    ---------------------------------------------------------------------------
    --  Active Seam (Pipeline-Entry Installation)  @relation(FUNC-I18N-003)
@@ -235,12 +335,12 @@ package Aclida.CLI.I18n is
    --
    --  Contract (whole FUNC-I18N-004 boundary):
    --    if no callback is active then
-   --       return Request.Msgid;                 --  identity, never Msgid_Plural
+   --       return Msgid (Request);              --  identity, never Msgid_Plural
    --    else
-   --       return Active_Translator (Request);   --  verbatim, no post-processing
+   --       return Active_Translator (Request);  --  verbatim, no post-processing
    --    end if;
    --
-   --  With no active callback the result is Request.Msgid unchanged
+   --  With no active callback the result is Msgid unchanged
    --  (identity default, FUNC-I18N-003).  With a callback installed, the
    --  result is the callback's return value, to be rendered VERBATIM by the
    --  caller: the framework never post-processes, substitutes {N} tokens,
@@ -253,7 +353,7 @@ package Aclida.CLI.I18n is
    --                    Kind — Msgctxt / Msgid_Plural + N / Params)
    --  @return The text the caller must render verbatim
    --  @relation(FUNC-I18N-001) @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-   function Translate (Request : Translation_Request) return String_Type
+   function Translate (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String
    with SPARK_Mode => Off;
 
    --  True when a callback is currently active (installed via Activate and
@@ -273,10 +373,11 @@ package Aclida.CLI.I18n is
    type Failure_Policy is (Propagate, Fallback);
 
    --  Receives the name of the exception a translator raised and its bounded
-   --  message.  Installed by the run.  It must not call the translator (it
-   --  would recurse into the same failure).  An observer that raises is
-   --  ignored: the translator stays disabled and the call returns its default.
-   type Failure_Observer is access procedure (Name : String_Type; Message : String_Type);
+   --  message, both UTF-8.  Installed by the run.  It must not call the
+   --  translator (it would recurse into the same failure).  An observer that
+   --  raises is ignored: the translator stays disabled and the call returns
+   --  its default.
+   type Failure_Observer is access procedure (Name : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String);
 
    ---------------------------------------------------------------------------
    --  Locale Metadata  @relation(FUNC-I18N-002)
@@ -327,6 +428,37 @@ package Aclida.CLI.I18n is
 private
 
    ---------------------------------------------------------------------------
+   --  Stored Texts  (ADR-0045: the UTF-8 storage of the seam)
+   ---------------------------------------------------------------------------
+
+   --  The texts of a request: Msgid, Msgctxt and Msgid_Plural.
+   type Request_Texts is record
+      Msgid        : Aclida.UTF_8_Storage.Stored_String;
+      Msgctxt      : Aclida.UTF_8_Storage.Stored_String;
+      Msgid_Plural : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   --  The ordered parameters: at most Max_Translation_Params cells, the first
+   --  Count of them in use.  A cell past Count is never read.
+   type Param_Cells is array (1 .. Max_Translation_Params) of Aclida.UTF_8_Storage.Stored_String;
+
+   type Param_Collection is record
+      Cells : Param_Cells;
+      Count : Translation_Param_Count := 0;
+   end record;
+
+   --  A translated text: its msgid, msgctxt and parameters beside the
+   --  rendered text.
+   type Translated_Text is record
+      Msgid   : Aclida.UTF_8_Storage.Stored_String;
+      Msgctxt : Aclida.UTF_8_Storage.Stored_String;
+      Params  : Param_Collection;
+      Text    : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   No_Text : constant Translated_Text := (others => <>);
+
+   ---------------------------------------------------------------------------
    --  Token Scan
    --
    --  Private scanning core of Compose_Identity: recognizes a `{` + one or
@@ -346,10 +478,10 @@ private
    --  Post: when Found, Last is an in-range index after First and Index is
    --  below 100 (at most two digits rule out overflow by construction).
    --
-   --  @param Text  The template being scanned
+   --  @param Text  The template being scanned (ASCII token octets, UTF-8 elsewhere)
    --  @param First The index of the opening '{'
    --  @return The scan result
-   function Scan_Token (Text : Wide_Wide_String; First : Positive) return Token_Scan
+   function Scan_Token (Text : Aclida.UTF_8.UTF_8_String; First : Positive) return Token_Scan
    with
      SPARK_Mode => On,
      Pre        => First in Text'Range and then Text (First) = '{',
@@ -360,5 +492,10 @@ private
           Scan_Token'Result.Last in Text'Range
           and then Scan_Token'Result.Last > First
           and then Scan_Token'Result.Index < 100);
+
+   --  The text of Request selected for composition (Msgid, or Msgid_Plural for
+   --  a plural request with N /= 1).
+   function Selected_Template (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String
+   with SPARK_Mode => On, Global => null, Post => Selected_Template'Result'First = 1;
 
 end Aclida.CLI.I18n;

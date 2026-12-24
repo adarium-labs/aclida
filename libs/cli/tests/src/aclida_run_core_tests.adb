@@ -17,6 +17,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
+with Aclida.UTF_8;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Types;
@@ -378,12 +379,12 @@ package body Aclida_Run_Core_Tests is
       Ctx.Set_Exit_Code (Context, 4);
    end Choose_Exit_Four;
 
-   function Failing_Translate (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Failing_Translate (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
-      if Request.Msgid = To_String_Type (Probe_Msgid) then
+      if Aclida.CLI.I18n.Msgid (Request) = Probe_Msgid then
          raise Program_Error with "translation boom";
       end if;
-      return Request.Msgid;
+      return Aclida.CLI.I18n.Msgid (Request);
    end Failing_Translate;
 
    procedure Translate_Probe_On_Finalize

@@ -1777,8 +1777,6 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-020) @relation(FUNC-HELP-021)
    ---------------------------------------------------------------------------
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    --  U+2026 HORIZONTAL ELLIPSIS as UTF-8 bytes.
    ELLIPSIS_UTF_8 : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
 
@@ -1900,21 +1898,23 @@ package body Aclida_Help_Pipeline_Tests is
       return Source (Source'First .. P - 1) & By & Replace_Token (Source (P + Token'Length .. Source'Last), Token, By);
    end Replace_Token;
 
-   function Substituting_Spy (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
-      Text : constant String := To_Latin_1 (Request.Msgid);
+   function Substituting_Spy (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
+      Text : constant String := To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Msgid (Request)));
    begin
       if Spy_Count < Max_Spy_Records then
          Spy_Count := Spy_Count + 1;
-         Spy_Msgids (Spy_Count) := Request.Msgid;
+         Spy_Msgids (Spy_Count) := To_String_Type (Aclida.CLI.I18n.Msgid (Request));
       end if;
-      if Request.Param_Count >= 2 then
+      if Aclida.CLI.I18n.Param_Count (Request) >= 2 then
          return
-           +Replace_Token
-              (Replace_Token (Text, "{0}", To_Latin_1 (Request.Params (1))), "{1}", To_Latin_1 (Request.Params (2)));
-      elsif Request.Param_Count = 1 then
-         return +Replace_Token (Text, "{0}", To_Latin_1 (Request.Params (1)));
+           Replace_Token
+             (Replace_Token (Text, "{0}", To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Param (Request, 1)))),
+              "{1}",
+              To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Param (Request, 2))));
+      elsif Aclida.CLI.I18n.Param_Count (Request) = 1 then
+         return Replace_Token (Text, "{0}", To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Param (Request, 1))));
       else
-         return Request.Msgid;
+         return Aclida.CLI.I18n.Msgid (Request);
       end if;
    end Substituting_Spy;
 

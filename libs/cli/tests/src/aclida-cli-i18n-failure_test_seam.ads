@@ -21,6 +21,9 @@
 --  Requirements Coverage:
 --    - llr_16_i18n.8: translator failure containment (test access)
 
+with Aclida.UTF_8;
+with String_Types; use String_Types;
+
 package Aclida.CLI.I18n.Failure_Test_Seam is
 
    --  Set the policy a helper applies to a raising translator.
@@ -45,6 +48,6 @@ package Aclida.CLI.I18n.Failure_Test_Seam is
 
    --  The bounded text the observer receives for Message (test access to the
    --  framework's bound, which the suite cannot reach through the translator).
-   function Bounded_Message (Message : String) return String;
+   function Bounded_Message (Message : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
 end Aclida.CLI.I18n.Failure_Test_Seam;

@@ -30,6 +30,7 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
+with Aclida.UTF_8;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.Terminal.Platform;
 with Aclida.Terminal.Platform.Test_Seam;
@@ -642,16 +643,16 @@ package body Aclida_Lost_Reader_Tests is
    Sink_Report_Calls : Natural := 0;
    Translator_Calls  : Natural := 0;
 
-   function Failing_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   function Failing_Translation (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
       Translator_Calls := Translator_Calls + 1;
-      if Request.Msgid = To_String_Type (Sink_Report_Msgid) then
+      if Aclida.CLI.I18n.Msgid (Request) = Sink_Report_Msgid then
          Sink_Report_Calls := Sink_Report_Calls + 1;
       end if;
-      if Length (Fail_Msgid) > 0 and then Request.Msgid = Fail_Msgid then
+      if Length (Fail_Msgid) > 0 and then To_String_Type (Aclida.CLI.I18n.Msgid (Request)) = Fail_Msgid then
          raise Constraint_Error with "translation boom";
       end if;
-      return Request.Msgid;
+      return Aclida.CLI.I18n.Msgid (Request);
    end Failing_Translation;
 
    procedure Reset_Failing_Translation (Fail : String) is

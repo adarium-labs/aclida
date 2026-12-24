@@ -28,6 +28,7 @@
 
 with Aclida.UTF_8;
 with Ada.Strings.Fixed;
+with Ada.Strings.Unbounded;
 
 with AUnit.Assertions;
 with AUnit.Test_Caller;
@@ -119,8 +120,10 @@ package body Aclida_I18n_Tests is
    Last_Msgctxt      : String_Type := Empty_String;
    Last_Msgid_Plural : String_Type := Empty_String;
    Last_N            : Natural := 0;
-   Last_Params       : I18n.Message_Param_Array := [others => Empty_String];
-   Last_Param_Count  : I18n.Translation_Param_Count := 0;
+   type Recorded_Params is array (1 .. 8) of String_Type;
+
+   Last_Params      : Recorded_Params := [others => Empty_String];
+   Last_Param_Count : I18n.Translation_Param_Count := 0;
 
    procedure Reset_Recording is
    begin
@@ -137,25 +140,28 @@ package body Aclida_I18n_Tests is
    --  Record every request field verbatim and return a fixed marker.  The
    --  marker is not the msgid, so an assertion on "RECORDED" proves the
    --  framework rendered the callback's return value verbatim.
-   function Recording_Translate (Request : I18n.Translation_Request) return String_Type is
+   function Recording_Translate (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
       Callback_Call_Count := Callback_Call_Count + 1;
       Last_Kind := Request.Kind;
-      Last_Msgid := Request.Msgid;
-      Last_Msgctxt := Request.Msgctxt;
-      Last_Msgid_Plural := Request.Msgid_Plural;
+      Last_Msgid := To_String_Type (I18n.Msgid (Request));
+      Last_Msgctxt := To_String_Type (I18n.Msgctxt (Request));
+      Last_Msgid_Plural := To_String_Type (I18n.Msgid_Plural (Request));
       Last_N := Request.N;
-      Last_Params := Request.Params;
-      Last_Param_Count := Request.Param_Count;
-      return To_String_Type ("RECORDED");
+      Last_Params := [others => Empty_String];
+      for I in 1 .. I18n.Param_Count (Request) loop
+         Last_Params (I) := To_String_Type (I18n.Param (Request, I));
+      end loop;
+      Last_Param_Count := I18n.Param_Count (Request);
+      return "RECORDED";
    end Recording_Translate;
 
    --  Return a value full of placeholder-like tokens: the framework must
    --  render it verbatim without expanding anything (FUNC-I18N-004).
-   function Marker_Translate (Request : I18n.Translation_Request) return String_Type is
+   function Marker_Translate (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Request);
    begin
-      return To_String_Type ("[verbatim] {0} %s {1} <n>");
+      return "[verbatim] {0} %s {1} <n>";
    end Marker_Translate;
 
    --  Stub French catalog backed by a small in-test table, keyed the way a
@@ -165,29 +171,31 @@ package body Aclida_I18n_Tests is
    --  translation exists), and the framework must render that fallback
    --  verbatim (FUNC-I18N-003, FUNC-I18N-004).  All entries are ASCII so
    --  the To_Latin_1 assertions are lossless on every backend.
-   function Fr_Translate (Request : I18n.Translation_Request) return String_Type is
+   function Fr_Translate (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
       case Request.Kind is
          when I18n.Message_Contextual =>
-            if To_Latin_1 (Request.Msgctxt) = "usage-prefix" and then To_Latin_1 (Request.Msgid) = "Usage:" then
-               return To_String_Type ("Utilisation :");
-            elsif To_Latin_1 (Request.Msgctxt) = "builtin-description"
-              and then To_Latin_1 (Request.Msgid) = "Display this help message and exit"
+            if To_Latin_1 (To_String_Type (I18n.Msgctxt (Request))) = "usage-prefix"
+              and then To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "Usage:"
             then
-               return To_String_Type ("Affiche ce message d'aide et quitte");
+               return "Utilisation :";
+            elsif To_Latin_1 (To_String_Type (I18n.Msgctxt (Request))) = "builtin-description"
+              and then To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "Display this help message and exit"
+            then
+               return "Affiche ce message d'aide et quitte";
             else
-               return Request.Msgid;  --  unknown (msgctxt, msgid) pair -> msgid verbatim
+               return I18n.Msgid (Request);  --  unknown (msgctxt, msgid) pair -> msgid verbatim
             end if;
 
          when I18n.Message_Simple     =>
-            if To_Latin_1 (Request.Msgid) = "Show verbose output" then
-               return To_String_Type ("Affiche la sortie verbeuse");
+            if To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "Show verbose output" then
+               return "Affiche la sortie verbeuse";
             else
-               return Request.Msgid;  --  unknown msgid -> verbatim
+               return I18n.Msgid (Request);  --  unknown msgid -> verbatim
             end if;
 
          when I18n.Message_Plural     =>
-            return Request.Msgid;
+            return I18n.Msgid (Request);
       end case;
    end Fr_Translate;
 
@@ -198,51 +206,37 @@ package body Aclida_I18n_Tests is
    --  Simple gettext(msgid) request; Msgctxt / Msgid_Plural empty by
    --  convention, N = 0, no parameters.
    function Make_Simple (Msgid : String) return I18n.Translation_Request
-   is ((Kind         => I18n.Message_Simple,
-        Msgid        => To_String_Type (Msgid),
-        Msgctxt      => Empty_String,
-        Msgid_Plural => Empty_String,
-        N            => 0,
-        Params       => [others => Empty_String],
-        Param_Count  => 0));
+   is (I18n.Make_Request (Kind => I18n.Message_Simple, Msgid_Text => Msgid));
 
    --  pgettext(msgctxt, msgid) request.
    function Make_Contextual (Msgctxt : String; Msgid : String) return I18n.Translation_Request
-   is ((Kind         => I18n.Message_Contextual,
-        Msgid        => To_String_Type (Msgid),
-        Msgctxt      => To_String_Type (Msgctxt),
-        Msgid_Plural => Empty_String,
-        N            => 0,
-        Params       => [others => Empty_String],
-        Param_Count  => 0));
+   is (I18n.Make_Request (Kind => I18n.Message_Contextual, Msgid_Text => Msgid, Msgctxt_Text => Msgctxt));
 
    --  ngettext(msgid, msgid_plural, n) request: the count travels AS-IS and
    --  the framework must never pre-select a plural form (FUNC-I18N-004).
    function Make_Plural (Msgid : String; Msgid_Plural : String; N : Natural) return I18n.Translation_Request
-   is ((Kind         => I18n.Message_Plural,
-        Msgid        => To_String_Type (Msgid),
-        Msgctxt      => Empty_String,
-        Msgid_Plural => To_String_Type (Msgid_Plural),
-        N            => N,
-        Params       => [others => Empty_String],
-        Param_Count  => 0));
+   is (I18n.Make_Request
+         (Kind => I18n.Message_Plural, Msgid_Text => Msgid, Msgid_Plural_Text => Msgid_Plural, Count => N));
 
    --  Parameterized request mirroring a published-inventory entry
    --  (tech-spec i18n.md §4.6.H): the arity template carries (name,
    --  expected, got) in that fixed order, as a contextual message.
    function Make_Parameterized
      (Msgid : String; Param_1 : String; Param_2 : String; Param_3 : String) return I18n.Translation_Request
-   is ((Kind         => I18n.Message_Contextual,
-        Msgid        => To_String_Type (Msgid),
-        Msgctxt      => To_String_Type ("error"),
-        Msgid_Plural => Empty_String,
-        N            => 0,
-        Params       =>
-          [1      => To_String_Type (Param_1),
-           2      => To_String_Type (Param_2),
-           3      => To_String_Type (Param_3),
-           others => Empty_String],
-        Param_Count  => 3));
+   is
+      Request : I18n.Translation_Request :=
+        I18n.Make_Request (Kind => I18n.Message_Contextual, Msgid_Text => Msgid, Msgctxt_Text => "error");
+   begin
+      I18n.Add_Param (Request, Param_1);
+      I18n.Add_Param (Request, Param_2);
+      I18n.Add_Param (Request, Param_3);
+      return Request;
+   end Make_Parameterized;
+
+   --  The translation of Request as a String_Type, for assertions that compare
+   --  it with String_Type texts (the seam itself returns UTF-8).
+   function Translate_Str (Request : I18n.Translation_Request) return String_Type
+   is (To_String_Type (I18n.Translate (Request)));
 
    ---------------------------------------------------------------------------
    --  Call-Site Sweep Infrastructure
@@ -279,9 +273,17 @@ package body Aclida_I18n_Tests is
    --  Host-side positional substitution ({N} -> Params (N + 1)): exactly
    --  what a real host i18n framework does with a translated template
    --  (FUNC-I18N-004 puts substitution on the host, never the framework).
-   function Substitute_Tokens
-     (Template : String; Params : I18n.Message_Param_Array; Param_Count : Natural) return String
-   is
+   --  The parameters of Request, in the layout the sweep helpers read.
+   function Params_Of (Request : I18n.Translation_Request) return Recorded_Params is
+      Result : Recorded_Params := [others => Empty_String];
+   begin
+      for I in 1 .. I18n.Param_Count (Request) loop
+         Result (I) := To_String_Type (I18n.Param (Request, I));
+      end loop;
+      return Result;
+   end Params_Of;
+
+   function Substitute_Tokens (Template : String; Params : Recorded_Params; Param_Count : Natural) return String is
       --  Recursive accumulator: each substitution step returns a dynamically
       --  sized String (Replace_All is not length-preserving), so no step may
       --  assign into a variable constrained by a previous step's length.
@@ -303,18 +305,23 @@ package body Aclida_I18n_Tests is
    --  before routing (the callback is not consulted at all) and after
    --  routing (the callback substitutes), so only the template/param
    --  assertions fail until the implementation phase routes the call site.
-   function Substituting_Translate (Request : I18n.Translation_Request) return String_Type is
-      Composed : constant String := Substitute_Tokens (To_Latin_1 (Request.Msgid), Request.Params, Request.Param_Count);
+   function Substituting_Translate (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
+      Composed : constant String :=
+        Substitute_Tokens
+          (To_Latin_1 (To_String_Type (I18n.Msgid (Request))), Params_Of (Request), I18n.Param_Count (Request));
    begin
       Callback_Call_Count := Callback_Call_Count + 1;
       Last_Kind := Request.Kind;
-      Last_Msgid := Request.Msgid;
-      Last_Msgctxt := Request.Msgctxt;
-      Last_Msgid_Plural := Request.Msgid_Plural;
+      Last_Msgid := To_String_Type (I18n.Msgid (Request));
+      Last_Msgctxt := To_String_Type (I18n.Msgctxt (Request));
+      Last_Msgid_Plural := To_String_Type (I18n.Msgid_Plural (Request));
       Last_N := Request.N;
-      Last_Params := Request.Params;
-      Last_Param_Count := Request.Param_Count;
-      return To_String_Type (Composed);
+      Last_Params := [others => Empty_String];
+      for I in 1 .. I18n.Param_Count (Request) loop
+         Last_Params (I) := To_String_Type (I18n.Param (Request, I));
+      end loop;
+      Last_Param_Count := I18n.Param_Count (Request);
+      return Composed;
    end Substituting_Translate;
 
    --  Extract the failure message of a Validation_Result ("" on success).
@@ -456,7 +463,7 @@ package body Aclida_I18n_Tests is
       Result : String_Type;
    begin
       I18n.Deactivate;
-      Result := I18n.Translate (Make_Simple ("Options:"));
+      Result := Translate_Str (Make_Simple ("Options:"));
       Assert
         (To_Latin_1 (Result) = "Options:",
          String'("Identity default: Translate shall return the msgid unchanged,")
@@ -472,7 +479,7 @@ package body Aclida_I18n_Tests is
       Result : String_Type;
    begin
       I18n.Deactivate;
-      Result := I18n.Translate (Make_Plural ("file", "files", 2));
+      Result := Translate_Str (Make_Plural ("file", "files", 2));
       Assert
         (To_Latin_1 (Result) = "file",
          String'("Identity default shall return Msgid, never Msgid_Plural,")
@@ -514,7 +521,7 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       I18n.Activate (Fr_Translate'Access, "fr");
-      Result := I18n.Translate (Make_Simple ("Show verbose output"));
+      Result := Translate_Str (Make_Simple ("Show verbose output"));
       Assert
         (To_Latin_1 (Result) = "Affiche la sortie verbeuse",
          String'("An installed callback shall map a simple message by msgid,")
@@ -532,7 +539,7 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       I18n.Activate (Fr_Translate'Access, "fr");
-      Result := I18n.Translate (Make_Contextual ("usage-prefix", "Usage:"));
+      Result := Translate_Str (Make_Contextual ("usage-prefix", "Usage:"));
       Assert
         (To_Latin_1 (Result) = "Utilisation :",
          String'("A contextual message shall match on (msgctxt, msgid),")
@@ -554,7 +561,7 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       I18n.Activate (Fr_Translate'Access, "fr");
-      Result := I18n.Translate (Make_Contextual ("error", "Usage:"));
+      Result := Translate_Str (Make_Contextual ("error", "Usage:"));
       Assert
         (To_Latin_1 (Result) = "Usage:",
          String'("Unknown (msgctxt, msgid) pair shall render the msgid verbatim,")
@@ -572,7 +579,7 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       I18n.Activate (Fr_Translate'Access, "fr");
-      Result := I18n.Translate (Make_Simple ("This msgid has no catalog entry"));
+      Result := Translate_Str (Make_Simple ("This msgid has no catalog entry"));
       Assert
         (To_Latin_1 (Result) = "This msgid has no catalog entry",
          String'("Unknown msgid shall be returned verbatim (host pass-through convention),")
@@ -592,7 +599,7 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
       Assert (not I18n.Active_Translation_Installed, "Deactivate shall clear the active seam");
       Assert
-        (To_Latin_1 (I18n.Translate (Make_Simple ("Options:"))) = "Options:",
+        (To_Latin_1 (Translate_Str (Make_Simple ("Options:"))) = "Options:",
          "Deactivate shall restore the identity mapping");
    end Test_Deactivate_Restores_Identity_Mapping;
 
@@ -609,7 +616,7 @@ package body Aclida_I18n_Tests is
         (not I18n.Active_Translation_Installed,
          "Activate with a null Translator is the Deactivate equivalent: no callback active");
       Assert
-        (To_Latin_1 (I18n.Translate (Make_Simple ("Options:"))) = "Options:",
+        (To_Latin_1 (Translate_Str (Make_Simple ("Options:"))) = "Options:",
          "Activate with a null Translator shall behave as identity");
       I18n.Deactivate;
    end Test_Activate_Null_Translator_Behaves_As_Identity;
@@ -646,7 +653,7 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
       I18n.Activate (Recording_Translate'Access, "fr");
       Reset_Recording;
-      Result := I18n.Translate (Make_Plural ("file", "files", 1));
+      Result := Translate_Str (Make_Plural ("file", "files", 1));
       Assert (Callback_Call_Count = 1, "Translate shall invoke the callback exactly once for a plural request");
       Assert (Last_Kind = I18n.Message_Plural, "A plural request shall arrive with Kind = Message_Plural");
       Assert (To_Latin_1 (Last_Msgid) = "file", "The msgid shall be transmitted exactly as sent");
@@ -672,7 +679,7 @@ package body Aclida_I18n_Tests is
       I18n.Activate (Recording_Translate'Access, "fr");
       for C of Counts loop
          Reset_Recording;
-         Result := I18n.Translate (Make_Plural ("file", "files", C));
+         Result := Translate_Str (Make_Plural ("file", "files", C));
          Assert
            (Last_N = C,
             String'("The count n shall arrive as-is for n =")
@@ -703,7 +710,7 @@ package body Aclida_I18n_Tests is
       I18n.Activate (Recording_Translate'Access, "fr");
       Reset_Recording;
       Result :=
-        I18n.Translate
+        Translate_Str
           (Make_Parameterized
              (Msgid   => "Argument '{0}' expects {1} value(s), but got {2}",
               Param_1 => "verbose",
@@ -726,19 +733,53 @@ package body Aclida_I18n_Tests is
    end Test_Params_Arrive_As_Is_In_Documented_Order;
 
    --  @relation(FUNC-I18N-004)
-   procedure Test_Unset_Params_Beyond_Count_Not_Repacked (T : in out I18n_Test) is
+   procedure Test_Full_Capacity_Params_Keep_Order_And_Content (T : in out I18n_Test) is
+      --@covers llr_16_i18n.4
+      pragma Unreferenced (T);
+      E_Acute : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];   --  U+00E9
+      Euro    : constant String := [Character'Val (16#E2#), Character'Val (16#82#), Character'Val (16#AC#)];  --  U+20AC
+      Values  : constant array (1 .. I18n.Max_Translation_Params) of Ada.Strings.Unbounded.Unbounded_String :=
+        [Ada.Strings.Unbounded.To_Unbounded_String ("p1"),
+         Ada.Strings.Unbounded.To_Unbounded_String ("caf" & E_Acute),
+         Ada.Strings.Unbounded.To_Unbounded_String ("p3"),
+         Ada.Strings.Unbounded.To_Unbounded_String (Euro & "100"),
+         Ada.Strings.Unbounded.To_Unbounded_String ("p5"),
+         Ada.Strings.Unbounded.To_Unbounded_String ("p6"),
+         Ada.Strings.Unbounded.To_Unbounded_String ("{0}"),
+         Ada.Strings.Unbounded.To_Unbounded_String ("p8" & E_Acute & Euro)];
+      Req     : I18n.Translation_Request := Make_Simple ("template");
+      Item    : I18n.Translated_Text := I18n.No_Text;
+   begin
+      for K in Values'Range loop
+         I18n.Add_Param (Req, Ada.Strings.Unbounded.To_String (Values (K)));
+         I18n.Add_Text_Param (Item, Ada.Strings.Unbounded.To_String (Values (K)));
+      end loop;
+      Assert (I18n.Param_Count (Req) = I18n.Max_Translation_Params, "Request shall hold all eight parameters");
+      Assert (I18n.Param_Count (Item) = I18n.Max_Translation_Params, "Text shall hold all eight parameters");
+      for K in Values'Range loop
+         Assert
+           (I18n.Param (Req, K) = Ada.Strings.Unbounded.To_String (Values (K)),
+            "Request parameter" & K'Image & " shall keep its order and octets");
+         Assert
+           (I18n.Param (Item, K) = Ada.Strings.Unbounded.To_String (Values (K)),
+            "Text parameter" & K'Image & " shall keep its order and octets");
+      end loop;
+   end Test_Full_Capacity_Params_Keep_Order_And_Content;
+
+   --  @relation(FUNC-I18N-004)
+   procedure Test_Callback_Receives_Exactly_Count_Params (T : in out I18n_Test) is
       --@covers llr_16_i18n.4
       pragma Unreferenced (T);
       Req    : I18n.Translation_Request := Make_Simple ("{0}-only template");
       Result : String_Type;
    begin
-      Req.Param_Count := 1;
-      Req.Params (1) := To_String_Type ("only-value");
-      Req.Params (2) := To_String_Type ("UNSET-SENTINEL");
+      --  The collection holds exactly Param_Count cells: no value can sit
+      --  beyond the count, so the callback sees exactly the parameters added.
+      I18n.Add_Param (Req, "only-value");
       I18n.Deactivate;
       I18n.Activate (Recording_Translate'Access, "fr");
       Reset_Recording;
-      Result := I18n.Translate (Req);
+      Result := Translate_Str (Req);
       Assert (Last_Param_Count = 1, "Param_Count shall be forwarded as-is when it is below Max_Translation_Params");
       Assert
         (To_Latin_1 (Last_Params (1)) = "only-value",
@@ -747,11 +788,8 @@ package body Aclida_I18n_Tests is
         (To_Latin_1 (Result) = "RECORDED",
          String'("The callback's return value shall be rendered verbatim")
          & String'(" even with a partial parameter prefix"));
-      --  Per the .ads contract only the prefix Params (1 .. Param_Count) is
-      --  meaningful; the framework forwards the record as-is and never
-      --  repacks or truncates the tail.
       I18n.Deactivate;
-   end Test_Unset_Params_Beyond_Count_Not_Repacked;
+   end Test_Callback_Receives_Exactly_Count_Params;
 
    --  @relation(FUNC-I18N-004)
    procedure Test_Callback_Return_Rendered_Verbatim_No_Token_Expansion (T : in out I18n_Test) is
@@ -761,7 +799,7 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       I18n.Activate (Marker_Translate'Access, "fr");
-      Result := I18n.Translate (Make_Simple ("anything"));
+      Result := Translate_Str (Make_Simple ("anything"));
       Assert
         (To_Latin_1 (Result) = "[verbatim] {0} %s {1} <n>",
          String'("The callback's return shall be rendered verbatim: no {N}/%s token expansion,")
@@ -780,7 +818,7 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
       I18n.Activate (Recording_Translate'Access, "fr");
       Reset_Recording;
-      Result := I18n.Translate (Make_Simple ("Plain message"));
+      Result := Translate_Str (Make_Simple ("Plain message"));
       Assert (Callback_Call_Count = 1, "Translate shall invoke the callback exactly once for a simple request");
       Assert (Last_Kind = I18n.Message_Simple, "A simple request shall arrive with Kind = Message_Simple");
       Assert (To_Latin_1 (Last_Msgid) = "Plain message", "The msgid shall be forwarded without post-processing");
@@ -816,8 +854,11 @@ package body Aclida_I18n_Tests is
       --  UTF-8 octets of U+0130 (I dot above): two octets, lower-cased to 'i' by
       --  no same-length mapping, so "POS<I dot>X" is not the untranslated "posix".
       I_Dot_Above : constant String := [Character'Val (16#C4#), Character'Val (16#B0#)];
+      --  UTF-8 octets of U+212A (KELVIN SIGN): it lower-cases to 'k' under a case fold, so
+      --  "POS<Kelvin>X" must stay as it is (the same argument as U+0130 above, revue Terra P2).
+      Kelvin_Sign : constant String := [Character'Val (16#E2#), Character'Val (16#84#), Character'Val (16#AA#)];
 
-      Locale_Table : constant array (1 .. 18) of Locale_Case :=
+      Locale_Table : constant array (1 .. 19) of Locale_Case :=
         [(To_String_Type ("fr_FR.UTF-8"), To_String_Type ("fr")),
          (To_String_Type ("en_US.UTF-8"), To_String_Type ("en")),
          (To_String_Type ("de_DE"), To_String_Type ("de")),
@@ -839,6 +880,7 @@ package body Aclida_I18n_Tests is
          (To_String_Type (A_Diaeresis), To_String_Type (A_Diaeresis)),
          --  Frozen against the former Simple_To_Lower result (9d4a41b8~1): "POS<I dot>X" is kept as is.
          (To_String_Type ("POS" & I_Dot_Above & "X"), To_String_Type ("POS" & I_Dot_Above & "X")),
+         (To_String_Type ("POS" & Kelvin_Sign & "X"), To_String_Type ("POS" & Kelvin_Sign & "X")),
          (To_String_Type ("POS" & I_Dot_Above & "X.UTF-8"), To_String_Type ("POS" & I_Dot_Above & "X"))];
 
       Result : String_Type;
@@ -1047,7 +1089,7 @@ package body Aclida_I18n_Tests is
         (not I18n.Active_Translation_Installed,
          "Set_Translation_Function alone shall not activate the process-wide seam before pipeline entry");
       Assert
-        (To_Latin_1 (I18n.Translate (Make_Simple ("Options:"))) = "Options:",
+        (To_Latin_1 (Translate_Str (Make_Simple ("Options:"))) = "Options:",
          "Translate shall stay identity until the pipeline entry activates the seam");
       Root.Clear_Translation_Function (R);
    end Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet;
@@ -1894,18 +1936,20 @@ package body Aclida_I18n_Tests is
    Delim_Records : array (1 .. Max_Delim_Records) of Delim_Record;
    Delim_Count   : Natural := 0;
 
-   function Delim_Spy (Request : I18n.Translation_Request) return String_Type is
+   function Delim_Spy (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
       if Delim_Count < Max_Delim_Records then
          Delim_Count := Delim_Count + 1;
          Delim_Records (Delim_Count) :=
-           (Msgid       => Request.Msgid,
-            Msgctxt     => Request.Msgctxt,
-            Param_Count => Request.Param_Count,
-            Param_1     => (if Request.Param_Count >= 1 then Request.Params (1) else Empty_String),
-            Param_2     => (if Request.Param_Count >= 2 then Request.Params (2) else Empty_String));
+           (Msgid       => To_String_Type (I18n.Msgid (Request)),
+            Msgctxt     => To_String_Type (I18n.Msgctxt (Request)),
+            Param_Count => I18n.Param_Count (Request),
+            Param_1     =>
+              (if I18n.Param_Count (Request) >= 1 then To_String_Type (I18n.Param (Request, 1)) else Empty_String),
+            Param_2     =>
+              (if I18n.Param_Count (Request) >= 2 then To_String_Type (I18n.Param (Request, 2)) else Empty_String));
       end if;
-      return To_String_Type (Substitute_Tokens (To_Latin_1 (Request.Msgid), Request.Params, Request.Param_Count));
+      return Substitute_Tokens (I18n.Msgid (Request), Params_Of (Request), I18n.Param_Count (Request));
    end Delim_Spy;
 
    --  Index of the first recorded request with Msgid and the parameters
@@ -2103,7 +2147,11 @@ package body Aclida_I18n_Tests is
            ("Test_Params_Arrive_As_Is_In_Documented_Order", Test_Params_Arrive_As_Is_In_Documented_Order'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Unset_Params_Beyond_Count_Not_Repacked", Test_Unset_Params_Beyond_Count_Not_Repacked'Access));
+           ("Test_Full_Capacity_Params_Keep_Order_And_Content",
+            Test_Full_Capacity_Params_Keep_Order_And_Content'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Callback_Receives_Exactly_Count_Params", Test_Callback_Receives_Exactly_Count_Params'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Callback_Return_Rendered_Verbatim_No_Token_Expansion",

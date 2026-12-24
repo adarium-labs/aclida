@@ -146,9 +146,14 @@ package Aclida_I18n_Tests is
    --  @relation(FUNC-I18N-004)
    procedure Test_Params_Arrive_As_Is_In_Documented_Order (T : in out I18n_Test);
 
-   --  Test that params beyond Param_Count are not repacked and only the
-   --  meaningful prefix travels @relation(FUNC-I18N-004)
-   procedure Test_Unset_Params_Beyond_Count_Not_Repacked (T : in out I18n_Test);
+   --  Test that the callback receives exactly Param_Count parameters, none
+   --  beyond the count @relation(FUNC-I18N-004)
+   procedure Test_Callback_Receives_Exactly_Count_Params (T : in out I18n_Test);
+
+   --  Test that eight parameters (the capacity) added to a request and to a
+   --  translated text keep their order and exact octets, non-ASCII included
+   --  @relation(FUNC-I18N-004)
+   procedure Test_Full_Capacity_Params_Keep_Order_And_Content (T : in out I18n_Test);
 
    --  Test that the callback's return value is rendered verbatim with no
    --  {N}/%s token expansion @relation(FUNC-I18N-004)

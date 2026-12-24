@@ -6,6 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Ada.Environment_Variables;
+with Aclida.CLI.I18n;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Aclida.CLI.Completion.Shells;
@@ -424,7 +425,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
         (String_Types.To_UTF_8 (Aclida.CLI.Diagnostics.Code (D)) = "invalid-env-value",
          "the rejection carries the invalid-env-value code");
       Assert
-        (String_Types.To_UTF_8 (Aclida.CLI.Diagnostics.Message (D).Text) = "argument value exceeds the length limit",
+        (Aclida.CLI.I18n.Text (Aclida.CLI.Diagnostics.Message (D)) = "argument value exceeds the length limit",
          "the rejection line is the ingress line, exactly");
       Assert
         (not Aclida.CLI.Diagnostics.Has_Explicit_Exit_Code (D),

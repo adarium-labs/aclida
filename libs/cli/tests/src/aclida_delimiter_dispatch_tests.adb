@@ -24,6 +24,7 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
 with Aclida.CLI.I18n;
+with Aclida.UTF_8;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Lexer.Test_Seam;
@@ -149,31 +150,29 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Spy_Rewrite := False;
    end Reset_Spies;
 
-   function Spy_Translate (Request : I18n.Translation_Request) return String_Type is
+   function Spy_Translate (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
-      if Request.Msgid = To_String_Type (UNEXPECTED_MSGID) then
+      if I18n.Msgid (Request) = UNEXPECTED_MSGID then
          Spy_Unexpected_Calls := Spy_Unexpected_Calls + 1;
-         Spy_Unexpected_Ctxt := Request.Msgctxt;
-         Spy_Unexpected_Param_Count := Request.Param_Count;
-         if Request.Param_Count >= 1 then
-            Spy_Unexpected_Param := Request.Params (1);
+         Spy_Unexpected_Ctxt := To_String_Type (I18n.Msgctxt (Request));
+         Spy_Unexpected_Param_Count := I18n.Param_Count (Request);
+         if I18n.Param_Count (Request) >= 1 then
+            Spy_Unexpected_Param := To_String_Type (I18n.Param (Request, 1));
          end if;
          if Spy_Rewrite then
-            return To_String_Type (REWRITTEN_TEXT);
+            return REWRITTEN_TEXT;
          end if;
-      elsif Request.Msgid = To_String_Type (UNKNOWN_COMMAND_MSGID) then
+      elsif I18n.Msgid (Request) = UNKNOWN_COMMAND_MSGID then
          Spy_Unknown_Command_Calls := Spy_Unknown_Command_Calls + 1;
-         if Request.Param_Count >= 1 then
-            Spy_Unknown_Command_Param := Request.Params (1);
+         if I18n.Param_Count (Request) >= 1 then
+            Spy_Unknown_Command_Param := To_String_Type (I18n.Param (Request, 1));
          end if;
-      elsif Request.Msgid = To_String_Type (SUGGESTION_ONE_MSGID)
-        or else Request.Msgid = To_String_Type (SUGGESTION_MANY_MSGID)
-      then
-         if Request.Param_Count >= 1 then
-            Spy_Suggestions := Spy_Suggestions & Request.Params (1) & String'(" ");
+      elsif I18n.Msgid (Request) = SUGGESTION_ONE_MSGID or else I18n.Msgid (Request) = SUGGESTION_MANY_MSGID then
+         if I18n.Param_Count (Request) >= 1 then
+            Spy_Suggestions := Spy_Suggestions & I18n.Param (Request, 1) & String'(" ");
          end if;
       end if;
-      return Request.Msgid;
+      return I18n.Msgid (Request);
    end Spy_Translate;
 
    ---------------------------------------------------------------------------
