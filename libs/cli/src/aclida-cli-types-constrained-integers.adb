@@ -568,8 +568,7 @@ is
       end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
          return;
       end if;
       Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
@@ -591,8 +590,7 @@ is
       end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
          return;
       end if;
       Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
@@ -614,8 +612,7 @@ is
       end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
          return;
       end if;
       Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
@@ -876,8 +873,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message
-                            (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Validation_Failed_Message (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
                   return;
                end if;
             end if;
@@ -897,8 +893,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message
-                            (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Validation_Failed_Message (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
                   return;
                end if;
             end loop;
@@ -941,8 +936,7 @@ is
       end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
          return;
       end if;
 
@@ -1028,8 +1022,7 @@ is
       end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
          return;
       end if;
 
@@ -1354,8 +1347,7 @@ is
       end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
          return;
       end if;
 

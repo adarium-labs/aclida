@@ -78,9 +78,7 @@ is
            (Bool_Enums.Enumeration_Environment_Variable (Arg), Aclida.UTF_8_Storage.Value (Translated), Outcome);
       end if;
       if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure
-             (Invalid_Enum_Message (Value, Forms (Arg, Quoted => True)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Enum_Message (Value, Forms (Arg, Quoted => True)));
       end if;
    end Store_Spelling;
 

@@ -285,8 +285,7 @@ is
       if not Parse_Form (Value, Toggles, Parsed) then
          Outcome :=
            Aclida.CLI.Types.Validation_Failure
-             (
-                Invalid_Message (Value, Forms (Toggles, Quoted => True, With_Aliases => True)));
+             (Invalid_Message (Value, Forms (Toggles, Quoted => True, With_Aliases => True)));
          return;
       end if;
       if Value'Length > Limit then
