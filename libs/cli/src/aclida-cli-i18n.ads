@@ -475,13 +475,15 @@ private
    --  Scan a token starting at Text (First).
    --
    --  Pre: First is in Text'Range and Text (First) = '{'.
-   --  Post: when Found, Last is an in-range index after First and Index is
-   --  below 100 (at most two digits rule out overflow by construction).
+   --  Post: when Found, Last is an in-range index after First that holds the
+   --  closing '}', and Index is below 100 (at most two digits rule out
+   --  overflow by construction).  Text is a plain String: only ASCII octets
+   --  are read, so the scan needs no UTF-8 well-formedness fact.
    --
    --  @param Text  The template being scanned (ASCII token octets, UTF-8 elsewhere)
    --  @param First The index of the opening '{'
    --  @return The scan result
-   function Scan_Token (Text : Aclida.UTF_8.UTF_8_String; First : Positive) return Token_Scan
+   function Scan_Token (Text : String; First : Positive) return Token_Scan
    with
      SPARK_Mode => On,
      Pre        => First in Text'Range and then Text (First) = '{',
@@ -491,11 +493,20 @@ private
         then
           Scan_Token'Result.Last in Text'Range
           and then Scan_Token'Result.Last > First
+          and then Text (Scan_Token'Result.Last) = '}'
           and then Scan_Token'Result.Index < 100);
 
    --  The text of Request selected for composition (Msgid, or Msgid_Plural for
    --  a plural request with N /= 1).
    function Selected_Template (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String
-   with SPARK_Mode => On, Global => null, Post => Selected_Template'Result'First = 1;
+   with
+     SPARK_Mode => On,
+     Global     => null,
+     Post       =>
+       Selected_Template'Result'First = 1
+       and then Selected_Template'Result
+                = (if Request.Kind = Message_Plural and then Request.N /= 1
+                   then Msgid_Plural (Request)
+                   else Msgid (Request));
 
 end Aclida.CLI.I18n;

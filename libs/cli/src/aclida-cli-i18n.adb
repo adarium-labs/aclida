@@ -214,12 +214,138 @@ package body Aclida.CLI.I18n is
    --  Composition
    ---------------------------------------------------------------------------
 
-   --  True when the concatenation Left & Right cannot exceed the underlying
-   --  string-length bound (i.e. when the concatenation precondition holds).
-   --  Keeps Compose_Identity total even at the representational length limit.
-   function Fits (Current : Natural; Piece : Aclida.UTF_8.UTF_8_String) return Boolean
-   is (Current <= Natural'Last - Piece'Length)
-   with SPARK_Mode => On;
+   --  Append Piece to Target when the result stays within the length bound;
+   --  Ok tells whether it did (no truncation, no exception).  A small unit of
+   --  its own so the composition loop carries no UTF-8 slice in its context.
+   procedure Append_Piece (Target : in out Storage.Stored_String; Piece : Aclida.UTF_8.UTF_8_String; Ok : out Boolean)
+   with SPARK_Mode => On, Global => null, Post => Ok = (Piece'Length <= Natural'Last - Storage.Length (Target)'Old);
+
+   procedure Append_Piece (Target : in out Storage.Stored_String; Piece : Aclida.UTF_8.UTF_8_String; Ok : out Boolean)
+   with SPARK_Mode => On
+   is
+   begin
+      Ok := Piece'Length <= Natural'Last - Storage.Length (Target);
+      if Ok then
+         Storage.Append (Target, Piece);
+      end if;
+   end Append_Piece;
+
+   --  Append the plain run Template (Low + 1 .. High) as one whole UTF-8
+   --  slice; an empty run appends nothing.
+   procedure Append_Run
+     (Target : in out Storage.Stored_String;
+      Source : Aclida.UTF_8.UTF_8_String;
+      Low    : Natural;
+      High   : Natural;
+      Ok     : out Boolean)
+   with
+     SPARK_Mode => On,
+     Global     => null,
+     Pre        =>
+       Low <= High
+       and then High <= Source'Length
+       and then Cuts.Is_Boundary (Source, Low)
+       and then Cuts.Is_Boundary (Source, High);
+
+   procedure Append_Run
+     (Target : in out Storage.Stored_String;
+      Source : Aclida.UTF_8.UTF_8_String;
+      Low    : Natural;
+      High   : Natural;
+      Ok     : out Boolean)
+   with SPARK_Mode => On
+   is
+   begin
+      if Low < High then
+         Append_Piece (Target, Cuts.Cut (Source, Low, High), Ok);
+      else
+         Ok := True;
+      end if;
+   end Append_Run;
+
+   --  Append the Index-th parameter of Request.
+   procedure Append_Param
+     (Target : in out Storage.Stored_String; Request : Translation_Request; Index : Positive; Ok : out Boolean)
+   with SPARK_Mode => On, Global => null, Pre => Index <= Param_Count (Request);
+
+   procedure Append_Param
+     (Target : in out Storage.Stored_String; Request : Translation_Request; Index : Positive; Ok : out Boolean)
+   with SPARK_Mode => On
+   is
+   begin
+      Append_Piece (Target, Param (Request, Index), Ok);
+   end Append_Param;
+
+   --  The first in-range token of Text at or after offset From: Pos is the
+   --  zero-based offset of its opening brace, Tok its scan.  Plain String work
+   --  (token octets are ASCII), kept apart from the UTF-8 slices of the caller.
+   procedure Find_Next (Text : String; From : Natural; Count : Natural; Pos : out Natural; Tok : out Token_Scan)
+   with
+     SPARK_Mode => On,
+     Global     => null,
+     Pre        => Text'First = 1 and then From <= Text'Length,
+     Post       =>
+       (if Tok.Found
+        then
+          From <= Pos
+          and then Pos < Text'Length
+          and then Text (Pos + 1) = '{'
+          and then Tok.Last in Pos + 2 .. Text'Length
+          and then Text (Tok.Last) = '}'
+          and then Tok.Index < Count);
+
+   procedure Find_Next (Text : String; From : Natural; Count : Natural; Pos : out Natural; Tok : out Token_Scan)
+   with SPARK_Mode => On
+   is
+   begin
+      Pos := From;
+      Tok := (Found => False, Last => 0, Index => 0);
+      while Pos < Text'Length loop
+         pragma Loop_Invariant (From <= Pos and then Pos <= Text'Length);
+         pragma Loop_Invariant (not Tok.Found);
+         pragma Loop_Variant (Increases => Pos);
+         if Text (Pos + 1) = '{' then
+            declare
+               Candidate : constant Token_Scan := Scan_Token (Text, Pos + 1);
+            begin
+               if Candidate.Found and then Candidate.Index < Count then
+                  Tok := Candidate;
+                  return;
+               end if;
+            end;
+         end if;
+         Pos := Pos + 1;
+      end loop;
+   end Find_Next;
+
+   --  The offset after the closing brace at index Last is a boundary: the
+   --  brace is ASCII.  Kept apart so the proof context stays small.
+   procedure Lemma_Closing_Boundary (Source : Aclida.UTF_8.UTF_8_String; Last : Positive)
+   with
+     Ghost      => Static,
+     SPARK_Mode => On,
+     Global     => null,
+     Pre        => Source'First = 1 and then Last <= Source'Length and then Source (Last) = '}',
+     Post       => Cuts.Is_Boundary (Source, Last);
+
+   procedure Lemma_Closing_Boundary (Source : Aclida.UTF_8.UTF_8_String; Last : Positive) with SPARK_Mode => On is
+   begin
+      Cuts.Lemma_Boundary_After_ASCII (Source, Last - 1);
+   end Lemma_Closing_Boundary;
+
+   --  The end of the text is a boundary.
+   procedure Lemma_End_Boundary (Source : Aclida.UTF_8.UTF_8_String; Offset : Natural)
+   with
+     Ghost      => Static,
+     SPARK_Mode => On,
+     Global     => null,
+     Pre        => Offset = Source'Length,
+     Post       => Cuts.Is_Boundary (Source, Offset);
+
+   procedure Lemma_End_Boundary (Source : Aclida.UTF_8.UTF_8_String; Offset : Natural) with SPARK_Mode => On is
+   begin
+      null;
+   end Lemma_End_Boundary;
 
    --  The template composed: Msgid, or for a plural request with N /= 1
    --  Msgid_Plural (the count-driven pick, FUNC-I18N-006).
@@ -237,14 +363,19 @@ package body Aclida.CLI.I18n is
    --  The template is scanned octet by octet: `{`, the digits and `}` are
    --  ASCII, so every token boundary is a character boundary, and the plain
    --  runs between tokens are copied as whole UTF-8 slices.  Each append is
-   --  guarded by Can_Append; a composition that would exceed the length bound
+   --  guarded by a length test; a composition that would exceed the length bound
    --  returns the selected template intact.
    --  @relation(FUNC-I18N-007)
    function Compose_Identity (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String with SPARK_Mode => On is
-      Template : constant Aclida.UTF_8.UTF_8_String := Selected_Template (Request);
-      Result   : Storage.Stored_String := Storage.To_Stored ("");
-      Run      : Positive := Template'First;   --  first octet of the plain run not yet appended
-      I        : Positive := Template'First;
+      Template        : constant Aclida.UTF_8.UTF_8_String := Selected_Template (Request);
+      Template_Length : constant Natural := Template'Length;
+      Result          : Storage.Stored_String;
+      Ok              : Boolean;
+      Tok             : Token_Scan;
+      --  Zero-based offsets: Run is the first octet of the plain run not yet
+      --  appended, Pos the offset of the next in-range token's brace.
+      Run             : Natural := 0;
+      Pos             : Natural;
    begin
       --  Without parameters no `{k}` token is in range: the selected template
       --  is returned as is, byte for byte.
@@ -252,54 +383,47 @@ package body Aclida.CLI.I18n is
          return Template;
       end if;
 
-      while I <= Template'Last loop
-         pragma Loop_Variant (Increases => I);
-         if Template (I) = '{' then
-            declare
-               Tok : constant Token_Scan := Scan_Token (Template, I);
-            begin
-               if Tok.Found and then Tok.Index < Param_Count (Request) then
-                  --  The plain run that precedes the token, then the parameter.
-                  declare
-                     Plain : constant Aclida.UTF_8.UTF_8_String := Template (Run .. I - 1);
-                     Value : constant Aclida.UTF_8.UTF_8_String := Param (Request, Tok.Index + 1);
-                  begin
-                     if not Fits (Storage.Length (Result), Plain) then
-                        return Template;
-                     end if;
-                     Storage.Append (Result, Plain);
-                     if not Fits (Storage.Length (Result), Value) then
-                        return Template;
-                     end if;
-                     Storage.Append (Result, Value);
-                  end;
-                  Run := Tok.Last + 1;
-                  I := Tok.Last + 1;
-               else
-                  I := I + 1;
-               end if;
-            end;
-         else
-            I := I + 1;
+      Cuts.Lemma_Boundary_At_Start (Template);
+
+      loop
+         pragma Loop_Invariant (Run <= Template_Length);
+         pragma Loop_Invariant (Cuts.Is_Boundary (Template, Run));
+         pragma Loop_Variant (Increases => Run);
+         Find_Next (Template, Run, Param_Count (Request), Pos, Tok);
+         exit when not Tok.Found;
+         pragma Assert (Tok.Last in 1 .. Template_Length and then Template (Tok.Last) = '}');
+
+         --  The brace at offset Pos is ASCII, so Pos is a boundary: the plain
+         --  run that precedes the token, then the parameter.
+         pragma Assert (Cuts.Is_Boundary (Template, Pos));
+         Append_Run (Result, Template, Run, Pos, Ok);
+         if not Ok then
+            return Template;
          end if;
+         Append_Param (Result, Request, Tok.Index + 1, Ok);
+         if not Ok then
+            return Template;
+         end if;
+
+         --  The closing brace at index Tok.Last is ASCII: the offset after it
+         --  is a boundary.
+         Lemma_Closing_Boundary (Template, Tok.Last);
+         Run := Tok.Last;
       end loop;
 
       --  The plain run that ends the template.
-      declare
-         Tail : constant Aclida.UTF_8.UTF_8_String := Template (Run .. Template'Last);
-      begin
-         if not Fits (Storage.Length (Result), Tail) then
-            return Template;
-         end if;
-         Storage.Append (Result, Tail);
-         return Storage.Value (Result);
-      end;
+      Lemma_End_Boundary (Template, Template_Length);
+      Append_Run (Result, Template, Run, Template_Length, Ok);
+      if not Ok then
+         return Template;
+      end if;
+      return Storage.Value (Result);
    end Compose_Identity;
 
    --  Scan a `{` + one or two decimal digits + `}` token at First.  Anything
    --  else sets Found = False, and the caller copies the `{` verbatim.
    --  @relation(FUNC-I18N-007)
-   function Scan_Token (Text : Aclida.UTF_8.UTF_8_String; First : Positive) return Token_Scan with SPARK_Mode => On is
+   function Scan_Token (Text : String; First : Positive) return Token_Scan with SPARK_Mode => On is
       Result      : Token_Scan;
       I           : Positive := First;   --  index of the last character consumed
       Digit_Count : Natural := 0;        --  digits consumed so far, at most two
