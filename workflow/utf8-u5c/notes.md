@@ -533,3 +533,13 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   des helpers (élément de tableau contraint). Position orchestrateur (AVANT avis Terra) : conséquence d'A9/O-U5b-3
   (collection publique de chaînes → élément privé UTF-8) ; alternative à évaluer : réutiliser la collection privée
   de paramètres déjà créée (Translation_Request) ou Aclida.Containers.String_Vectors pour éviter un 2e type.
+- Terra 54b00b8b (archivé) : 87a5d712 SHIPS, 0b5f010f SHIPS. Q1 : Param_Value (privé, Stored_String) + To_Param +
+  `Param_Array is array (Positive range <>) of Param_Value` ; 235 To_Param dans 31 fichiers ; forme la plus conforme
+  (A9/O-U5b-3) ; réutiliser Param_Collection ou String_Vectors alourdirait les appels. P2 : références obsolètes
+  Tr_Template_ST : tests aclida_i18n_failure_tests .ads:34, .adb:146,154,987,999-1001,1110-1111 ;
+  docs/tech-specs/i18n.md:706 ; docs/proof/boundaries.md:89,123 ; llr_16_i18n.yaml:81 ; CHANGELOG.md:166 ; et
+  l'extracteur tools/i18n_extract (i18n_extract.ads:15,23 ; -walk.ads:14,24 ; -walk.adb:185,186,230,241,411 :
+  variante R_Tr_Template_ST morte) — tools/ INTERDIT → signaler au parent.
+- O-U5c-11 (consensus) : Param_Value + To_Param + Param_Array (conséquence d'A9/O-U5b-3) ; pas de réutilisation.
+- À faire : commit docs/tests/LLR/CHANGELOG du renommage Tr_Template_ST (avec S3b) ; extracteur → parent.
+- Preuve S3a-rest : run 215585139e194809861b6d0efcb431fc sur d55793d7 : prove RC 0, prove-diff-cli RC 0, 88/111, NEW 0 (vérifié). S3a CLOS (46f437a5, 479313ba, 712cd5d6, 9f2afbdf, 87a5d712, 0b5f010f).
