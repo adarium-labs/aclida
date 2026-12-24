@@ -163,7 +163,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Hook_Summary_At` (scalars only). The hook-point and registration behaviour is unchanged.
 - An empty translation is not a translation: when the installed translation callback returns `""`, every framework
   message (help, errors, hook messages) falls back to its default text, where it previously rendered empty. This holds
-  for `Tr`, `Tr_Template`, `Tr_Template_ST`, `Tr_Text`, `Tr_Plural` and `Tr_Text_Plural` (llr_16_i18n.3).
+  for `Tr`, `Tr_Template`, `Tr_Text`, `Tr_Plural` and `Tr_Text_Plural` (llr_16_i18n.3).
 - Application-defined condition and effect `Describe` overrides now build a `Description` with operation-specific constructors; compose children with `Negate`, `Conjoin`, `Disjoin`. The command IR JSON format is unchanged.
 - An option or flag whose long name is made only of dashes (`"---"`) is refused at declaration, with or without a short
   name: `Create_Option`, `Create_Optional_Value_Option` (every typed family) and `New_Flag` fail their precondition.

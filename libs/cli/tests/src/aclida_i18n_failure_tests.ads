@@ -31,7 +31,7 @@ package Aclida_I18n_Failure_Tests is
    procedure Tear_Down (T : in out I18n_Failure_Test);
 
    --  Each helper returns its own Default when the translator raises under
-   --  Fallback (Tr: msgid; Tr_Template / Tr_Template_ST: expanded Default;
+   --  Fallback (Tr: msgid; Tr_Template: expanded Default;
    --  Tr_Plural: count-driven Default for N = 1 and N = 2; Tr_Text and
    --  Tr_Text_Plural carry the Default) @relation(FUNC-I18N-003)
    procedure Test_Fallback_Defaults_Per_Helper (T : in out I18n_Failure_Test);

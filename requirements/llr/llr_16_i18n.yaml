@@ -78,7 +78,7 @@ description:
       An empty translation is not a translation (gettext rule): when the callback
       returns the empty string, the call site renders its default text. The rule
       lives in one internal step of the seam, used by every consultation (`Tr`,
-      `Tr_Template`, `Tr_Template_ST`, `Tr_Text`, `Tr_Plural` and `Tr_Text_Plural`).
+      `Tr_Template`, `Tr_Text`, `Tr_Plural` and `Tr_Text_Plural`).
     parent_req:
       - hlr_5_cli_diagnostics.5
     verification: test
@@ -92,7 +92,7 @@ description:
       priority: could
       status: implemented
       legacy_parent: [FUNC-I18N-001]
-      decision: "human 2026-11-24 Q4 (a): an empty translation falls back to the default text for every message; the rule lives in one internal step of Aclida.CLI.I18n.Call_Sites (Consult). Study: workflow/track2-p7e/study.md section B.2 F2b."
+      decision: "human 2026-11-24 Q4 (a): an empty translation falls back to the default text for every message; the rule lives in one internal step of Aclida.CLI.I18n.Call_Sites (Consult). Study: workflow/track2-p7e/study.md section B.2 F2b. O-U5c-10 (2026-12-24): Tr_Template_ST fusionné dans Tr_Template (commit 0b5f010f)."
   4:
     text: |-
       When a translation callback is installed, the framework shall pass message

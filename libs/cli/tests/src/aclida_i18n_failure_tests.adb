@@ -143,7 +143,7 @@ package body Aclida_I18n_Failure_Tests is
          = "Unit x is bad",
          "Tr_Template shall fall back to the expanded Default");
 
-      --  Tr_Template_ST: same contract for a String_Type template.
+      --  Tr_Template: same contract for a String_Type template.
       Arm (Raising'Access);
       Assert
         (To_Latin_1
@@ -151,7 +151,7 @@ package body Aclida_I18n_Failure_Tests is
               (Sites.Tr_Template
                  (Msgid => "Unit {0} is bad", Ctxt => "error", Params => One_Param, Default => "Unit x is bad")))
          = "Unit x is bad",
-         "Tr_Template_ST shall fall back to the expanded Default");
+         "Tr_Template shall fall back to the expanded Default");
 
       --  Tr_Plural: the count-driven Default for N = 1 and N = 2.
       Arm (Raising'Access);
@@ -984,23 +984,6 @@ package body Aclida_I18n_Failure_Tests is
    end Test_Empty_Translation_Tr_Template_Uses_Default;
 
    --  @relation(FUNC-I18N-003)
-   procedure Test_Empty_Translation_Tr_Template_ST_Uses_Default (T : in out I18n_Failure_Test) is
-      --@covers llr_16_i18n.3
-      pragma Unreferenced (T);
-      One_Param : constant Sites.Param_Array := [1 => Sites.To_Param ("x")];
-   begin
-      Arm_Empty;
-      Assert
-        (To_Latin_1
-           (String_Types.To_String_Type
-              (Sites.Tr_Template
-                 (Msgid => "Unit {0} is bad", Ctxt => "error", Params => One_Param, Default => "Unit x is bad")))
-         = "Unit x is bad",
-         "Tr_Template_ST shall render the expanded Default when the translation is empty");
-      Assert (Spy_Calls = 1, "Tr_Template_ST: the translator shall be called once");
-   end Test_Empty_Translation_Tr_Template_ST_Uses_Default;
-
-   --  @relation(FUNC-I18N-003)
    procedure Test_Empty_Translation_Tr_Text_Carries_Default (T : in out I18n_Failure_Test) is
       --@covers llr_16_i18n.3
       pragma Unreferenced (T);
@@ -1105,10 +1088,6 @@ package body Aclida_I18n_Failure_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Empty_Translation_Tr_Template_Uses_Default", Test_Empty_Translation_Tr_Template_Uses_Default'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Empty_Translation_Tr_Template_ST_Uses_Default",
-            Test_Empty_Translation_Tr_Template_ST_Uses_Default'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Empty_Translation_Tr_Text_Carries_Default", Test_Empty_Translation_Tr_Text_Carries_Default'Access));
