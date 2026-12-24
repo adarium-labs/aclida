@@ -159,7 +159,7 @@ msgctxt "builtin-description"
 msgid "Display version information and exit"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:760
+#: src/aclida-cli-errors.adb:784
 msgctxt "error"
 msgid " (or set the environment variable '{0}')"
 msgstr ""
@@ -224,7 +224,7 @@ msgctxt "error"
 msgid "any number"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:224
+#: src/aclida-cli-errors.adb:225
 msgctxt "error"
 msgid "argument '{0}': "
 msgstr ""
@@ -344,7 +344,7 @@ msgctxt "error"
 msgid "expected {0} to {1} values, got {2}"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:199
+#: src/aclida-cli-errors.adb:200
 msgctxt "error"
 msgid "in command '{0}': "
 msgstr ""
@@ -379,7 +379,7 @@ msgctxt "error"
 msgid "one of {0} is required"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:704
+#: src/aclida-cli-errors.adb:728
 msgctxt "error"
 msgid "option '--{0}': environment variable '{1}' has the value '{2}', which is not of the type '{3}'"
 msgstr ""
@@ -414,7 +414,7 @@ msgctxt "error"
 msgid "options {0} must not be present"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:9166 src/aclida-cli-errors.adb:402 src/aclida-cli-errors.adb:749
+#: src/aclida-cli-commands-root_command.adb:9166 src/aclida-cli-errors.adb:403 src/aclida-cli-errors.adb:773
 msgctxt "error"
 msgid "the argument '{0}' is required"
 msgstr ""
@@ -539,12 +539,12 @@ msgctxt "error"
 msgid "the middleware of the command '{0}' raised the exception '{1}': {2}"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:421
+#: src/aclida-cli-errors.adb:422
 msgctxt "error"
 msgid "the number of values of '{0}' must be {1}, got {2}"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:740
+#: src/aclida-cli-errors.adb:764
 msgctxt "error"
 msgid "the option '--{0}' is required"
 msgstr ""
@@ -559,7 +559,7 @@ msgctxt "error"
 msgid "the option '{0}' is not defined"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:9267 src/aclida-cli-errors.adb:393
+#: src/aclida-cli-commands-root_command.adb:9267 src/aclida-cli-errors.adb:394
 msgctxt "error"
 msgid "the option '{0}' is required"
 msgstr ""
@@ -728,12 +728,12 @@ msgctxt "error"
 msgid "unexpected argument '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:3100 src/aclida-cli-commands-root_command.adb:8396 src/aclida-cli-errors.adb:338
+#: src/aclida-cli-commands-root_command.adb:3100 src/aclida-cli-commands-root_command.adb:8396 src/aclida-cli-errors.adb:339
 msgctxt "error"
 msgid "unknown command '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:7869 src/aclida-cli-errors.adb:364
+#: src/aclida-cli-commands-root_command.adb:7869 src/aclida-cli-errors.adb:365
 msgctxt "error"
 msgid "unknown option '{0}'"
 msgstr ""
@@ -758,7 +758,7 @@ msgctxt "error"
 msgid "value '{0}' is not in the range {1}"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:463
+#: src/aclida-cli-errors.adb:464
 msgctxt "error"
 msgid "value '{0}' is not of the type '{1}'"
 msgstr ""
@@ -805,7 +805,7 @@ msgctxt "error"
 msgid "wrong number of values for {0}"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:498
+#: src/aclida-cli-errors.adb:499
 msgctxt "error"
 msgid "{0} (at position {1})"
 msgstr ""
@@ -1153,7 +1153,7 @@ msgctxt "section-title"
 msgid "Topics:"
 msgstr ""
 
-#: src/aclida-cli-diagnostics-rendering.adb:853 src/aclida-cli-errors.adb:187
+#: src/aclida-cli-diagnostics-rendering.adb:853 src/aclida-cli-errors.adb:188
 msgctxt "severity"
 msgid "error"
 msgstr ""
@@ -1173,12 +1173,12 @@ msgctxt "severity"
 msgid "warning"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:113
+#: src/aclida-cli-errors.adb:114
 msgctxt "suggestion"
 msgid "a similar name exists: '{0}'"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:132
+#: src/aclida-cli-errors.adb:133
 msgctxt "suggestion"
 msgid "similar names exist: {0}"
 msgstr ""

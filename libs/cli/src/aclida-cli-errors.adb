@@ -14,6 +14,7 @@
 --
 --  @relation(FUNC-VAL-005)
 
+with Ada.Strings.Fixed;
 with Aclida.Errors;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n;
@@ -569,28 +570,51 @@ package body Aclida.CLI.Errors is
       return Result;
    end Set_Custom_Message;
 
-   function Make_Sub (Key, Value : String_Type) return Substitution is
+   function Make_Sub (Placeholder, Value : Aclida.UTF_8.UTF_8_String) return Substitution is
    begin
-      return (Placeholder => Key, Value => Value);
+      return
+        (Placeholder_Text => Aclida.UTF_8_Storage.To_Stored (Placeholder),
+         Value_Text       => Aclida.UTF_8_Storage.To_Stored (Value));
    end Make_Sub;
 
-   function Format_With_Template (Template : String_Type; Subs : Substitution_Array) return String_Type is
-      Result : String_Type := Template;
+   function Placeholder (Sub : Substitution) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.UTF_8_Storage.Value (Sub.Placeholder_Text);
+   end Placeholder;
+
+   function Value (Sub : Substitution) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.UTF_8_Storage.Value (Sub.Value_Text);
+   end Value;
+
+   function Format_With_Template
+     (Template : Aclida.UTF_8.UTF_8_String; Subs : Substitution_Array) return Aclida.UTF_8.UTF_8_String
+   is
+      Result : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored (Template);
    begin
       for Sub of Subs loop
-         loop
-            declare
-               Pos : constant Natural := Index (Result, Sub.Placeholder);
-            begin
-               exit when Pos = 0;
-               Result :=
-                 Slice (Result, 1, Pos - 1)
-                 & Sub.Value
-                 & Slice (Result, Pos + Length (Sub.Placeholder), Length (Result));
-            end;
-         end loop;
+         declare
+            Key         : constant Aclida.UTF_8.UTF_8_String := Placeholder (Sub);
+            Replacement : constant Aclida.UTF_8.UTF_8_String := Value (Sub);
+         begin
+            loop
+               declare
+                  Current : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8_Storage.Value (Result);
+                  Pos     : constant Natural := Ada.Strings.Fixed.Index (Current, Key);
+               begin
+                  exit when Pos = 0;
+                  declare
+                     --  The empty suffix is decided before any addition: the match ends the text.
+                     Tail : constant Aclida.UTF_8.UTF_8_String :=
+                       (if Current'Last - Pos + 1 = Key'Length then "" else Current (Pos + Key'Length .. Current'Last));
+                  begin
+                     Result := Aclida.UTF_8_Storage.To_Stored (Current (Current'First .. Pos - 1) & Replacement & Tail);
+                  end;
+               end;
+            end loop;
+         end;
       end loop;
-      return Result;
+      return Aclida.UTF_8_Storage.Value (Result);
    end Format_With_Template;
 
    --  -------------------------------------------------------------------

@@ -11,6 +11,7 @@ with Ada.Strings.Fixed;
 with String_Types;      use String_Types;
 with Aclida.CLI.Errors; use Aclida.CLI.Errors;
 with Aclida.CLI.Suggestions;
+with Aclida.UTF_8;
 with Aclida.CLI.Validation;
 
 package body Aclida_Error_Tests is
@@ -547,6 +548,8 @@ package body Aclida_Error_Tests is
    procedure Test_Template_Single_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Template_Multiple_Placeholders (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Template_Repeated_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Template_Placeholder_At_End (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Substitution_Readers_Keep_UTF_8 (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Custom_Test_Case) return AUnit.Message_String is
@@ -566,6 +569,10 @@ package body Aclida_Error_Tests is
         (T, (Test_Template_Multiple_Placeholders'Access, AUnit.Format ("Template with multiple placeholders")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Template_Repeated_Placeholder'Access, AUnit.Format ("Template with repeated placeholder")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Template_Placeholder_At_End'Access, AUnit.Format ("Template with placeholder at its end")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Substitution_Readers_Keep_UTF_8'Access, AUnit.Format ("Substitution readers keep UTF-8 text")));
    end Register_Tests;
 
    procedure Test_Set_Custom_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -582,9 +589,9 @@ package body Aclida_Error_Tests is
    procedure Test_Template_Single_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Format_With_Template substitutes {name}; no test-verified LLR states this legacy template helper
       pragma Unreferenced (T);
-      Template : constant String_Type := To_String_Type ("Invalid value for {name}");
-      Subs     : constant Substitution_Array := [1 => Make_Sub (To_String_Type ("{name}"), To_String_Type ("count"))];
-      Result   : constant String := As_UTF_8 (Format_With_Template (Template, Subs));
+      Template : constant Aclida.UTF_8.UTF_8_String := "Invalid value for {name}";
+      Subs     : constant Substitution_Array := [1 => Make_Sub ("{name}", "count")];
+      Result   : constant String := Format_With_Template (Template, Subs);
    begin
       Assert (Result = "Invalid value for count", "Template should substitute placeholder");
    end Test_Template_Single_Placeholder;
@@ -592,12 +599,10 @@ package body Aclida_Error_Tests is
    procedure Test_Template_Multiple_Placeholders (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Format_With_Template substitutes several placeholders; no test-verified LLR states this helper
       pragma Unreferenced (T);
-      Template : constant String_Type := To_String_Type ("Argument {name}: expected {expected}, got {got}");
+      Template : constant Aclida.UTF_8.UTF_8_String := "Argument {name}: expected {expected}, got {got}";
       Subs     : constant Substitution_Array :=
-        [Make_Sub (To_String_Type ("{name}"), To_String_Type ("port")),
-         Make_Sub (To_String_Type ("{expected}"), To_String_Type ("1-65_535")),
-         Make_Sub (To_String_Type ("{got}"), To_String_Type ("70000"))];
-      Result   : constant String := As_UTF_8 (Format_With_Template (Template, Subs));
+        [Make_Sub ("{name}", "port"), Make_Sub ("{expected}", "1-65_535"), Make_Sub ("{got}", "70000")];
+      Result   : constant String := Format_With_Template (Template, Subs);
    begin
       Assert (Contains (Result, "port"), "Should contain name substitution");
       Assert (Contains (Result, "1-65_535"), "Should contain expected substitution");
@@ -607,12 +612,36 @@ package body Aclida_Error_Tests is
    procedure Test_Template_Repeated_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Format_With_Template substitutes every occurrence; no test-verified LLR states this helper
       pragma Unreferenced (T);
-      Template : constant String_Type := To_String_Type ("{name} is {name}");
-      Subs     : constant Substitution_Array := [1 => Make_Sub (To_String_Type ("{name}"), To_String_Type ("foo"))];
-      Result   : constant String := As_UTF_8 (Format_With_Template (Template, Subs));
+      Template : constant Aclida.UTF_8.UTF_8_String := "{name} is {name}";
+      Subs     : constant Substitution_Array := [1 => Make_Sub ("{name}", "foo")];
+      Result   : constant String := Format_With_Template (Template, Subs);
    begin
       Assert (Result = "foo is foo", "Should substitute all occurrences");
    end Test_Template_Repeated_Placeholder;
+
+   procedure Test_Template_Placeholder_At_End (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: Format_With_Template substitutes a placeholder at the end; no test-verified LLR states it
+      pragma Unreferenced (T);
+      Template : constant Aclida.UTF_8.UTF_8_String := "Invalid value: {got}";
+      Subs     : constant Substitution_Array := [1 => Make_Sub ("{got}", "70000")];
+      Result   : constant String := Format_With_Template (Template, Subs);
+      Only     : constant String := Format_With_Template ("{got}", Subs);
+   begin
+      Assert (Result = "Invalid value: 70000", "A placeholder at the end of the template should be replaced");
+      Assert (Only = "70000", "A template made of the placeholder alone should be replaced");
+   end Test_Template_Placeholder_At_End;
+
+   procedure Test_Substitution_Readers_Keep_UTF_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: Make_Sub, Placeholder and Value keep the UTF-8 text; no test-verified LLR states them
+      pragma Unreferenced (T);
+      --  "café" as explicit UTF-8 octets (C3 A9 for e-acute), independent of the source encoding
+      Cafe : constant Aclida.UTF_8.UTF_8_String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Sub  : constant Substitution := Make_Sub ("{nom}", Cafe);
+   begin
+      Assert (Placeholder (Sub) = "{nom}", "Placeholder should return the placeholder text");
+      Assert (Value (Sub) = Cafe, "Value should return the UTF-8 replacement text");
+      Assert (Placeholder (Sub)'First = 1 and then Value (Sub)'First = 1, "Readers should start at 1");
+   end Test_Substitution_Readers_Keep_UTF_8;
 
    ---------------------------------------------------------------------------
    --  Test Case: Edge Cases

@@ -41,6 +41,8 @@ with Aclida.CLI.Validation;
 with Aclida.Style;
 with String_Types; use String_Types;
 with Aclida.Defaults;
+with Aclida.UTF_8;
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Errors is
 
@@ -256,23 +258,30 @@ package Aclida.CLI.Errors is
    --  @return Modified error with custom message
    function Set_Custom_Message (Error : CLI_Error; Message : String_Type) return CLI_Error;
 
-   --  Template substitution entry
-   type Substitution is record
-      Placeholder : String_Type;  --  e.g., "{name}"
-      Value       : String_Type;  --  Replacement value
-   end record;
+   --  Template substitution entry: a placeholder (e.g., "{name}") and its
+   --  replacement value, both UTF-8. The storage is private.
+   type Substitution is private;
 
    type Substitution_Array is array (Positive range <>) of Substitution;
 
+   --  Create a substitution from a placeholder and its replacement value
+   function Make_Sub (Placeholder, Value : Aclida.UTF_8.UTF_8_String) return Substitution;
+
+   --  Placeholder text of a substitution, with lower bound 1
+   function Placeholder (Sub : Substitution) return Aclida.UTF_8.UTF_8_String
+   with Post => Placeholder'Result'First = 1;
+
+   --  Replacement value of a substitution, with lower bound 1
+   function Value (Sub : Substitution) return Aclida.UTF_8.UTF_8_String
+   with Post => Value'Result'First = 1;
+
    --  Format a message template with substitutions
    --  Placeholders: {name}, {value}, {expected}, {got}
-   --  @param Template Template string with placeholders
-   --  @param Subs Array of substitutions to apply
-   --  @return Formatted string with substitutions applied
-   function Format_With_Template (Template : String_Type; Subs : Substitution_Array) return String_Type;
-
-   --  Create substitution from key-value pair
-   function Make_Sub (Key, Value : String_Type) return Substitution;
+   --  @param Template Template text with placeholders
+   --  @param Subs Array of substitutions to apply, in order
+   --  @return Formatted text with substitutions applied
+   function Format_With_Template
+     (Template : Aclida.UTF_8.UTF_8_String; Subs : Substitution_Array) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Error Styles  @relation(FUNC-VAL-005)
@@ -356,6 +365,11 @@ package Aclida.CLI.Errors is
    function With_Argument_Name (Error : CLI_Error; Name : String_Type) return CLI_Error;
 
 private
+
+   type Substitution is record
+      Placeholder_Text : Aclida.UTF_8_Storage.Stored_String;
+      Value_Text       : Aclida.UTF_8_Storage.Stored_String;
+   end record;
 
    No_Error : constant CLI_Error :=
      (Category         => Parsing_Error,
