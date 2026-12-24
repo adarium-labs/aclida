@@ -878,8 +878,8 @@ package body Aclida_Integration_Tests is
       pragma Unreferenced (T);
       Valid_Commands : constant Sug.String_Array :=
         [1 => To_String_Type ("serve"), 2 => To_String_Type ("config"), 3 => To_String_Type ("help")];
-      Error          : constant Err.CLI_Error := Err.Unknown_Command_Error (To_String_Type ("serv"), Valid_Commands);
-      Formatted      : constant String := As_UTF_8 (Err.Format_Error (Error));
+      Error          : constant Err.CLI_Error := Err.Unknown_Command_Error (("serv"), Valid_Commands);
+      Formatted      : constant String := Err.Format_Error (Error);
    begin
       Assert (Err.Get_Category (Error) = Err.Unknown_Command, "Category should be Unknown_Command");
       Assert (Err.Has_Suggestions (Error), "Error should have suggestions");
@@ -893,8 +893,8 @@ package body Aclida_Integration_Tests is
       pragma Unreferenced (T);
       Valid_Options : constant Sug.String_Array :=
         [1 => To_String_Type ("--port"), 2 => To_String_Type ("--daemon"), 3 => To_String_Type ("--output")];
-      Error         : constant Err.CLI_Error := Err.Unknown_Option_Error (To_String_Type ("--por"), Valid_Options);
-      Formatted     : constant String := As_UTF_8 (Err.Format_Error (Error));
+      Error         : constant Err.CLI_Error := Err.Unknown_Option_Error (("--por"), Valid_Options);
+      Formatted     : constant String := Err.Format_Error (Error);
    begin
       Assert (Err.Get_Category (Error) = Err.Unknown_Option, "Category should be Unknown_Option");
       Assert (Contains (Formatted, "--port"), "Should suggest '--port'");
@@ -904,8 +904,8 @@ package body Aclida_Integration_Tests is
       --@covers none: formats a legacy Aclida.CLI.Errors value built directly by the test; the Validation failed:
       --  header, translated fragment and usage exit code of llr_8_parse.38 are not exercised
       pragma Unreferenced (T);
-      Error     : constant Err.CLI_Error := Err.Missing_Required_Error (To_String_Type ("--output"), True);
-      Formatted : constant String := As_UTF_8 (Err.Format_Error (Error));
+      Error     : constant Err.CLI_Error := Err.Missing_Required_Error (("--output"), True);
+      Formatted : constant String := Err.Format_Error (Error);
    begin
       Assert (Err.Get_Category (Error) = Err.Missing_Required, "Category should be Missing_Required");
       Assert (Contains (Formatted, "--output"), "Should mention missing option name");
@@ -922,9 +922,8 @@ package body Aclida_Integration_Tests is
       --  validator of llr_9_val.7 runs (error messages are review-verified, llr_9_val.6)
       pragma Unreferenced (T);
       Val_Result : constant Val.Validation_Result := Val.Validation_Failure ("Port must be between 1 and 65_535");
-      Error      : constant Err.CLI_Error :=
-        Err.From_Validation_Result (Val_Result, To_String_Type ("--port"), To_String_Type ("70000"));
-      Formatted  : constant String := As_UTF_8 (Err.Format_Error (Error));
+      Error      : constant Err.CLI_Error := Err.From_Validation_Result (Val_Result, ("--port"), ("70000"));
+      Formatted  : constant String := Err.Format_Error (Error);
    begin
       Assert (Err.Get_Category (Error) = Err.Validation_Error, "Category should be Validation_Error");
       Assert (Contains (Formatted, "65_535"), "Should contain validation message");
@@ -934,12 +933,8 @@ package body Aclida_Integration_Tests is
       --@covers none: ANSI-colored formatting of the legacy Aclida.CLI.Errors value; no test-verified requirement
       pragma Unreferenced (T);
       Error   : constant Err.CLI_Error :=
-        Err.Make_Error
-          (Err.Invalid_Value,
-           To_String_Type ("Invalid value"),
-           To_String_Type ("myapp serve"),
-           To_String_Type ("--port"));
-      Colored : constant String := As_UTF_8 (Err.Format_Error_Color (Error));
+        Err.Make_Error (Err.Invalid_Value, ("Invalid value"), "myapp serve", "--port");
+      Colored : constant String := Err.Format_Error_Color (Error);
       ESC     : constant Character := Character'Val (27);
    begin
       Assert (Ada.Strings.Fixed.Index (Colored, [1 => ESC]) > 0, "Colored output should contain ANSI escape codes");
@@ -949,12 +944,8 @@ package body Aclida_Integration_Tests is
       --@covers none: command-path/argument context of the legacy Aclida.CLI.Errors value; no test-verified requirement
       pragma Unreferenced (T);
       Error     : constant Err.CLI_Error :=
-        Err.Make_Error
-          (Err.Invalid_Value,
-           To_String_Type ("Must be a number"),
-           To_String_Type ("myapp serve"),
-           To_String_Type ("--port"));
-      Formatted : constant String := As_UTF_8 (Err.Format_Error (Error));
+        Err.Make_Error (Err.Invalid_Value, ("Must be a number"), "myapp serve", "--port");
+      Formatted : constant String := Err.Format_Error (Error);
    begin
       Assert (Contains (Formatted, "myapp serve"), "Should contain command path context");
       Assert (Contains (Formatted, "--port"), "Should contain argument name context");

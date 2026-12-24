@@ -21,6 +21,13 @@ package body Aclida_Error_Tests is
 
    --  Helper for string array creation
    function "+" (S : String) return String_Type renames To_String_Type;
+   --  The UTF-8 text of a literal (the octets are unchanged).
+   function Utf8 (S : String) return Aclida.UTF_8.UTF_8_String
+   is (S);
+
+   --  A UTF-8 text as a Standard.String (the octets are unchanged).
+   function Plain (S : String) return String
+   is (S);
 
    --  Check if substring exists in string
    function Contains (Source, Pattern : String) return Boolean is
@@ -63,19 +70,18 @@ package body Aclida_Error_Tests is
    procedure Test_Make_Basic_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Make_Error/Get_Category/Get_Message round-trip; no test-verified LLR states this legacy API
       pragma Unreferenced (T);
-      Err : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Test message"));
+      Err : constant CLI_Error := Make_Error (Parsing_Error, Utf8 ("Test message"));
    begin
       Assert (Get_Category (Err) = Parsing_Error, "Category should be Parsing_Error");
-      Assert (As_UTF_8 (Get_Message (Err)) = "Test message", "Message should match");
+      Assert (Plain (Get_Message (Err)) = "Test message", "Message should match");
    end Test_Make_Basic_Error;
 
    procedure Test_Make_Error_With_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Make_Error/Format_Error carry context; no test-verified LLR states this legacy formatting
       pragma Unreferenced (T);
       Err       : constant CLI_Error :=
-        Make_Error
-          (Invalid_Value, To_String_Type ("Not a number"), To_String_Type ("git commit"), To_String_Type ("--count"));
-      Formatted : constant String := As_UTF_8 (Format_Error (Err));
+        Make_Error (Invalid_Value, Utf8 ("Not a number"), Utf8 ("git commit"), Utf8 ("--count"));
+      Formatted : constant String := Plain (Format_Error (Err));
    begin
       Assert (Contains (Formatted, "git commit"), "Formatted error should contain command path");
       Assert (Contains (Formatted, "--count"), "Formatted error should contain argument name");
@@ -88,8 +94,8 @@ package body Aclida_Error_Tests is
       --  Test each category creates valid error
       for Cat in Error_Category loop
          declare
-            Err       : constant CLI_Error := Make_Error (Cat, To_String_Type ("Test"));
-            Formatted : constant String := As_UTF_8 (Format_Error (Err));
+            Err       : constant CLI_Error := Make_Error (Cat, Utf8 ("Test"));
+            Formatted : constant String := Plain (Format_Error (Err));
          begin
             Assert (Get_Category (Err) = Cat, String'("Category should match for ") & Error_Category'Image (Cat));
             Assert
@@ -154,8 +160,8 @@ package body Aclida_Error_Tests is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
       Valid     : constant Sug.String_Array := [1 => +"commit", 2 => +"checkout", 3 => +"push"];
-      Err       : constant CLI_Error := Unknown_Command_Error (To_String_Type ("comit"), Valid);
-      Formatted : constant String := As_UTF_8 (Format_Error (Err));
+      Err       : constant CLI_Error := Unknown_Command_Error (Utf8 ("comit"), Valid);
+      Formatted : constant String := Plain (Format_Error (Err));
    begin
       Assert (Get_Category (Err) = Unknown_Command, "Category should be Unknown_Command");
       Assert (Has_Suggestions (Err), "Error should have suggestions");
@@ -169,8 +175,8 @@ package body Aclida_Error_Tests is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
       Valid     : constant Sug.String_Array := [1 => +"commit", 2 => +"push"];
-      Err       : constant CLI_Error := Unknown_Command_Error (To_String_Type ("xyz123abc"), Valid);
-      Formatted : constant String := As_UTF_8 (Format_Error (Err));
+      Err       : constant CLI_Error := Unknown_Command_Error (Utf8 ("xyz123abc"), Valid);
+      Formatted : constant String := Plain (Format_Error (Err));
    begin
       Assert (not Has_Suggestions (Err), "Error should not have suggestions for very different input");
       Assert
@@ -182,8 +188,8 @@ package body Aclida_Error_Tests is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
       Valid     : constant Sug.String_Array := [1 => +"--verbose", 2 => +"--version", 3 => +"--help"];
-      Err       : constant CLI_Error := Unknown_Option_Error (To_String_Type ("--verbos"), Valid);
-      Formatted : constant String := As_UTF_8 (Format_Error (Err));
+      Err       : constant CLI_Error := Unknown_Option_Error (Utf8 ("--verbos"), Valid);
+      Formatted : constant String := Plain (Format_Error (Err));
    begin
       Assert (Get_Category (Err) = Unknown_Option, "Category should be Unknown_Option");
       Assert (Has_Suggestions (Err), "Error should have suggestions");
@@ -196,13 +202,13 @@ package body Aclida_Error_Tests is
       --  "test" (L = 4, length-derived limit 1): all four candidates are at
       --  distance 1; the default policy keeps at most Max_Count = 3.
       Valid : constant Sug.String_Array := [1 => +"tests", 2 => +"text", 3 => +"best", 4 => +"rest"];
-      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("test"), Valid);
+      Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("test"), Valid);
    begin
       Assert
         (Get_Suggestion_Count (Err) = 3,
          "the default policy keeps exactly Max_Count = 3, got" & Get_Suggestion_Count (Err)'Image);
       Assert
-        (Contains (As_UTF_8 (Format_Error (Err)), "similar names exist:"),
+        (Contains (Plain (Format_Error (Err)), "similar names exist:"),
          "three kept candidates render the plural suggestion prefix");
    end Test_Suggest_Max_Count_Default_Policy;
 
@@ -213,16 +219,16 @@ package body Aclida_Error_Tests is
       --  reverse of the distance order, so only a distance-then-name sort
       --  yields the asserted list.
       Valid : constant Sug.String_Array := [1 => +"abcd", 2 => +"abcde", 3 => +"abcdef"];
-      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("abcdef"), Valid);
+      Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("abcdef"), Valid);
    begin
       Assert (Get_Suggestion_Count (Err) = 3, "all three candidates are kept");
-      Assert (As_UTF_8 (Err.Suggestions (1).Name) = "abcdef", "nearest candidate first");
-      Assert (As_UTF_8 (Err.Suggestions (2).Name) = "abcde", "then the distance-1 candidate");
-      Assert (As_UTF_8 (Err.Suggestions (3).Name) = "abcd", "then the distance-2 candidate");
+      Assert (Plain (Name (Get_Suggestion (Err, 1))) = "abcdef", "nearest candidate first");
+      Assert (Plain (Name (Get_Suggestion (Err, 2))) = "abcde", "then the distance-1 candidate");
+      Assert (Plain (Name (Get_Suggestion (Err, 3))) = "abcd", "then the distance-2 candidate");
       Assert
-        (Err.Suggestions (1).Distance = 0
-         and then Err.Suggestions (2).Distance = 1
-         and then Err.Suggestions (3).Distance = 2,
+        (Distance (Get_Suggestion (Err, 1)) = 0
+         and then Distance (Get_Suggestion (Err, 2)) = 1
+         and then Distance (Get_Suggestion (Err, 3)) = 2,
          "the returned distances are ascending");
    end Test_Suggest_Order_Distance_Then_Name;
 
@@ -234,16 +240,16 @@ package body Aclida_Error_Tests is
       --  abce, abcf, bbcd.  The names are all lower case, so the comparison's
       --  case sensitivity is irrelevant.
       Valid : constant Sug.String_Array := [1 => +"bbcd", 2 => +"abcf", 3 => +"abce"];
-      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("abcd"), Valid);
+      Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("abcd"), Valid);
    begin
       Assert (Get_Suggestion_Count (Err) = 3, "all three equal-distance candidates are kept");
-      Assert (As_UTF_8 (Err.Suggestions (1).Name) = "abce", "equal distances ordered by name (1st)");
-      Assert (As_UTF_8 (Err.Suggestions (2).Name) = "abcf", "equal distances ordered by name (2nd)");
-      Assert (As_UTF_8 (Err.Suggestions (3).Name) = "bbcd", "equal distances ordered by name (3rd)");
+      Assert (Plain (Name (Get_Suggestion (Err, 1))) = "abce", "equal distances ordered by name (1st)");
+      Assert (Plain (Name (Get_Suggestion (Err, 2))) = "abcf", "equal distances ordered by name (2nd)");
+      Assert (Plain (Name (Get_Suggestion (Err, 3))) = "bbcd", "equal distances ordered by name (3rd)");
       Assert
-        (Err.Suggestions (1).Distance = 1
-         and then Err.Suggestions (2).Distance = 1
-         and then Err.Suggestions (3).Distance = 1,
+        (Distance (Get_Suggestion (Err, 1)) = 1
+         and then Distance (Get_Suggestion (Err, 2)) = 1
+         and then Distance (Get_Suggestion (Err, 3)) = 1,
          "the three returned candidates share the same distance");
    end Test_Suggest_Equal_Distance_Ordered_By_Name;
 
@@ -254,19 +260,19 @@ package body Aclida_Error_Tests is
       --  "ab" (L = 2): limit = max (1, 2 / 3) = 1; distance 1 kept, 2 dropped.
       declare
          Valid : constant Sug.String_Array := [1 => +"abc", 2 => +"abcd"];
-         Err   : constant CLI_Error := Unknown_Command_Error (+"ab", Valid);
+         Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("ab"), Valid);
       begin
          Assert (Get_Suggestion_Count (Err) = 1, "the short input keeps only the distance-1 candidate");
-         Assert (As_UTF_8 (Err.Suggestions (1).Name) = "abc", "the kept short-input candidate is 'abc'");
+         Assert (Plain (Name (Get_Suggestion (Err, 1))) = "abc", "the kept short-input candidate is 'abc'");
       end;
       --  "abcdef" (L = 6): limit = 2, below the policy maximum 3; distance 2
       --  kept, distance 3 dropped.
       declare
          Valid : constant Sug.String_Array := [1 => +"abcd", 2 => +"abc"];
-         Err   : constant CLI_Error := Unknown_Command_Error (+"abcdef", Valid);
+         Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("abcdef"), Valid);
       begin
          Assert (Get_Suggestion_Count (Err) = 1, "the long input keeps only the distance-2 candidate");
-         Assert (As_UTF_8 (Err.Suggestions (1).Name) = "abcd", "the kept long-input candidate is 'abcd'");
+         Assert (Plain (Name (Get_Suggestion (Err, 1))) = "abcd", "the kept long-input candidate is 'abcd'");
       end;
    end Test_Suggest_Distance_Limit_From_Input_Length;
 
@@ -274,10 +280,10 @@ package body Aclida_Error_Tests is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
       Valid : constant Sug.String_Array := [1 => +"commit"];
-      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("COMMIT"), Valid);
+      Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("COMMIT"), Valid);
    begin
       Assert (Get_Suggestion_Count (Err) = 1, "a case-only difference is still a suggestion");
-      Assert (As_UTF_8 (Err.Suggestions (1).Name) = "commit", "the candidate is suggested as declared");
+      Assert (Plain (Name (Get_Suggestion (Err, 1))) = "commit", "the candidate is suggested as declared");
    end Test_Suggest_Case_Insensitive_Match;
 
    procedure Test_Suggest_Deduplicates_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -286,10 +292,10 @@ package body Aclida_Error_Tests is
       --  "stats" (L = 5, limit 1): "status" is at distance 1 and is listed
       --  twice, so deduplication must yield exactly one candidate.
       Valid : constant Sug.String_Array := [1 => +"status", 2 => +"status"];
-      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("stats"), Valid);
+      Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("stats"), Valid);
    begin
       Assert (Get_Suggestion_Count (Err) = 1, "a duplicated valid name yields one candidate");
-      Assert (As_UTF_8 (Err.Suggestions (1).Name) = "status", "the kept candidate is 'status'");
+      Assert (Plain (Name (Get_Suggestion (Err, 1))) = "status", "the kept candidate is 'status'");
    end Test_Suggest_Deduplicates_Candidates;
 
    ---------------------------------------------------------------------------
@@ -328,9 +334,8 @@ package body Aclida_Error_Tests is
    procedure Test_Command_Path_In_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Format_Error embeds the command path; no test-verified LLR states this legacy inline text
       pragma Unreferenced (T);
-      Err       : constant CLI_Error :=
-        Make_Error (Validation_Error, To_String_Type ("Invalid input"), To_String_Type ("git commit"), Empty_String);
-      Formatted : constant String := As_UTF_8 (Format_Error (Err));
+      Err       : constant CLI_Error := Make_Error (Validation_Error, Utf8 ("Invalid input"), Utf8 ("git commit"), "");
+      Formatted : constant String := Plain (Format_Error (Err));
    begin
       Assert (Contains (Formatted, "in command 'git commit'"), "Formatted error should contain command path");
    end Test_Command_Path_In_Error;
@@ -338,8 +343,8 @@ package body Aclida_Error_Tests is
    procedure Test_Argument_Name_In_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Missing_Required_Error's text names the argument; no test-verified LLR states this inline text
       pragma Unreferenced (T);
-      Err       : constant CLI_Error := Missing_Required_Error (To_String_Type ("--message"), True);
-      Formatted : constant String := As_UTF_8 (Format_Error (Err));
+      Err       : constant CLI_Error := Missing_Required_Error (Utf8 ("--message"), True);
+      Formatted : constant String := Plain (Format_Error (Err));
    begin
       Assert (Contains (Formatted, "--message"), "Formatted error should contain argument name");
    end Test_Argument_Name_In_Error;
@@ -347,10 +352,10 @@ package body Aclida_Error_Tests is
    procedure Test_With_Command_Path_Modifier (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: With_Command_Path sets Get_Command_Path; no test-verified LLR states this legacy modifier
       pragma Unreferenced (T);
-      Base_Err : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Test"));
-      Modified : constant CLI_Error := With_Command_Path (Base_Err, To_String_Type ("myapp run"));
+      Base_Err : constant CLI_Error := Make_Error (Parsing_Error, Utf8 ("Test"));
+      Modified : constant CLI_Error := With_Command_Path (Base_Err, Utf8 ("myapp run"));
    begin
-      Assert (As_UTF_8 (Get_Command_Path (Modified)) = "myapp run", "Command path should be set by modifier");
+      Assert (Plain (Get_Command_Path (Modified)) = "myapp run", "Command path should be set by modifier");
    end Test_With_Command_Path_Modifier;
 
    ---------------------------------------------------------------------------
@@ -392,10 +397,10 @@ package body Aclida_Error_Tests is
    procedure Test_Missing_Required_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Missing_Required_Error category and wording; no test-verified LLR states this inline text
       pragma Unreferenced (T);
-      Err_Arg : constant CLI_Error := Missing_Required_Error (To_String_Type ("filename"), False);
-      Err_Opt : constant CLI_Error := Missing_Required_Error (To_String_Type ("--output"), True);
-      Fmt_Arg : constant String := As_UTF_8 (Format_Error (Err_Arg));
-      Fmt_Opt : constant String := As_UTF_8 (Format_Error (Err_Opt));
+      Err_Arg : constant CLI_Error := Missing_Required_Error (Utf8 ("filename"), False);
+      Err_Opt : constant CLI_Error := Missing_Required_Error (Utf8 ("--output"), True);
+      Fmt_Arg : constant String := Plain (Format_Error (Err_Arg));
+      Fmt_Opt : constant String := Plain (Format_Error (Err_Opt));
    begin
       Assert (Get_Category (Err_Arg) = Missing_Required, "Category should be Missing_Required");
       Assert (Contains (Fmt_Arg, "argument"), "Argument error should mention 'argument'");
@@ -405,8 +410,8 @@ package body Aclida_Error_Tests is
    procedure Test_Arity_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Arity_Error category and expected/actual text; no test-verified LLR states this inline text
       pragma Unreferenced (T);
-      Err       : constant CLI_Error := Arity_Error (To_String_Type ("files"), To_String_Type ("1..3"), 5);
-      Formatted : constant String := As_UTF_8 (Format_Error (Err));
+      Err       : constant CLI_Error := Arity_Error (Utf8 ("files"), Utf8 ("1..3"), 5);
+      Formatted : constant String := Plain (Format_Error (Err));
    begin
       Assert (Get_Category (Err) = Arity_Mismatch, "Category should be Arity_Mismatch");
       Assert (Contains (Formatted, "1..3"), "Should mention expected arity");
@@ -416,9 +421,8 @@ package body Aclida_Error_Tests is
    procedure Test_Invalid_Value_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Invalid_Value_Error names value and expected type; no test-verified LLR states this inline text
       pragma Unreferenced (T);
-      Err       : constant CLI_Error :=
-        Invalid_Value_Error (To_String_Type ("--port"), To_String_Type ("abc"), To_String_Type ("integer"));
-      Formatted : constant String := As_UTF_8 (Format_Error (Err));
+      Err       : constant CLI_Error := Invalid_Value_Error (Utf8 ("--port"), Utf8 ("abc"), Utf8 ("integer"));
+      Formatted : constant String := Plain (Format_Error (Err));
    begin
       Assert (Get_Category (Err) = Invalid_Value, "Category should be Invalid_Value");
       Assert (Contains (Formatted, "abc"), "Should mention the invalid value");
@@ -429,9 +433,8 @@ package body Aclida_Error_Tests is
       --@covers none: Relationship_Error names both options; no test-verified LLR states this legacy inline text
       pragma Unreferenced (T);
       Err       : constant CLI_Error :=
-        Relationship_Error
-          (To_String_Type ("--quiet and --verbose cannot be used together"), To_String_Type ("--quiet, --verbose"));
-      Formatted : constant String := As_UTF_8 (Format_Error (Err));
+        Relationship_Error (Utf8 ("--quiet and --verbose cannot be used together"), Utf8 ("--quiet, --verbose"));
+      Formatted : constant String := Plain (Format_Error (Err));
    begin
       Assert (Get_Category (Err) = Relationship_Violation, "Category should be Relationship_Violation");
       Assert (Contains (Formatted, "--quiet"), "Should mention first option");
@@ -441,8 +444,8 @@ package body Aclida_Error_Tests is
    procedure Test_Parsing_Error_With_Position (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Parsing_Error_Create embeds 'position 15'; no test-verified LLR states this legacy inline text
       pragma Unreferenced (T);
-      Err       : constant CLI_Error := Parsing_Error_Create (To_String_Type ("Unexpected token"), 15);
-      Formatted : constant String := As_UTF_8 (Format_Error (Err));
+      Err       : constant CLI_Error := Parsing_Error_Create (Utf8 ("Unexpected token"), 15);
+      Formatted : constant String := Plain (Format_Error (Err));
    begin
       Assert (Get_Category (Err) = Parsing_Error, "Category should be Parsing_Error");
       Assert (Contains (Formatted, "position 15"), "Should mention position");
@@ -488,20 +491,18 @@ package body Aclida_Error_Tests is
       --@covers none: From_Validation_Result maps a Validation_Failure; no test-verified LLR states this conversion
       pragma Unreferenced (T);
       Val_Result : constant Val.Validation_Result := Val.Validation_Failure ("Value must be positive");
-      Err        : constant CLI_Error :=
-        From_Validation_Result (Val_Result, To_String_Type ("count"), To_String_Type ("-5"));
+      Err        : constant CLI_Error := From_Validation_Result (Val_Result, Utf8 ("count"), Utf8 ("-5"));
    begin
       Assert (Get_Category (Err) = Validation_Error, "Category should be Validation_Error");
-      Assert (As_UTF_8 (Get_Argument_Name (Err)) = "count", "Argument name should be preserved");
-      Assert (Contains (As_UTF_8 (Format_Error (Err)), "positive"), "Error message should contain validation message");
+      Assert (Plain (Get_Argument_Name (Err)) = "count", "Argument name should be preserved");
+      Assert (Contains (Plain (Format_Error (Err)), "positive"), "Error message should contain validation message");
    end Test_From_Validation_Result_Failure;
 
    procedure Test_From_Validation_Result_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: From_Validation_Result maps success to No_Error; no test-verified LLR states this conversion
       pragma Unreferenced (T);
       Val_Result : constant Val.Validation_Result := Val.Validation_Success;
-      Err        : constant CLI_Error :=
-        From_Validation_Result (Val_Result, To_String_Type ("count"), To_String_Type ("5"));
+      Err        : constant CLI_Error := From_Validation_Result (Val_Result, Utf8 ("count"), Utf8 ("5"));
    begin
       Assert (Err = No_Error, "Success result should produce No_Error");
    end Test_From_Validation_Result_Success;
@@ -515,8 +516,7 @@ package body Aclida_Error_Tests is
       Val.Add_Error (Agg, "Value must be even");
 
       declare
-         Errors : constant CLI_Error_Array :=
-           From_Aggregate_Result (Agg, To_String_Type ("number"), To_String_Type ("3"));
+         Errors : constant CLI_Error_Array := From_Aggregate_Result (Agg, Utf8 ("number"), Utf8 ("3"));
       begin
          Assert (Errors'Length = 2, "Should produce two errors");
          Assert (Get_Category (Errors (1)) = Validation_Error, "First error should be Validation_Error");
@@ -528,7 +528,7 @@ package body Aclida_Error_Tests is
       --@covers none: From_Aggregate_Result of an empty aggregate is empty; no test-verified LLR states this conversion
       pragma Unreferenced (T);
       Agg    : constant Val.Aggregate_Result := Val.Create_Aggregate;
-      Errors : constant CLI_Error_Array := From_Aggregate_Result (Agg, To_String_Type ("x"), Empty_String);
+      Errors : constant CLI_Error_Array := From_Aggregate_Result (Agg, Utf8 ("x"), "");
    begin
       Assert (Errors'Length = 0, "Empty aggregate should produce empty array");
    end Test_From_Aggregate_Empty;
@@ -578,9 +578,9 @@ package body Aclida_Error_Tests is
    procedure Test_Set_Custom_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Set_Custom_Message/Has_Custom_Message round-trip; llr_9_val.6 (custom messages) is review
       pragma Unreferenced (T);
-      Base      : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Default message"));
-      Custom    : constant CLI_Error := Set_Custom_Message (Base, To_String_Type ("My custom error"));
-      Formatted : constant String := As_UTF_8 (Format_Error (Custom));
+      Base      : constant CLI_Error := Make_Error (Parsing_Error, Utf8 ("Default message"));
+      Custom    : constant CLI_Error := Set_Custom_Message (Base, Utf8 ("My custom error"));
+      Formatted : constant String := Plain (Format_Error (Custom));
    begin
       Assert (Has_Custom_Message (Custom), "Should have custom message flag");
       Assert (Formatted = "My custom error", "Formatted should return custom message exactly");
@@ -677,11 +677,11 @@ package body Aclida_Error_Tests is
    procedure Test_Empty_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Make_Error defaults path/argument name to empty; no test-verified LLR states these legacy defaults
       pragma Unreferenced (T);
-      Err       : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Simple error"));
-      Formatted : constant String := As_UTF_8 (Format_Error (Err));
+      Err       : constant CLI_Error := Make_Error (Parsing_Error, Utf8 ("Simple error"));
+      Formatted : constant String := Plain (Format_Error (Err));
    begin
-      Assert (As_UTF_8 (Get_Command_Path (Err)) = "", "Command path should be empty");
-      Assert (As_UTF_8 (Get_Argument_Name (Err)) = "", "Argument name should be empty");
+      Assert (Plain (Get_Command_Path (Err)) = "", "Command path should be empty");
+      Assert (Plain (Get_Argument_Name (Err)) = "", "Argument name should be empty");
       Assert (Contains (Formatted, "Simple error"), "Should still contain error message");
    end Test_Empty_Context;
 
@@ -691,15 +691,14 @@ package body Aclida_Error_Tests is
    begin
       Assert (not Has_Suggestions (No_Error), "No_Error should not have suggestions");
       Assert (not Has_Custom_Message (No_Error), "No_Error should not have custom message");
-      Assert (As_UTF_8 (Get_Message (No_Error)) = "", "No_Error message should be empty");
+      Assert (Plain (Get_Message (No_Error)) = "", "No_Error message should be empty");
    end Test_No_Error_Constant;
 
    procedure Test_Colored_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_19_config.14
       pragma Unreferenced (T);
-      Err     : constant CLI_Error :=
-        Make_Error (Invalid_Value, To_String_Type ("Test error"), To_String_Type ("myapp"), To_String_Type ("--opt"));
-      Colored : constant String := As_UTF_8 (Format_Error_Color (Err));
+      Err     : constant CLI_Error := Make_Error (Invalid_Value, Utf8 ("Test error"), Utf8 ("myapp"), Utf8 ("--opt"));
+      Colored : constant String := Plain (Format_Error_Color (Err));
       ESC     : constant Character := Character'Val (27);
    begin
       Assert

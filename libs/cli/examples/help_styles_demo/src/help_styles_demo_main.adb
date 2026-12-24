@@ -61,9 +61,9 @@ procedure Help_Styles_Demo_Main is
    function Error_Text (Err : Errors.CLI_Error; Styles : Errors.Error_Styles) return String is
    begin
       if Caps.Color = Termicap.Color.None then
-         return To_Latin_1 (Errors.Format_Error (Err));
+         return Errors.Format_Error (Err);
       end if;
-      return To_Latin_1 (Errors.Format_Error_Color (Err, Styles));
+      return Errors.Format_Error_Color (Err, Styles);
    end Error_Text;
 
    --  Label column width: "Placeholder_Delimiter:" is 22 chars; pad to 24.
@@ -192,7 +192,7 @@ begin
       Custom : Errors.Error_Styles := Errors.Default_Error_Styles;
       Err    : constant Errors.CLI_Error :=
         Errors.Unknown_Command_Error
-          (Input          => To_String_Type ("comit"),
+          (Input          => "comit",
            Valid_Commands => [To_String_Type ("commit"), To_String_Type ("checkout"), To_String_Type ("cherry-pick")]);
    begin
       IO.Put_Line ("Default error palette:");

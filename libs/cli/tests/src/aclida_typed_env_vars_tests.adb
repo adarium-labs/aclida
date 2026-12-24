@@ -2067,12 +2067,12 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Err : constant Errs.CLI_Error :=
         Errs.Invalid_Env_Value_Error
-          (Argument_Name => +"workers",
-           Env_Name      => +ENV_SENS_DUMP,
-           Value         => +SECRET_BAD,
-           Expected_Type => +"integer",
+          (Argument_Name => "workers",
+           Env_Name      => ENV_SENS_DUMP,
+           Value         => SECRET_BAD,
+           Expected_Type => "integer",
            Sensitive     => True);
-      Msg : constant String := To_Latin_1 (Errs.Get_Message (Err));
+      Msg : constant String := Errs.Get_Message (Err);
    begin
       Assert
         (not Has (Msg, SECRET_BAD), "llr_17_env.23: the error constructor SHALL redact the sensitive value: " & Msg);

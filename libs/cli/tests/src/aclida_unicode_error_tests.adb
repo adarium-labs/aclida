@@ -89,7 +89,7 @@ package body Aclida_Unicode_Error_Tests is
       Message : constant String_Type :=
         To_String_Type ("Could not load profile ") & Ellipsis_ST & To_String_Type (" assigned to ") & Emoji_ST;
    begin
-      return Make_Error (Parsing_Error, Message);
+      return Make_Error (Parsing_Error, As_UTF_8 (Message));
    end Make_Unicode_Error;
 
    ---------------------------------------------------------------------------
@@ -132,7 +132,7 @@ package body Aclida_Unicode_Error_Tests is
    procedure Test_Plain_Format_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: legacy Format_Error is not specified by any test-verified LLR (ADR-0019 byte preservation)
       pragma Unreferenced (T);
-      Output : constant String := As_UTF_8 (Format_Error (Make_Unicode_Error));
+      Output : constant String := Format_Error (Make_Unicode_Error);
    begin
       if Survives_Round_Trip (Ellipsis_Bytes) then
          Assert (Contains (Output, Ellipsis_Bytes), "Format_Error must preserve the U+2026 byte sequence");
@@ -145,7 +145,7 @@ package body Aclida_Unicode_Error_Tests is
    procedure Test_Color_Format_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: legacy Format_Error_Color is not specified by any test-verified LLR
       pragma Unreferenced (T);
-      Output : constant String := As_UTF_8 (Format_Error_Color (Make_Unicode_Error));
+      Output : constant String := Format_Error_Color (Make_Unicode_Error);
    begin
       if Survives_Round_Trip (Ellipsis_Bytes) then
          Assert (Contains (Output, Ellipsis_Bytes), "Format_Error_Color must preserve the U+2026 byte sequence");
@@ -158,7 +158,7 @@ package body Aclida_Unicode_Error_Tests is
    procedure Test_Color_Format_Has_ANSI (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: legacy Format_Error_Color ANSI gate is not specified by any test-verified LLR
       pragma Unreferenced (T);
-      Output : constant String := As_UTF_8 (Format_Error_Color (Make_Unicode_Error));
+      Output : constant String := Format_Error_Color (Make_Unicode_Error);
       ESC    : constant Character := Character'Val (16#1B#);
    begin
       Assert (Contains (Output, String'(1 => ESC)), "Format_Error_Color must still emit at least one ANSI escape byte");

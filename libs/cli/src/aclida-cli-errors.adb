@@ -12,6 +12,11 @@
 --  decide whether ANSI is emitted. The Latin-1 "ANSI" inline package
 --  that bypassed capability detection (Bucket F bug) is gone.
 --
+--  ADR-0045: the texts of an error are stored as Stored_String and cross the
+--  API as UTF_8_String. The terminal buffers stay String_Type (the rendering
+--  seam): a UTF-8 text enters them unchanged (To_String_Type), and the
+--  rendered text leaves them through Message_Text_Of.
+--
 --  @relation(FUNC-VAL-005)
 
 with Ada.Strings.Fixed;
@@ -19,6 +24,7 @@ with Aclida.Errors;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
+with String_Types; use String_Types;
 with Termicap.Capabilities;
 with Termicap.Color;
 
@@ -27,6 +33,9 @@ with Aclida.CLI.Terminal_Seam;
 package body Aclida.CLI.Errors is
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Store renames Aclida.UTF_8_Storage;
+
+   subtype UTF_8 is Aclida.UTF_8.UTF_8_String;
 
    --  -------------------------------------------------------------------
    --  Helpers
@@ -42,6 +51,13 @@ package body Aclida.CLI.Errors is
          return Img;
       end if;
    end Natural_Image;
+
+   --  The stored text as a String_Type value for the rendering seam (the
+   --  octets are unchanged).
+   function Stored_Text (Item : Store.Stored_String) return String_Type is
+   begin
+      return To_String_Type (Store.Value (Item));
+   end Stored_Text;
 
    --  Build a capabilities snapshot whose Color field is forced to None,
    --  so that Render_To_String_Type emits no ANSI escapes. All other
@@ -82,6 +98,42 @@ package body Aclida.CLI.Errors is
    end Default_Error_Styles;
 
    --  -------------------------------------------------------------------
+   --  Suggestions
+   --  -------------------------------------------------------------------
+
+   function Make_Suggestion (Name : UTF_8; Distance : Natural) return Error_Suggestion is
+   begin
+      return (Name_Text => Store.To_Stored (Name), Distance_Value => Distance);
+   end Make_Suggestion;
+
+   function Name (Item : Error_Suggestion) return UTF_8 is
+   begin
+      return Store.Value (Item.Name_Text);
+   end Name;
+
+   function Distance (Item : Error_Suggestion) return Natural is
+   begin
+      return Item.Distance_Value;
+   end Distance;
+
+   --  A suggestion of the suggestion module, as a stored UTF-8 suggestion
+   --  (the name is converted with the total seam conversion).
+   function Adapt (Item : Sug.Suggestion) return Error_Suggestion is
+   begin
+      return Make_Suggestion (Aclida.CLI.Text_Seam.Message_Text_Of (Item.Name), Item.Distance);
+   end Adapt;
+
+   --  Store the first Count suggestions of Suggestions in Result.
+   procedure Store_Suggestions (Result : in out CLI_Error; Suggestions : Sug.Suggestion_Array) is
+      Copied : constant Natural := Natural'Min (Suggestions'Length, Max_Error_Suggestions);
+   begin
+      for I in 1 .. Copied loop
+         Result.Content.Suggestions (I) := Adapt (Suggestions (I));
+      end loop;
+      Result.Content.Suggestion_Count := Copied;
+   end Store_Suggestions;
+
+   --  -------------------------------------------------------------------
    --  Buffer Constructors (private helpers, used by the public Format_*)
    --  -------------------------------------------------------------------
 
@@ -110,13 +162,12 @@ package body Aclida.CLI.Errors is
          if Count = 1 then
             Result :=
               Aclida.CLI.Terminal_Seam.Plain
-                (String_Types.To_String_Type
+                (To_String_Type
                    (I18n_Calls.Tr_Template
                       (Msgid   => "a similar name exists: '{0}'",
                        Ctxt    => "suggestion",
-                       Params  =>
-                         [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Suggestions (1).Name))],
-                       Default => Aclida.CLI.Text_Seam.Message_Text_Of (Empty_String))));
+                       Params  => [1 => I18n_Calls.To_Param (Name (Suggestions (1)))],
+                       Default => "")));
          else
             declare
                Joined : String_Type := Empty_String;
@@ -125,16 +176,17 @@ package body Aclida.CLI.Errors is
                   if I > 1 then
                      Joined := Joined & To_String_Type (", ");
                   end if;
-                  Joined := Joined & To_String_Type ("'") & Suggestions (I).Name & To_String_Type ("'");
+                  Joined :=
+                    Joined & To_String_Type ("'") & To_String_Type (Name (Suggestions (I))) & To_String_Type ("'");
                end loop;
                Result :=
                  Aclida.CLI.Terminal_Seam.Plain
-                   (String_Types.To_String_Type
+                   (To_String_Type
                       (I18n_Calls.Tr_Template
                          (Msgid   => "similar names exist: {0}",
                           Ctxt    => "suggestion",
                           Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Joined))],
-                          Default => Aclida.CLI.Text_Seam.Message_Text_Of (Empty_String))));
+                          Default => "")));
             end;
          end if;
          return Result;
@@ -145,7 +197,7 @@ package body Aclida.CLI.Errors is
       if Count = 1 then
          Result :=
            Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("a similar name exists: '"))
-           & Aclida.CLI.Terminal_Seam.Styled (Sug_Style, Suggestions (1).Name)
+           & Aclida.CLI.Terminal_Seam.Styled (Sug_Style, To_String_Type (Name (Suggestions (1))))
            & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("'"));
          return Result;
       else
@@ -157,7 +209,7 @@ package body Aclida.CLI.Errors is
             Result :=
               Result
               & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("'"))
-              & Aclida.CLI.Terminal_Seam.Styled (Sug_Style, Suggestions (I).Name)
+              & Aclida.CLI.Terminal_Seam.Styled (Sug_Style, To_String_Type (Name (Suggestions (I))))
               & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("'"));
          end loop;
          return Result;
@@ -175,11 +227,13 @@ package body Aclida.CLI.Errors is
       Header_Style : constant Aclida.Style.Style_Type := Styles.Error_Message;
       Cmd_Style    : constant Aclida.Style.Style_Type := Styles.Command_Name;
       Arg_Style    : constant Aclida.Style.Style_Type := Styles.Argument_Name;
+      Command_Path : constant UTF_8 := Aclida.UTF_8_Storage.Value (Error.Content.Command_Path);
+      Argument     : constant UTF_8 := Aclida.UTF_8_Storage.Value (Error.Content.Argument_Name);
       Result       : Aclida.CLI.Terminal_Seam.Terminal_Buffer := Aclida.CLI.Terminal_Seam.Empty_Buffer;
    begin
       --  Custom message: return as-is, no styling.
       if Error.Has_Custom then
-         return Aclida.CLI.Terminal_Seam.Plain (Error.Custom_Message);
+         return Aclida.CLI.Terminal_Seam.Plain (Stored_Text (Error.Content.Custom_Message));
       end if;
 
       --  Header: the lowercase severity word "error: " (same msgid as the
@@ -189,31 +243,30 @@ package body Aclida.CLI.Errors is
         & Aclida.CLI.Terminal_Seam.Plain (To_String_Type (": "));
 
       --  Command path context (styled like a command name).
-      if not Is_Empty (Error.Command_Path) then
+      if Command_Path'Length > 0 then
          if Aclida.CLI.I18n.Active_Translation_Installed then
             --  §4.6.F (D4): with a callback the whole "in command '{0}': "
             --  template is translated and rendered verbatim (plain).
             Result :=
               Result
               & Aclida.CLI.Terminal_Seam.Plain
-                  (String_Types.To_String_Type
+                  (To_String_Type
                      (I18n_Calls.Tr_Template
                         (Msgid   => "in command '{0}': ",
                          Ctxt    => "error",
-                         Params  =>
-                           [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Error.Command_Path))],
-                         Default => Aclida.CLI.Text_Seam.Message_Text_Of (Empty_String))));
+                         Params  => [1 => I18n_Calls.To_Param (Command_Path)],
+                         Default => "")));
          else
             Result :=
               Result
               & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("in command '"))
-              & Aclida.CLI.Terminal_Seam.Styled (Cmd_Style, Error.Command_Path)
+              & Aclida.CLI.Terminal_Seam.Styled (Cmd_Style, To_String_Type (Command_Path))
               & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("': "));
          end if;
       end if;
 
       --  Argument context for relevant categories.
-      if not Is_Empty (Error.Argument_Name) and then Error.Category not in Unknown_Command | Unknown_Option then
+      if Argument'Length > 0 and then Error.Category not in Unknown_Command | Unknown_Option then
          case Error.Category is
             when Missing_Required | Arity_Mismatch | Invalid_Value | Validation_Error =>
                if Aclida.CLI.I18n.Active_Translation_Installed then
@@ -221,19 +274,17 @@ package body Aclida.CLI.Errors is
                   Result :=
                     Result
                     & Aclida.CLI.Terminal_Seam.Plain
-                        (String_Types.To_String_Type
+                        (To_String_Type
                            (I18n_Calls.Tr_Template
                               (Msgid   => "argument '{0}': ",
                                Ctxt    => "error",
-                               Params  =>
-                                 [1 =>
-                                    I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Error.Argument_Name))],
-                               Default => Aclida.CLI.Text_Seam.Message_Text_Of (Empty_String))));
+                               Params  => [1 => I18n_Calls.To_Param (Argument)],
+                               Default => "")));
                else
                   Result :=
                     Result
                     & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("argument '"))
-                    & Aclida.CLI.Terminal_Seam.Styled (Arg_Style, Error.Argument_Name)
+                    & Aclida.CLI.Terminal_Seam.Styled (Arg_Style, To_String_Type (Argument))
                     & Aclida.CLI.Terminal_Seam.Plain (To_String_Type ("': "));
                end if;
 
@@ -243,14 +294,14 @@ package body Aclida.CLI.Errors is
       end if;
 
       --  Main message body.
-      Result := Result & Aclida.CLI.Terminal_Seam.Plain (Error.Message);
+      Result := Result & Aclida.CLI.Terminal_Seam.Plain (Stored_Text (Error.Content.Message));
 
       --  Suggestions, in parentheses after the message (one line).
-      if Error.Suggestion_Count > 0 then
+      if Error.Content.Suggestion_Count > 0 then
          Result :=
            Result
            & Aclida.CLI.Terminal_Seam.Plain (To_String_Type (" ("))
-           & Build_Suggestions_Buffer (Error.Suggestions, Error.Suggestion_Count, Styles)
+           & Build_Suggestions_Buffer (Error.Content.Suggestions, Error.Content.Suggestion_Count, Styles)
            & Aclida.CLI.Terminal_Seam.Plain (To_String_Type (")"));
       end if;
 
@@ -280,235 +331,178 @@ package body Aclida.CLI.Errors is
    end Forced_Color_Caps;
 
    --  Render with Color forced to True_Color.
-   function To_Output_String_Colored (B : Aclida.CLI.Terminal_Seam.Terminal_Buffer) return String_Type is
+   function To_Output_String_Colored (B : Aclida.CLI.Terminal_Seam.Terminal_Buffer) return UTF_8 is
       Caps : constant Termicap.Capabilities.Terminal_Capabilities := Forced_Color_Caps;
    begin
       return
-        Aclida.CLI.Terminal_Seam.Render_To_String_Type
-          (B, Caps, Aclida.CLI.Terminal_Seam.Resolve_Background_Mode (B, Caps));
+        Aclida.CLI.Text_Seam.Message_Text_Of
+          (Aclida.CLI.Terminal_Seam.Render_To_String_Type
+             (B, Caps, Aclida.CLI.Terminal_Seam.Resolve_Background_Mode (B, Caps)));
    end To_Output_String_Colored;
 
    --  Render with Color forced to None (no SGR, so the background mode is
    --  never consulted).
-   function To_Output_String_Plain (B : Aclida.CLI.Terminal_Seam.Terminal_Buffer) return String_Type is
+   function To_Output_String_Plain (B : Aclida.CLI.Terminal_Seam.Terminal_Buffer) return UTF_8 is
    begin
-      return Aclida.CLI.Terminal_Seam.Render_To_String_Type (B, Plain_Caps, Aclida.Style.Unknown);
+      return
+        Aclida.CLI.Text_Seam.Message_Text_Of
+          (Aclida.CLI.Terminal_Seam.Render_To_String_Type (B, Plain_Caps, Aclida.Style.Unknown));
    end To_Output_String_Plain;
 
    --  -------------------------------------------------------------------
    --  Error Construction
    --  -------------------------------------------------------------------
 
-   function Make_Error (Category : Error_Category; Message : String_Type) return CLI_Error is
+   function Make_Error (Category : Error_Category; Message : UTF_8) return CLI_Error is
+      Result : CLI_Error := No_Error;
    begin
-      return
-        (Category         => Category,
-         Message          => Message,
-         Command_Path     => Empty_String,
-         Argument_Name    => Empty_String,
-         Provided_Value   => Empty_String,
-         Expected         => Empty_String,
-         Got              => Empty_String,
-         Suggestions      => [others => Sug.No_Suggestion],
-         Suggestion_Count => 0,
-         Custom_Message   => Empty_String,
-         Has_Custom       => False);
-   end Make_Error;
-
-   function Make_Error
-     (Category     : Error_Category;
-      Message      : String_Type;
-      Command_Path : String_Type;
-      Arg_Name     : String_Type := Empty_String) return CLI_Error
-   is
-      Result : CLI_Error := Make_Error (Category, Message);
-   begin
-      Result.Command_Path := Command_Path;
-      Result.Argument_Name := Arg_Name;
+      Result.Category := Category;
+      Result.Content.Message := Store.To_Stored (Message);
       return Result;
    end Make_Error;
 
-   function Unknown_Command_Error (Input : String_Type; Valid_Commands : Sug.String_Array) return CLI_Error is
+   function Make_Error
+     (Category : Error_Category; Message : UTF_8; Command_Path : UTF_8; Arg_Name : UTF_8 := "") return CLI_Error
+   is
+      Result : CLI_Error := Make_Error (Category, Message);
+   begin
+      Result.Content.Command_Path := Store.To_Stored (Command_Path);
+      Result.Content.Argument_Name := Store.To_Stored (Arg_Name);
+      return Result;
+   end Make_Error;
+
+   function Unknown_Command_Error (Input : UTF_8; Valid_Commands : Sug.String_Array) return CLI_Error is
       Suggestions : constant Sug.Suggestion_Array :=
-        Sug.Suggest_Command (Input, Valid_Commands, Sug.Default_Suggestion_Policy);
+        Sug.Suggest_Command (To_String_Type (Input), Valid_Commands, Sug.Default_Suggestion_Policy);
       --  §4.6.H: contextual factory template (ctxt "error"), D4 identity.
       Result      : CLI_Error :=
         Make_Error
           (Unknown_Command,
-           String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "unknown command '{0}'",
-                 Ctxt    => "error",
-                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Input))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type ("unknown command '") & Input & To_String_Type ("'")))));
+           I18n_Calls.Tr_Template
+             (Msgid   => "unknown command '{0}'",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Input)],
+              Default => "unknown command '" & Input & "'"));
    begin
-      Result.Provided_Value := Input;
-      Result.Suggestion_Count := Suggestions'Length;
-      for I in 1 .. Result.Suggestion_Count loop
-         if I <= Max_Error_Suggestions then
-            Result.Suggestions (I) := Suggestions (I);
-         end if;
-      end loop;
+      Result.Content.Provided_Value := Store.To_Stored (Input);
+      Store_Suggestions (Result, Suggestions);
       return Result;
    end Unknown_Command_Error;
 
-   function Unknown_Option_Error (Input : String_Type; Valid_Options : Sug.String_Array) return CLI_Error is
+   function Unknown_Option_Error (Input : UTF_8; Valid_Options : Sug.String_Array) return CLI_Error is
       Suggestions : constant Sug.Suggestion_Array :=
-        Sug.Suggest_Option (Input, Valid_Options, Sug.Default_Suggestion_Policy);
+        Sug.Suggest_Option (To_String_Type (Input), Valid_Options, Sug.Default_Suggestion_Policy);
       --  §4.6.H: contextual factory template (ctxt "error"), D4 identity.
       Result      : CLI_Error :=
         Make_Error
           (Unknown_Option,
-           String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "unknown option '{0}'",
-                 Ctxt    => "error",
-                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Input))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type ("unknown option '") & Input & To_String_Type ("'")))));
+           I18n_Calls.Tr_Template
+             (Msgid   => "unknown option '{0}'",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Input)],
+              Default => "unknown option '" & Input & "'"));
    begin
-      Result.Provided_Value := Input;
-      Result.Argument_Name := Input;
-      Result.Suggestion_Count := Suggestions'Length;
-      for I in 1 .. Result.Suggestion_Count loop
-         if I <= Max_Error_Suggestions then
-            Result.Suggestions (I) := Suggestions (I);
-         end if;
-      end loop;
+      Result.Content.Provided_Value := Store.To_Stored (Input);
+      Result.Content.Argument_Name := Store.To_Stored (Input);
+      Store_Suggestions (Result, Suggestions);
       return Result;
    end Unknown_Option_Error;
 
-   function Missing_Required_Error (Argument_Name : String_Type; Is_Option : Boolean := False) return CLI_Error is
+   function Missing_Required_Error (Argument_Name : UTF_8; Is_Option : Boolean := False) return CLI_Error is
       --  §4.6.H: the required-missing message is split into option/argument
       --  msgids so no embedded English word travels as a parameter (ctxt
       --  "error", D4 identity).  Argument_Name is the display form.
-      Result : CLI_Error :=
-        Make_Error
-          (Missing_Required,
-           (if Is_Option
-            then
-              String_Types.To_String_Type
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the option '{0}' is required",
-                    Ctxt    => "error",
-                    Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Argument_Name))],
-                    Default =>
-                      Aclida.CLI.Text_Seam.Message_Text_Of
-                        (To_String_Type ("the option '") & Argument_Name & To_String_Type ("' is required"))))
-            else
-              String_Types.To_String_Type
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the argument '{0}' is required",
-                    Ctxt    => "error",
-                    Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Argument_Name))],
-                    Default =>
-                      Aclida.CLI.Text_Seam.Message_Text_Of
-                        (To_String_Type ("the argument '") & Argument_Name & To_String_Type ("' is required"))))));
+      Text   : constant UTF_8 :=
+        (if Is_Option
+         then
+           I18n_Calls.Tr_Template
+             (Msgid   => "the option '{0}' is required",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Argument_Name)],
+              Default => "the option '" & Argument_Name & "' is required")
+         else
+           I18n_Calls.Tr_Template
+             (Msgid   => "the argument '{0}' is required",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Argument_Name)],
+              Default => "the argument '" & Argument_Name & "' is required"));
+      Result : CLI_Error := Make_Error (Missing_Required, Text);
    begin
-      Result.Argument_Name := Argument_Name;
+      Result.Content.Argument_Name := Store.To_Stored (Argument_Name);
       return Result;
    end Missing_Required_Error;
 
-   function Arity_Error (Argument_Name : String_Type; Expected : String_Type; Got : Natural) return CLI_Error is
+   function Arity_Error (Argument_Name : UTF_8; Expected : UTF_8; Got : Natural) return CLI_Error is
       --  §4.6.H: params travel (name, expected, got) in the fixed order;
       --  got is a trimmed decimal (D4 identity keeps today's composition).
-      Result : CLI_Error :=
+      Got_Text : constant UTF_8 := Natural_Image (Got);
+      Result   : CLI_Error :=
         Make_Error
           (Arity_Mismatch,
-           String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "the number of values of '{0}' must be {1}, got {2}",
-                 Ctxt    => "error",
-                 Params  =>
-                   [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Argument_Name)),
-                    2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Expected)),
-                    3 =>
-                      I18n_Calls.To_Param
-                        (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Got))))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type ("the number of values of '")
-                      & Argument_Name
-                      & To_String_Type ("' must be ")
-                      & Expected
-                      & To_String_Type (", got " & Natural_Image (Got))))));
+           I18n_Calls.Tr_Template
+             (Msgid   => "the number of values of '{0}' must be {1}, got {2}",
+              Ctxt    => "error",
+              Params  =>
+                [1 => I18n_Calls.To_Param (Argument_Name),
+                 2 => I18n_Calls.To_Param (Expected),
+                 3 => I18n_Calls.To_Param (Got_Text)],
+              Default => "the number of values of '" & Argument_Name & "' must be " & Expected & ", got " & Got_Text));
    begin
-      Result.Argument_Name := Argument_Name;
-      Result.Expected := Expected;
-      Result.Got := To_String_Type (Natural_Image (Got));
+      Result.Content.Argument_Name := Store.To_Stored (Argument_Name);
+      Result.Content.Expected := Store.To_Stored (Expected);
+      Result.Content.Got := Store.To_Stored (Got_Text);
       return Result;
    end Arity_Error;
 
-   function Validation_Error_Create
-     (Argument_Name : String_Type; Value : String_Type; Message : String_Type) return CLI_Error
-   is
+   function Validation_Error_Create (Argument_Name : UTF_8; Value : UTF_8; Message : UTF_8) return CLI_Error is
       Result : CLI_Error := Make_Error (Validation_Error, Message);
    begin
-      Result.Argument_Name := Argument_Name;
-      Result.Provided_Value := Value;
+      Result.Content.Argument_Name := Store.To_Stored (Argument_Name);
+      Result.Content.Provided_Value := Store.To_Stored (Value);
       return Result;
    end Validation_Error_Create;
 
-   function Invalid_Value_Error
-     (Argument_Name : String_Type; Value : String_Type; Expected_Type : String_Type) return CLI_Error
-   is
+   function Invalid_Value_Error (Argument_Name : UTF_8; Value : UTF_8; Expected_Type : UTF_8) return CLI_Error is
       --  §4.6.H: expected-type words currently travel as untranslated
       --  params (documented mixed-language risk, tech-spec §8).
       Result : CLI_Error :=
         Make_Error
           (Invalid_Value,
-           String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "value '{0}' is not of the type '{1}'",
-                 Ctxt    => "error",
-                 Params  =>
-                   [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Value)),
-                    2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Expected_Type))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type ("value '")
-                      & Value
-                      & To_String_Type ("' is not of the type '")
-                      & Expected_Type
-                      & To_String_Type ("'")))));
+           I18n_Calls.Tr_Template
+             (Msgid   => "value '{0}' is not of the type '{1}'",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Value), 2 => I18n_Calls.To_Param (Expected_Type)],
+              Default => "value '" & Value & "' is not of the type '" & Expected_Type & "'"));
    begin
-      Result.Argument_Name := Argument_Name;
-      Result.Provided_Value := Value;
-      Result.Expected := Expected_Type;
+      Result.Content.Argument_Name := Store.To_Stored (Argument_Name);
+      Result.Content.Provided_Value := Store.To_Stored (Value);
+      Result.Content.Expected := Store.To_Stored (Expected_Type);
       return Result;
    end Invalid_Value_Error;
 
-   function Relationship_Error (Message : String_Type; Involved_Args : String_Type := Empty_String) return CLI_Error is
+   function Relationship_Error (Message : UTF_8; Involved_Args : UTF_8 := "") return CLI_Error is
       Result : CLI_Error := Make_Error (Relationship_Violation, Message);
    begin
-      if not Is_Empty (Involved_Args) then
-         Result.Argument_Name := Involved_Args;
+      if Involved_Args'Length > 0 then
+         Result.Content.Argument_Name := Store.To_Stored (Involved_Args);
       end if;
       return Result;
    end Relationship_Error;
 
-   function Parsing_Error_Create (Message : String_Type; Position : Natural := 0) return CLI_Error is
+   function Parsing_Error_Create (Message : UTF_8; Position : Natural := 0) return CLI_Error is
       --  §4.6.H: "{0} (at position {1})" (ctxt "error", D4 identity).
-      Full_Message : constant String_Type :=
+      Full_Message : constant UTF_8 :=
         (if Position > 0
          then
-           String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "{0} (at position {1})",
-                 Ctxt    => "error",
-                 Params  =>
-                   [1 =>
-                      I18n_Calls.To_Param
-                        (Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.CLI.Text_Seam.Message_Text_Of (Message))),
-                    2 =>
-                      I18n_Calls.To_Param
-                        (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Position))))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     (Message & To_String_Type (" (at position " & Natural_Image (Position) & ")"))))
+           I18n_Calls.Tr_Template
+             (Msgid   => "{0} (at position {1})",
+              Ctxt    => "error",
+              Params  =>
+                [1 => I18n_Calls.To_Param (I18n_Calls.Opaque (Message)),
+                 2 =>
+                   I18n_Calls.To_Param
+                     (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Position))))],
+              Default => Message & " (at position " & Natural_Image (Position) & ")")
          else Message);
    begin
       return Make_Error (Parsing_Error, Full_Message);
@@ -519,24 +513,19 @@ package body Aclida.CLI.Errors is
    --  -------------------------------------------------------------------
 
    function From_Validation_Result
-     (Result : Val.Validation_Result; Argument_Name : String_Type; Value : String_Type := Empty_String) return CLI_Error
+     (Result : Val.Validation_Result; Argument_Name : UTF_8; Value : UTF_8 := "") return CLI_Error
    is
       use Val.Single_Results;
    begin
       if Is_Success (Result) then
          return No_Error;
       else
-         declare
-            Err_Msg : constant String := As_UTF_8 (Aclida.CLI.Text_Seam.Error_Text (Get_Error (Result)));
-         begin
-            return Validation_Error_Create (Argument_Name, Value, To_String_Type (Err_Msg));
-         end;
+         return Validation_Error_Create (Argument_Name, Value, Aclida.Errors.Message (Get_Error (Result)));
       end if;
    end From_Validation_Result;
 
    function From_Aggregate_Result
-     (Result : Val.Aggregate_Result; Argument_Name : String_Type; Value : String_Type := Empty_String)
-      return CLI_Error_Array
+     (Result : Val.Aggregate_Result; Argument_Name : UTF_8; Value : UTF_8 := "") return CLI_Error_Array
    is
       Count : constant Natural := Val.Error_Count (Result);
    begin
@@ -547,12 +536,8 @@ package body Aclida.CLI.Errors is
          Errors : CLI_Error_Array (1 .. Count);
       begin
          for I in 1 .. Count loop
-            declare
-               Err : constant Aclida.Errors.String_Error := Val.Get_Error (Result, I);
-               Msg : constant String := As_UTF_8 (Aclida.CLI.Text_Seam.Error_Text (Err));
-            begin
-               Errors (I) := Validation_Error_Create (Argument_Name, Value, To_String_Type (Msg));
-            end;
+            Errors (I) :=
+              Validation_Error_Create (Argument_Name, Value, Aclida.Errors.Message (Val.Get_Error (Result, I)));
          end loop;
          return Errors;
       end;
@@ -562,59 +547,55 @@ package body Aclida.CLI.Errors is
    --  Custom Message Support
    --  -------------------------------------------------------------------
 
-   function Set_Custom_Message (Error : CLI_Error; Message : String_Type) return CLI_Error is
+   function Set_Custom_Message (Error : CLI_Error; Message : UTF_8) return CLI_Error is
       Result : CLI_Error := Error;
    begin
-      Result.Custom_Message := Message;
+      Result.Content.Custom_Message := Store.To_Stored (Message);
       Result.Has_Custom := True;
       return Result;
    end Set_Custom_Message;
 
-   function Make_Sub (Placeholder, Value : Aclida.UTF_8.UTF_8_String) return Substitution is
+   function Make_Sub (Placeholder, Value : UTF_8) return Substitution is
    begin
-      return
-        (Placeholder_Text => Aclida.UTF_8_Storage.To_Stored (Placeholder),
-         Value_Text       => Aclida.UTF_8_Storage.To_Stored (Value));
+      return (Placeholder_Text => Store.To_Stored (Placeholder), Value_Text => Store.To_Stored (Value));
    end Make_Sub;
 
-   function Placeholder (Sub : Substitution) return Aclida.UTF_8.UTF_8_String is
+   function Placeholder (Sub : Substitution) return UTF_8 is
    begin
-      return Aclida.UTF_8_Storage.Value (Sub.Placeholder_Text);
+      return Store.Value (Sub.Placeholder_Text);
    end Placeholder;
 
-   function Value (Sub : Substitution) return Aclida.UTF_8.UTF_8_String is
+   function Value (Sub : Substitution) return UTF_8 is
    begin
-      return Aclida.UTF_8_Storage.Value (Sub.Value_Text);
+      return Store.Value (Sub.Value_Text);
    end Value;
 
-   function Format_With_Template
-     (Template : Aclida.UTF_8.UTF_8_String; Subs : Substitution_Array) return Aclida.UTF_8.UTF_8_String
-   is
-      Result : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored (Template);
+   function Format_With_Template (Template : UTF_8; Subs : Substitution_Array) return UTF_8 is
+      Result : Store.Stored_String := Store.To_Stored (Template);
    begin
       for Sub of Subs loop
          declare
-            Key         : constant Aclida.UTF_8.UTF_8_String := Placeholder (Sub);
-            Replacement : constant Aclida.UTF_8.UTF_8_String := Value (Sub);
+            Key         : constant UTF_8 := Placeholder (Sub);
+            Replacement : constant UTF_8 := Value (Sub);
          begin
             loop
                declare
-                  Current : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8_Storage.Value (Result);
+                  Current : constant UTF_8 := Store.Value (Result);
                   Pos     : constant Natural := Ada.Strings.Fixed.Index (Current, Key);
                begin
                   exit when Pos = 0;
                   declare
                      --  The empty suffix is decided before any addition: the match ends the text.
-                     Tail : constant Aclida.UTF_8.UTF_8_String :=
+                     Tail : constant UTF_8 :=
                        (if Current'Last - Pos + 1 = Key'Length then "" else Current (Pos + Key'Length .. Current'Last));
                   begin
-                     Result := Aclida.UTF_8_Storage.To_Stored (Current (Current'First .. Pos - 1) & Replacement & Tail);
+                     Result := Store.To_Stored (Current (Current'First .. Pos - 1) & Replacement & Tail);
                   end;
                end;
             end loop;
          end;
       end loop;
-      return Aclida.UTF_8_Storage.Value (Result);
+      return Store.Value (Result);
    end Format_With_Template;
 
    --  -------------------------------------------------------------------
@@ -622,36 +603,36 @@ package body Aclida.CLI.Errors is
    --  -------------------------------------------------------------------
 
    function Format_Suggestions
-     (Suggestions : Suggestion_Storage; Count : Natural; Styles : Error_Styles := Default_Error_Styles)
-      return String_Type
+     (Suggestions : Suggestion_Storage; Count : Natural; Styles : Error_Styles := Default_Error_Styles) return UTF_8
    is
       Live : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
       if Count = 0 then
-         return Empty_String;
+         return "";
       end if;
       declare
          Buffer : constant Aclida.CLI.Terminal_Seam.Terminal_Buffer :=
            Build_Suggestions_Buffer (Suggestions, Count, Styles);
       begin
          return
-           Aclida.CLI.Terminal_Seam.Render_To_String_Type
-             (Buffer, Live, Aclida.CLI.Terminal_Seam.Resolve_Background_Mode (Buffer, Live));
+           Aclida.CLI.Text_Seam.Message_Text_Of
+             (Aclida.CLI.Terminal_Seam.Render_To_String_Type
+                (Buffer, Live, Aclida.CLI.Terminal_Seam.Resolve_Background_Mode (Buffer, Live)));
       end;
    end Format_Suggestions;
 
-   function Format_Error (Error : CLI_Error) return String_Type is
+   function Format_Error (Error : CLI_Error) return UTF_8 is
    begin
       if Error.Has_Custom then
-         return Error.Custom_Message;
+         return Store.Value (Error.Content.Custom_Message);
       end if;
       return To_Output_String_Plain (Build_Error_Buffer (Error, Default_Error_Styles));
    end Format_Error;
 
-   function Format_Error_Color (Error : CLI_Error; Styles : Error_Styles := Default_Error_Styles) return String_Type is
+   function Format_Error_Color (Error : CLI_Error; Styles : Error_Styles := Default_Error_Styles) return UTF_8 is
    begin
       if Error.Has_Custom then
-         return Error.Custom_Message;
+         return Store.Value (Error.Content.Custom_Message);
       end if;
       return To_Output_String_Colored (Build_Error_Buffer (Error, Styles));
    end Format_Error_Color;
@@ -662,13 +643,18 @@ package body Aclida.CLI.Errors is
 
    function Has_Suggestions (Error : CLI_Error) return Boolean is
    begin
-      return Error.Suggestion_Count > 0;
+      return Error.Content.Suggestion_Count > 0;
    end Has_Suggestions;
 
    function Get_Suggestion_Count (Error : CLI_Error) return Natural is
    begin
-      return Error.Suggestion_Count;
+      return Error.Content.Suggestion_Count;
    end Get_Suggestion_Count;
+
+   function Get_Suggestion (Error : CLI_Error; Index : Positive) return Error_Suggestion is
+   begin
+      return Error.Content.Suggestions (Index);
+   end Get_Suggestion;
 
    function Has_Custom_Message (Error : CLI_Error) return Boolean is
    begin
@@ -680,32 +666,52 @@ package body Aclida.CLI.Errors is
       return Error.Category;
    end Get_Category;
 
-   function Get_Message (Error : CLI_Error) return String_Type is
+   function Get_Message (Error : CLI_Error) return UTF_8 is
    begin
-      return Error.Message;
+      return Store.Value (Error.Content.Message);
    end Get_Message;
 
-   function Get_Command_Path (Error : CLI_Error) return String_Type is
+   function Get_Command_Path (Error : CLI_Error) return UTF_8 is
    begin
-      return Error.Command_Path;
+      return Store.Value (Error.Content.Command_Path);
    end Get_Command_Path;
 
-   function Get_Argument_Name (Error : CLI_Error) return String_Type is
+   function Get_Argument_Name (Error : CLI_Error) return UTF_8 is
    begin
-      return Error.Argument_Name;
+      return Store.Value (Error.Content.Argument_Name);
    end Get_Argument_Name;
 
-   function With_Command_Path (Error : CLI_Error; Path : String_Type) return CLI_Error is
+   function Get_Provided_Value (Error : CLI_Error) return UTF_8 is
+   begin
+      return Store.Value (Error.Content.Provided_Value);
+   end Get_Provided_Value;
+
+   function Get_Expected (Error : CLI_Error) return UTF_8 is
+   begin
+      return Store.Value (Error.Content.Expected);
+   end Get_Expected;
+
+   function Get_Got (Error : CLI_Error) return UTF_8 is
+   begin
+      return Store.Value (Error.Content.Got);
+   end Get_Got;
+
+   function Get_Custom_Message (Error : CLI_Error) return UTF_8 is
+   begin
+      return Store.Value (Error.Content.Custom_Message);
+   end Get_Custom_Message;
+
+   function With_Command_Path (Error : CLI_Error; Path : UTF_8) return CLI_Error is
       Result : CLI_Error := Error;
    begin
-      Result.Command_Path := Path;
+      Result.Content.Command_Path := Store.To_Stored (Path);
       return Result;
    end With_Command_Path;
 
-   function With_Argument_Name (Error : CLI_Error; Name : String_Type) return CLI_Error is
+   function With_Argument_Name (Error : CLI_Error; Name : UTF_8) return CLI_Error is
       Result : CLI_Error := Error;
    begin
-      Result.Argument_Name := Name;
+      Result.Content.Argument_Name := Store.To_Stored (Name);
       return Result;
    end With_Argument_Name;
 
@@ -714,89 +720,69 @@ package body Aclida.CLI.Errors is
    --  -------------------------------------------------------------------
 
    function Invalid_Env_Value_Error
-     (Argument_Name : String_Type;
-      Env_Name      : String_Type;
-      Value         : String_Type;
-      Expected_Type : String_Type;
-      Sensitive     : Boolean := False) return CLI_Error
+     (Argument_Name : UTF_8; Env_Name : UTF_8; Value : UTF_8; Expected_Type : UTF_8; Sensitive : Boolean := False)
+      return CLI_Error
    is
-      Displayed_Value : constant String_Type := (if Sensitive then To_String_Type ("<redacted>") else Value);
+      Displayed_Value : constant UTF_8 := (if Sensitive then "<redacted>" else Value);
       --  §4.6.H: params travel (name, env name, displayed value, expected
       --  type) in the fixed order (ctxt "error", D4 identity).
-      Msg             : constant String_Type :=
-        String_Types.To_String_Type
-          (I18n_Calls.Tr_Template
-             (Msgid   =>
-                "option '--{0}': environment variable '{1}' has the value '{2}', which is not of the type '{3}'",
-              Ctxt    => "error",
-              Params  =>
-                [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Argument_Name)),
-                 2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Env_Name)),
-                 3 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Displayed_Value)),
-                 4 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Expected_Type))],
-              Default =>
-                Aclida.CLI.Text_Seam.Message_Text_Of
-                  (To_String_Type ("option '--")
-                   & Argument_Name
-                   & To_String_Type ("': environment variable '")
-                   & Env_Name
-                   & To_String_Type ("' has the value '")
-                   & Displayed_Value
-                   & To_String_Type ("', which is not of the type '")
-                   & Expected_Type
-                   & To_String_Type ("'"))));
+      Msg             : constant UTF_8 :=
+        I18n_Calls.Tr_Template
+          (Msgid   => "option '--{0}': environment variable '{1}' has the value '{2}', which is not of the type '{3}'",
+           Ctxt    => "error",
+           Params  =>
+             [1 => I18n_Calls.To_Param (Argument_Name),
+              2 => I18n_Calls.To_Param (Env_Name),
+              3 => I18n_Calls.To_Param (Displayed_Value),
+              4 => I18n_Calls.To_Param (Expected_Type)],
+           Default =>
+             "option '--"
+             & Argument_Name
+             & "': environment variable '"
+             & Env_Name
+             & "' has the value '"
+             & Displayed_Value
+             & "', which is not of the type '"
+             & Expected_Type
+             & "'");
    begin
-      return
-        Make_Error
-          (Category => Invalid_Env_Value, Message => Msg, Command_Path => Empty_String, Arg_Name => Argument_Name);
+      return Make_Error (Category => Invalid_Env_Value, Message => Msg, Command_Path => "", Arg_Name => Argument_Name);
    end Invalid_Env_Value_Error;
 
    function Missing_Required_With_Env_Hint_Error
-     (Argument_Name : String_Type; Is_Option : Boolean := False; Effective_Env_Name : String_Type := Empty_String)
-      return CLI_Error
+     (Argument_Name : UTF_8; Is_Option : Boolean := False; Effective_Env_Name : UTF_8 := "") return CLI_Error
    is
       --  §4.6.H: split option/argument msgids plus the env-hint suffix —
       --  translated part-by-part (ctxt "error", D4 identity).
-      Prefix : constant String_Type :=
+      Prefix : constant UTF_8 :=
         (if Is_Option
          then
-           String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "the option '--{0}' is required",
-                 Ctxt    => "error",
-                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Argument_Name))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type ("the option '--") & Argument_Name & To_String_Type ("' is required"))))
+           I18n_Calls.Tr_Template
+             (Msgid   => "the option '--{0}' is required",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Argument_Name)],
+              Default => "the option '--" & Argument_Name & "' is required")
          else
-           String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "the argument '{0}' is required",
-                 Ctxt    => "error",
-                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Argument_Name))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type ("the argument '") & Argument_Name & To_String_Type ("' is required")))));
-      Hint   : constant String_Type :=
-        (if Length (Effective_Env_Name) > 0
+           I18n_Calls.Tr_Template
+             (Msgid   => "the argument '{0}' is required",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Argument_Name)],
+              Default => "the argument '" & Argument_Name & "' is required"));
+      Hint   : constant UTF_8 :=
+        (if Effective_Env_Name'Length > 0
          then
-           String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => " (or set the environment variable '{0}')",
-                 Ctxt    => "error",
-                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Effective_Env_Name))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type (" (or set the environment variable '")
-                      & Effective_Env_Name
-                      & To_String_Type ("')"))))
-         else Empty_String);
+           I18n_Calls.Tr_Template
+             (Msgid   => " (or set the environment variable '{0}')",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Effective_Env_Name)],
+              Default => " (or set the environment variable '" & Effective_Env_Name & "')")
+         else "");
    begin
       return
         Make_Error
           (Category     => Missing_Required_With_Env_Hint,
            Message      => Prefix & Hint,
-           Command_Path => Empty_String,
+           Command_Path => "",
            Arg_Name     => Argument_Name);
    end Missing_Required_With_Env_Hint_Error;
 

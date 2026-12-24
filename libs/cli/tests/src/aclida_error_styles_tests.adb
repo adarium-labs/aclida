@@ -18,7 +18,6 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Errors;
 with Aclida.CLI.I18n;
 with Aclida.UTF_8;
-with Aclida.CLI.Suggestions;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Style;
 with Aclida_Test_Style;
@@ -42,7 +41,6 @@ package body Aclida_Error_Styles_Tests is
    package Integ renames Aclida_Integration_Support;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Sty renames Aclida.Style;
-   package Sug renames Aclida.CLI.Suggestions;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    package Caller is new AUnit.Test_Caller (Error_Styles_Test);
@@ -109,7 +107,11 @@ package body Aclida_Error_Styles_Tests is
    --  A sample error with a command path, an argument name and suggestions.
    function Sample_Error return Errs.CLI_Error
    is (Errs.With_Argument_Name
-         (Errs.With_Command_Path (Errs.Unknown_Command_Error (+"comit", [+"commit", +"checkout"]), +"app"), +"file"));
+         (Errs.With_Command_Path (Errs.Unknown_Command_Error ("comit", [+"commit", +"checkout"]), "app"), "file"));
+
+   --  The colour text of an error as a String_Type (the octets are unchanged).
+   function Color_Text (E : Errs.CLI_Error; S : Errs.Error_Styles) return String_Type
+   is (To_String_Type (Errs.Format_Error_Color (E, S)));
 
    --  The spy records the two unknown-* msgids and delegates composition.
    function Error_Spy (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
@@ -178,7 +180,7 @@ package body Aclida_Error_Styles_Tests is
         (Errs.Format_Error_Color (E) = Errs.Format_Error_Color (E, Errs.Default_Error_Styles),
          "the default parameter and the explicit default palette agree byte for byte");
       Assert
-        (Aclida_Test_Style.Strip_Ansi (Errs.Format_Error_Color (E)) = Errs.Format_Error (E),
+        (To_Latin_1 (Aclida_Test_Style.Strip_Ansi (Color_Text (E, Errs.Default_Error_Styles))) = Errs.Format_Error (E),
          "stripping the colour yields the plain error text");
    end Test_Error_Styles_Default_Byte_Identical;
 
@@ -189,35 +191,35 @@ package body Aclida_Error_Styles_Tests is
       D            : constant Errs.Error_Styles := Errs.Default_Error_Styles;
       Prefix       : constant String_Type := String_Types.To_String_Type (Sty.Prefix_For (Sentinel, Colour_Caps));
       Prefix_Image : constant String := To_Latin_1 (Prefix);
-      Plain        : constant String := To_Latin_1 (Errs.Format_Error_Color (E));
+      Plain        : constant String := To_Latin_1 (To_String_Type (Errs.Format_Error_Color (E)));
    begin
       Assert (not Has (Plain, Prefix_Image), "the default palette never uses the sentinel");
       declare
          S : Errs.Error_Styles := D;
       begin
          S.Error_Message := Sentinel;
-         Assert (Index (Errs.Format_Error_Color (E, S), Prefix) > 0, "Error_Message styles the error header");
+         Assert (Index (Color_Text (E, S), Prefix) > 0, "Error_Message styles the error header");
       end;
       declare
          S : Errs.Error_Styles := D;
       begin
          S.Command_Name := Sentinel;
-         Assert (Index (Errs.Format_Error_Color (E, S), Prefix) > 0, "Command_Name styles the command path");
+         Assert (Index (Color_Text (E, S), Prefix) > 0, "Command_Name styles the command path");
       end;
       declare
          --  Build_Error_Buffer renders Argument_Name only for these
          --  categories; Unknown_Command (Sample_Error) keeps it out.
-         E_Arg : constant Errs.CLI_Error := Errs.With_Command_Path (Errs.Missing_Required_Error (+"file"), +"app");
+         E_Arg : constant Errs.CLI_Error := Errs.With_Command_Path (Errs.Missing_Required_Error ("file"), "app");
          S     : Errs.Error_Styles := D;
       begin
          S.Argument_Name := Sentinel;
-         Assert (Index (Errs.Format_Error_Color (E_Arg, S), Prefix) > 0, "Argument_Name styles the argument name");
+         Assert (Index (Color_Text (E_Arg, S), Prefix) > 0, "Argument_Name styles the argument name");
       end;
       declare
          S : Errs.Error_Styles := D;
       begin
          S.Suggestion := Sentinel;
-         Assert (Index (Errs.Format_Error_Color (E, S), Prefix) > 0, "Suggestion styles a suggestion");
+         Assert (Index (Color_Text (E, S), Prefix) > 0, "Suggestion styles a suggestion");
       end;
    end Test_Error_Styles_Parameter;
 
@@ -225,7 +227,9 @@ package body Aclida_Error_Styles_Tests is
       --@covers llr_19_config.14
       pragma Unreferenced (T);
       Storage : constant Errs.Suggestion_Storage :=
-        [1 => (Name => +"commit", Distance => 1), 2 => Sug.No_Suggestion, 3 => Sug.No_Suggestion];
+        [1 => Errs.Make_Suggestion ("commit", 1),
+         2 => Errs.Make_Suggestion ("", Natural'Last),
+         3 => Errs.Make_Suggestion ("", Natural'Last)];
    begin
       Assert
         (Errs.Format_Suggestions (Storage, 1, Errs.Default_Error_Styles) = Errs.Format_Suggestions (Storage, 1),

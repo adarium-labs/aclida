@@ -800,12 +800,12 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       declare
          Reported  : constant Errs.CLI_Error :=
            Errs.Invalid_Env_Value_Error
-             (Argument_Name => +"aclida-secret",
-              Env_Name      => Effective,
-              Value         => +Raw_Bad,
-              Expected_Type => +"integer",
+             (Argument_Name => "aclida-secret",
+              Env_Name      => (As_UTF_8 (Effective)),
+              Value         => Raw_Bad,
+              Expected_Type => "integer",
               Sensitive     => True);
-         Formatted : constant String := To_Latin_1 (Errs.Format_Error (Reported));
+         Formatted : constant String := Errs.Format_Error (Reported);
       begin
          Assert
            (Position_In (Formatted, Env_Var) > 0,

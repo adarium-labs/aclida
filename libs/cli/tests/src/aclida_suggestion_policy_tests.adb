@@ -241,11 +241,11 @@ package body Aclida_Suggestion_Policy_Tests is
    procedure Test_Errors_Factories_Use_Default_Policy (T : in out Suggestion_Policy_Test) is
       --@covers llr_19_config.8
       pragma Unreferenced (T);
-      One : constant Errs.CLI_Error := Errs.Unknown_Command_Error (+"statuz", [+"status"]);
+      One : constant Errs.CLI_Error := Errs.Unknown_Command_Error ("statuz", [+"status"]);
    begin
       Assert (Errs.Get_Suggestion_Count (One) = 1, "unknown command 'statuz' suggests 'status'");
       declare
-         E : constant Errs.CLI_Error := Errs.Unknown_Command_Error (+"stat", Equidistant_Commands);
+         E : constant Errs.CLI_Error := Errs.Unknown_Command_Error ("stat", Equidistant_Commands);
       begin
          Assert
            (Errs.Get_Suggestion_Count (E) = 3,

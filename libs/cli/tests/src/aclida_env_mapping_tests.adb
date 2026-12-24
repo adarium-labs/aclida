@@ -400,10 +400,10 @@ package body Aclida_Env_Mapping_Tests is
       pragma Unreferenced (T);
       Err : constant Errs.CLI_Error :=
         Errs.Invalid_Env_Value_Error
-          (Argument_Name => +"port",
-           Env_Name      => To_String_Type ("MYAPP_PORT"),
-           Value         => +"abc",
-           Expected_Type => +"integer",
+          (Argument_Name => "port",
+           Env_Name      => ("MYAPP_PORT"),
+           Value         => "abc",
+           Expected_Type => "integer",
            Sensitive     => False);
    begin
       Assert (Errs.Get_Category (Err) = Errs.Invalid_Env_Value, "Category must be Invalid_Env_Value");
@@ -416,12 +416,12 @@ package body Aclida_Env_Mapping_Tests is
       pragma Unreferenced (T);
       Err       : constant Errs.CLI_Error :=
         Errs.Invalid_Env_Value_Error
-          (Argument_Name => +"token",
-           Env_Name      => To_String_Type ("MYAPP_TOKEN"),
-           Value         => +"super-secret-value",
-           Expected_Type => +"string",
+          (Argument_Name => "token",
+           Env_Name      => ("MYAPP_TOKEN"),
+           Value         => "super-secret-value",
+           Expected_Type => "string",
            Sensitive     => True);
-      Formatted : constant String := As_UTF_8 (Errs.Format_Error (Err));
+      Formatted : constant String := Errs.Format_Error (Err);
    begin
       Assert
         (not Contains (Formatted, "super-secret-value"),
@@ -438,12 +438,12 @@ package body Aclida_Env_Mapping_Tests is
       pragma Unreferenced (T);
       Err       : constant Errs.CLI_Error :=
         Errs.Invalid_Env_Value_Error
-          (Argument_Name => +"port",
-           Env_Name      => To_String_Type ("MYAPP_PORT"),
-           Value         => +"abc",
-           Expected_Type => +"integer",
+          (Argument_Name => "port",
+           Env_Name      => ("MYAPP_PORT"),
+           Value         => "abc",
+           Expected_Type => "integer",
            Sensitive     => False);
-      Formatted : constant String := As_UTF_8 (Errs.Format_Error (Err));
+      Formatted : constant String := Errs.Format_Error (Err);
    begin
       --  The error must reference the env var name as source
       Assert (Contains (Formatted, "MYAPP_PORT"), "Non-sensitive error must contain the env var name 'MYAPP_PORT'");
@@ -457,7 +457,7 @@ package body Aclida_Env_Mapping_Tests is
       pragma Unreferenced (T);
       Err : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
-          (Argument_Name => +"token", Is_Option => True, Effective_Env_Name => +"MYAPP_TOKEN");
+          (Argument_Name => "token", Is_Option => True, Effective_Env_Name => "MYAPP_TOKEN");
    begin
       Assert
         (Errs.Get_Category (Err) = Errs.Missing_Required_With_Env_Hint,
@@ -471,8 +471,8 @@ package body Aclida_Env_Mapping_Tests is
       pragma Unreferenced (T);
       Err       : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
-          (Argument_Name => +"token", Is_Option => True, Effective_Env_Name => +"MYAPP_TOKEN");
-      Formatted : constant String := As_UTF_8 (Errs.Format_Error (Err));
+          (Argument_Name => "token", Is_Option => True, Effective_Env_Name => "MYAPP_TOKEN");
+      Formatted : constant String := Errs.Format_Error (Err);
    begin
       Assert
         (Contains (Formatted, "MYAPP_TOKEN"),
@@ -487,8 +487,8 @@ package body Aclida_Env_Mapping_Tests is
       pragma Unreferenced (T);
       Err       : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
-          (Argument_Name => +"token", Is_Option => True, Effective_Env_Name => +"");
-      Formatted : constant String := As_UTF_8 (Errs.Format_Error (Err));
+          (Argument_Name => "token", Is_Option => True, Effective_Env_Name => "");
+      Formatted : constant String := Errs.Format_Error (Err);
    begin
       --  Must not crash; must still mention the argument name
       Assert
