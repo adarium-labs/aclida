@@ -16,6 +16,7 @@ with Aclida.CLI.Env_Decisions;
 with Aclida.CLI.Env_Diagnostics;
 with Aclida.CLI.Env_Reader;
 with Aclida.CLI.Env_Text;
+with Aclida.CLI.I18n;
 with Aclida.CLI.Ingress;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Value_Providers;
@@ -409,7 +410,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
          "the error code is env-read-failed");
       Assert (Aclida.CLI.Diagnostics.Span_Count (D) = 0, "the error has no span");
       Assert
-        (String_Types.To_UTF_8 (Aclida.CLI.Diagnostics.Message (D).Text)
+        (Aclida.CLI.I18n.Text (Aclida.CLI.Diagnostics.Message (D))
          = "could not read environment variable 'APP_X' (OS error 8)",
          "the message is the catalogue line, exactly");
    end Test_Diagnostic_Shape;
@@ -419,13 +420,13 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (String_Types.To_UTF_8
-           (Aclida.CLI.Diagnostics.Message (Aclida.CLI.Env_Diagnostics.Read_Failed (+"APP_X", Big_Code)).Text)
+        (Aclida.CLI.I18n.Text
+           (Aclida.CLI.Diagnostics.Message (Aclida.CLI.Env_Diagnostics.Read_Failed (+"APP_X", Big_Code)))
          = "could not read environment variable 'APP_X' (OS error 3000000000)",
          "a code above Integer'Last is printed in full, without sign");
       Assert
-        (String_Types.To_UTF_8
-           (Aclida.CLI.Diagnostics.Message (Aclida.CLI.Env_Diagnostics.Read_Failed (+"APP_X", Max_Code)).Text)
+        (Aclida.CLI.I18n.Text
+           (Aclida.CLI.Diagnostics.Message (Aclida.CLI.Env_Diagnostics.Read_Failed (+"APP_X", Max_Code)))
          = "could not read environment variable 'APP_X' (OS error 4294967295)",
          "the largest code is printed in full, without sign");
    end Test_Message_Prints_The_Code_Unsigned;
