@@ -601,3 +601,13 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   confirmer par Terra.
 - Terra b2065550 (archivé) : ec927e96, 8e20d6c9, 861e044b SHIPS, 0 finding. Q1 : troncature Store_Suggestions INATTEIGNABLE (fabriques Unknown_* : Default_Suggestion_Policy, Max_Count = Default_Max_Suggestions = Max_Error_Suggestions ; Store_Suggestions privé) → O-U5c-13 (consensus) : aucune action.
 - Preuve S3b : run ee71d604d6b543aa8a9578597c1bed64 sur 551e4a7c : prove RC 0, prove-diff-cli RC 0, 88/111, NEW 0 (vérifié). S3b CLOS (2a149ebe, 37e89d10, ec927e96, 8e20d6c9, 861e044b).
+
+## Position orchestrateur sur S3c diagnostics (écrite AVANT l'avis Astra)
+- Records publics de Diagnostics (Message, Token, Label.Text, Highlight.Text, Argv…) → porteurs privés + lecteurs
+  UTF-8 (A9) ; tout NOUVEAU type/sous-programme public → question humaine AVANT commit (liste dans le packet).
+- Rendu (diagnostics-rendering) : les 8 `Conversion_Boundary.To_Wide` (Quote_Token, WW_Length, Marker_Rows ×2,
+  Wide_Argv, Highlighted ×2, Snippet) remplacés par le décodage de libs/common `Aclida.UTF_8` (code points), même
+  rendu à l'octet près (colonnes de carets en code points) ; idem les 2 d'arguments.adb (Canonical_Delimiter,
+  Get_Implicit_Value_As_String : aller-retour String_Type supprimé si le consommateur accepte UTF-8).
+- Parsing : champs Message/Token de Parse_Result/Tokenize_Result (paquet parent Parsing) alignés sur la nouvelle
+  forme ; Localized_Message déjà UTF-8.
