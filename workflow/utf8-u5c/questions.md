@@ -30,3 +30,24 @@ Avant (main i18n.ads:136-153) : champs publics Params (1 .. 8) et Param_Count (0
 Param_Count < k <= 8 permis (valeur conservée). Après b25c1b8f : collection privée, `Param (R, Index)` et `Set_Param`
 avec Pre `Index <= Param_Count`. Options : (A) garder la Pre (recommandée) ; (B) Param total sur 1 .. 8, rend "" au-delà
 du compte, Set_Param au-delà interdit par capacité seule. Sans réponse : S3a continue sur (A), réversible avant merge.
+A-U5c-6 (humain via parent, 2026-12-24) : (A) Pre publique Index <= Param_Count sur Param et Set_Param ; test réduit/renommé accepté ; test de capacité complète ajouté (fait en 479313ba).
+
+## Q-U5c-7 (2026-12-24, a posteriori, règle 16) — nouveau type public Param_Value + To_Param (0b5f010f)
+Avant (call_sites.ads:73) : `type Param_Array is array (Positive range <>) of String_Type` (String_Type contraint,
+agrégats `[To_String_Type ("x"), …]`). Après : `type Param_Value is private` (Stored_String), `To_Param
+(UTF_8_String) return Param_Value`, `Param_Array is array (Positive range <>) of Param_Value` ; 235 To_Param, 31
+fichiers. Options : (A) garder (recommandée, Terra 54b00b8b) ; (B) Aclida.Containers.String_Vectors.Vector ;
+(C) réutiliser la collection privée de Translation_Request ; (D) paramètres positionnels fixes. Non bloquante.
+A-U5c-7 (humain via parent, 2026-12-24) : (A) Param_Value + To_Param + Param_Array gardés ; O-U5c-11 au rapport « prise sans question préalable, validée A-U5c-7 ».
+
+## Q-U5c-8 (2026-12-24, AVANT commit) — nouveaux sous-programmes/types publics de S3b (Errors)
+Faits (main) : `Substitution` record public (Placeholder, Value : String_Type ; errors.ads:260-265) ;
+CLI_Error champs publics Message, Command_Path, Argument_Name, Provided_Value, Expected, Got, Custom_Message
+(errors.ads:70-98) avec lecteurs Get_Message/Get_Command_Path/Get_Argument_Name seulement (340-346) ; stockage
+`Suggestion_Storage is Sug.Suggestion_Array (1 .. Max_Error_Suggestions)` (= Default_Max_Suggestions = 3 :
+capacité PRÉEXISTANTE) dont l'élément `Sug.Suggestion` (Name : String_Type, Distance) est public (suggestions.ads:63).
+Proposé (O-U5c-12) : Make_Sub + lecteurs Placeholder/Value (Substitution privé) ; 4 lecteurs CLI_Error
+(Provided_Value, Expected, Got, Custom_Message) ; élément de suggestion d'erreur privé (nom UTF-8 + distance) +
+constructeur + lecteurs. Options : (A) ces ajouts ; (B) champs String_Type laissés publics jusqu'à U5e (pas
+d'ajout, migration incomplète) ; (C) records publics à champs UTF-8 bornés (sous-types de longueur fixe) — non
+retenue (A9).

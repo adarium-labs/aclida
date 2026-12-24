@@ -569,3 +569,11 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   adaptation locale à Sug.String_Array dans le corps (Suggestions hors périmètre) ; Count de Format_Suggestions :
   pas de nouvelle borne. Aucun texte tronqué dans Errors. Rendu : Aclida.Terminal.Render_To_Text inchangé.
 - O-U5c-12 (consensus) : forme ci-dessus.
+- A-U5c-6 (humain) : (A) confirmée ; rien à changer (479313ba conforme).
+- Parent : extracteur tools/i18n_extract → backlog outillage (ne pas toucher) ; CHANGELOG : seule la section Unreleased (steer envoyé) ; O-U5c-11 Param_Value = nouveau type public → Q-U5c-7 humaine a posteriori envoyée.
+- A-U5c-7 validée. RÈGLE (parent) : tout NOUVEAU type ou sous-programme public non prévu par plan/ADR → question AVANT le commit, même avec consensus ; capacité 3 suggestions de CLI_Error : vérifier borne existante.
+- Capacité 3 suggestions = Max_Error_Suggestions = Default_Max_Suggestions (errors.ads:71-74) : borne PRÉEXISTANTE. Q-U5c-8 (nouveaux sous-programmes publics S3b) envoyée AVANT les commits 2-3.
+- S3b-1 codeur a1d1c9a8 (archivé) : 2a149ebe (refs Tr_Template_ST ; test doublon
+  Test_Empty_Translation_Tr_Template_ST_Uses_Default SUPPRIMÉ → à confirmer par Terra ; CHANGELOG:166 est dans
+  Unreleased) ; 37e89d10 (Types.Validation_Failure UTF-8 ; gmake test RC 0, sondes 0, 5 exemples, pot #: seules ;
+  3280/0). docs/improvement-backlog.md garde Tr_Template_ST (historique, laissé). Terra + runner VPS lancés.
