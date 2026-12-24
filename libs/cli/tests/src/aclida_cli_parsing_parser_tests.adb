@@ -1447,7 +1447,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       begin
          Assert (Par.Is_Error (Result), "llr_8_parse.55: a missing value is a parse error");
          Assert
-           (Aclida.CLI.I18n.Parse_Messages.Localized_Message (Par.Error_Of (Result)) = Missing_Text (Cut_Quoted_Name),
+           (To_String_Type (Aclida.CLI.I18n.Parse_Messages.Localized_Message (Par.Error_Of (Result)))
+            = Missing_Text (Cut_Quoted_Name),
             "llr_8_parse.55: the translated text quotes the same bounded token");
       end;
    end Test_Localized_Missing_Value_Token_Cut;

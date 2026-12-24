@@ -43,11 +43,12 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       --  typed-rule " when …" contexts.
       return
         Aclida.CLI.Text_Seam.Message_Text_Of
-          (I18n_Calls.Tr_Template
-             (Msgid   => "'{0}' is present",
-              Ctxt    => "error",
-              Params  => [1 => To_String_Type (Name)],
-              Default => To_String_Type ("'" & Name & "' is present")));
+          (String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "'{0}' is present",
+                 Ctxt    => "error",
+                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name)))],
+                 Default => Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type ("'" & Name & "' is present")))));
    end To_String;
 
    overriding
@@ -78,11 +79,12 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error", D4 identity).
       return
         Aclida.CLI.Text_Seam.Message_Text_Of
-          (I18n_Calls.Tr_Template
-             (Msgid   => "'{0}' is absent",
-              Ctxt    => "error",
-              Params  => [1 => To_String_Type (Name)],
-              Default => To_String_Type ("'" & Name & "' is absent")));
+          (String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "'{0}' is absent",
+                 Ctxt    => "error",
+                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name)))],
+                 Default => Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type ("'" & Name & "' is absent")))));
    end To_String;
 
    overriding
@@ -243,11 +245,12 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       --  are part of the template (structural condition syntax).
       return
         Aclida.CLI.Text_Seam.Message_Text_Of
-          (I18n_Calls.Tr_Template
-             (Msgid   => "not ({0})",
-              Ctxt    => "error",
-              Params  => [1 => To_String_Type (Inner)],
-              Default => To_String_Type ("not (" & Inner & ")")));
+          (String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "not ({0})",
+                 Ctxt    => "error",
+                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Inner)))],
+                 Default => Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type ("not (" & Inner & ")")))));
    end To_String;
 
    overriding

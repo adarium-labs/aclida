@@ -12,6 +12,7 @@
 
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Recording;
+with Aclida.CLI.Text_Seam;
 
 --  The body installs the numbering setter of Recording when it is elaborated:
 --  Recording's body has to be elaborated first.
@@ -32,13 +33,13 @@ package body Aclida.CLI.Diagnostics is
    is (Make (Error, Code, Message));
 
    function Error (Code : String; Message : String_Type) return Diagnostic
-   is (Make (Error, Code, Aclida.CLI.I18n.Call_Sites.App_Text (Message)));
+   is (Make (Error, Code, Aclida.CLI.I18n.Call_Sites.App_Text (Aclida.CLI.Text_Seam.Message_Text_Of (Message))));
 
    function Warning (Code : String; Message : Translated_Text) return Diagnostic
    is (Make (Warning, Code, Message));
 
    function Warning (Code : String; Message : String_Type) return Diagnostic
-   is (Make (Warning, Code, Aclida.CLI.I18n.Call_Sites.App_Text (Message)));
+   is (Make (Warning, Code, Aclida.CLI.I18n.Call_Sites.App_Text (Aclida.CLI.Text_Seam.Message_Text_Of (Message))));
 
    procedure Set_Message (D : in out Diagnostic; Message : Translated_Text) is
    begin
@@ -82,7 +83,7 @@ package body Aclida.CLI.Diagnostics is
 
    procedure Add_Help (D : in out Diagnostic; Text : String_Type) is
    begin
-      D.Helps.Append (Aclida.CLI.I18n.Call_Sites.App_Text (Text));
+      D.Helps.Append (Aclida.CLI.I18n.Call_Sites.App_Text (Aclida.CLI.Text_Seam.Message_Text_Of (Text)));
    end Add_Help;
 
    procedure Add_Note (D : in out Diagnostic; Text : Translated_Text) is
@@ -92,7 +93,7 @@ package body Aclida.CLI.Diagnostics is
 
    procedure Add_Note (D : in out Diagnostic; Text : String_Type) is
    begin
-      D.Notes.Append (Aclida.CLI.I18n.Call_Sites.App_Text (Text));
+      D.Notes.Append (Aclida.CLI.I18n.Call_Sites.App_Text (Aclida.CLI.Text_Seam.Message_Text_Of (Text)));
    end Add_Note;
 
    procedure Add_Highlight (D : in out Diagnostic; Text : String_Type; Role : Highlight_Role) is
@@ -125,7 +126,7 @@ package body Aclida.CLI.Diagnostics is
       Label   : String_Type;
       Primary : Boolean := True) is
    begin
-      Point_At (D, Handle, Aclida.CLI.I18n.Call_Sites.App_Text (Label), Primary);
+      Point_At (D, Handle, Aclida.CLI.I18n.Call_Sites.App_Text (Aclida.CLI.Text_Seam.Message_Text_Of (Label)), Primary);
    end Point_At;
 
    procedure Set_Exit_Code (D : in out Diagnostic; Code : Integer) is

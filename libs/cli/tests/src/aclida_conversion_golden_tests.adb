@@ -6,6 +6,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida_Parse_Support;
 with Aclida.UTF_8;
 with Aclida.CLI.Native_Vectors;
 with Ada.Characters.Latin_1;
@@ -81,7 +82,7 @@ package body Aclida_Conversion_Golden_Tests is
    is (String_Types.To_UTF_8 (Str (S)));
 
    function Text (S : WWS) return Diag.Translated_Text
-   is (Calls.App_Text (From_Wide_Wide_String (S)));
+   is (Calls.App_Text (Aclida_Parse_Support.To_UTF (From_Wide_Wide_String (S))));
 
    function Img (N : Natural) return String
    is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));

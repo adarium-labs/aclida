@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.Text_Seam;
 with Ada.Assertions;
 with Ada.Exceptions;
 
@@ -15,6 +16,7 @@ with Aclida.CLI.Handler_Handle.Callbacks;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Recording;
 with Aclida.CLI.Translator_Failure;
+with String_Types;
 
 package body Aclida.CLI.Middleware_Chain.Callbacks
   with SPARK_Mode => Off
@@ -41,17 +43,23 @@ is
       Command_Name : constant String_Type := To_String_Type (Cmd.Get_Name (Context.Command_Definition));
    begin
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "the middleware of the command '{0}' raised the exception '{1}': {2}",
-           Ctxt    => "error",
-           Params  => [Command_Name, Exception_Name, Aclida.CLI.I18n.Call_Sites.Opaque (Exception_Message)],
-           Default =>
-             To_String_Type ("the middleware of the command '")
-             & Command_Name
-             & To_String_Type ("' raised the exception '")
-             & Exception_Name
-             & To_String_Type ("': ")
-             & Exception_Message);
+        String_Types.To_String_Type
+          (I18n_Calls.Tr_Template
+             (Msgid   => "the middleware of the command '{0}' raised the exception '{1}': {2}",
+              Ctxt    => "error",
+              Params  =>
+                [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Command_Name)),
+                 I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Name)),
+                 I18n_Calls.To_Param
+                   (Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Message)))],
+              Default =>
+                Aclida.CLI.Text_Seam.Message_Text_Of
+                  (To_String_Type ("the middleware of the command '")
+                   & Command_Name
+                   & To_String_Type ("' raised the exception '")
+                   & Exception_Name
+                   & To_String_Type ("': ")
+                   & Exception_Message)));
    end Middleware_Raised_Text;
 
    --  The message of a handler that raised: the command, and the exception
@@ -62,17 +70,23 @@ is
       Command_Name : constant String_Type := To_String_Type (Cmd.Get_Name (Context.Command_Definition));
    begin
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "the handler of the command '{0}' raised the exception '{1}': {2}",
-           Ctxt    => "error",
-           Params  => [Command_Name, Exception_Name, Aclida.CLI.I18n.Call_Sites.Opaque (Exception_Message)],
-           Default =>
-             To_String_Type ("the handler of the command '")
-             & Command_Name
-             & To_String_Type ("' raised the exception '")
-             & Exception_Name
-             & To_String_Type ("': ")
-             & Exception_Message);
+        String_Types.To_String_Type
+          (I18n_Calls.Tr_Template
+             (Msgid   => "the handler of the command '{0}' raised the exception '{1}': {2}",
+              Ctxt    => "error",
+              Params  =>
+                [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Command_Name)),
+                 I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Name)),
+                 I18n_Calls.To_Param
+                   (Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Message)))],
+              Default =>
+                Aclida.CLI.Text_Seam.Message_Text_Of
+                  (To_String_Type ("the handler of the command '")
+                   & Command_Name
+                   & To_String_Type ("' raised the exception '")
+                   & Exception_Name
+                   & To_String_Type ("': ")
+                   & Exception_Message)));
    end Handler_Raised_Text;
 
    --  The driver's own calls to the machine, to the observation and to the chain. A contract of one of them that the

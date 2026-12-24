@@ -136,34 +136,46 @@ is
                return
                  Make_Error
                    (As_UTF_8
-                      (I18n_Calls.Tr_Template
-                         (Msgid   => "expected exactly {0} value, got {1}",
-                          Ctxt    => "error",
-                          Params  =>
-                            [To_String_Type (Natural_Image (Spec.Exact_Count)),
-                             To_String_Type (Natural_Image (Value_Count))],
-                          Default =>
-                            To_String_Type
-                              ("expected exactly "
-                               & Natural_Image (Spec.Exact_Count)
-                               & " value, got "
-                               & Natural_Image (Value_Count)))));
+                      (String_Types.To_String_Type
+                         (I18n_Calls.Tr_Template
+                            (Msgid   => "expected exactly {0} value, got {1}",
+                             Ctxt    => "error",
+                             Params  =>
+                               [I18n_Calls.To_Param
+                                  (Aclida.CLI.Text_Seam.Message_Text_Of
+                                     (To_String_Type (Natural_Image (Spec.Exact_Count)))),
+                                I18n_Calls.To_Param
+                                  (Aclida.CLI.Text_Seam.Message_Text_Of
+                                     (To_String_Type (Natural_Image (Value_Count))))],
+                             Default =>
+                               Aclida.CLI.Text_Seam.Message_Text_Of
+                                 (To_String_Type
+                                    ("expected exactly "
+                                     & Natural_Image (Spec.Exact_Count)
+                                     & " value, got "
+                                     & Natural_Image (Value_Count)))))));
             else
                return
                  Make_Error
                    (As_UTF_8
-                      (I18n_Calls.Tr_Template
-                         (Msgid   => "expected exactly {0} values, got {1}",
-                          Ctxt    => "error",
-                          Params  =>
-                            [To_String_Type (Natural_Image (Spec.Exact_Count)),
-                             To_String_Type (Natural_Image (Value_Count))],
-                          Default =>
-                            To_String_Type
-                              ("expected exactly "
-                               & Natural_Image (Spec.Exact_Count)
-                               & " values, got "
-                               & Natural_Image (Value_Count)))));
+                      (String_Types.To_String_Type
+                         (I18n_Calls.Tr_Template
+                            (Msgid   => "expected exactly {0} values, got {1}",
+                             Ctxt    => "error",
+                             Params  =>
+                               [I18n_Calls.To_Param
+                                  (Aclida.CLI.Text_Seam.Message_Text_Of
+                                     (To_String_Type (Natural_Image (Spec.Exact_Count)))),
+                                I18n_Calls.To_Param
+                                  (Aclida.CLI.Text_Seam.Message_Text_Of
+                                     (To_String_Type (Natural_Image (Value_Count))))],
+                             Default =>
+                               Aclida.CLI.Text_Seam.Message_Text_Of
+                                 (To_String_Type
+                                    ("expected exactly "
+                                     & Natural_Image (Spec.Exact_Count)
+                                     & " values, got "
+                                     & Natural_Image (Value_Count)))))));
             end if;
 
          when At_Least_N   =>
@@ -171,29 +183,41 @@ is
                return
                  Make_Error
                    (As_UTF_8
-                      (I18n_Calls.Tr_Template
-                         (Msgid   => "expected at least {0} value, got none",
-                          Ctxt    => "error",
-                          Params  => [1 => To_String_Type (Natural_Image (Spec.Min_Count))],
-                          Default =>
-                            To_String_Type
-                              ("expected at least " & Natural_Image (Spec.Min_Count) & " value, got none"))));
+                      (String_Types.To_String_Type
+                         (I18n_Calls.Tr_Template
+                            (Msgid   => "expected at least {0} value, got none",
+                             Ctxt    => "error",
+                             Params  =>
+                               [1 =>
+                                  I18n_Calls.To_Param
+                                    (Aclida.CLI.Text_Seam.Message_Text_Of
+                                       (To_String_Type (Natural_Image (Spec.Min_Count))))],
+                             Default =>
+                               Aclida.CLI.Text_Seam.Message_Text_Of
+                                 (To_String_Type
+                                    ("expected at least " & Natural_Image (Spec.Min_Count) & " value, got none"))))));
             else
                return
                  Make_Error
                    (As_UTF_8
-                      (I18n_Calls.Tr_Template
-                         (Msgid   => "expected at least {0} values, got {1}",
-                          Ctxt    => "error",
-                          Params  =>
-                            [To_String_Type (Natural_Image (Spec.Min_Count)),
-                             To_String_Type (Natural_Image (Value_Count))],
-                          Default =>
-                            To_String_Type
-                              ("expected at least "
-                               & Natural_Image (Spec.Min_Count)
-                               & " values, got "
-                               & Natural_Image (Value_Count)))));
+                      (String_Types.To_String_Type
+                         (I18n_Calls.Tr_Template
+                            (Msgid   => "expected at least {0} values, got {1}",
+                             Ctxt    => "error",
+                             Params  =>
+                               [I18n_Calls.To_Param
+                                  (Aclida.CLI.Text_Seam.Message_Text_Of
+                                     (To_String_Type (Natural_Image (Spec.Min_Count)))),
+                                I18n_Calls.To_Param
+                                  (Aclida.CLI.Text_Seam.Message_Text_Of
+                                     (To_String_Type (Natural_Image (Value_Count))))],
+                             Default =>
+                               Aclida.CLI.Text_Seam.Message_Text_Of
+                                 (To_String_Type
+                                    ("expected at least "
+                                     & Natural_Image (Spec.Min_Count)
+                                     & " values, got "
+                                     & Natural_Image (Value_Count)))))));
             end if;
 
          when At_Most_N    =>
@@ -201,67 +225,98 @@ is
                return
                  Make_Error
                    (As_UTF_8
-                      (I18n_Calls.Tr_Template
-                         (Msgid   => "expected no value, got {0}",
-                          Ctxt    => "error",
-                          Params  => [1 => To_String_Type (Natural_Image (Value_Count))],
-                          Default => To_String_Type ("expected no value, got " & Natural_Image (Value_Count)))));
+                      (String_Types.To_String_Type
+                         (I18n_Calls.Tr_Template
+                            (Msgid   => "expected no value, got {0}",
+                             Ctxt    => "error",
+                             Params  =>
+                               [1 =>
+                                  I18n_Calls.To_Param
+                                    (Aclida.CLI.Text_Seam.Message_Text_Of
+                                       (To_String_Type (Natural_Image (Value_Count))))],
+                             Default =>
+                               Aclida.CLI.Text_Seam.Message_Text_Of
+                                 (To_String_Type ("expected no value, got " & Natural_Image (Value_Count)))))));
             elsif Spec.Max_Count = 1 then
                return
                  Make_Error
                    (As_UTF_8
-                      (I18n_Calls.Tr_Template
-                         (Msgid   => "expected at most 1 value, got {0}",
-                          Ctxt    => "error",
-                          Params  => [1 => To_String_Type (Natural_Image (Value_Count))],
-                          Default => To_String_Type ("expected at most 1 value, got " & Natural_Image (Value_Count)))));
+                      (String_Types.To_String_Type
+                         (I18n_Calls.Tr_Template
+                            (Msgid   => "expected at most 1 value, got {0}",
+                             Ctxt    => "error",
+                             Params  =>
+                               [1 =>
+                                  I18n_Calls.To_Param
+                                    (Aclida.CLI.Text_Seam.Message_Text_Of
+                                       (To_String_Type (Natural_Image (Value_Count))))],
+                             Default =>
+                               Aclida.CLI.Text_Seam.Message_Text_Of
+                                 (To_String_Type ("expected at most 1 value, got " & Natural_Image (Value_Count)))))));
             else
                return
                  Make_Error
                    (As_UTF_8
-                      (I18n_Calls.Tr_Template
-                         (Msgid   => "expected at most {0} values, got {1}",
-                          Ctxt    => "error",
-                          Params  =>
-                            [To_String_Type (Natural_Image (Spec.Max_Count)),
-                             To_String_Type (Natural_Image (Value_Count))],
-                          Default =>
-                            To_String_Type
-                              ("expected at most "
-                               & Natural_Image (Spec.Max_Count)
-                               & " values, got "
-                               & Natural_Image (Value_Count)))));
+                      (String_Types.To_String_Type
+                         (I18n_Calls.Tr_Template
+                            (Msgid   => "expected at most {0} values, got {1}",
+                             Ctxt    => "error",
+                             Params  =>
+                               [I18n_Calls.To_Param
+                                  (Aclida.CLI.Text_Seam.Message_Text_Of
+                                     (To_String_Type (Natural_Image (Spec.Max_Count)))),
+                                I18n_Calls.To_Param
+                                  (Aclida.CLI.Text_Seam.Message_Text_Of
+                                     (To_String_Type (Natural_Image (Value_Count))))],
+                             Default =>
+                               Aclida.CLI.Text_Seam.Message_Text_Of
+                                 (To_String_Type
+                                    ("expected at most "
+                                     & Natural_Image (Spec.Max_Count)
+                                     & " values, got "
+                                     & Natural_Image (Value_Count)))))));
             end if;
 
          when Range_N_M    =>
             return
               Make_Error
                 (As_UTF_8
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "expected {0} to {1} values, got {2}",
-                       Ctxt    => "error",
-                       Params  =>
-                         [To_String_Type (Natural_Image (Spec.Range_Min)),
-                          To_String_Type (Natural_Image (Spec.Range_Max)),
-                          To_String_Type (Natural_Image (Value_Count))],
-                       Default =>
-                         To_String_Type
-                           ("expected "
-                            & Natural_Image (Spec.Range_Min)
-                            & " to "
-                            & Natural_Image (Spec.Range_Max)
-                            & " values, got "
-                            & Natural_Image (Value_Count)))));
+                   (String_Types.To_String_Type
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "expected {0} to {1} values, got {2}",
+                          Ctxt    => "error",
+                          Params  =>
+                            [I18n_Calls.To_Param
+                               (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Spec.Range_Min)))),
+                             I18n_Calls.To_Param
+                               (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Spec.Range_Max)))),
+                             I18n_Calls.To_Param
+                               (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Value_Count))))],
+                          Default =>
+                            Aclida.CLI.Text_Seam.Message_Text_Of
+                              (To_String_Type
+                                 ("expected "
+                                  & Natural_Image (Spec.Range_Min)
+                                  & " to "
+                                  & Natural_Image (Spec.Range_Max)
+                                  & " values, got "
+                                  & Natural_Image (Value_Count)))))));
 
          when Zero_Or_One  =>
             return
               Make_Error
                 (As_UTF_8
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "expected at most 1 value, got {0}",
-                       Ctxt    => "error",
-                       Params  => [1 => To_String_Type (Natural_Image (Value_Count))],
-                       Default => To_String_Type ("expected at most 1 value, got " & Natural_Image (Value_Count)))));
+                   (String_Types.To_String_Type
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "expected at most 1 value, got {0}",
+                          Ctxt    => "error",
+                          Params  =>
+                            [1 =>
+                               I18n_Calls.To_Param
+                                 (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Value_Count))))],
+                          Default =>
+                            Aclida.CLI.Text_Seam.Message_Text_Of
+                              (To_String_Type ("expected at most 1 value, got " & Natural_Image (Value_Count)))))));
 
          when Zero_Or_More =>
             return Valid_Arity;
@@ -270,11 +325,12 @@ is
             return
               Make_Error
                 (As_UTF_8
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "expected at least {0} value, got none",
-                       Ctxt    => "error",
-                       Params  => [1 => To_String_Type ("1")],
-                       Default => To_String_Type ("expected at least 1 value, got none"))));
+                   (String_Types.To_String_Type
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "expected at least {0} value, got none",
+                          Ctxt    => "error",
+                          Params  => [1 => I18n_Calls.To_Param ("1")],
+                          Default => "expected at least 1 value, got none"))));
       end case;
    end Validate_Arity;
 
@@ -291,40 +347,64 @@ is
             --  bytes today ("exactly 1" / "exactly N"); one template with
             --  the count parameter preserves both identities.
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "exactly {0}",
-                 Ctxt    => "error",
-                 Params  => [1 => To_String_Type (Natural_Image (Spec.Exact_Count))],
-                 Default => To_String_Type ("exactly " & Natural_Image (Spec.Exact_Count)));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "exactly {0}",
+                    Ctxt    => "error",
+                    Params  =>
+                      [1 =>
+                         I18n_Calls.To_Param
+                           (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Spec.Exact_Count))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("exactly " & Natural_Image (Spec.Exact_Count)))));
 
          when At_Least_N   =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "at least {0}",
-                 Ctxt    => "error",
-                 Params  => [1 => To_String_Type (Natural_Image (Spec.Min_Count))],
-                 Default => To_String_Type ("at least " & Natural_Image (Spec.Min_Count)));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "at least {0}",
+                    Ctxt    => "error",
+                    Params  =>
+                      [1 =>
+                         I18n_Calls.To_Param
+                           (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Spec.Min_Count))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("at least " & Natural_Image (Spec.Min_Count)))));
 
          when At_Most_N    =>
             if Spec.Max_Count = 0 then
                return To_String_Type (I18n_Calls.Tr ("none", "error"));
             else
                return
-                 I18n_Calls.Tr_Template
-                   (Msgid   => "at most {0}",
-                    Ctxt    => "error",
-                    Params  => [1 => To_String_Type (Natural_Image (Spec.Max_Count))],
-                    Default => To_String_Type ("at most " & Natural_Image (Spec.Max_Count)));
+                 String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "at most {0}",
+                       Ctxt    => "error",
+                       Params  =>
+                         [1 =>
+                            I18n_Calls.To_Param
+                              (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Spec.Max_Count))))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type ("at most " & Natural_Image (Spec.Max_Count)))));
             end if;
 
          when Range_N_M    =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "{0} to {1}",
-                 Ctxt    => "error",
-                 Params  =>
-                   [To_String_Type (Natural_Image (Spec.Range_Min)), To_String_Type (Natural_Image (Spec.Range_Max))],
-                 Default => To_String_Type (Natural_Image (Spec.Range_Min) & " to " & Natural_Image (Spec.Range_Max)));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "{0} to {1}",
+                    Ctxt    => "error",
+                    Params  =>
+                      [I18n_Calls.To_Param
+                         (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Spec.Range_Min)))),
+                       I18n_Calls.To_Param
+                         (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Spec.Range_Max))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type (Natural_Image (Spec.Range_Min) & " to " & Natural_Image (Spec.Range_Max)))));
 
          when Zero_Or_One  =>
             return To_String_Type (I18n_Calls.Tr ("0 or 1", "error"));

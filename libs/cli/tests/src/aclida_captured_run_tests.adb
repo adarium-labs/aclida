@@ -9,6 +9,7 @@
 --    @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-027)
 --    @relation(FUNC-SHELL-016)
 
+with Aclida_Parse_Support;
 with Aclida.UTF_8;
 with Aclida.CLI.Native_Vectors;
 with Aclida_Execution_Mirror;
@@ -4211,11 +4212,12 @@ package body Aclida_Captured_Run_Tests is
       Spy_Reset (Fail_At => 1);
       begin
          Shown :=
-           Aclida.CLI.I18n.Call_Sites.Tr_Template
-             (Msgid   => "value {0}",
-              Ctxt    => "error",
-              Params  => [1 => To_String_Type ("<redacted>")],
-              Default => Default);
+           String_Types.To_String_Type
+             (Aclida.CLI.I18n.Call_Sites.Tr_Template
+                (Msgid   => "value {0}",
+                 Ctxt    => "error",
+                 Params  => [1 => Aclida.CLI.I18n.Call_Sites.To_Param ("<redacted>")],
+                 Default => Aclida_Parse_Support.To_UTF (Default)));
          Assert (Shown = Default, "the default stands for the failing call");
          Assert (Observed_Redacted_Calls = 1, "the failure is observed once, calls:" & Observed_Redacted_Calls'Image);
          Assert

@@ -13,20 +13,21 @@ with Ada.Exceptions;
 
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Translator_Failure;
+with String_Types; use String_Types;
 
 package body Aclida.CLI.I18n.Call_Sites is
+
+   --  The UTF-8 text of a parameter.
+   function To_Param (Text : Aclida.UTF_8.UTF_8_String) return Param_Value is
+   begin
+      return (Text => Aclida.UTF_8_Storage.To_Stored (Text));
+   end To_Param;
 
    --  The UTF-8 text of a String_Type value (total: Message_Text_Of, A-U5b-23).
    function Utf (Item : String_Type) return Aclida.UTF_8.UTF_8_String is
    begin
       return Aclida.CLI.Text_Seam.Message_Text_Of (Item);
    end Utf;
-
-   --  The String_Type text of a UTF-8 text (the same octets).
-   function Str (Item : Aclida.UTF_8.UTF_8_String) return String_Type is
-   begin
-      return To_String_Type (Item);
-   end Str;
 
    --  Record a raising translator (ADR-0042, record-and-contain).  Total: it
    --  raises nothing.  The guard is set first, so no later failure below can
@@ -72,7 +73,9 @@ package body Aclida.CLI.I18n.Call_Sites is
    --  A raising translator is re-raised under Propagate
    --  (standalone Generate_Help) or contained under Fallback: the helper
    --  returns its own Default and the failure is recorded.
-   function Consult (Request : Aclida.CLI.I18n.Translation_Request; Default : String_Type) return String_Type is
+   function Consult
+     (Request : Aclida.CLI.I18n.Translation_Request; Default : Aclida.UTF_8.UTF_8_String)
+      return Aclida.UTF_8.UTF_8_String is
    begin
       if Aclida.CLI.Translator_Failure.Translator_Disabled or else not Aclida.CLI.I18n.Active_Translation_Installed then
          return Default;
@@ -93,7 +96,7 @@ package body Aclida.CLI.I18n.Call_Sites is
                if Translated'Length = 0 then
                   return Default;
                end if;
-               return Str (Translated);
+               return Translated;
             end;
          exception
             when E : others =>
@@ -115,50 +118,44 @@ package body Aclida.CLI.I18n.Call_Sites is
    function Tr (Msgid : Aclida.UTF_8.UTF_8_String; Ctxt : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       return
-        Utf
-          (Consult
-             (Aclida.CLI.I18n.Make_Request
-                (Kind => Aclida.CLI.I18n.Message_Contextual, Msgid_Text => Msgid, Msgctxt_Text => Ctxt),
-              Default => Str (Msgid)));
+        Consult
+          (Aclida.CLI.I18n.Make_Request
+             (Kind => Aclida.CLI.I18n.Message_Contextual, Msgid_Text => Msgid, Msgctxt_Text => Ctxt),
+           Default => Msgid);
    end Tr;
+
+   --  Build the request of a Message_Contextual consultation with Params.
+   function Contextual_Request
+     (Msgid : Aclida.UTF_8.UTF_8_String; Ctxt : Aclida.UTF_8.UTF_8_String; Params : Param_Array)
+      return Aclida.CLI.I18n.Translation_Request
+   is
+      Request : Aclida.CLI.I18n.Translation_Request :=
+        Aclida.CLI.I18n.Make_Request
+          (Kind => Aclida.CLI.I18n.Message_Contextual, Msgid_Text => Msgid, Msgctxt_Text => Ctxt);
+   begin
+      for I in Params'Range loop
+         Aclida.CLI.I18n.Add_Param (Request, Aclida.UTF_8_Storage.Value (Params (I).Text));
+      end loop;
+      return Request;
+   end Contextual_Request;
 
    --  Canonical-template consultation (decision D4): identity composition
    --  when no callback is active (byte-identical, template never
    --  surfaced); otherwise the (template, ordered params) request goes to
    --  the callback and its result is rendered verbatim.
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-   function Tr_Template (Msgid : String; Ctxt : String; Params : Param_Array; Default : String_Type) return String_Type
-   is
-   begin
-      return Tr_Template_ST (To_String_Type (Msgid), Ctxt, Params, Default);
-   end Tr_Template;
-
-   --  Build the request of a Message_Contextual consultation with Params.
-   function Contextual_Request
-     (Msgid : String_Type; Ctxt : String; Params : Param_Array) return Aclida.CLI.I18n.Translation_Request
-   is
-      Request : Aclida.CLI.I18n.Translation_Request :=
-        Aclida.CLI.I18n.Make_Request
-          (Kind => Aclida.CLI.I18n.Message_Contextual, Msgid_Text => Utf (Msgid), Msgctxt_Text => Ctxt);
-   begin
-      for I in Params'Range loop
-         Aclida.CLI.I18n.Add_Param (Request, Utf (Params (I)));
-      end loop;
-      return Request;
-   end Contextual_Request;
-
-   --  String_Type-msgid variant: templates carried as String_Type
-   --  fragments (e.g. the IR-carried pass-through sites).
-   --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-   function Tr_Template_ST
-     (Msgid : String_Type; Ctxt : String; Params : Param_Array; Default : String_Type) return String_Type is
+   function Tr_Template
+     (Msgid   : Aclida.UTF_8.UTF_8_String;
+      Ctxt    : Aclida.UTF_8.UTF_8_String;
+      Params  : Param_Array;
+      Default : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       if not Aclida.CLI.I18n.Active_Translation_Installed then
          return Default;
       end if;
 
       return Consult (Contextual_Request (Msgid, Ctxt, Params), Default);
-   end Tr_Template_ST;
+   end Tr_Template;
 
    --  Plural consultation (ngettext shape, FUNC-I18N-006): count-driven
    --  composition when no callback is active (byte-identical, tuple never
@@ -167,8 +164,12 @@ package body Aclida.CLI.I18n.Call_Sites is
    --  verbatim.  No plural-rule table here (FUNC-I18N-004).
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004) @relation(FUNC-I18N-006)
    function Tr_Plural
-     (Msgid : String; Msgid_Plural : String; Ctxt : String; N : Natural; Params : Param_Array; Default : String_Type)
-      return String_Type
+     (Msgid        : Aclida.UTF_8.UTF_8_String;
+      Msgid_Plural : Aclida.UTF_8.UTF_8_String;
+      Ctxt         : Aclida.UTF_8.UTF_8_String;
+      N            : Natural;
+      Params       : Param_Array;
+      Default      : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is
       Request : Aclida.CLI.I18n.Translation_Request :=
         Aclida.CLI.I18n.Make_Request
@@ -183,33 +184,44 @@ package body Aclida.CLI.I18n.Call_Sites is
       end if;
 
       for I in Params'Range loop
-         Aclida.CLI.I18n.Add_Param (Request, Utf (Params (I)));
+         Aclida.CLI.I18n.Add_Param (Request, Aclida.UTF_8_Storage.Value (Params (I).Text));
       end loop;
       return Consult (Request, Default);
    end Tr_Plural;
 
    --  Record Msgid, Ctxt and Params (raw, not redacted: only the translator call is) beside Text.
-   function Make_Text (Msgid : String; Ctxt : String; Params : Param_Array; Text : String_Type) return Translated_Text
+   function Make_Text
+     (Msgid  : Aclida.UTF_8.UTF_8_String;
+      Ctxt   : Aclida.UTF_8.UTF_8_String;
+      Params : Param_Array;
+      Text   : Aclida.UTF_8.UTF_8_String) return Translated_Text
    is
-      Result : Translated_Text := Aclida.CLI.I18n.Make_Translated (Msgid, Ctxt, Utf (Text));
+      Result : Translated_Text := Aclida.CLI.I18n.Make_Translated (Msgid, Ctxt, Text);
    begin
       for I in Params'Range loop
-         Aclida.CLI.I18n.Add_Text_Param (Result, Utf (Params (I)));
+         Aclida.CLI.I18n.Add_Text_Param (Result, Aclida.UTF_8_Storage.Value (Params (I).Text));
       end loop;
       return Result;
    end Make_Text;
 
    --  @relation(FUNC-DIAG-001) @relation(FUNC-I18N-004)
-   function Tr_Text (Msgid : String; Ctxt : String; Params : Param_Array; Default : String_Type) return Translated_Text
-   is
+   function Tr_Text
+     (Msgid   : Aclida.UTF_8.UTF_8_String;
+      Ctxt    : Aclida.UTF_8.UTF_8_String;
+      Params  : Param_Array;
+      Default : Aclida.UTF_8.UTF_8_String) return Translated_Text is
    begin
-      return Make_Text (Msgid, Ctxt, Params, Tr_Template_ST (To_String_Type (Msgid), Ctxt, Params, Default));
+      return Make_Text (Msgid, Ctxt, Params, Tr_Template (Msgid, Ctxt, Params, Default));
    end Tr_Text;
 
    --  @relation(FUNC-DIAG-001) @relation(FUNC-I18N-006)
    function Tr_Text_Plural
-     (Msgid : String; Msgid_Plural : String; Ctxt : String; N : Natural; Params : Param_Array; Default : String_Type)
-      return Translated_Text is
+     (Msgid        : Aclida.UTF_8.UTF_8_String;
+      Msgid_Plural : Aclida.UTF_8.UTF_8_String;
+      Ctxt         : Aclida.UTF_8.UTF_8_String;
+      N            : Natural;
+      Params       : Param_Array;
+      Default      : Aclida.UTF_8.UTF_8_String) return Translated_Text is
    begin
       return
         Make_Text
@@ -225,15 +237,15 @@ package body Aclida.CLI.I18n.Call_Sites is
               Default      => Default));
    end Tr_Text_Plural;
 
-   function Opaque (Text : String_Type) return String_Type is
+   function Opaque (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Aclida.CLI.Translator_Failure.Redact_Text (Text);
+      return Utf (Aclida.CLI.Translator_Failure.Redact_Text (To_String_Type (Text)));
    end Opaque;
 
    --  @relation(FUNC-DIAG-001)
-   function App_Text (Text : String_Type) return Translated_Text is
+   function App_Text (Text : Aclida.UTF_8.UTF_8_String) return Translated_Text is
    begin
-      return Aclida.CLI.I18n.Make_Translated ("", "", Utf (Text));
+      return Aclida.CLI.I18n.Make_Translated ("", "", Text);
    end App_Text;
 
 end Aclida.CLI.I18n.Call_Sites;

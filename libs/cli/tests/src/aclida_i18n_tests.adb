@@ -1343,7 +1343,7 @@ package body Aclida_I18n_Tests is
          & String'("'"));
 
       --  The translation happens at render time, through the seam, exactly once.
-      Rendered := Aclida.CLI.I18n.Parse_Messages.Localized_Message (Par.Error_Of (Result));
+      Rendered := To_String_Type (Aclida.CLI.I18n.Parse_Messages.Localized_Message (Par.Error_Of (Result)));
       Assert
         (To_Latin_1 (Rendered) = "the option '--out' has no value",
          String'("Rendered parser message with substituting host callback mismatch, got '")
@@ -1383,7 +1383,7 @@ package body Aclida_I18n_Tests is
       Assert (Par.Is_Error (Result), "An unregistered option shall fail to parse");
       Assert (Callback_Call_Count = 0, "The parser shall never consult the translation seam");
 
-      Rendered := Aclida.CLI.I18n.Parse_Messages.Localized_Message (Par.Error_Of (Result));
+      Rendered := To_String_Type (Aclida.CLI.I18n.Parse_Messages.Localized_Message (Par.Error_Of (Result)));
       Assert
         (To_Latin_1 (Rendered) = "the option '--bogus' is not defined",
          String'("Rendered unknown-option message mismatch, got '") & To_Latin_1 (Rendered) & String'("'"));

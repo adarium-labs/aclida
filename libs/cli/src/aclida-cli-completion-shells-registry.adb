@@ -342,15 +342,22 @@ package body Aclida.CLI.Completion.Shells.Registry is
 
       return
         To_UTF_8
-          (I18n_Calls.Tr_Template
-             (Msgid   => "value '{0}' is not one of the allowed values: {1}",
-              Ctxt    => "error",
-              Params  => [1 => Name, 2 => Allowed_Description (Argument_Instance, Quoted => True)],
-              Default =>
-                To_String_Type ("value '")
-                & Name
-                & To_String_Type ("' is not one of the allowed values: ")
-                & Allowed_Description (Argument_Instance, Quoted => True)));
+          (String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "value '{0}' is not one of the allowed values: {1}",
+                 Ctxt    => "error",
+                 Params  =>
+                   [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Name)),
+                    2 =>
+                      I18n_Calls.To_Param
+                        (Aclida.CLI.Text_Seam.Message_Text_Of
+                           (Allowed_Description (Argument_Instance, Quoted => True)))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type ("value '")
+                      & Name
+                      & To_String_Type ("' is not one of the allowed values: ")
+                      & Allowed_Description (Argument_Instance, Quoted => True)))));
    end Rejection_Message;
 
    overriding

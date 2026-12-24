@@ -47,15 +47,19 @@ is
    function Invalid_Fixed_Message (Value : Aclida.UTF_8.UTF_8_String) return String_Type is
    begin
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "value '{0}' is not a number in the range {1}",
-           Ctxt    => "error",
-           Params  => [To_String_Type (Value), To_String_Type (Range_Description)],
-           Default =>
-             To_String_Type ("value '")
-             & To_String_Type (Value)
-             & To_String_Type ("' is not a number in the range ")
-             & To_String_Type (Range_Description));
+        String_Types.To_String_Type
+          (I18n_Calls.Tr_Template
+             (Msgid   => "value '{0}' is not a number in the range {1}",
+              Ctxt    => "error",
+              Params  =>
+                [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Value))),
+                 I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Range_Description)))],
+              Default =>
+                Aclida.CLI.Text_Seam.Message_Text_Of
+                  (To_String_Type ("value '")
+                   & To_String_Type (Value)
+                   & To_String_Type ("' is not a number in the range ")
+                   & To_String_Type (Range_Description))));
    end Invalid_Fixed_Message;
 
    --  A custom validator failure is reported with the validator's own text

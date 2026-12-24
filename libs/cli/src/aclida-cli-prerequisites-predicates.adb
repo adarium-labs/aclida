@@ -111,100 +111,134 @@ is
       case Item.Kind is
          when Metadata_Key_Present         =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the command '{0}' requires the metadata key '{1}'",
-                 Ctxt    => "error",
-                 Params  => [Command_Name, Text (Metadata_Presence_Key_Of (Item))],
-                 Default =>
-                   To_String_Type ("the command '")
-                   & Command_Name
-                   & To_String_Type ("' requires the metadata key '")
-                   & Text (Metadata_Presence_Key_Of (Item))
-                   & To_String_Type ("'"));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the command '{0}' requires the metadata key '{1}'",
+                    Ctxt    => "error",
+                    Params  =>
+                      [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Command_Name)),
+                       I18n_Calls.To_Param
+                         (Aclida.CLI.Text_Seam.Message_Text_Of (Text (Metadata_Presence_Key_Of (Item))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("the command '")
+                         & Command_Name
+                         & To_String_Type ("' requires the metadata key '")
+                         & Text (Metadata_Presence_Key_Of (Item))
+                         & To_String_Type ("'"))));
 
          when Metadata_Key_Equals          =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the command '{0}' requires the metadata '{1}' = '{2}'",
-                 Ctxt    => "error",
-                 Params  =>
-                   [Command_Name, Text (Metadata_Equals_Key_Of (Item)), Text (Metadata_Equals_Value_Of (Item))],
-                 Default =>
-                   To_String_Type ("the command '")
-                   & Command_Name
-                   & To_String_Type ("' requires the metadata '")
-                   & Text (Metadata_Equals_Key_Of (Item))
-                   & To_String_Type ("' = '")
-                   & Text (Metadata_Equals_Value_Of (Item))
-                   & To_String_Type ("'"));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the command '{0}' requires the metadata '{1}' = '{2}'",
+                    Ctxt    => "error",
+                    Params  =>
+                      [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Command_Name)),
+                       I18n_Calls.To_Param
+                         (Aclida.CLI.Text_Seam.Message_Text_Of (Text (Metadata_Equals_Key_Of (Item)))),
+                       I18n_Calls.To_Param
+                         (Aclida.CLI.Text_Seam.Message_Text_Of (Text (Metadata_Equals_Value_Of (Item))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("the command '")
+                         & Command_Name
+                         & To_String_Type ("' requires the metadata '")
+                         & Text (Metadata_Equals_Key_Of (Item))
+                         & To_String_Type ("' = '")
+                         & Text (Metadata_Equals_Value_Of (Item))
+                         & To_String_Type ("'"))));
 
          when File_Exists                  =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the command '{0}' requires the file '{1}'",
-                 Ctxt    => "error",
-                 Params  => [Command_Name, Text (Path_Of (Item))],
-                 Default =>
-                   To_String_Type ("the command '")
-                   & Command_Name
-                   & To_String_Type ("' requires the file '")
-                   & Text (Path_Of (Item))
-                   & To_String_Type ("'"));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the command '{0}' requires the file '{1}'",
+                    Ctxt    => "error",
+                    Params  =>
+                      [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Command_Name)),
+                       I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Text (Path_Of (Item))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("the command '")
+                         & Command_Name
+                         & To_String_Type ("' requires the file '")
+                         & Text (Path_Of (Item))
+                         & To_String_Type ("'"))));
 
          when Directory_Exists             =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the command '{0}' requires the directory '{1}'",
-                 Ctxt    => "error",
-                 Params  => [Command_Name, Text (Path_Of (Item))],
-                 Default =>
-                   To_String_Type ("the command '")
-                   & Command_Name
-                   & To_String_Type ("' requires the directory '")
-                   & Text (Path_Of (Item))
-                   & To_String_Type ("'"));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the command '{0}' requires the directory '{1}'",
+                    Ctxt    => "error",
+                    Params  =>
+                      [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Command_Name)),
+                       I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Text (Path_Of (Item))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("the command '")
+                         & Command_Name
+                         & To_String_Type ("' requires the directory '")
+                         & Text (Path_Of (Item))
+                         & To_String_Type ("'"))));
 
          when Environment_Variable_Present =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the command '{0}' requires the environment variable '{1}'",
-                 Ctxt    => "error",
-                 Params  => [Command_Name, Text (Environment_Presence_Name_Of (Item))],
-                 Default =>
-                   To_String_Type ("the command '")
-                   & Command_Name
-                   & To_String_Type ("' requires the environment variable '")
-                   & Text (Environment_Presence_Name_Of (Item))
-                   & To_String_Type ("'"));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the command '{0}' requires the environment variable '{1}'",
+                    Ctxt    => "error",
+                    Params  =>
+                      [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Command_Name)),
+                       I18n_Calls.To_Param
+                         (Aclida.CLI.Text_Seam.Message_Text_Of (Text (Environment_Presence_Name_Of (Item))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("the command '")
+                         & Command_Name
+                         & To_String_Type ("' requires the environment variable '")
+                         & Text (Environment_Presence_Name_Of (Item))
+                         & To_String_Type ("'"))));
 
          when Environment_Variable_Equals  =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the command '{0}' requires the environment variable '{1}' = '{2}'",
-                 Ctxt    => "error",
-                 Params  =>
-                   [Command_Name, Text (Environment_Equals_Name_Of (Item)), Text (Environment_Equals_Value_Of (Item))],
-                 Default =>
-                   To_String_Type ("the command '")
-                   & Command_Name
-                   & To_String_Type ("' requires the environment variable '")
-                   & Text (Environment_Equals_Name_Of (Item))
-                   & To_String_Type ("' = '")
-                   & Text (Environment_Equals_Value_Of (Item))
-                   & To_String_Type ("'"));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the command '{0}' requires the environment variable '{1}' = '{2}'",
+                    Ctxt    => "error",
+                    Params  =>
+                      [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Command_Name)),
+                       I18n_Calls.To_Param
+                         (Aclida.CLI.Text_Seam.Message_Text_Of (Text (Environment_Equals_Name_Of (Item)))),
+                       I18n_Calls.To_Param
+                         (Aclida.CLI.Text_Seam.Message_Text_Of (Text (Environment_Equals_Value_Of (Item))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("the command '")
+                         & Command_Name
+                         & To_String_Type ("' requires the environment variable '")
+                         & Text (Environment_Equals_Name_Of (Item))
+                         & To_String_Type ("' = '")
+                         & Text (Environment_Equals_Value_Of (Item))
+                         & To_String_Type ("'"))));
 
          when Custom_Predicate             =>
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "the command '{0}' failed the prerequisite '{1}'",
-                 Ctxt    => "error",
-                 Params  => [Command_Name, Text (Predicate_Name_Of (Item))],
-                 Default =>
-                   To_String_Type ("the command '")
-                   & Command_Name
-                   & To_String_Type ("' failed the prerequisite '")
-                   & Text (Predicate_Name_Of (Item))
-                   & To_String_Type ("'"));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the command '{0}' failed the prerequisite '{1}'",
+                    Ctxt    => "error",
+                    Params  =>
+                      [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Command_Name)),
+                       I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Text (Predicate_Name_Of (Item))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("the command '")
+                         & Command_Name
+                         & To_String_Type ("' failed the prerequisite '")
+                         & Text (Predicate_Name_Of (Item))
+                         & To_String_Type ("'"))));
       end case;
    end Default_Message;
 
@@ -296,23 +330,26 @@ is
       Command_Name : constant String_Type := To_String_Type (Cmd.Get_Name (Command_Definition));
    begin
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "the command '{0}' failed the prerequisite '{1}' with the exception '{2}': {3}",
-           Ctxt    => "error",
-           Params  =>
-             [Command_Name,
-              Text (Predicate_Name_Of (Item)),
-              Exception_Name,
-              Aclida.CLI.I18n.Call_Sites.Opaque (Exception_Message)],
-           Default =>
-             To_String_Type ("the command '")
-             & Command_Name
-             & To_String_Type ("' failed the prerequisite '")
-             & Text (Predicate_Name_Of (Item))
-             & To_String_Type ("' with the exception '")
-             & Exception_Name
-             & To_String_Type ("': ")
-             & Exception_Message);
+        String_Types.To_String_Type
+          (I18n_Calls.Tr_Template
+             (Msgid   => "the command '{0}' failed the prerequisite '{1}' with the exception '{2}': {3}",
+              Ctxt    => "error",
+              Params  =>
+                [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Command_Name)),
+                 I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Text (Predicate_Name_Of (Item)))),
+                 I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Name)),
+                 I18n_Calls.To_Param
+                   (Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Message)))],
+              Default =>
+                Aclida.CLI.Text_Seam.Message_Text_Of
+                  (To_String_Type ("the command '")
+                   & Command_Name
+                   & To_String_Type ("' failed the prerequisite '")
+                   & Text (Predicate_Name_Of (Item))
+                   & To_String_Type ("' with the exception '")
+                   & Exception_Name
+                   & To_String_Type ("': ")
+                   & Exception_Message)));
    end Callback_Message;
 
    procedure Evaluate_Predicate

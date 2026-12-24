@@ -10,6 +10,7 @@
 --    @relation(FUNC-DIAG-003)
 --    @relation(FUNC-DIAG-004)
 
+with Aclida.CLI.Text_Seam;
 with Ada.Containers.Indefinite_Vectors;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Conversion_Boundary;
@@ -827,9 +828,14 @@ package body Aclida.CLI.Diagnostics.Rendering is
                              (Calls.Tr_Text
                                 (Msgid   => "{0}: {1}",
                                  Ctxt    => "note",
-                                 Params  => [1 => Lbl, 2 => From_Wide_Wide_String (Q (S.Token))],
+                                 Params  =>
+                                   [1 => Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Lbl)),
+                                    2 =>
+                                      Calls.To_Param
+                                        (Aclida.CLI.Text_Seam.Message_Text_Of (From_Wide_Wide_String (Q (S.Token))))],
                                  Default =>
-                                   Cat (Lbl, Cat (To_String_Type (": "), From_Wide_Wide_String (Q (S.Token))))));
+                                   Aclida.CLI.Text_Seam.Message_Text_Of
+                                     (Cat (Lbl, Cat (To_String_Type (": "), From_Wide_Wide_String (Q (S.Token)))))));
                         end;
                      end if;
                   end loop;

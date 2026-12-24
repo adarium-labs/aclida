@@ -32,6 +32,7 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Style_Seam;
 with Aclida.Style;
+with String_Types;
 with Termicap.Capabilities;
 
 package body Aclida.CLI.Help.List_Layout
@@ -271,27 +272,36 @@ is
             Joined := Quote (Wide (K));
          elsif K < Wide'Last then
             Joined :=
-              I18n_Calls.Tr_Template
-                (Msgid   => "{0}, {1}",
-                 Ctxt    => "annotation",
-                 Params  => [1 => Joined, 2 => Quote (Wide (K))],
-                 Default => Joined & To_String_Type (", ") & Quote (Wide (K)));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "{0}, {1}",
+                    Ctxt    => "annotation",
+                    Params  =>
+                      [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Joined)),
+                       2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Quote (Wide (K))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of (Joined & To_String_Type (", ") & Quote (Wide (K)))));
          else
             Joined :=
-              I18n_Calls.Tr_Template
-                (Msgid   => "{0} or {1}",
-                 Ctxt    => "annotation",
-                 Params  => [1 => Joined, 2 => Quote (Wide (K))],
-                 Default => Joined & To_String_Type (" or ") & Quote (Wide (K)));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "{0} or {1}",
+                    Ctxt    => "annotation",
+                    Params  =>
+                      [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Joined)),
+                       2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Quote (Wide (K))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of (Joined & To_String_Type (" or ") & Quote (Wide (K)))));
          end if;
       end loop;
       return
         To_String_Type ("(")
-        & I18n_Calls.Tr_Template
-            (Msgid   => "values separated by {0}",
-             Ctxt    => "annotation",
-             Params  => [1 => Joined],
-             Default => To_String_Type ("values separated by ") & Joined)
+        & String_Types.To_String_Type
+            (I18n_Calls.Tr_Template
+               (Msgid   => "values separated by {0}",
+                Ctxt    => "annotation",
+                Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Joined))],
+                Default => Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type ("values separated by ") & Joined)))
         & To_String_Type (")");
    end Delimiters_Annotation;
 

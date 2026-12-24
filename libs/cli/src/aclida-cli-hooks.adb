@@ -20,6 +20,7 @@
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Recording;
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Translator_Failure;
 
 package body Aclida.CLI.Hooks is
@@ -263,11 +264,13 @@ package body Aclida.CLI.Hooks is
       Point_Name : constant String_Type := To_String_Type (Hook_Point_Name_Text (Point));
    begin
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "a hook stopped the run at {0}",
-           Ctxt    => "error",
-           Params  => [1 => Point_Name],
-           Default => To_String_Type ("a hook stopped the run at ") & Point_Name);
+        String_Types.To_String_Type
+          (I18n_Calls.Tr_Template
+             (Msgid   => "a hook stopped the run at {0}",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Point_Name))],
+              Default =>
+                Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type ("a hook stopped the run at ") & Point_Name)));
    end Default_Hook_Error_Message;
 
    --  Message of a hook that propagated an exception (ADR-0042, § 3): the
@@ -284,18 +287,24 @@ package body Aclida.CLI.Hooks is
       Point_Name : constant String_Type := To_String_Type (Hook_Point_Name_Text (Point));
    begin
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "the hook at {0} raised the exception '{1}': {2}",
-           Ctxt    => "error",
-           Params  =>
-             [1 => Point_Name, 2 => Exception_Name, 3 => Aclida.CLI.I18n.Call_Sites.Opaque (Exception_Message)],
-           Default =>
-             To_String_Type ("the hook at ")
-             & Point_Name
-             & To_String_Type (" raised the exception '")
-             & Exception_Name
-             & To_String_Type ("': ")
-             & Exception_Message);
+        String_Types.To_String_Type
+          (I18n_Calls.Tr_Template
+             (Msgid   => "the hook at {0} raised the exception '{1}': {2}",
+              Ctxt    => "error",
+              Params  =>
+                [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Point_Name)),
+                 2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Name)),
+                 3 =>
+                   I18n_Calls.To_Param
+                     (Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Message)))],
+              Default =>
+                Aclida.CLI.Text_Seam.Message_Text_Of
+                  (To_String_Type ("the hook at ")
+                   & Point_Name
+                   & To_String_Type (" raised the exception '")
+                   & Exception_Name
+                   & To_String_Type ("': ")
+                   & Exception_Message)));
    end Raised_Hook_Message;
 
    --  The text of a rejection or a short-circuit at a point (review of c51982c, point 2): the message the hook

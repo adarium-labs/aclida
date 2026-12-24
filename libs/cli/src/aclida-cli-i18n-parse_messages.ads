@@ -32,7 +32,7 @@
 --      render time
 
 with Aclida.CLI.Parsing;
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 
 package Aclida.CLI.I18n.Parse_Messages
   with SPARK_Mode => Off
@@ -43,8 +43,8 @@ is
    --  template (the capacity diagnostics) returns D.Message as is.
    --
    --  @param D A parse or lexer diagnostic
-   --  @return The text the caller must render verbatim
+   --  @return The UTF-8 text the caller must render verbatim
    --  @relation(FUNC-DIAG-001) @relation(FUNC-I18N-004)
-   function Localized_Message (D : Aclida.CLI.Parsing.Parse_Diagnostic) return String_Type;
+   function Localized_Message (D : Aclida.CLI.Parsing.Parse_Diagnostic) return Aclida.UTF_8.UTF_8_String;
 
 end Aclida.CLI.I18n.Parse_Messages;

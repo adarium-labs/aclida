@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.Text_Seam;
 with Ada.Strings.Fixed;
 with Aclida.CLI.I18n.Call_Sites;
 
@@ -25,13 +26,16 @@ package body Aclida.CLI.Env_Diagnostics is
            Aclida.CLI.I18n.Call_Sites.Tr_Text
              (Msgid   => "could not read environment variable '{0}' (OS error {1})",
               Ctxt    => "error",
-              Params  => [1 => Var_Name, 2 => Code_Text],
+              Params  =>
+                [1 => Aclida.CLI.I18n.Call_Sites.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Var_Name)),
+                 2 => Aclida.CLI.I18n.Call_Sites.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Code_Text))],
               Default =>
-                To_String_Type ("could not read environment variable ")
-                & Quoted
-                & To_String_Type (" (OS error ")
-                & Code_Text
-                & To_String_Type (")")));
+                Aclida.CLI.Text_Seam.Message_Text_Of
+                  (To_String_Type ("could not read environment variable ")
+                   & Quoted
+                   & To_String_Type (" (OS error ")
+                   & Code_Text
+                   & To_String_Type (")"))));
    end Read_Failed;
 
 end Aclida.CLI.Env_Diagnostics;

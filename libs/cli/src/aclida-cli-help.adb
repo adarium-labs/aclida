@@ -17,6 +17,7 @@
 
 with Aclida.CLI.Style_Seam;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Text_Seam;
 with Ada.Unchecked_Deallocation;
 
 package body Aclida.CLI.Help
@@ -503,14 +504,18 @@ is
                    (Required_Marker, To_String_Type (I18n_Calls.Tr ("(required)", "annotation")), Caps);
             else
                return
-                 I18n_Calls.Tr_Template
-                   (Msgid   => "(required, exactly {0} values)",
-                    Ctxt    => "annotation",
-                    Params  => [1 => Decimal (Arity.Exact_Count)],
-                    Default =>
-                      To_String_Type ("(required, exactly")
-                      & To_String_Type (Natural'Image (Arity.Exact_Count))
-                      & To_String_Type (" values)"));
+                 String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "(required, exactly {0} values)",
+                       Ctxt    => "annotation",
+                       Params  =>
+                         [1 =>
+                            I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (Arity.Exact_Count)))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type ("(required, exactly")
+                            & To_String_Type (Natural'Image (Arity.Exact_Count))
+                            & To_String_Type (" values)"))));
             end if;
 
          when Ari.At_Least_N   =>
@@ -518,14 +523,17 @@ is
                return To_String_Type (I18n_Calls.Tr ("(required, 1 or more values)", "annotation"));
             else
                return
-                 I18n_Calls.Tr_Template
-                   (Msgid   => "(required, at least {0} values)",
-                    Ctxt    => "annotation",
-                    Params  => [1 => Decimal (Arity.Min_Count)],
-                    Default =>
-                      To_String_Type ("(required, at least")
-                      & To_String_Type (Natural'Image (Arity.Min_Count))
-                      & To_String_Type (" values)"));
+                 String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "(required, at least {0} values)",
+                       Ctxt    => "annotation",
+                       Params  =>
+                         [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (Arity.Min_Count)))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type ("(required, at least")
+                            & To_String_Type (Natural'Image (Arity.Min_Count))
+                            & To_String_Type (" values)"))));
             end if;
 
          when Ari.At_Most_N    =>
@@ -535,14 +543,17 @@ is
                return To_String_Type (I18n_Calls.Tr ("(optional)", "annotation"));
             else
                return
-                 I18n_Calls.Tr_Template
-                   (Msgid   => "(optional, up to {0} values)",
-                    Ctxt    => "annotation",
-                    Params  => [1 => Decimal (Arity.Max_Count)],
-                    Default =>
-                      To_String_Type ("(optional, up to")
-                      & To_String_Type (Natural'Image (Arity.Max_Count))
-                      & To_String_Type (" values)"));
+                 String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "(optional, up to {0} values)",
+                       Ctxt    => "annotation",
+                       Params  =>
+                         [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (Arity.Max_Count)))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type ("(optional, up to")
+                            & To_String_Type (Natural'Image (Arity.Max_Count))
+                            & To_String_Type (" values)"))));
             end if;
 
          when Ari.Range_N_M    =>
@@ -554,16 +565,20 @@ is
                    (Required_Marker, To_String_Type (I18n_Calls.Tr ("(required)", "annotation")), Caps);
             else
                return
-                 I18n_Calls.Tr_Template
-                   (Msgid   => "(required, {0} to {1} values)",
-                    Ctxt    => "annotation",
-                    Params  => [1 => Decimal (Arity.Range_Min), 2 => Decimal (Arity.Range_Max)],
-                    Default =>
-                      To_String_Type ("(required,")
-                      & To_String_Type (Natural'Image (Arity.Range_Min))
-                      & To_String_Type (" to")
-                      & To_String_Type (Natural'Image (Arity.Range_Max))
-                      & To_String_Type (" values)"));
+                 String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "(required, {0} to {1} values)",
+                       Ctxt    => "annotation",
+                       Params  =>
+                         [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (Arity.Range_Min))),
+                          2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (Arity.Range_Max)))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type ("(required,")
+                            & To_String_Type (Natural'Image (Arity.Range_Min))
+                            & To_String_Type (" to")
+                            & To_String_Type (Natural'Image (Arity.Range_Max))
+                            & To_String_Type (" values)"))));
             end if;
       end case;
    end Arity_Description;
@@ -589,35 +604,45 @@ is
       end Decimal;
 
       function Exactly_Values (N : Natural) return String_Type
-      is (I18n_Calls.Tr_Template
-            (Msgid   => "(exactly {0} values)",
-             Ctxt    => "annotation",
-             Params  => [1 => Decimal (N)],
-             Default =>
-               To_String_Type ("(exactly") & To_String_Type (Natural'Image (N)) & To_String_Type (" values)")));
+      is (String_Types.To_String_Type
+            (I18n_Calls.Tr_Template
+               (Msgid   => "(exactly {0} values)",
+                Ctxt    => "annotation",
+                Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (N)))],
+                Default =>
+                  Aclida.CLI.Text_Seam.Message_Text_Of
+                    (To_String_Type ("(exactly") & To_String_Type (Natural'Image (N)) & To_String_Type (" values)")))));
 
       function One_Or_More_Values return String_Type
       is (To_String_Type (I18n_Calls.Tr ("(1 or more values)", "annotation")));
 
       function At_Least_Values (N : Natural) return String_Type
-      is (I18n_Calls.Tr_Template
-            (Msgid   => "(at least {0} values)",
-             Ctxt    => "annotation",
-             Params  => [1 => Decimal (N)],
-             Default =>
-               To_String_Type ("(at least") & To_String_Type (Natural'Image (N)) & To_String_Type (" values)")));
+      is (String_Types.To_String_Type
+            (I18n_Calls.Tr_Template
+               (Msgid   => "(at least {0} values)",
+                Ctxt    => "annotation",
+                Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (N)))],
+                Default =>
+                  Aclida.CLI.Text_Seam.Message_Text_Of
+                    (To_String_Type ("(at least")
+                     & To_String_Type (Natural'Image (N))
+                     & To_String_Type (" values)")))));
 
       function Range_Values (Low, High : Natural) return String_Type
-      is (I18n_Calls.Tr_Template
-            (Msgid   => "({0} to {1} values)",
-             Ctxt    => "annotation",
-             Params  => [1 => Decimal (Low), 2 => Decimal (High)],
-             Default =>
-               To_String_Type ("(")
-               & Decimal (Low)
-               & To_String_Type (" to")
-               & To_String_Type (Natural'Image (High))
-               & To_String_Type (" values)")));
+      is (String_Types.To_String_Type
+            (I18n_Calls.Tr_Template
+               (Msgid   => "({0} to {1} values)",
+                Ctxt    => "annotation",
+                Params  =>
+                  [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (Low))),
+                   2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (High)))],
+                Default =>
+                  Aclida.CLI.Text_Seam.Message_Text_Of
+                    (To_String_Type ("(")
+                     & Decimal (Low)
+                     & To_String_Type (" to")
+                     & To_String_Type (Natural'Image (High))
+                     & To_String_Type (" values)")))));
    begin
       --  Minimum-0 arities are unreachable for options (factory
       --  precondition): fall back to the positional wording for totality.

@@ -109,11 +109,13 @@ package body Aclida.CLI.Errors is
          if Count = 1 then
             Result :=
               Aclida.CLI.Terminal_Seam.Plain
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "a similar name exists: '{0}'",
-                    Ctxt    => "suggestion",
-                    Params  => [1 => Suggestions (1).Name],
-                    Default => Empty_String));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "a similar name exists: '{0}'",
+                       Ctxt    => "suggestion",
+                       Params  =>
+                         [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Suggestions (1).Name))],
+                       Default => Aclida.CLI.Text_Seam.Message_Text_Of (Empty_String))));
          else
             declare
                Joined : String_Type := Empty_String;
@@ -126,11 +128,12 @@ package body Aclida.CLI.Errors is
                end loop;
                Result :=
                  Aclida.CLI.Terminal_Seam.Plain
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "similar names exist: {0}",
-                       Ctxt    => "suggestion",
-                       Params  => [1 => Joined],
-                       Default => Empty_String));
+                   (String_Types.To_String_Type
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "similar names exist: {0}",
+                          Ctxt    => "suggestion",
+                          Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Joined))],
+                          Default => Aclida.CLI.Text_Seam.Message_Text_Of (Empty_String))));
             end;
          end if;
          return Result;
@@ -192,11 +195,13 @@ package body Aclida.CLI.Errors is
             Result :=
               Result
               & Aclida.CLI.Terminal_Seam.Plain
-                  (I18n_Calls.Tr_Template
-                     (Msgid   => "in command '{0}': ",
-                      Ctxt    => "error",
-                      Params  => [1 => Error.Command_Path],
-                      Default => Empty_String));
+                  (String_Types.To_String_Type
+                     (I18n_Calls.Tr_Template
+                        (Msgid   => "in command '{0}': ",
+                         Ctxt    => "error",
+                         Params  =>
+                           [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Error.Command_Path))],
+                         Default => Aclida.CLI.Text_Seam.Message_Text_Of (Empty_String))));
          else
             Result :=
               Result
@@ -215,11 +220,14 @@ package body Aclida.CLI.Errors is
                   Result :=
                     Result
                     & Aclida.CLI.Terminal_Seam.Plain
-                        (I18n_Calls.Tr_Template
-                           (Msgid   => "argument '{0}': ",
-                            Ctxt    => "error",
-                            Params  => [1 => Error.Argument_Name],
-                            Default => Empty_String));
+                        (String_Types.To_String_Type
+                           (I18n_Calls.Tr_Template
+                              (Msgid   => "argument '{0}': ",
+                               Ctxt    => "error",
+                               Params  =>
+                                 [1 =>
+                                    I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Error.Argument_Name))],
+                               Default => Aclida.CLI.Text_Seam.Message_Text_Of (Empty_String))));
                else
                   Result :=
                     Result
@@ -326,11 +334,14 @@ package body Aclida.CLI.Errors is
       Result      : CLI_Error :=
         Make_Error
           (Unknown_Command,
-           I18n_Calls.Tr_Template
-             (Msgid   => "unknown command '{0}'",
-              Ctxt    => "error",
-              Params  => [1 => Input],
-              Default => To_String_Type ("unknown command '") & Input & To_String_Type ("'")));
+           String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "unknown command '{0}'",
+                 Ctxt    => "error",
+                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Input))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type ("unknown command '") & Input & To_String_Type ("'")))));
    begin
       Result.Provided_Value := Input;
       Result.Suggestion_Count := Suggestions'Length;
@@ -349,11 +360,14 @@ package body Aclida.CLI.Errors is
       Result      : CLI_Error :=
         Make_Error
           (Unknown_Option,
-           I18n_Calls.Tr_Template
-             (Msgid   => "unknown option '{0}'",
-              Ctxt    => "error",
-              Params  => [1 => Input],
-              Default => To_String_Type ("unknown option '") & Input & To_String_Type ("'")));
+           String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "unknown option '{0}'",
+                 Ctxt    => "error",
+                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Input))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type ("unknown option '") & Input & To_String_Type ("'")))));
    begin
       Result.Provided_Value := Input;
       Result.Argument_Name := Input;
@@ -375,17 +389,23 @@ package body Aclida.CLI.Errors is
           (Missing_Required,
            (if Is_Option
             then
-              I18n_Calls.Tr_Template
-                (Msgid   => "the option '{0}' is required",
-                 Ctxt    => "error",
-                 Params  => [1 => Argument_Name],
-                 Default => To_String_Type ("the option '") & Argument_Name & To_String_Type ("' is required"))
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the option '{0}' is required",
+                    Ctxt    => "error",
+                    Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Argument_Name))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("the option '") & Argument_Name & To_String_Type ("' is required"))))
             else
-              I18n_Calls.Tr_Template
-                (Msgid   => "the argument '{0}' is required",
-                 Ctxt    => "error",
-                 Params  => [1 => Argument_Name],
-                 Default => To_String_Type ("the argument '") & Argument_Name & To_String_Type ("' is required"))));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the argument '{0}' is required",
+                    Ctxt    => "error",
+                    Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Argument_Name))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("the argument '") & Argument_Name & To_String_Type ("' is required"))))));
    begin
       Result.Argument_Name := Argument_Name;
       return Result;
@@ -397,16 +417,23 @@ package body Aclida.CLI.Errors is
       Result : CLI_Error :=
         Make_Error
           (Arity_Mismatch,
-           I18n_Calls.Tr_Template
-             (Msgid   => "the number of values of '{0}' must be {1}, got {2}",
-              Ctxt    => "error",
-              Params  => [1 => Argument_Name, 2 => Expected, 3 => To_String_Type (Natural_Image (Got))],
-              Default =>
-                To_String_Type ("the number of values of '")
-                & Argument_Name
-                & To_String_Type ("' must be ")
-                & Expected
-                & To_String_Type (", got " & Natural_Image (Got))));
+           String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "the number of values of '{0}' must be {1}, got {2}",
+                 Ctxt    => "error",
+                 Params  =>
+                   [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Argument_Name)),
+                    2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Expected)),
+                    3 =>
+                      I18n_Calls.To_Param
+                        (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Got))))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type ("the number of values of '")
+                      & Argument_Name
+                      & To_String_Type ("' must be ")
+                      & Expected
+                      & To_String_Type (", got " & Natural_Image (Got))))));
    begin
       Result.Argument_Name := Argument_Name;
       Result.Expected := Expected;
@@ -432,16 +459,20 @@ package body Aclida.CLI.Errors is
       Result : CLI_Error :=
         Make_Error
           (Invalid_Value,
-           I18n_Calls.Tr_Template
-             (Msgid   => "value '{0}' is not of the type '{1}'",
-              Ctxt    => "error",
-              Params  => [1 => Value, 2 => Expected_Type],
-              Default =>
-                To_String_Type ("value '")
-                & Value
-                & To_String_Type ("' is not of the type '")
-                & Expected_Type
-                & To_String_Type ("'")));
+           String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "value '{0}' is not of the type '{1}'",
+                 Ctxt    => "error",
+                 Params  =>
+                   [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Value)),
+                    2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Expected_Type))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type ("value '")
+                      & Value
+                      & To_String_Type ("' is not of the type '")
+                      & Expected_Type
+                      & To_String_Type ("'")))));
    begin
       Result.Argument_Name := Argument_Name;
       Result.Provided_Value := Value;
@@ -463,12 +494,20 @@ package body Aclida.CLI.Errors is
       Full_Message : constant String_Type :=
         (if Position > 0
          then
-           I18n_Calls.Tr_Template
-             (Msgid   => "{0} (at position {1})",
-              Ctxt    => "error",
-              Params  =>
-                [1 => Aclida.CLI.I18n.Call_Sites.Opaque (Message), 2 => To_String_Type (Natural_Image (Position))],
-              Default => Message & To_String_Type (" (at position " & Natural_Image (Position) & ")"))
+           String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "{0} (at position {1})",
+                 Ctxt    => "error",
+                 Params  =>
+                   [1 =>
+                      I18n_Calls.To_Param
+                        (Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.CLI.Text_Seam.Message_Text_Of (Message))),
+                    2 =>
+                      I18n_Calls.To_Param
+                        (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Natural_Image (Position))))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (Message & To_String_Type (" (at position " & Natural_Image (Position) & ")"))))
          else Message);
    begin
       return Make_Error (Parsing_Error, Full_Message);
@@ -661,20 +700,27 @@ package body Aclida.CLI.Errors is
       --  §4.6.H: params travel (name, env name, displayed value, expected
       --  type) in the fixed order (ctxt "error", D4 identity).
       Msg             : constant String_Type :=
-        I18n_Calls.Tr_Template
-          (Msgid   => "option '--{0}': environment variable '{1}' has the value '{2}', which is not of the type '{3}'",
-           Ctxt    => "error",
-           Params  => [1 => Argument_Name, 2 => Env_Name, 3 => Displayed_Value, 4 => Expected_Type],
-           Default =>
-             To_String_Type ("option '--")
-             & Argument_Name
-             & To_String_Type ("': environment variable '")
-             & Env_Name
-             & To_String_Type ("' has the value '")
-             & Displayed_Value
-             & To_String_Type ("', which is not of the type '")
-             & Expected_Type
-             & To_String_Type ("'"));
+        String_Types.To_String_Type
+          (I18n_Calls.Tr_Template
+             (Msgid   =>
+                "option '--{0}': environment variable '{1}' has the value '{2}', which is not of the type '{3}'",
+              Ctxt    => "error",
+              Params  =>
+                [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Argument_Name)),
+                 2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Env_Name)),
+                 3 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Displayed_Value)),
+                 4 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Expected_Type))],
+              Default =>
+                Aclida.CLI.Text_Seam.Message_Text_Of
+                  (To_String_Type ("option '--")
+                   & Argument_Name
+                   & To_String_Type ("': environment variable '")
+                   & Env_Name
+                   & To_String_Type ("' has the value '")
+                   & Displayed_Value
+                   & To_String_Type ("', which is not of the type '")
+                   & Expected_Type
+                   & To_String_Type ("'"))));
    begin
       return
         Make_Error
@@ -690,26 +736,36 @@ package body Aclida.CLI.Errors is
       Prefix : constant String_Type :=
         (if Is_Option
          then
-           I18n_Calls.Tr_Template
-             (Msgid   => "the option '--{0}' is required",
-              Ctxt    => "error",
-              Params  => [1 => Argument_Name],
-              Default => To_String_Type ("the option '--") & Argument_Name & To_String_Type ("' is required"))
+           String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "the option '--{0}' is required",
+                 Ctxt    => "error",
+                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Argument_Name))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type ("the option '--") & Argument_Name & To_String_Type ("' is required"))))
          else
-           I18n_Calls.Tr_Template
-             (Msgid   => "the argument '{0}' is required",
-              Ctxt    => "error",
-              Params  => [1 => Argument_Name],
-              Default => To_String_Type ("the argument '") & Argument_Name & To_String_Type ("' is required")));
+           String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "the argument '{0}' is required",
+                 Ctxt    => "error",
+                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Argument_Name))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type ("the argument '") & Argument_Name & To_String_Type ("' is required")))));
       Hint   : constant String_Type :=
         (if Length (Effective_Env_Name) > 0
          then
-           I18n_Calls.Tr_Template
-             (Msgid   => " (or set the environment variable '{0}')",
-              Ctxt    => "error",
-              Params  => [1 => Effective_Env_Name],
-              Default =>
-                To_String_Type (" (or set the environment variable '") & Effective_Env_Name & To_String_Type ("')"))
+           String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => " (or set the environment variable '{0}')",
+                 Ctxt    => "error",
+                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Effective_Env_Name))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type (" (or set the environment variable '")
+                      & Effective_Env_Name
+                      & To_String_Type ("')"))))
          else Empty_String);
    begin
       return

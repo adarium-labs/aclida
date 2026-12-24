@@ -250,11 +250,17 @@ package body Aclida.CLI.Validation is
          return
            Validation_Failure
              (Aclida.CLI.Text_Seam.Message_Text_Of
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the value is longer than {0} characters",
-                    Ctxt    => "error",
-                    Params  => [1 => To_String_Type (Count_Image (Max))],
-                    Default => To_String_Type ("the value is longer than " & Count_Image (Max) & " characters"))));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "the value is longer than {0} characters",
+                       Ctxt    => "error",
+                       Params  =>
+                         [1 =>
+                            I18n_Calls.To_Param
+                              (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (Max))))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type ("the value is longer than " & Count_Image (Max) & " characters"))))));
       end if;
       return Validation_Success;
    end Max_Length;
@@ -269,11 +275,17 @@ package body Aclida.CLI.Validation is
          return
            Validation_Failure
              (Aclida.CLI.Text_Seam.Message_Text_Of
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the value is shorter than {0} characters",
-                    Ctxt    => "error",
-                    Params  => [1 => To_String_Type (Count_Image (Min))],
-                    Default => To_String_Type ("the value is shorter than " & Count_Image (Min) & " characters"))));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "the value is shorter than {0} characters",
+                       Ctxt    => "error",
+                       Params  =>
+                         [1 =>
+                            I18n_Calls.To_Param
+                              (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (Min))))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type ("the value is shorter than " & Count_Image (Min) & " characters"))))));
       end if;
       return Validation_Success;
    end Min_Length;
@@ -406,14 +418,17 @@ package body Aclida.CLI.Validation is
          return
            Validation_Failure
              (Aclida.CLI.Text_Seam.Message_Text_Of
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the value does not match the pattern '{0}'",
-                    Ctxt    => "error",
-                    Params  => [1 => To_String_Type (Pattern)],
-                    Default =>
-                      To_String_Type ("the value does not match the pattern '")
-                      & To_String_Type (Pattern)
-                      & To_String_Type ("'"))));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "the value does not match the pattern '{0}'",
+                       Ctxt    => "error",
+                       Params  =>
+                         [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Pattern)))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type ("the value does not match the pattern '")
+                            & To_String_Type (Pattern)
+                            & To_String_Type ("'"))))));
       end if;
    end Matches_Pattern;
 

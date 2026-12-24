@@ -83,13 +83,14 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          begin
             return
               Failure_Of_Text
-                (I18n_Calls.Tr_Plural
-                   (Msgid        => "the option {0} is required",
-                    Msgid_Plural => "the options {0} are required",
-                    Ctxt         => "error",
-                    N            => Missing_Count,
-                    Params       => [1 => Missing],
-                    Default      => Default));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Plural
+                      (Msgid        => "the option {0} is required",
+                       Msgid_Plural => "the options {0} are required",
+                       Ctxt         => "error",
+                       N            => Missing_Count,
+                       Params       => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Missing))],
+                       Default      => Aclida.CLI.Text_Seam.Message_Text_Of (Default))));
          end;
       end if;
 
@@ -105,24 +106,36 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          --  §4.6.R (D4 identity): the display name ("--long" / "<name>")
          --  travels as the parameter, the quotes stay inside the msgid.
          return
-           I18n_Calls.Tr_Template
-             (Msgid   => "'{0}' must be present",
-              Ctxt    => "error",
-              Params  => [1 => To_String_Type (Args.Get_Display_Name (Self.Arguments (1)))],
-              Default => Quoted_Name (Self.Arguments (1)) & To_String_Type (" must be present"));
+           String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "'{0}' must be present",
+                 Ctxt    => "error",
+                 Params  =>
+                   [1 =>
+                      I18n_Calls.To_Param
+                        (Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type (Args.Get_Display_Name (Self.Arguments (1)))))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (Quoted_Name (Self.Arguments (1)) & To_String_Type (" must be present"))));
       else
          --  §4.6.R (D4): the joined list is framework-composed (each name
          --  passes through as-is) and travels as one parameter — same
          --  limitation as the suggestion list (§4.6.G).
          return
-           I18n_Calls.Tr_Template
-             (Msgid   => "options {0} must be present",
-              Ctxt    => "error",
-              Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
-              Default =>
-                To_String_Type ("options ")
-                & Format_Argument_List (Self.Arguments, Self.Count)
-                & To_String_Type (" must be present"));
+           String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "options {0} must be present",
+                 Ctxt    => "error",
+                 Params  =>
+                   [1 =>
+                      I18n_Calls.To_Param
+                        (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Argument_List (Self.Arguments, Self.Count)))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type ("options ")
+                      & Format_Argument_List (Self.Arguments, Self.Count)
+                      & To_String_Type (" must be present"))));
       end if;
    end Render_Text;
 
@@ -167,14 +180,19 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       --  distinct one — both pinned by the i18n sweep goldens).
       return
         Failure_Of_Text
-          (I18n_Calls.Tr_Template
-             (Msgid   => "at least one of the options {0} is required",
-              Ctxt    => "error",
-              Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
-              Default =>
-                To_String_Type ("at least one of the options ")
-                & Format_Argument_List (Self.Arguments, Self.Count)
-                & To_String_Type (" is required")));
+          (String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "at least one of the options {0} is required",
+                 Ctxt    => "error",
+                 Params  =>
+                   [1 =>
+                      I18n_Calls.To_Param
+                        (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Argument_List (Self.Arguments, Self.Count)))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type ("at least one of the options ")
+                      & Format_Argument_List (Self.Arguments, Self.Count)
+                      & To_String_Type (" is required")))));
    end Evaluate;
 
    function Render_Text (Self : Must_Have_One_Effect) return String_Type is
@@ -182,14 +200,19 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       --  I18N-LOCALIZATION (§4.6.R, D4): lowercase condition-description
       --  msgid, distinct from the capitalized evaluation message.
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "at least one of {0} must be present",
-           Ctxt    => "error",
-           Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
-           Default =>
-             To_String_Type ("at least one of ")
-             & Format_Argument_List (Self.Arguments, Self.Count)
-             & To_String_Type (" must be present"));
+        String_Types.To_String_Type
+          (I18n_Calls.Tr_Template
+             (Msgid   => "at least one of {0} must be present",
+              Ctxt    => "error",
+              Params  =>
+                [1 =>
+                   I18n_Calls.To_Param
+                     (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Argument_List (Self.Arguments, Self.Count)))],
+              Default =>
+                Aclida.CLI.Text_Seam.Message_Text_Of
+                  (To_String_Type ("at least one of ")
+                   & Format_Argument_List (Self.Arguments, Self.Count)
+                   & To_String_Type (" must be present"))));
    end Render_Text;
 
    overriding
@@ -248,13 +271,14 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          begin
             return
               Failure_Of_Text
-                (I18n_Calls.Tr_Plural
-                   (Msgid        => "the option {0} is not allowed",
-                    Msgid_Plural => "the options {0} are not allowed",
-                    Ctxt         => "error",
-                    N            => Present_Count,
-                    Params       => [1 => Present_Args],
-                    Default      => Default));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Plural
+                      (Msgid        => "the option {0} is not allowed",
+                       Msgid_Plural => "the options {0} are not allowed",
+                       Ctxt         => "error",
+                       N            => Present_Count,
+                       Params       => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Present_Args))],
+                       Default      => Aclida.CLI.Text_Seam.Message_Text_Of (Default))));
          end;
       end if;
 
@@ -266,22 +290,34 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       if Self.Count = 1 then
          --  §4.6.R (D4 identity): display name as parameter, quotes in msgid.
          return
-           I18n_Calls.Tr_Template
-             (Msgid   => "'{0}' must not be present",
-              Ctxt    => "error",
-              Params  => [1 => To_String_Type (Args.Get_Display_Name (Self.Arguments (1)))],
-              Default => Quoted_Name (Self.Arguments (1)) & To_String_Type (" must not be present"));
+           String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "'{0}' must not be present",
+                 Ctxt    => "error",
+                 Params  =>
+                   [1 =>
+                      I18n_Calls.To_Param
+                        (Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type (Args.Get_Display_Name (Self.Arguments (1)))))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (Quoted_Name (Self.Arguments (1)) & To_String_Type (" must not be present"))));
       else
          --  §4.6.R (D4): joined list as one parameter (§4.6.G limitation).
          return
-           I18n_Calls.Tr_Template
-             (Msgid   => "options {0} must not be present",
-              Ctxt    => "error",
-              Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
-              Default =>
-                To_String_Type ("options ")
-                & Format_Argument_List (Self.Arguments, Self.Count)
-                & To_String_Type (" must not be present"));
+           String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "options {0} must not be present",
+                 Ctxt    => "error",
+                 Params  =>
+                   [1 =>
+                      I18n_Calls.To_Param
+                        (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Argument_List (Self.Arguments, Self.Count)))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type ("options ")
+                      & Format_Argument_List (Self.Arguments, Self.Count)
+                      & To_String_Type (" must not be present"))));
       end if;
    end Render_Text;
 
@@ -478,18 +514,24 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          --  below is byte-identical).
          return
            Failure_Of_Text
-             (I18n_Calls.Tr_Template
-                (Msgid   => "at least one of these conditions must be true: ({0}) or ({1})",
-                 Ctxt    => "error",
-                 Params  =>
-                   [Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.CLI.Text_Seam.Error_Text (Left_Err)),
-                    Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.CLI.Text_Seam.Error_Text (Right_Err))],
-                 Default =>
-                   To_String_Type ("at least one of these conditions must be true: (")
-                   & Aclida.CLI.Text_Seam.Error_Text (Left_Err)
-                   & To_String_Type (") or (")
-                   & Aclida.CLI.Text_Seam.Error_Text (Right_Err)
-                   & To_String_Type (")")));
+             (String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "at least one of these conditions must be true: ({0}) or ({1})",
+                    Ctxt    => "error",
+                    Params  =>
+                      [I18n_Calls.To_Param
+                         (Aclida.CLI.I18n.Call_Sites.Opaque
+                            (Aclida.CLI.Text_Seam.Message_Text_Of (Aclida.CLI.Text_Seam.Error_Text (Left_Err)))),
+                       I18n_Calls.To_Param
+                         (Aclida.CLI.I18n.Call_Sites.Opaque
+                            (Aclida.CLI.Text_Seam.Message_Text_Of (Aclida.CLI.Text_Seam.Error_Text (Right_Err))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("at least one of these conditions must be true: (")
+                         & Aclida.CLI.Text_Seam.Error_Text (Left_Err)
+                         & To_String_Type (") or (")
+                         & Aclida.CLI.Text_Seam.Error_Text (Right_Err)
+                         & To_String_Type (")")))));
       end;
    end Evaluate;
 
@@ -640,27 +682,37 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          --  The Must_Have_One message (same msgid, same text).
          return
            Failure_Of_Text
-             (I18n_Calls.Tr_Template
-                (Msgid   => "at least one of the options {0} is required",
-                 Ctxt    => "error",
-                 Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
-                 Default =>
-                   To_String_Type ("at least one of the options ")
-                   & Format_Argument_List (Self.Arguments, Self.Count)
-                   & To_String_Type (" is required")));
+             (String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "at least one of the options {0} is required",
+                    Ctxt    => "error",
+                    Params  =>
+                      [1 =>
+                         I18n_Calls.To_Param
+                           (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Argument_List (Self.Arguments, Self.Count)))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("at least one of the options ")
+                         & Format_Argument_List (Self.Arguments, Self.Count)
+                         & To_String_Type (" is required")))));
       elsif Present_Count > 1 then
          --  I18N-LOCALIZATION (ctxt "error"): the joined candidate list
          --  travels as one parameter (§4.6.G limitation).
          return
            Failure_Of_Text
-             (I18n_Calls.Tr_Template
-                (Msgid   => "options {0} cannot be used together",
-                 Ctxt    => "error",
-                 Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
-                 Default =>
-                   To_String_Type ("options ")
-                   & Format_Argument_List (Self.Arguments, Self.Count)
-                   & To_String_Type (" cannot be used together")));
+             (String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "options {0} cannot be used together",
+                    Ctxt    => "error",
+                    Params  =>
+                      [1 =>
+                         I18n_Calls.To_Param
+                           (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Argument_List (Self.Arguments, Self.Count)))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("options ")
+                         & Format_Argument_List (Self.Arguments, Self.Count)
+                         & To_String_Type (" cannot be used together")))));
       end if;
 
       return Aclida.CLI.Validation.Validation_Success;
@@ -671,14 +723,19 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       --  I18N-LOCALIZATION (ctxt "error"): lowercase description, like
       --  the Must_Have_One one.
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "exactly one of {0} must be present",
-           Ctxt    => "error",
-           Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
-           Default =>
-             To_String_Type ("exactly one of ")
-             & Format_Argument_List (Self.Arguments, Self.Count)
-             & To_String_Type (" must be present"));
+        String_Types.To_String_Type
+          (I18n_Calls.Tr_Template
+             (Msgid   => "exactly one of {0} must be present",
+              Ctxt    => "error",
+              Params  =>
+                [1 =>
+                   I18n_Calls.To_Param
+                     (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Argument_List (Self.Arguments, Self.Count)))],
+              Default =>
+                Aclida.CLI.Text_Seam.Message_Text_Of
+                  (To_String_Type ("exactly one of ")
+                   & Format_Argument_List (Self.Arguments, Self.Count)
+                   & To_String_Type (" must be present"))));
    end Render_Text;
 
    overriding

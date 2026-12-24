@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida_Parse_Support;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -122,9 +123,9 @@ package body Aclida_I18n_Failure_Tests is
    procedure Test_Fallback_Defaults_Per_Helper (T : in out I18n_Failure_Test) is
       --@covers llr_16_i18n.8
       pragma Unreferenced (T);
-      One_Param : constant Sites.Param_Array := [1 => To_String_Type ("x")];
-      One       : constant Sites.Param_Array := [1 => To_String_Type ("1")];
-      Two       : constant Sites.Param_Array := [1 => To_String_Type ("2")];
+      One_Param : constant Sites.Param_Array := [1 => Sites.To_Param ("x")];
+      One       : constant Sites.Param_Array := [1 => Sites.To_Param ("1")];
+      Two       : constant Sites.Param_Array := [1 => Sites.To_Param ("2")];
       Text      : Aclida.CLI.I18n.Translated_Text;
    begin
       --  Tr: the msgid is the default.
@@ -135,7 +136,10 @@ package body Aclida_I18n_Failure_Tests is
       --  Tr_Template: the expanded Default, never the {0} template.
       Arm (Raising'Access);
       Assert
-        (To_Latin_1 (Sites.Tr_Template ("Unit {0} is bad", "error", One_Param, To_String_Type ("Unit x is bad")))
+        (To_Latin_1
+           (String_Types.To_String_Type
+              (Sites.Tr_Template
+                 (Msgid => "Unit {0} is bad", Ctxt => "error", Params => One_Param, Default => "Unit x is bad")))
          = "Unit x is bad",
          "Tr_Template shall fall back to the expanded Default");
 
@@ -143,24 +147,44 @@ package body Aclida_I18n_Failure_Tests is
       Arm (Raising'Access);
       Assert
         (To_Latin_1
-           (Sites.Tr_Template_ST
-              (To_String_Type ("Unit {0} is bad"), "error", One_Param, To_String_Type ("Unit x is bad")))
+           (String_Types.To_String_Type
+              (Sites.Tr_Template
+                 (Msgid => "Unit {0} is bad", Ctxt => "error", Params => One_Param, Default => "Unit x is bad")))
          = "Unit x is bad",
          "Tr_Template_ST shall fall back to the expanded Default");
 
       --  Tr_Plural: the count-driven Default for N = 1 and N = 2.
       Arm (Raising'Access);
       Assert
-        (To_Latin_1 (Sites.Tr_Plural ("{0} file", "{0} files", "ctx", 1, One, To_String_Type ("1 file"))) = "1 file",
+        (To_Latin_1
+           (String_Types.To_String_Type
+              (Sites.Tr_Plural
+                 (Msgid        => "{0} file",
+                  Msgid_Plural => "{0} files",
+                  Ctxt         => "ctx",
+                  N            => 1,
+                  Params       => One,
+                  Default      => "1 file")))
+         = "1 file",
          "Tr_Plural shall fall back to the singular Default for N = 1");
       Arm (Raising'Access);
       Assert
-        (To_Latin_1 (Sites.Tr_Plural ("{0} file", "{0} files", "ctx", 2, Two, To_String_Type ("2 files"))) = "2 files",
+        (To_Latin_1
+           (String_Types.To_String_Type
+              (Sites.Tr_Plural
+                 (Msgid        => "{0} file",
+                  Msgid_Plural => "{0} files",
+                  Ctxt         => "ctx",
+                  N            => 2,
+                  Params       => Two,
+                  Default      => "2 files")))
+         = "2 files",
          "Tr_Plural shall fall back to the plural Default for N = 2");
 
       --  Tr_Text and Tr_Text_Plural carry the Default text.
       Arm (Raising'Access);
-      Text := Sites.Tr_Text ("Unit {0} is bad", "error", One_Param, To_String_Type ("Unit x is bad"));
+      Text :=
+        Sites.Tr_Text (Msgid => "Unit {0} is bad", Ctxt => "error", Params => One_Param, Default => "Unit x is bad");
       Assert
         (To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Text (Text))) = "Unit x is bad",
          "Tr_Text shall carry the Default text");
@@ -169,7 +193,14 @@ package body Aclida_I18n_Failure_Tests is
          "Tr_Text shall keep the msgid");
 
       Arm (Raising'Access);
-      Text := Sites.Tr_Text_Plural ("{0} file", "{0} files", "ctx", 2, Two, To_String_Type ("2 files"));
+      Text :=
+        Sites.Tr_Text_Plural
+          (Msgid        => "{0} file",
+           Msgid_Plural => "{0} files",
+           Ctxt         => "ctx",
+           N            => 2,
+           Params       => Two,
+           Default      => "2 files");
       Assert
         (To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Text (Text))) = "2 files",
          "Tr_Text_Plural shall carry the plural Default text");
@@ -429,11 +460,12 @@ package body Aclida_I18n_Failure_Tests is
       Seam.Add_Sensitive_Value (To_String_Type ("hunter2"));
 
       Result :=
-        Sites.Tr_Template
-          (Msgid   => "value '{0}' of {1}",
-           Ctxt    => "error",
-           Params  => [1 => To_String_Type ("hunter2"), 2 => To_String_Type ("--password")],
-           Default => To_String_Type ("value 'hunter2' of --password"));
+        String_Types.To_String_Type
+          (Sites.Tr_Template
+             (Msgid   => "value '{0}' of {1}",
+              Ctxt    => "error",
+              Params  => [1 => Sites.To_Param ("hunter2"), 2 => Sites.To_Param ("--password")],
+              Default => "value 'hunter2' of --password"));
       Assert
         (To_Latin_1 (Seen_Params) = "<redacted>|--password|",
          "the translator sees the marker: " & To_Latin_1 (Seen_Params));
@@ -441,32 +473,34 @@ package body Aclida_I18n_Failure_Tests is
 
       --  A parameter that only contains the value is redacted whole.
       Result :=
-        Sites.Tr_Template
-          (Msgid   => "text {0}",
-           Ctxt    => "error",
-           Params  => [1 => To_String_Type ("the value hunter2 is wrong")],
-           Default => To_String_Type ("default"));
+        String_Types.To_String_Type
+          (Sites.Tr_Template
+             (Msgid   => "text {0}",
+              Ctxt    => "error",
+              Params  => [1 => Sites.To_Param ("the value hunter2 is wrong")],
+              Default => "default"));
       Assert
         (To_Latin_1 (Seen_Params) = "<redacted>|",
          "a parameter that embeds the value is redacted: " & To_Latin_1 (Seen_Params));
 
       --  Every helper goes through the same consultation.
       Result :=
-        Sites.Tr_Plural
-          (Msgid        => "one {0}",
-           Msgid_Plural => "many {0}",
-           Ctxt         => "error",
-           N            => 2,
-           Params       => [1 => To_String_Type ("hunter2")],
-           Default      => To_String_Type ("default"));
+        String_Types.To_String_Type
+          (Sites.Tr_Plural
+             (Msgid        => "one {0}",
+              Msgid_Plural => "many {0}",
+              Ctxt         => "error",
+              N            => 2,
+              Params       => [1 => Sites.To_Param ("hunter2")],
+              Default      => "default"));
       Assert (To_Latin_1 (Seen_Params) = "<redacted>|", "Tr_Plural redacts: " & To_Latin_1 (Seen_Params));
       declare
          Text : constant Aclida.CLI.I18n.Translated_Text :=
            Sites.Tr_Text
              (Msgid   => "text {0}",
               Ctxt    => "error",
-              Params  => [1 => To_String_Type ("hunter2")],
-              Default => To_String_Type ("default hunter2"));
+              Params  => [1 => Sites.To_Param ("hunter2")],
+              Default => "default hunter2");
       begin
          Assert (To_Latin_1 (Seen_Params) = "<redacted>|", "Tr_Text redacts: " & To_Latin_1 (Seen_Params));
          Assert
@@ -476,11 +510,12 @@ package body Aclida_I18n_Failure_Tests is
 
       --  A parameter without the value is passed as it is.
       Result :=
-        Sites.Tr_Template
-          (Msgid   => "text {0}",
-           Ctxt    => "error",
-           Params  => [1 => To_String_Type ("--password")],
-           Default => To_String_Type ("default"));
+        String_Types.To_String_Type
+          (Sites.Tr_Template
+             (Msgid   => "text {0}",
+              Ctxt    => "error",
+              Params  => [1 => Sites.To_Param ("--password")],
+              Default => "default"));
       Assert
         (To_Latin_1 (Seen_Params) = "--password|", "an unrelated parameter is untouched: " & To_Latin_1 (Seen_Params));
    end Test_Sensitive_Value_Is_Redacted_Before_Translator;
@@ -497,11 +532,9 @@ package body Aclida_I18n_Failure_Tests is
       Seam.Add_Sensitive_Value (To_String_Type ("hunter2"));
 
       Result :=
-        Sites.Tr_Template
-          (Msgid   => "text {0}",
-           Ctxt    => "error",
-           Params  => [1 => To_String_Type ("hunter2")],
-           Default => To_String_Type ("default"));
+        String_Types.To_String_Type
+          (Sites.Tr_Template
+             (Msgid => "text {0}", Ctxt => "error", Params => [1 => Sites.To_Param ("hunter2")], Default => "default"));
       Assert (To_Latin_1 (Result) = "default", "the default stands for the failing call");
       Assert (Observed_Calls = 1, "the failure is observed once");
       Assert
@@ -514,11 +547,9 @@ package body Aclida_I18n_Failure_Tests is
       Seam.Clear_Sensitive_Values;
       Observed_Calls := 0;
       Result :=
-        Sites.Tr_Template
-          (Msgid   => "text {0}",
-           Ctxt    => "error",
-           Params  => [1 => To_String_Type ("plain")],
-           Default => To_String_Type ("default"));
+        String_Types.To_String_Type
+          (Sites.Tr_Template
+             (Msgid => "text {0}", Ctxt => "error", Params => [1 => Sites.To_Param ("plain")], Default => "default"));
       Assert (Observed_Calls = 1, "the second failure is observed");
       Assert
         (To_Latin_1 (Observed_Message) = "secret-in-message",
@@ -535,11 +566,12 @@ package body Aclida_I18n_Failure_Tests is
       Arm (Recording'Access);
       Seam.Add_Sensitive_Value (Empty_String);
       Result :=
-        Sites.Tr_Template
-          (Msgid   => "text {0}",
-           Ctxt    => "error",
-           Params  => [1 => To_String_Type ("anything")],
-           Default => To_String_Type ("default"));
+        String_Types.To_String_Type
+          (Sites.Tr_Template
+             (Msgid   => "text {0}",
+              Ctxt    => "error",
+              Params  => [1 => Sites.To_Param ("anything")],
+              Default => "default"));
       Assert (To_Latin_1 (Result) = "text {0}", "the translator answered");
       Assert
         (To_Latin_1 (Seen_Params) = "anything|",
@@ -548,11 +580,12 @@ package body Aclida_I18n_Failure_Tests is
       Seam.Add_Sensitive_Value (To_String_Type ("anything"));
       Seam.Clear_Sensitive_Values;
       Result :=
-        Sites.Tr_Template
-          (Msgid   => "text {0}",
-           Ctxt    => "error",
-           Params  => [1 => To_String_Type ("anything")],
-           Default => To_String_Type ("default"));
+        String_Types.To_String_Type
+          (Sites.Tr_Template
+             (Msgid   => "text {0}",
+              Ctxt    => "error",
+              Params  => [1 => Sites.To_Param ("anything")],
+              Default => "default"));
       Assert
         (To_Latin_1 (Seen_Params) = "anything|", "a cleared registry redacts nothing: " & To_Latin_1 (Seen_Params));
    end Test_Sensitive_Registry_Ignores_Empty_And_Clears;
@@ -568,11 +601,12 @@ package body Aclida_I18n_Failure_Tests is
       procedure Check (Param : String; Masked : Boolean) is
       begin
          Result :=
-           Sites.Tr_Template
-             (Msgid   => "text {0}",
-              Ctxt    => "error",
-              Params  => [1 => To_String_Type (Param)],
-              Default => To_String_Type ("default"));
+           String_Types.To_String_Type
+             (Sites.Tr_Template
+                (Msgid   => "text {0}",
+                 Ctxt    => "error",
+                 Params  => [1 => Sites.To_Param (Aclida_Parse_Support.To_UTF (To_String_Type (Param)))],
+                 Default => "default"));
          Assert (To_Latin_1 (Result) = "text {0}", "the translator answered");
          Assert
            ((To_Latin_1 (Seen_Params) = "<redacted>|") = Masked,
@@ -604,11 +638,12 @@ package body Aclida_I18n_Failure_Tests is
       procedure Check (Param : String; Masked : Boolean) is
       begin
          Result :=
-           Sites.Tr_Template
-             (Msgid   => "text {0}",
-              Ctxt    => "error",
-              Params  => [1 => To_String_Type (Param)],
-              Default => To_String_Type ("default"));
+           String_Types.To_String_Type
+             (Sites.Tr_Template
+                (Msgid   => "text {0}",
+                 Ctxt    => "error",
+                 Params  => [1 => Sites.To_Param (Aclida_Parse_Support.To_UTF (To_String_Type (Param)))],
+                 Default => "default"));
          Assert (To_Latin_1 (Result) = "text {0}", "the translator answered");
          Assert
            ((To_Latin_1 (Seen_Params) = "<redacted>|") = Masked,
@@ -640,19 +675,22 @@ package body Aclida_I18n_Failure_Tests is
    begin
       Reset;
       Seam.Add_Sensitive_Value (Secret);
-      Assert (To_Latin_1 (Sites.Opaque (To_String_Type ("a,s3cr3t,b"))) = "a," & Marker & ",b", "joined");
-      Assert (To_Latin_1 (Sites.Opaque (To_String_Type ("xS3CR3Ty"))) = "x" & Marker & "y", "inside a word, folded");
+      Assert (To_Latin_1 (String_Types.To_String_Type (Sites.Opaque ("a,s3cr3t,b"))) = "a," & Marker & ",b", "joined");
       Assert
-        (To_Latin_1 (Sites.Opaque (To_String_Type ("s3cr3t and s3CR3T"))) = Marker & " and " & Marker,
+        (To_Latin_1 (String_Types.To_String_Type (Sites.Opaque ("xS3CR3Ty"))) = "x" & Marker & "y",
+         "inside a word, folded");
+      Assert
+        (To_Latin_1 (String_Types.To_String_Type (Sites.Opaque ("s3cr3t and s3CR3T"))) = Marker & " and " & Marker,
          "every occurrence");
-      Assert (To_Latin_1 (Sites.Opaque (To_String_Type ("nothing here"))) = "nothing here", "untouched");
+      Assert (To_Latin_1 (String_Types.To_String_Type (Sites.Opaque ("nothing here"))) = "nothing here", "untouched");
 
       --  The bound of a failure text cuts the secret after "s3c": the remnant goes too.
       declare
          Octets   : constant Aclida.UTF_8.UTF_8_String :=
            String'(1 .. Kept - 3 => 'z') & "s3cr3t" & String'(1 .. 40 => 'y');
          Cut_Text : constant String_Type := To_String_Type (Aclida.CLI.Context.Bounded_Failure_Text (Octets));
-         Opaque   : constant String_Type := Sites.Opaque (Cut_Text);
+         Opaque   : constant String_Type :=
+           String_Types.To_String_Type (Sites.Opaque (Aclida_Parse_Support.To_UTF (Cut_Text)));
          Latin    : constant String := To_Latin_1 (Opaque);
       begin
          Assert (Length (Cut_Text) = Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH, "the text was cut at its bound");
@@ -662,7 +700,7 @@ package body Aclida_I18n_Failure_Tests is
             "the cut remnant of the value is masked");
       end;
       Seam.Clear_Sensitive_Values;
-      Assert (To_Latin_1 (Sites.Opaque (To_String_Type ("a s3cr3t"))) = "a s3cr3t", "no value, no change");
+      Assert (To_Latin_1 (String_Types.To_String_Type (Sites.Opaque ("a s3cr3t"))) = "a s3cr3t", "no value, no change");
    end Test_Opaque_Text_Loses_Every_Occurrence;
 
    --  The exception message of a failing translator is masked when it holds a value,
@@ -695,13 +733,16 @@ package body Aclida_I18n_Failure_Tests is
       Seam.Add_Sensitive_Value (To_String_Type ("ab"));
       Seam.Add_Sensitive_Value (To_String_Type ("abcdef"));
       Assert
-        (To_Latin_1 (Sites.Opaque (To_String_Type ("id=abcdef;"))) = "id=" & Marker & ";",
-         "a value inside another leaves no remnant: " & To_Latin_1 (Sites.Opaque (To_String_Type ("id=abcdef;"))));
+        (To_Latin_1 (String_Types.To_String_Type (Sites.Opaque ("id=abcdef;"))) = "id=" & Marker & ";",
+         "a value inside another leaves no remnant: "
+         & To_Latin_1 (String_Types.To_String_Type (Sites.Opaque ("id=abcdef;"))));
 
       Reset;
       Seam.Add_Sensitive_Value (To_String_Type ("abc"));
       Seam.Add_Sensitive_Value (To_String_Type ("cde"));
-      Assert (To_Latin_1 (Sites.Opaque (To_String_Type ("abcde"))) = Marker, "overlapping values leave no remnant");
+      Assert
+        (To_Latin_1 (String_Types.To_String_Type (Sites.Opaque ("abcde"))) = Marker,
+         "overlapping values leave no remnant");
 
       Reset;
       Seam.Add_Sensitive_Value (To_String_Type ("e"));
@@ -710,7 +751,8 @@ package body Aclida_I18n_Failure_Tests is
          Octets   : constant Aclida.UTF_8.UTF_8_String :=
            String'(1 .. Kept - 3 => 'q') & "xyzzy" & String'(1 .. 40 => 'q');
          Cut_Text : constant String_Type := To_String_Type (Aclida.CLI.Context.Bounded_Failure_Text (Octets));
-         Latin    : constant String := To_Latin_1 (Sites.Opaque (Cut_Text));
+         Latin    : constant String :=
+           To_Latin_1 (String_Types.To_String_Type (Sites.Opaque (Aclida_Parse_Support.To_UTF (Cut_Text))));
       begin
          Assert
            (Latin (Latin'Last - Aclida.CLI.Context.TRUNCATION_MARKER'Length - Marker'Length + 1 .. Latin'Last)
@@ -732,18 +774,20 @@ package body Aclida_I18n_Failure_Tests is
       procedure Check_Param (Param : String; Masked : Boolean) is
       begin
          Result :=
-           Sites.Tr_Template
-             (Msgid   => "text {0}",
-              Ctxt    => "error",
-              Params  => [1 => To_String_Type (Param)],
-              Default => To_String_Type ("default"));
+           String_Types.To_String_Type
+             (Sites.Tr_Template
+                (Msgid   => "text {0}",
+                 Ctxt    => "error",
+                 Params  => [1 => Sites.To_Param (Aclida_Parse_Support.To_UTF (To_String_Type (Param)))],
+                 Default => "default"));
          Assert
            ((To_Latin_1 (Seen_Params) = Marker & "|") = Masked,
             "parameter '" & Param & "' expected masked =" & Boolean'Image (Masked) & ": " & To_Latin_1 (Seen_Params));
       end Check_Param;
 
       function Opaque (Text : String) return String
-      is (To_Latin_1 (Sites.Opaque (To_String_Type (Text))));
+      is (To_Latin_1
+            (String_Types.To_String_Type (Sites.Opaque (Aclida_Parse_Support.To_UTF (To_String_Type (Text))))));
    begin
       Arm (Recording'Access);
       Seam.Add_Sensitive_Value (Empty_String);
@@ -805,8 +849,12 @@ package body Aclida_I18n_Failure_Tests is
       Result : String_Type;
    begin
       Result :=
-        Sites.Tr_Template
-          (Msgid => "text {0}", Ctxt => "error", Params => [1 => Param], Default => To_String_Type ("default"));
+        String_Types.To_String_Type
+          (Sites.Tr_Template
+             (Msgid   => "text {0}",
+              Ctxt    => "error",
+              Params  => [1 => Sites.To_Param (Aclida_Parse_Support.To_UTF (Param))],
+              Default => "default"));
       Assert (To_Latin_1 (Result) = "text {0}", Label & ": the translator answered");
       Assert
         ((To_Latin_1 (Seen_Params) = "<redacted>|") = Masked,
@@ -854,8 +902,10 @@ package body Aclida_I18n_Failure_Tests is
       Seam.Add_Sensitive_Value (To_String_Type (String'(1 .. Kept + 1 => 'q')));
       Assert (Length (Cut_Text) = Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH, "the text was cut at its bound");
       Assert
-        (To_Latin_1 (Sites.Opaque (Cut_Text)) = Marker & Aclida.CLI.Context.TRUNCATION_MARKER,
-         "the kept part is masked, the marker is intact: " & To_Latin_1 (Sites.Opaque (Cut_Text)));
+        (To_Latin_1 (String_Types.To_String_Type (Sites.Opaque (Aclida_Parse_Support.To_UTF (Cut_Text))))
+         = Marker & Aclida.CLI.Context.TRUNCATION_MARKER,
+         "the kept part is masked, the marker is intact: "
+         & To_Latin_1 (String_Types.To_String_Type (Sites.Opaque (Aclida_Parse_Support.To_UTF (Cut_Text)))));
    end Test_Secret_Longer_Than_Kept_Text;
 
    --  The lower case of the scan keeps the length of the text, so a position in the lower-cased
@@ -920,11 +970,14 @@ package body Aclida_I18n_Failure_Tests is
    procedure Test_Empty_Translation_Tr_Template_Uses_Default (T : in out I18n_Failure_Test) is
       --@covers llr_16_i18n.3
       pragma Unreferenced (T);
-      One_Param : constant Sites.Param_Array := [1 => To_String_Type ("x")];
+      One_Param : constant Sites.Param_Array := [1 => Sites.To_Param ("x")];
    begin
       Arm_Empty;
       Assert
-        (To_Latin_1 (Sites.Tr_Template ("Unit {0} is bad", "error", One_Param, To_String_Type ("Unit x is bad")))
+        (To_Latin_1
+           (String_Types.To_String_Type
+              (Sites.Tr_Template
+                 (Msgid => "Unit {0} is bad", Ctxt => "error", Params => One_Param, Default => "Unit x is bad")))
          = "Unit x is bad",
          "Tr_Template shall render the expanded Default when the translation is empty");
       Assert (Spy_Calls = 1, "Tr_Template: the translator shall be called once");
@@ -934,13 +987,14 @@ package body Aclida_I18n_Failure_Tests is
    procedure Test_Empty_Translation_Tr_Template_ST_Uses_Default (T : in out I18n_Failure_Test) is
       --@covers llr_16_i18n.3
       pragma Unreferenced (T);
-      One_Param : constant Sites.Param_Array := [1 => To_String_Type ("x")];
+      One_Param : constant Sites.Param_Array := [1 => Sites.To_Param ("x")];
    begin
       Arm_Empty;
       Assert
         (To_Latin_1
-           (Sites.Tr_Template_ST
-              (To_String_Type ("Unit {0} is bad"), "error", One_Param, To_String_Type ("Unit x is bad")))
+           (String_Types.To_String_Type
+              (Sites.Tr_Template
+                 (Msgid => "Unit {0} is bad", Ctxt => "error", Params => One_Param, Default => "Unit x is bad")))
          = "Unit x is bad",
          "Tr_Template_ST shall render the expanded Default when the translation is empty");
       Assert (Spy_Calls = 1, "Tr_Template_ST: the translator shall be called once");
@@ -950,11 +1004,12 @@ package body Aclida_I18n_Failure_Tests is
    procedure Test_Empty_Translation_Tr_Text_Carries_Default (T : in out I18n_Failure_Test) is
       --@covers llr_16_i18n.3
       pragma Unreferenced (T);
-      One_Param : constant Sites.Param_Array := [1 => To_String_Type ("x")];
+      One_Param : constant Sites.Param_Array := [1 => Sites.To_Param ("x")];
       Text      : Aclida.CLI.I18n.Translated_Text;
    begin
       Arm_Empty;
-      Text := Sites.Tr_Text ("Unit {0} is bad", "error", One_Param, To_String_Type ("Unit x is bad"));
+      Text :=
+        Sites.Tr_Text (Msgid => "Unit {0} is bad", Ctxt => "error", Params => One_Param, Default => "Unit x is bad");
       Assert
         (To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Text (Text))) = "Unit x is bad",
          "Tr_Text shall carry the Default when the translation is empty");
@@ -968,11 +1023,20 @@ package body Aclida_I18n_Failure_Tests is
    procedure Test_Empty_Translation_Tr_Plural_Uses_Default (T : in out I18n_Failure_Test) is
       --@covers llr_16_i18n.3
       pragma Unreferenced (T);
-      Two : constant Sites.Param_Array := [1 => To_String_Type ("2")];
+      Two : constant Sites.Param_Array := [1 => Sites.To_Param ("2")];
    begin
       Arm_Empty;
       Assert
-        (To_Latin_1 (Sites.Tr_Plural ("{0} file", "{0} files", "ctx", 2, Two, To_String_Type ("2 files"))) = "2 files",
+        (To_Latin_1
+           (String_Types.To_String_Type
+              (Sites.Tr_Plural
+                 (Msgid        => "{0} file",
+                  Msgid_Plural => "{0} files",
+                  Ctxt         => "ctx",
+                  N            => 2,
+                  Params       => Two,
+                  Default      => "2 files")))
+         = "2 files",
          "Tr_Plural shall render the plural Default when the translation is empty");
       Assert (Spy_Calls = 1, "Tr_Plural: the translator shall be called once");
    end Test_Empty_Translation_Tr_Plural_Uses_Default;

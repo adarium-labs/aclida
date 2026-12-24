@@ -9,6 +9,7 @@
 --    @relation(FUNC-DIAG-001) @relation(FUNC-DIAG-002) @relation(FUNC-DIAG-003)
 --    @relation(FUNC-DIAG-004) @relation(FUNC-DIAG-006)
 
+with Aclida_Parse_Support;
 with Ada.Characters.Latin_1;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -40,7 +41,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
    function "+" (S : String) return String_Type renames To_String_Type;
 
    function Text (S : String) return Diag.Translated_Text
-   is (Calls.App_Text (+S));
+   is (Calls.App_Text (Aclida_Parse_Support.To_UTF (+S)));
 
    function Argv (Words : String) return Diag.String_List is
       Result : Diag.String_List;
@@ -557,8 +558,8 @@ package body Aclida_Diagnostics_Rendering_Tests is
         Calls.Tr_Text
           (Msgid   => "unknown option '{0}'",
            Ctxt    => "error",
-           Params  => [1 => +"--jsn"],
-           Default => +"unknown option '--jsn'");
+           Params  => [1 => Calls.To_Param ("--jsn")],
+           Default => "unknown option '--jsn'");
    begin
       Assert (Aclida.CLI.I18n.Msgid (M) = "unknown option '{0}'", "msgid kept");
       Assert (Aclida.CLI.I18n.Msgctxt (M) = "error", "msgctxt kept");

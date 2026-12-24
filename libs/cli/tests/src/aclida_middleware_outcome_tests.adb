@@ -1493,11 +1493,12 @@ package body Aclida_Middleware_Outcome_Tests is
       Handler_Translation_Armed := True;
       declare
          Ignored : constant String_Type :=
-           Aclida.CLI.I18n.Call_Sites.Tr_Template
-             (Msgid   => "handler probe",
-              Ctxt    => "error",
-              Params  => [To_String_Type ("probe")],
-              Default => To_String_Type ("probe"));
+           String_Types.To_String_Type
+             (Aclida.CLI.I18n.Call_Sites.Tr_Template
+                (Msgid   => "handler probe",
+                 Ctxt    => "error",
+                 Params  => [Aclida.CLI.I18n.Call_Sites.To_Param ("probe")],
+                 Default => "probe"));
          pragma Unreferenced (Ignored);
       begin
          null;

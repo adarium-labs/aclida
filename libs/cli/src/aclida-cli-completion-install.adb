@@ -9,8 +9,10 @@
 --    @relation(FUNC-SHELL-016)
 
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Text_Seam;
 with Aclida.OS_Ingress;
 with Aclida.CLI.Env_Text;
+with String_Types;
 
 package body Aclida.CLI.Completion.Install is
 
@@ -226,14 +228,21 @@ package body Aclida.CLI.Completion.Install is
             --  §4.6.AB (ctxt "error", D4): the whole guidance is one
             --  template; slot 0 carries the composed example command.
             return
-              I18n_Calls.Tr_Template
-                (Msgid   => "automatic installation is not available for PowerShell: append the script with '{0}'",
-                 Ctxt    => "error",
-                 Params  => [1 => App_Name & To_String_Type (" completion powershell >> $PROFILE")],
-                 Default =>
-                   To_String_Type ("automatic installation is not available for PowerShell: append the script with '")
-                   & App_Name
-                   & To_String_Type (" completion powershell >> $PROFILE'"));
+              String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "automatic installation is not available for PowerShell: append the script with '{0}'",
+                    Ctxt    => "error",
+                    Params  =>
+                      [1 =>
+                         I18n_Calls.To_Param
+                           (Aclida.CLI.Text_Seam.Message_Text_Of
+                              (App_Name & To_String_Type (" completion powershell >> $PROFILE")))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type
+                           ("automatic installation is not available for PowerShell: append the script with '")
+                         & App_Name
+                         & To_String_Type (" completion powershell >> $PROFILE'"))));
 
          when others            =>
             return Empty_String;

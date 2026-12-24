@@ -366,32 +366,42 @@ is
          --  blank of 'Image.
          return
            Validation_Failure
-             (I18n_Calls.Tr_Template
-                (Msgid   => "the length of the value is {0}, expected at least {1}",
-                 Ctxt    => "error",
-                 Params  => [To_String_Type (Count_Image (Len)), To_String_Type (Count_Image (C.Min_Length_Bound))],
-                 Default =>
-                   To_String_Type
-                     ("the length of the value is "
-                      & Count_Image (Len)
-                      & ", expected at least "
-                      & Count_Image (C.Min_Length_Bound))));
+             (String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the length of the value is {0}, expected at least {1}",
+                    Ctxt    => "error",
+                    Params  =>
+                      [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (Len)))),
+                       I18n_Calls.To_Param
+                         (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (C.Min_Length_Bound))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type
+                           ("the length of the value is "
+                            & Count_Image (Len)
+                            & ", expected at least "
+                            & Count_Image (C.Min_Length_Bound))))));
       end if;
 
       --  Max length
       if C.Max_Length_Bound < Natural'Last and then Len > C.Max_Length_Bound then
          return
            Validation_Failure
-             (I18n_Calls.Tr_Template
-                (Msgid   => "the length of the value is {0}, expected at most {1}",
-                 Ctxt    => "error",
-                 Params  => [To_String_Type (Count_Image (Len)), To_String_Type (Count_Image (C.Max_Length_Bound))],
-                 Default =>
-                   To_String_Type
-                     ("the length of the value is "
-                      & Count_Image (Len)
-                      & ", expected at most "
-                      & Count_Image (C.Max_Length_Bound))));
+             (String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the length of the value is {0}, expected at most {1}",
+                    Ctxt    => "error",
+                    Params  =>
+                      [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (Len)))),
+                       I18n_Calls.To_Param
+                         (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (C.Max_Length_Bound))))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type
+                           ("the length of the value is "
+                            & Count_Image (Len)
+                            & ", expected at most "
+                            & Count_Image (C.Max_Length_Bound))))));
       end if;
 
       --  Allowed values
@@ -410,15 +420,20 @@ is
                --  travels as one parameter (4.6.G limitation).
                return
                  Validation_Failure
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "value '{0}' is not one of the allowed values: {1}",
-                       Ctxt    => "error",
-                       Params  => [Value, Format_Value_List (C.Allowed_Values)],
-                       Default =>
-                         To_String_Type ("value '")
-                         & Value
-                         & To_String_Type ("' is not one of the allowed values: ")
-                         & Format_Value_List (C.Allowed_Values)));
+                   (String_Types.To_String_Type
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "value '{0}' is not one of the allowed values: {1}",
+                          Ctxt    => "error",
+                          Params  =>
+                            [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Value)),
+                             I18n_Calls.To_Param
+                               (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Value_List (C.Allowed_Values)))],
+                          Default =>
+                            Aclida.CLI.Text_Seam.Message_Text_Of
+                              (To_String_Type ("value '")
+                               & Value
+                               & To_String_Type ("' is not one of the allowed values: ")
+                               & Format_Value_List (C.Allowed_Values)))));
             end if;
          end;
       end if;
@@ -429,15 +444,20 @@ is
             if Value = To_String_Type (Value_Vectors.Element (C.Forbidden_Values, I)) then
                return
                  Validation_Failure
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "value '{0}' is one of the forbidden values: {1}",
-                       Ctxt    => "error",
-                       Params  => [Value, Format_Value_List (C.Forbidden_Values)],
-                       Default =>
-                         To_String_Type ("value '")
-                         & Value
-                         & To_String_Type ("' is one of the forbidden values: ")
-                         & Format_Value_List (C.Forbidden_Values)));
+                   (String_Types.To_String_Type
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "value '{0}' is one of the forbidden values: {1}",
+                          Ctxt    => "error",
+                          Params  =>
+                            [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Value)),
+                             I18n_Calls.To_Param
+                               (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Value_List (C.Forbidden_Values)))],
+                          Default =>
+                            Aclida.CLI.Text_Seam.Message_Text_Of
+                              (To_String_Type ("value '")
+                               & Value
+                               & To_String_Type ("' is one of the forbidden values: ")
+                               & Format_Value_List (C.Forbidden_Values)))));
             end if;
          end loop;
       end if;
@@ -454,19 +474,24 @@ is
                if not Has_Code_Point (Allowed, CT) then
                   return
                     Validation_Failure
-                      (I18n_Calls.Tr_Template
-                         (Msgid   => "the character {0} is not one of the allowed characters: {1}",
-                          Ctxt    => "error",
-                          Params  =>
-                            [Format_Character_Literal (CT),
-                             Format_Character_List
-                               (To_String_Type (Aclida.UTF_8_Storage.Value (C.Allowed_Characters)))],
-                          Default =>
-                            To_String_Type ("the character ")
-                            & Format_Character_Literal (CT)
-                            & To_String_Type (" is not one of the allowed characters: ")
-                            & Format_Character_List
-                                (To_String_Type (Aclida.UTF_8_Storage.Value (C.Allowed_Characters)))));
+                      (String_Types.To_String_Type
+                         (I18n_Calls.Tr_Template
+                            (Msgid   => "the character {0} is not one of the allowed characters: {1}",
+                             Ctxt    => "error",
+                             Params  =>
+                               [I18n_Calls.To_Param
+                                  (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Character_Literal (CT))),
+                                I18n_Calls.To_Param
+                                  (Aclida.CLI.Text_Seam.Message_Text_Of
+                                     (Format_Character_List
+                                        (To_String_Type (Aclida.UTF_8_Storage.Value (C.Allowed_Characters)))))],
+                             Default =>
+                               Aclida.CLI.Text_Seam.Message_Text_Of
+                                 (To_String_Type ("the character ")
+                                  & Format_Character_Literal (CT)
+                                  & To_String_Type (" is not one of the allowed characters: ")
+                                  & Format_Character_List
+                                      (To_String_Type (Aclida.UTF_8_Storage.Value (C.Allowed_Characters)))))));
                end if;
             end loop;
          end;
@@ -483,19 +508,24 @@ is
                if Has_Code_Point (Forbidden, CT) then
                   return
                     Validation_Failure
-                      (I18n_Calls.Tr_Template
-                         (Msgid   => "the character {0} is one of the forbidden characters: {1}",
-                          Ctxt    => "error",
-                          Params  =>
-                            [Format_Character_Literal (CT),
-                             Format_Character_List
-                               (To_String_Type (Aclida.UTF_8_Storage.Value (C.Forbidden_Characters)))],
-                          Default =>
-                            To_String_Type ("the character ")
-                            & Format_Character_Literal (CT)
-                            & To_String_Type (" is one of the forbidden characters: ")
-                            & Format_Character_List
-                                (To_String_Type (Aclida.UTF_8_Storage.Value (C.Forbidden_Characters)))));
+                      (String_Types.To_String_Type
+                         (I18n_Calls.Tr_Template
+                            (Msgid   => "the character {0} is one of the forbidden characters: {1}",
+                             Ctxt    => "error",
+                             Params  =>
+                               [I18n_Calls.To_Param
+                                  (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Character_Literal (CT))),
+                                I18n_Calls.To_Param
+                                  (Aclida.CLI.Text_Seam.Message_Text_Of
+                                     (Format_Character_List
+                                        (To_String_Type (Aclida.UTF_8_Storage.Value (C.Forbidden_Characters)))))],
+                             Default =>
+                               Aclida.CLI.Text_Seam.Message_Text_Of
+                                 (To_String_Type ("the character ")
+                                  & Format_Character_Literal (CT)
+                                  & To_String_Type (" is one of the forbidden characters: ")
+                                  & Format_Character_List
+                                      (To_String_Type (Aclida.UTF_8_Storage.Value (C.Forbidden_Characters)))))));
                end if;
             end loop;
          end;
@@ -519,14 +549,20 @@ is
             if not OK then
                return
                  Validation_Failure
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "the value does not start with '{0}'",
-                       Ctxt    => "error",
-                       Params  => [1 => To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Prefix))],
-                       Default =>
-                         To_String_Type ("the value does not start with '")
-                         & To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Prefix))
-                         & To_String_Type ("'")));
+                   (String_Types.To_String_Type
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "the value does not start with '{0}'",
+                          Ctxt    => "error",
+                          Params  =>
+                            [1 =>
+                               I18n_Calls.To_Param
+                                 (Aclida.CLI.Text_Seam.Message_Text_Of
+                                    (To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Prefix))))],
+                          Default =>
+                            Aclida.CLI.Text_Seam.Message_Text_Of
+                              (To_String_Type ("the value does not start with '")
+                               & To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Prefix))
+                               & To_String_Type ("'")))));
             end if;
          end;
       end if;
@@ -550,14 +586,20 @@ is
             if not OK then
                return
                  Validation_Failure
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "the value does not end with '{0}'",
-                       Ctxt    => "error",
-                       Params  => [1 => To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Suffix))],
-                       Default =>
-                         To_String_Type ("the value does not end with '")
-                         & To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Suffix))
-                         & To_String_Type ("'")));
+                   (String_Types.To_String_Type
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "the value does not end with '{0}'",
+                          Ctxt    => "error",
+                          Params  =>
+                            [1 =>
+                               I18n_Calls.To_Param
+                                 (Aclida.CLI.Text_Seam.Message_Text_Of
+                                    (To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Suffix))))],
+                          Default =>
+                            Aclida.CLI.Text_Seam.Message_Text_Of
+                              (To_String_Type ("the value does not end with '")
+                               & To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Suffix))
+                               & To_String_Type ("'")))));
             end if;
          end;
       end if;
@@ -567,14 +609,20 @@ is
          if not Has_Substring (Value, To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Substring))) then
             return
               Validation_Failure
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the value does not contain '{0}'",
-                    Ctxt    => "error",
-                    Params  => [1 => To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Substring))],
-                    Default =>
-                      To_String_Type ("the value does not contain '")
-                      & To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Substring))
-                      & To_String_Type ("'")));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "the value does not contain '{0}'",
+                       Ctxt    => "error",
+                       Params  =>
+                         [1 =>
+                            I18n_Calls.To_Param
+                              (Aclida.CLI.Text_Seam.Message_Text_Of
+                                 (To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Substring))))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type ("the value does not contain '")
+                            & To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Substring))
+                            & To_String_Type ("'")))));
          end if;
       end if;
 
@@ -1847,19 +1895,27 @@ is
       if Self.Negated then
          return
            Aclida.CLI.Text_Seam.Message_Text_Of
-             (I18n_Calls.Tr_Template
-                (Msgid   => "the value of '{0}' is not one of the allowed values",
-                 Ctxt    => "error",
-                 Params  => [1 => To_String_Type (Name)],
-                 Default => To_String_Type ("the value of '" & Name & "' is not one of the allowed values")));
+             (String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the value of '{0}' is not one of the allowed values",
+                    Ctxt    => "error",
+                    Params  =>
+                      [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name)))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("the value of '" & Name & "' is not one of the allowed values")))));
       else
          return
            Aclida.CLI.Text_Seam.Message_Text_Of
-             (I18n_Calls.Tr_Template
-                (Msgid   => "the value of '{0}' is one of the allowed values",
-                 Ctxt    => "error",
-                 Params  => [1 => To_String_Type (Name)],
-                 Default => To_String_Type ("the value of '" & Name & "' is one of the allowed values")));
+             (String_Types.To_String_Type
+                (I18n_Calls.Tr_Template
+                   (Msgid   => "the value of '{0}' is one of the allowed values",
+                    Ctxt    => "error",
+                    Params  =>
+                      [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name)))],
+                    Default =>
+                      Aclida.CLI.Text_Seam.Message_Text_Of
+                        (To_String_Type ("the value of '" & Name & "' is one of the allowed values")))));
       end if;
    end To_String;
 
@@ -1956,47 +2012,68 @@ is
          when Lt            =>
             return
               Aclida.CLI.Text_Seam.Message_Text_Of
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the length of '{0}' is less than {1}",
-                    Ctxt    => "error",
-                    Params  => [To_String_Type (Name), To_String_Type (Low)],
-                    Default => To_String_Type (Head & "is less than " & Low)));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "the length of '{0}' is less than {1}",
+                       Ctxt    => "error",
+                       Params  =>
+                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
+                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Low)))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Head & "is less than " & Low)))));
 
          when Le            =>
             return
               Aclida.CLI.Text_Seam.Message_Text_Of
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the length of '{0}' is at most {1}",
-                    Ctxt    => "error",
-                    Params  => [To_String_Type (Name), To_String_Type (Low)],
-                    Default => To_String_Type (Head & "is at most " & Low)));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "the length of '{0}' is at most {1}",
+                       Ctxt    => "error",
+                       Params  =>
+                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
+                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Low)))],
+                       Default => Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Head & "is at most " & Low)))));
 
          when Gt            =>
             return
               Aclida.CLI.Text_Seam.Message_Text_Of
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the length of '{0}' is more than {1}",
-                    Ctxt    => "error",
-                    Params  => [To_String_Type (Name), To_String_Type (Low)],
-                    Default => To_String_Type (Head & "is more than " & Low)));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "the length of '{0}' is more than {1}",
+                       Ctxt    => "error",
+                       Params  =>
+                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
+                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Low)))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Head & "is more than " & Low)))));
 
          when Ge            =>
             return
               Aclida.CLI.Text_Seam.Message_Text_Of
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the length of '{0}' is at least {1}",
-                    Ctxt    => "error",
-                    Params  => [To_String_Type (Name), To_String_Type (Low)],
-                    Default => To_String_Type (Head & "is at least " & Low)));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "the length of '{0}' is at least {1}",
+                       Ctxt    => "error",
+                       Params  =>
+                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
+                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Low)))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Head & "is at least " & Low)))));
 
          when In_Range_Kind =>
             return
               Aclida.CLI.Text_Seam.Message_Text_Of
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the length of '{0}' is in the range {1} .. {2}",
-                    Ctxt    => "error",
-                    Params  => [To_String_Type (Name), To_String_Type (Low), To_String_Type (High)],
-                    Default => To_String_Type (Head & "is in the range " & Low & " .. " & High)));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "the length of '{0}' is in the range {1} .. {2}",
+                       Ctxt    => "error",
+                       Params  =>
+                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
+                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Low))),
+                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (High)))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type (Head & "is in the range " & Low & " .. " & High)))));
       end case;
    end To_String;
 
@@ -2101,29 +2178,44 @@ is
          when Starts_With_Kind =>
             return
               Aclida.CLI.Text_Seam.Message_Text_Of
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the value of '{0}' starts with '{1}'",
-                    Ctxt    => "error",
-                    Params  => [To_String_Type (Name), To_String_Type (Pattern)],
-                    Default => To_String_Type ("the value of '" & Name & "' starts with '" & Pattern & "'")));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "the value of '{0}' starts with '{1}'",
+                       Ctxt    => "error",
+                       Params  =>
+                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
+                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Pattern)))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type ("the value of '" & Name & "' starts with '" & Pattern & "'")))));
 
          when Ends_With_Kind   =>
             return
               Aclida.CLI.Text_Seam.Message_Text_Of
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the value of '{0}' ends with '{1}'",
-                    Ctxt    => "error",
-                    Params  => [To_String_Type (Name), To_String_Type (Pattern)],
-                    Default => To_String_Type ("the value of '" & Name & "' ends with '" & Pattern & "'")));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "the value of '{0}' ends with '{1}'",
+                       Ctxt    => "error",
+                       Params  =>
+                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
+                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Pattern)))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type ("the value of '" & Name & "' ends with '" & Pattern & "'")))));
 
          when Contains_Kind    =>
             return
               Aclida.CLI.Text_Seam.Message_Text_Of
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the value of '{0}' contains '{1}'",
-                    Ctxt    => "error",
-                    Params  => [To_String_Type (Name), To_String_Type (Pattern)],
-                    Default => To_String_Type ("the value of '" & Name & "' contains '" & Pattern & "'")));
+                (String_Types.To_String_Type
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "the value of '{0}' contains '{1}'",
+                       Ctxt    => "error",
+                       Params  =>
+                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
+                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Pattern)))],
+                       Default =>
+                         Aclida.CLI.Text_Seam.Message_Text_Of
+                           (To_String_Type ("the value of '" & Name & "' contains '" & Pattern & "'")))));
       end case;
    end To_String;
 

@@ -28,6 +28,7 @@ with Ada.Finalization;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Unchecked_Deallocation;
+with String_Types;
 
 package body Aclida.CLI.Help.Builder
   with SPARK_Mode => Off
@@ -151,11 +152,12 @@ is
       return
         Variadic_Ellipsis
         & To_String_Type (" ")
-        & I18n_Calls.Tr_Template
-            (Msgid   => "{0} more",
-             Ctxt    => "help",
-             Params  => [1 => Count_Image],
-             Default => Count_Image & To_String_Type (" more"));
+        & String_Types.To_String_Type
+            (I18n_Calls.Tr_Template
+               (Msgid   => "{0} more",
+                Ctxt    => "help",
+                Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Count_Image))],
+                Default => Aclida.CLI.Text_Seam.Message_Text_Of (Count_Image & To_String_Type (" more"))));
    end Overflow_Marker;
 
    --  A blank section-group seed appended to a fresh group list slot before
@@ -1178,11 +1180,14 @@ is
                      Inner   : constant String_Type :=
                        (if Length (Message) > 0 then Label & To_String_Type (": ") & Message else Label);
                      Notice  : constant String_Type :=
-                       I18n_Calls.Tr_Template
-                         (Msgid   => "({0})",
-                          Ctxt    => "annotation",
-                          Params  => [1 => Inner],
-                          Default => To_String_Type ("(") & Inner & To_String_Type (")"));
+                       String_Types.To_String_Type
+                         (I18n_Calls.Tr_Template
+                            (Msgid   => "({0})",
+                             Ctxt    => "annotation",
+                             Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Inner))],
+                             Default =>
+                               Aclida.CLI.Text_Seam.Message_Text_Of
+                                 (To_String_Type ("(") & Inner & To_String_Type (")"))));
                   begin
                      Desc := (if Length (Desc) > 0 then Notice & To_String_Type (" ") & Desc else Notice);
                   end;

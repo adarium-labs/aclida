@@ -61,16 +61,25 @@
 --    - ADR-0006: String_Type-only public API
 
 with Aclida.UTF_8;
-with String_Types; use String_Types;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.I18n.Call_Sites
   with SPARK_Mode => Off
 is
 
+   --  One ordered parameter: UTF-8 text in the seam's private storage
+   --  (ADR-0045).  A string array element must be constrained, so UTF-8 text
+   --  reaches the helpers through To_Param, never as a bare unconstrained string.
+   type Param_Value is private;
+
+   --  The UTF-8 parameter Text (total: To_Stored stores a copy of it).
+   function To_Param (Text : Aclida.UTF_8.UTF_8_String) return Param_Value;
+
    --  Ordered parameters for one translated message (FUNC-I18N-004):
    --  values, counters, names — unformatted, unlocalized, in the fixed
    --  per-msgid order of the published message inventory.
-   type Param_Array is array (Positive range <>) of String_Type;
+   type Param_Array is array (Positive range <>) of Param_Value;
 
    ---------------------------------------------------------------------------
    --  Consultation Helpers  @relation(FUNC-I18N-003)
@@ -103,15 +112,15 @@ is
    --  @return The text the caller must render verbatim
    --  @pre Params'Length <= Max_Translation_Params
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-   function Tr_Template (Msgid : String; Ctxt : String; Params : Param_Array; Default : String_Type) return String_Type
-   with Pre => Params'Length <= Max_Translation_Params;
-
-   --  String_Type-msgid variant for templates carried as String_Type
-   --  fragments (e.g. the IR-carried pass-through sites — §4.4: the
-   --  msgid is the published literal, not a run-time override).
-   --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-   function Tr_Template_ST
-     (Msgid : String_Type; Ctxt : String; Params : Param_Array; Default : String_Type) return String_Type
+   --  The msgid is the published literal (§4.4), also when it is carried in a
+   --  String_Type fragment (the IR-carried pass-through sites): such a call
+   --  passes Message_Text_Of of the fragment.  Msgid, Ctxt, Default and the
+   --  result are UTF-8 (ADR-0045).
+   function Tr_Template
+     (Msgid   : Aclida.UTF_8.UTF_8_String;
+      Ctxt    : Aclida.UTF_8.UTF_8_String;
+      Params  : Param_Array;
+      Default : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    with Pre => Params'Length <= Max_Translation_Params;
 
    --  Plural consultation (ngettext shape, FUNC-I18N-006).  With no callback
@@ -134,8 +143,12 @@ is
    --  @pre Params'Length <= Max_Translation_Params
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004) @relation(FUNC-I18N-006)
    function Tr_Plural
-     (Msgid : String; Msgid_Plural : String; Ctxt : String; N : Natural; Params : Param_Array; Default : String_Type)
-      return String_Type
+     (Msgid        : Aclida.UTF_8.UTF_8_String;
+      Msgid_Plural : Aclida.UTF_8.UTF_8_String;
+      Ctxt         : Aclida.UTF_8.UTF_8_String;
+      N            : Natural;
+      Params       : Param_Array;
+      Default      : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    with Pre => Params'Length <= Max_Translation_Params;
 
    ---------------------------------------------------------------------------
@@ -154,27 +167,41 @@ is
    --  @return Msgid, Ctxt, Params and Text = Tr_Template (...)
    --  @pre Params'Length <= Max_Translation_Params
    --  @relation(FUNC-DIAG-001) @relation(FUNC-I18N-004)
-   function Tr_Text (Msgid : String; Ctxt : String; Params : Param_Array; Default : String_Type) return Translated_Text
+   function Tr_Text
+     (Msgid   : Aclida.UTF_8.UTF_8_String;
+      Ctxt    : Aclida.UTF_8.UTF_8_String;
+      Params  : Param_Array;
+      Default : Aclida.UTF_8.UTF_8_String) return Translated_Text
    with Pre => Params'Length <= Max_Translation_Params;
 
    --  Tr_Plural, keeping the singular msgid, msgctxt and parameters.
    --  @relation(FUNC-DIAG-001) @relation(FUNC-I18N-006)
    function Tr_Text_Plural
-     (Msgid : String; Msgid_Plural : String; Ctxt : String; N : Natural; Params : Param_Array; Default : String_Type)
-      return Translated_Text
+     (Msgid        : Aclida.UTF_8.UTF_8_String;
+      Msgid_Plural : Aclida.UTF_8.UTF_8_String;
+      Ctxt         : Aclida.UTF_8.UTF_8_String;
+      N            : Natural;
+      Params       : Param_Array;
+      Default      : Aclida.UTF_8.UTF_8_String) return Translated_Text
    with Pre => Params'Length <= Max_Translation_Params;
 
    --  An application text (With_Message, a validator message): shown as
    --  is, never sent to the framework seam; the Msgid stays empty.
    --  @relation(FUNC-DIAG-001)
-   function App_Text (Text : String_Type) return Translated_Text;
+   function App_Text (Text : Aclida.UTF_8.UTF_8_String) return Translated_Text;
 
    --  A text the framework does not format, to be passed as a parameter (the
    --  message of a user callback, a join of tokens): every occurrence of a
    --  registered sensitive value is replaced by the redaction marker, whatever
    --  the case and wherever it stands (llr_16_i18n.11).  The identity when no run
    --  registered a sensitive value.  Call it where the text is taken, before it
-   --  is cut, quoted or joined.
-   function Opaque (Text : String_Type) return String_Type;
+   --  is cut, quoted or joined.  UTF-8 in, UTF-8 out (ADR-0045).
+   function Opaque (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
+
+private
+
+   type Param_Value is record
+      Text : Aclida.UTF_8_Storage.Stored_String;
+   end record;
 
 end Aclida.CLI.I18n.Call_Sites;

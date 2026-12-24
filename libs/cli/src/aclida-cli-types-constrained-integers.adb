@@ -792,15 +792,19 @@ is
    begin
       return
         Text_Of
-          (I18n_Calls.Tr_Template
-             (Msgid   => "value '{0}' is not an integer in the range {1}",
-              Ctxt    => "error",
-              Params  => [Value_Text, Range_Text],
-              Default =>
-                To_String_Type ("value '")
-                & Value_Text
-                & To_String_Type ("' is not an integer in the range ")
-                & Range_Text));
+          (String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "value '{0}' is not an integer in the range {1}",
+                 Ctxt    => "error",
+                 Params  =>
+                   [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Value_Text)),
+                    I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Range_Text))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type ("value '")
+                      & Value_Text
+                      & To_String_Type ("' is not an integer in the range ")
+                      & Range_Text))));
    end Invalid_Integer_Message;
 
    --  A custom validator failure is reported with the validator's own text

@@ -8,6 +8,7 @@
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Text_Seam;
 with Aclida.UTF_8_Storage;
+with String_Types;
 
 --  SPARK_Mode Off boundary (human decision A5, lot 3, 2026-11-30). The body
 --  allocates the tagged extensions of the parent's private Enum_Argument and
@@ -256,11 +257,16 @@ is
    begin
       return
         Seam.To_UTF_8_Text
-          (I18n_Calls.Tr_Template
-             (Msgid   => "value '{0}' is not one of the allowed values: {1}",
-              Ctxt    => "error",
-              Params  => [To_String_Type (Value), To_String_Type (Allowed)],
-              Default => To_String_Type ("value '" & Value & "' is not one of the allowed values: " & Allowed)));
+          (String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "value '{0}' is not one of the allowed values: {1}",
+                 Ctxt    => "error",
+                 Params  =>
+                   [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Value))),
+                    I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Allowed)))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type ("value '" & Value & "' is not one of the allowed values: " & Allowed)))));
    end Invalid_Message;
 
    ---------------------------------------------------------------------------

@@ -622,26 +622,33 @@ is
    function Invalid_Float_Message (Value : Aclida.UTF_8.UTF_8_String) return String_Type is
    begin
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "value '{0}' is not a number",
-           Ctxt    => "error",
-           Params  => [1 => To_String_Type (Value)],
-           Default => To_String_Type ("value '") & To_String_Type (Value) & To_String_Type ("' is not a number"));
+        String_Types.To_String_Type
+          (I18n_Calls.Tr_Template
+             (Msgid   => "value '{0}' is not a number",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Value)))],
+              Default =>
+                Aclida.CLI.Text_Seam.Message_Text_Of
+                  (To_String_Type ("value '") & To_String_Type (Value) & To_String_Type ("' is not a number"))));
    end Invalid_Float_Message;
 
    function Float_Out_Of_Range_Message
      (Value : Aclida.UTF_8.UTF_8_String; Range_Description : Aclida.UTF_8.UTF_8_String) return String_Type is
    begin
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "value '{0}' is not in the range {1}",
-           Ctxt    => "error",
-           Params  => [To_String_Type (Value), To_String_Type (Range_Description)],
-           Default =>
-             To_String_Type ("value '")
-             & To_String_Type (Value)
-             & To_String_Type ("' is not in the range ")
-             & To_String_Type (Range_Description));
+        String_Types.To_String_Type
+          (I18n_Calls.Tr_Template
+             (Msgid   => "value '{0}' is not in the range {1}",
+              Ctxt    => "error",
+              Params  =>
+                [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Value))),
+                 I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Range_Description)))],
+              Default =>
+                Aclida.CLI.Text_Seam.Message_Text_Of
+                  (To_String_Type ("value '")
+                   & To_String_Type (Value)
+                   & To_String_Type ("' is not in the range ")
+                   & To_String_Type (Range_Description))));
    end Float_Out_Of_Range_Message;
 
    --  A custom validator failure is reported with the validator's own text

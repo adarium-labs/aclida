@@ -48,22 +48,28 @@ package body Aclida.CLI.Rule_Witnesses is
       if Eff_Desc = To_String_Type ("unconditional failure") then
          --  I18N-LOCALIZATION (§4.6.Q, ctxt "error", D4 identity).
          return
-           I18n_Calls.Tr_Template
-             (Msgid   => "this combination is not allowed: {0}",
-              Ctxt    => "error",
-              Params  => [1 => Cond_Desc],
-              Default => To_String_Type ("this combination is not allowed: ") & Cond_Desc);
+           String_Types.To_String_Type
+             (I18n_Calls.Tr_Template
+                (Msgid   => "this combination is not allowed: {0}",
+                 Ctxt    => "error",
+                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Cond_Desc))],
+                 Default =>
+                   Aclida.CLI.Text_Seam.Message_Text_Of
+                     (To_String_Type ("this combination is not allowed: ") & Cond_Desc)));
       end if;
 
       --  General case: describe what's required and when.
       --  I18N-LOCALIZATION (§4.6.Q, D4): the "when" join is routed as one
       --  template carrying the two already-translated descriptions.
       return
-        I18n_Calls.Tr_Template
-          (Msgid   => "{0} when {1}",
-           Ctxt    => "error",
-           Params  => [Eff_Desc, Cond_Desc],
-           Default => Eff_Desc & To_String_Type (" when ") & Cond_Desc);
+        String_Types.To_String_Type
+          (I18n_Calls.Tr_Template
+             (Msgid   => "{0} when {1}",
+              Ctxt    => "error",
+              Params  =>
+                [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Eff_Desc)),
+                 I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Cond_Desc))],
+              Default => Aclida.CLI.Text_Seam.Message_Text_Of (Eff_Desc & To_String_Type (" when ") & Cond_Desc)));
    end Generate_Auto_Message;
 
    ---------------------------------------------------------------------------
@@ -140,14 +146,21 @@ package body Aclida.CLI.Rule_Witnesses is
                   return
                     Validation_Failure
                       (Aclida.CLI.Text_Seam.Message_Text_Of
-                         (I18n_Calls.Tr_Template
-                            (Msgid   => "{0} when {1}",
-                             Ctxt    => "error",
-                             Params  =>
-                               [Aclida.CLI.I18n.Call_Sites.Opaque (Effect_Error),
-                                To_String_Type (R.Condition.To_String)],
-                             Default =>
-                               Effect_Error & To_String_Type (" when ") & To_String_Type (R.Condition.To_String))));
+                         (String_Types.To_String_Type
+                            (I18n_Calls.Tr_Template
+                               (Msgid   => "{0} when {1}",
+                                Ctxt    => "error",
+                                Params  =>
+                                  [I18n_Calls.To_Param
+                                     (Aclida.CLI.I18n.Call_Sites.Opaque
+                                        (Aclida.CLI.Text_Seam.Message_Text_Of (Effect_Error))),
+                                   I18n_Calls.To_Param
+                                     (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (R.Condition.To_String)))],
+                                Default =>
+                                  Aclida.CLI.Text_Seam.Message_Text_Of
+                                    (Effect_Error
+                                     & To_String_Type (" when ")
+                                     & To_String_Type (R.Condition.To_String))))));
                else
                   --  Generate message from condition and effect
                   return
