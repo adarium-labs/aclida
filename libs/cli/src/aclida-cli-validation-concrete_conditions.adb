@@ -277,7 +277,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    begin
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error"): surfaces in
       --  " when always" contexts.
-      return Aclida.CLI.Text_Seam.Message_Text_Of (I18n_Calls.Tr (To_String_Type ("always"), "error"));
+      return Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (I18n_Calls.Tr ("always", "error")));
    end To_String;
 
    overriding
@@ -307,7 +307,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       pragma Unreferenced (Self);
    begin
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error").
-      return Aclida.CLI.Text_Seam.Message_Text_Of (I18n_Calls.Tr (To_String_Type ("never"), "error"));
+      return Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (I18n_Calls.Tr ("never", "error")));
    end To_String;
 
    overriding

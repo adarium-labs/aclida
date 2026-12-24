@@ -100,7 +100,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    begin
       if Self.Count = 0 then
          --  I18N-LOCALIZATION (§4.6.R, ctxt "error").
-         return I18n_Calls.Tr (To_String_Type ("no requirements"), "error");
+         return To_String_Type (I18n_Calls.Tr ("no requirements", "error"));
       elsif Self.Count = 1 then
          --  §4.6.R (D4 identity): the display name ("--long" / "<name>")
          --  travels as the parameter, the quotes stay inside the msgid.
@@ -319,7 +319,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          --  I18N-LOCALIZATION (§4.6.R, ctxt "error").  (The To_String
          --  "unconditional failure" below is NOT routed: internal sentinel.)
          return
-           Failure_Of_Text (I18n_Calls.Tr (To_String_Type ("the command line does not satisfy a constraint"), "error"));
+           Failure_Of_Text (To_String_Type (I18n_Calls.Tr ("the command line does not satisfy a constraint", "error")));
       end if;
    end Evaluate;
 

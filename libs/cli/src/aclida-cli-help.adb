@@ -488,19 +488,19 @@ is
    begin
       case Arity.Kind is
          when Ari.Zero_Or_One  =>
-            return I18n_Calls.Tr (To_String_Type ("(optional)"), "annotation");
+            return To_String_Type (I18n_Calls.Tr ("(optional)", "annotation"));
 
          when Ari.Zero_Or_More =>
-            return I18n_Calls.Tr (To_String_Type ("(optional, multiple values)"), "annotation");
+            return To_String_Type (I18n_Calls.Tr ("(optional, multiple values)", "annotation"));
 
          when Ari.One_Or_More  =>
-            return I18n_Calls.Tr (To_String_Type ("(required, 1 or more values)"), "annotation");
+            return To_String_Type (I18n_Calls.Tr ("(required, 1 or more values)", "annotation"));
 
          when Ari.Exactly_N    =>
             if Arity.Exact_Count = 1 then
                return
                  Aclida.CLI.Style_Seam.Render
-                   (Required_Marker, I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"), Caps);
+                   (Required_Marker, To_String_Type (I18n_Calls.Tr ("(required)", "annotation")), Caps);
             else
                return
                  I18n_Calls.Tr_Template
@@ -515,7 +515,7 @@ is
 
          when Ari.At_Least_N   =>
             if Arity.Min_Count = 1 then
-               return I18n_Calls.Tr (To_String_Type ("(required, 1 or more values)"), "annotation");
+               return To_String_Type (I18n_Calls.Tr ("(required, 1 or more values)", "annotation"));
             else
                return
                  I18n_Calls.Tr_Template
@@ -532,7 +532,7 @@ is
             if Arity.Max_Count = 0 then
                return Empty_String;
             elsif Arity.Max_Count = 1 then
-               return I18n_Calls.Tr (To_String_Type ("(optional)"), "annotation");
+               return To_String_Type (I18n_Calls.Tr ("(optional)", "annotation"));
             else
                return
                  I18n_Calls.Tr_Template
@@ -547,11 +547,11 @@ is
 
          when Ari.Range_N_M    =>
             if Arity.Range_Min = 0 and then Arity.Range_Max = 1 then
-               return I18n_Calls.Tr (To_String_Type ("(optional)"), "annotation");
+               return To_String_Type (I18n_Calls.Tr ("(optional)", "annotation"));
             elsif Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
                return
                  Aclida.CLI.Style_Seam.Render
-                   (Required_Marker, I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"), Caps);
+                   (Required_Marker, To_String_Type (I18n_Calls.Tr ("(required)", "annotation")), Caps);
             else
                return
                  I18n_Calls.Tr_Template
@@ -597,7 +597,7 @@ is
                To_String_Type ("(exactly") & To_String_Type (Natural'Image (N)) & To_String_Type (" values)")));
 
       function One_Or_More_Values return String_Type
-      is (I18n_Calls.Tr (To_String_Type ("(1 or more values)"), "annotation"));
+      is (To_String_Type (I18n_Calls.Tr ("(1 or more values)", "annotation")));
 
       function At_Least_Values (N : Natural) return String_Type
       is (I18n_Calls.Tr_Template

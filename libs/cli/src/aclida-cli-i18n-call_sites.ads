@@ -60,6 +60,7 @@
 --    - ADR-0027: Framework-Agnostic Translation Seam (primary)
 --    - ADR-0006: String_Type-only public API
 
+with Aclida.UTF_8;
 with String_Types; use String_Types;
 
 package Aclida.CLI.I18n.Call_Sites
@@ -85,7 +86,7 @@ is
    --  @param Ctxt The published msgctxt of the inventory row
    --  @return The text the caller must render verbatim
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-   function Tr (Msgid : String_Type; Ctxt : String) return String_Type;
+   function Tr (Msgid : Aclida.UTF_8.UTF_8_String; Ctxt : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    --  Canonical-template consultation (decision D4, tech-spec §4.4).
    --  With no callback active, Default (the call site's historical

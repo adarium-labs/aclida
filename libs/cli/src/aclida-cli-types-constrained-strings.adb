@@ -357,7 +357,7 @@ is
    begin
       --  Require_Non_Empty
       if C.Require_Non_Empty and then Len = 0 then
-         return Validation_Failure (I18n_Calls.Tr (To_String_Type ("the value is empty"), "error"));
+         return Validation_Failure (To_String_Type (I18n_Calls.Tr ("the value is empty", "error")));
       end if;
 
       --  Min length

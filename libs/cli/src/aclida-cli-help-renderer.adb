@@ -27,6 +27,7 @@ with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.Help.List_Layout;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Style_Seam;
 with Aclida.Style;
 with Termicap.Capabilities;
@@ -242,7 +243,7 @@ is
          when Annot_Repeatable              =>
             --  msgid "(repeatable)", ctxt "annotation" (FUNC-HELP-015),
             --  translated at render time.  @relation(FUNC-HELP-015)
-            return I18n_Calls.Tr (Ann.Text, "annotation");
+            return To_String_Type (I18n_Calls.Tr (Aclida.CLI.Text_Seam.Message_Text_Of (Ann.Text), "annotation"));
 
          when Annot_Delimiters              =>
             --  Same style as the Repeatable annotation (FUNC-HELP-021)
@@ -307,11 +308,11 @@ is
                --  §4.6.E: attribute-only variants are published literals
                --  (ctxt "annotation"); identity returns them unchanged.
                if Ann.Is_Sensitive and then Ann.Allow_Empty then
-                  return I18n_Calls.Tr (To_String_Type ("[sensitive, empty value accepted]"), "annotation");
+                  return To_String_Type (I18n_Calls.Tr ("[sensitive, empty value accepted]", "annotation"));
                elsif Ann.Is_Sensitive then
-                  return I18n_Calls.Tr (To_String_Type ("[sensitive]"), "annotation");
+                  return To_String_Type (I18n_Calls.Tr ("[sensitive]", "annotation"));
                elsif Ann.Allow_Empty then
-                  return I18n_Calls.Tr (To_String_Type ("[empty value accepted]"), "annotation");
+                  return To_String_Type (I18n_Calls.Tr ("[empty value accepted]", "annotation"));
                else
                   return Empty_String;
                end if;
@@ -323,10 +324,10 @@ is
                Attrs : String_Type := Empty_String;
             begin
                if Ann.Is_Sensitive then
-                  Attrs := I18n_Calls.Tr (To_String_Type (", sensitive"), "annotation");
+                  Attrs := To_String_Type (I18n_Calls.Tr (", sensitive", "annotation"));
                end if;
                if Ann.Allow_Empty then
-                  Attrs := Attrs & I18n_Calls.Tr (To_String_Type (", empty value accepted"), "annotation");
+                  Attrs := Attrs & To_String_Type (I18n_Calls.Tr (", empty value accepted", "annotation"));
                end if;
 
                if Aclida.CLI.I18n.Active_Translation_Installed then
@@ -353,7 +354,8 @@ is
                --  active Config value, §4.4) and the "({0})" envelope are
                --  published literals (ctxt "annotation").
                Raw_Label : constant String_Type := To_String_Type ("DEPRECATED");
-               Label     : constant String_Type := I18n_Calls.Tr (Raw_Label, "annotation");
+               Label     : constant String_Type :=
+                 To_String_Type (I18n_Calls.Tr (Aclida.CLI.Text_Seam.Message_Text_Of (Raw_Label), "annotation"));
                Inner     : constant String_Type :=
                  (if Length (Ann.Text) > 0 then Label & To_String_Type (": ") & Ann.Text else Label);
             begin
@@ -372,7 +374,7 @@ is
             end;
 
          when Annot_Sensitive               =>
-            return I18n_Calls.Tr (To_String_Type ("[sensitive]"), "annotation");
+            return To_String_Type (I18n_Calls.Tr ("[sensitive]", "annotation"));
       end case;
    end Annotation_Text;
 
@@ -437,7 +439,7 @@ is
       Result :=
         Spaces (Indent)
         & Aclida.CLI.Style_Seam.Render
-            (Context.Styles.Allowed_Annotation, I18n_Calls.Tr (To_String_Type ("Allowed:"), "annotation"), Caps)
+            (Context.Styles.Allowed_Annotation, To_String_Type (I18n_Calls.Tr ("Allowed:", "annotation")), Caps)
         & LF_S;
 
       --  §4.6.J: allowed-value detail labels/descriptions are
@@ -448,7 +450,7 @@ is
             Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
             Lbl_Len : constant Natural :=
               Aclida.CLI.Style_Seam.Visible_Width
-                (I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Label_Of (Detail)), "app-text"));
+                (To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text")));
          begin
             if Lbl_Len > Label_Col then
                Label_Col := Lbl_Len;
@@ -460,9 +462,9 @@ is
          declare
             Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
             Label   : constant String_Type :=
-              I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Label_Of (Detail)), "app-text");
+              To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text"));
             Desc    : constant String_Type :=
-              I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Description_Of (Detail)), "app-text");
+              To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Detail), "app-text"));
             Lbl_Len : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Label);
          begin
             Result :=

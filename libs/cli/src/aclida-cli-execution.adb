@@ -40,7 +40,7 @@ is
    --  get the seam here (identity when no callback is active).
    function No_Handler_Message return String_Type with SPARK_Mode => Off is
    begin
-      return I18n_Calls.Tr (To_String_Type ("no handler is registered for the command"), "error");
+      return To_String_Type (I18n_Calls.Tr ("no handler is registered for the command", "error"));
    end No_Handler_Message;
 
    --  Failure-only / code-bearing accessors (Track 2 A7 N1 / opus:F19; A21 /

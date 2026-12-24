@@ -3828,7 +3828,7 @@ package body Aclida_Captured_Run_Tests is
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Context, Hook_Ctx);
-      Ignored : constant String_Type := Aclida.CLI.I18n.Call_Sites.Tr (To_String_Type (Probe_Msgid), "error");
+      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
       pragma Unreferenced (Ignored);
    begin
       Result := Hks.Hook_Types.Hook_Continue;
@@ -3841,7 +3841,7 @@ package body Aclida_Captured_Run_Tests is
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Context, Hook_Ctx, Result);
-      Ignored : constant String_Type := Aclida.CLI.I18n.Call_Sites.Tr (To_String_Type (Probe_Msgid), "error");
+      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
       pragma Unreferenced (Ignored);
    begin
       raise Constraint_Error with "hook boom";
@@ -4407,7 +4407,7 @@ package body Aclida_Captured_Run_Tests is
    --  A handler that consults the translator (which fails) and then fails itself:
    --  the translator failure is the first one, so the code is 3 (first failure wins).
    procedure Probe_Then_Fail_Handler (Context : in out Ctx.Execution_Context) is
-      Ignored : constant String_Type := Aclida.CLI.I18n.Call_Sites.Tr (To_String_Type (Probe_Msgid), "error");
+      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
       pragma Unreferenced (Ignored);
    begin
       Ctx.Set_Error (Context, To_String_Type ("handler failed"));
@@ -4461,7 +4461,7 @@ package body Aclida_Captured_Run_Tests is
    overriding
    function Lookup (Self : Probing_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result is
       pragma Unreferenced (Self, Token);
-      Ignored : constant String_Type := Aclida.CLI.I18n.Call_Sites.Tr (To_String_Type (Probe_Msgid), "error");
+      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
       pragma Unreferenced (Ignored);
    begin
       return SC.Make_Absent;
@@ -5505,7 +5505,7 @@ package body Aclida_Captured_Run_Tests is
    end Record_To_Reported;
 
    procedure Probe_Middleware (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
-      Ignored : constant String_Type := Aclida.CLI.I18n.Call_Sites.Tr (To_String_Type (Probe_Msgid), "error");
+      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
       pragma Unreferenced (Ignored);
    begin
       Exec.Proceed (Next, Context);
@@ -5513,7 +5513,7 @@ package body Aclida_Captured_Run_Tests is
 
    procedure Probe_Then_Raise_Middleware (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
       pragma Unreferenced (Context, Next);
-      Ignored : constant String_Type := Aclida.CLI.I18n.Call_Sites.Tr (To_String_Type (Probe_Msgid), "error");
+      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
       pragma Unreferenced (Ignored);
    begin
       raise Constraint_Error with "middleware boom";

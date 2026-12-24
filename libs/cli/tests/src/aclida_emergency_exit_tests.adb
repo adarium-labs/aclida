@@ -114,7 +114,7 @@ package body Aclida_Emergency_Exit_Tests is
       Observed_Exit := Ctx.Get_Exit_Code (Context);
       Probe_Remaining := Hook_Arm;
       if Record_Pending then
-         Ignored := Aclida.CLI.I18n.Call_Sites.Tr (To_String_Type (Fail_Msgid), "error");
+         Ignored := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Fail_Msgid, "error"));
       end if;
       if Hook_Error then
          Result := Hks.Hook_Types.Hook_Error;

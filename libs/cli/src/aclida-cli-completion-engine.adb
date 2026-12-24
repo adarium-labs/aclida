@@ -430,12 +430,12 @@ package body Aclida.CLI.Completion.Engine is
       --  prose and route through the seam.
       Append_If_New
         (To_String_Type ("--help"),
-         I18n_Calls.Tr (To_String_Type ("Display help for this command"), "builtin-description"));
+         To_String_Type (I18n_Calls.Tr ("Display help for this command", "builtin-description")));
 
       if Cmd.Get_Parent_Command (Registry, Target_Command_Id) = Cmd.No_Command then
          Append_If_New
            (To_String_Type ("--version"),
-            I18n_Calls.Tr (To_String_Type ("Display version information"), "builtin-description"));
+            To_String_Type (I18n_Calls.Tr ("Display version information", "builtin-description")));
       end if;
 
       return Result;

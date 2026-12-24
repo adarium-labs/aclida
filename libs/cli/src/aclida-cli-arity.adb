@@ -307,7 +307,7 @@ is
 
          when At_Most_N    =>
             if Spec.Max_Count = 0 then
-               return I18n_Calls.Tr (To_String_Type ("none"), "error");
+               return To_String_Type (I18n_Calls.Tr ("none", "error"));
             else
                return
                  I18n_Calls.Tr_Template
@@ -327,13 +327,13 @@ is
                  Default => To_String_Type (Natural_Image (Spec.Range_Min) & " to " & Natural_Image (Spec.Range_Max)));
 
          when Zero_Or_One  =>
-            return I18n_Calls.Tr (To_String_Type ("0 or 1"), "error");
+            return To_String_Type (I18n_Calls.Tr ("0 or 1", "error"));
 
          when Zero_Or_More =>
-            return I18n_Calls.Tr (To_String_Type ("any number"), "error");
+            return To_String_Type (I18n_Calls.Tr ("any number", "error"));
 
          when One_Or_More  =>
-            return I18n_Calls.Tr (To_String_Type ("1 or more"), "error");
+            return To_String_Type (I18n_Calls.Tr ("1 or more", "error"));
       end case;
    end Describe_Arity;
 

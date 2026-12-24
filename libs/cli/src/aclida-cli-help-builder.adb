@@ -20,6 +20,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Environment;
 with Aclida.Containers.String_Vectors;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Commands.Root_Command.Internal;
 with Aclida.CLI.Style_Seam;
@@ -137,7 +138,7 @@ is
 
    --  Translatable title of the explicit overflow group (ctxt "help").
    function Overflow_Group_Title return String_Type
-   is (I18n_Calls.Tr (To_String_Type ("Other options"), "help"));
+   is (To_String_Type (I18n_Calls.Tr ("Other options", "help")));
 
    --  The final row of a saturated group: "… {0} more" (U+2026, or three
    --  dots on a backend without it).  The count travels as the template
@@ -682,7 +683,7 @@ is
          begin
             --  §4.6.J: deprecation messages are application-owned text
             --  (ctxt "app-text").
-            Ann.Text := I18n_Calls.Tr (To_String_Type (Args.Get_Deprecation_Message (Arg)), "app-text");
+            Ann.Text := To_String_Type (I18n_Calls.Tr (Args.Get_Deprecation_Message (Arg), "app-text"));
             if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                Annotation_Vectors.Append (E.Annotations, Ann);
             end if;
@@ -710,10 +711,10 @@ is
       --  msgid = the fixed published literal.
       Builtin_Help_Long    : constant String_Type := Root.Builtin_Help_Long_Name (Root_Cmd);
       Builtin_Help_Desc    : constant String_Type :=
-        I18n_Calls.Tr (To_String_Type ("Display this help message and exit"), "builtin-description");
+        To_String_Type (I18n_Calls.Tr ("Display this help message and exit", "builtin-description"));
       Builtin_Version_Long : constant String_Type := Root.Builtin_Version_Long_Name (Root_Cmd);
       Builtin_Version_Desc : constant String_Type :=
-        I18n_Calls.Tr (To_String_Type ("Display version information and exit"), "builtin-description");
+        To_String_Type (I18n_Calls.Tr ("Display version information and exit", "builtin-description"));
 
       --  Conflict-resolved short names, as the parser accepts them
       --  (FUNC-HELP-017, FUNC-PARSE-027).
@@ -736,11 +737,11 @@ is
                   --  (§4.6.J, ctxt "app-text"): category name/description.
                   Category    : constant String_Type :=
                     (if Cat_Ref /= null
-                     then I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all)), "app-text")
+                     then To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all), "app-text"))
                      else Empty_String);
                   Description : constant String_Type :=
                     (if Cat_Ref /= null
-                     then I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all)), "app-text")
+                     then To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all), "app-text"))
                      else Empty_String);
                   Priority    : constant Integer :=
                     (if Length (Category) > 0
@@ -751,7 +752,7 @@ is
                   E.Left_Column := Build_Left_Column (A, Root.Get_Default_Occurrence_Policy (Root_Cmd));
                   --  §4.6.J: option descriptions translate like any
                   --  Right_Column (identifier-like left columns do not).
-                  E.Right_Column := I18n_Calls.Tr (To_String_Type (Args.Get_Description (A)), "app-text");
+                  E.Right_Column := To_String_Type (I18n_Calls.Tr (Args.Get_Description (A), "app-text"));
                   E.Is_Hidden := False;
                   E.Is_Deprecated := Args.Is_Deprecated (A);
                   Build_Annotations
@@ -795,7 +796,7 @@ is
       end;
 
       Sort_Groups_In_Place (Sec.Content.Groups);
-      Sec.Title := I18n_Calls.Tr (To_String_Type ("Options:"), "section-title");
+      Sec.Title := To_String_Type (I18n_Calls.Tr ("Options:", "section-title"));
    end Fill_Options_Section;
 
    --  Fill the Section_Inherited_Options content: the inheritable options
@@ -877,7 +878,7 @@ is
                      E : Definition_Entry;
                   begin
                      E.Left_Column := Build_Left_Column (A, Root.Get_Default_Occurrence_Policy (Root_Cmd));
-                     E.Right_Column := I18n_Calls.Tr (To_String_Type (Args.Get_Description (A)), "app-text");
+                     E.Right_Column := To_String_Type (I18n_Calls.Tr (Args.Get_Description (A), "app-text"));
                      E.Is_Hidden := False;
                      E.Is_Deprecated := Args.Is_Deprecated (A);
                      Build_Annotations
@@ -901,7 +902,7 @@ is
       end if;
 
       Sort_Groups_In_Place (Sec.Content.Groups);
-      Sec.Title := I18n_Calls.Tr (To_String_Type ("Inherited Options:"), "section-title");
+      Sec.Title := To_String_Type (I18n_Calls.Tr ("Inherited Options:", "section-title"));
    end Fill_Inherited_Options_Section;
 
    procedure Fill_Positional_Arguments_Section
@@ -923,7 +924,7 @@ is
                   E.Left_Column := Build_Positional_Placeholder (A);
                   --  §4.6.J: argument descriptions translate like any
                   --  Right_Column.
-                  E.Right_Column := I18n_Calls.Tr (To_String_Type (Args.Get_Description (A)), "app-text");
+                  E.Right_Column := To_String_Type (I18n_Calls.Tr (Args.Get_Description (A), "app-text"));
                   E.Is_Hidden := False;
                   E.Is_Deprecated := Args.Is_Deprecated (A);
                   Build_Annotations
@@ -946,7 +947,7 @@ is
          return;
       end if;
 
-      Sec.Title := I18n_Calls.Tr (To_String_Type ("Arguments:"), "section-title");
+      Sec.Title := To_String_Type (I18n_Calls.Tr ("Arguments:", "section-title"));
    end Fill_Positional_Arguments_Section;
 
    --  The content shape a section kind is built with (the seed Begin_Section
@@ -998,7 +999,7 @@ is
                --  §4.6.J: the short description is application-owned text
                --  (ctxt "app-text").
                Desc_S  : constant String_Type :=
-                 I18n_Calls.Tr (To_String_Type (Cmd.Get_Description (The_Cmd)), "app-text");
+                 To_String_Type (I18n_Calls.Tr (Cmd.Get_Description (The_Cmd), "app-text"));
                Authors : constant Aclida.Containers.String_Vectors.Vector := Root.Get_Authors (Root_Cmd);
                Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
                LF_S    : constant String_Type := To_String_Type ([1 => ASCII.LF]);
@@ -1018,7 +1019,7 @@ is
                     & LF_S
                     & Aclida.CLI.Style_Seam.Render
                         (Context.Styles.Section_Header,
-                         I18n_Calls.Tr (To_String_Type ("version:"), "header-label"),
+                         To_String_Type (I18n_Calls.Tr ("version:", "header-label")),
                          Caps)
                     & Space_S
                     & Aclida.CLI.Style_Seam.Render (Context.Styles.Number_Value, Ver_S, Caps);
@@ -1041,7 +1042,7 @@ is
                        & LF_S
                        & Aclida.CLI.Style_Seam.Render
                            (Context.Styles.Section_Header,
-                            I18n_Calls.Tr (To_String_Type ("authors:"), "header-label"),
+                            To_String_Type (I18n_Calls.Tr ("authors:", "header-label")),
                             Caps)
                        & Space_S
                        & Authors_List;
@@ -1068,7 +1069,7 @@ is
                --  style (D4 canonical-template rule).
                Prefix           : constant String_Type :=
                  Aclida.CLI.Style_Seam.Render
-                   (Context.Styles.Usage_Prefix, I18n_Calls.Tr (To_String_Type ("Usage:"), "usage-prefix"), Caps)
+                   (Context.Styles.Usage_Prefix, To_String_Type (I18n_Calls.Tr ("Usage:", "usage-prefix")), Caps)
                  & To_String_Type (" ")
                  & Aclida.CLI.Style_Seam.Render (Context.Styles.Command_Name, Path_Or_Name, Caps);
                Open_Br          : constant String_Type :=
@@ -1079,7 +1080,7 @@ is
                  (if Aclida.CLI.I18n.Active_Translation_Installed
                   then
                     Aclida.CLI.Style_Seam.Render
-                      (Context.Styles.Literal, I18n_Calls.Tr (To_String_Type ("[OPTIONS]"), "usage-tag"), Caps)
+                      (Context.Styles.Literal, To_String_Type (I18n_Calls.Tr ("[OPTIONS]", "usage-tag")), Caps)
                   else
                     Open_Br
                     & Aclida.CLI.Style_Seam.Render (Context.Styles.Literal, To_String_Type ("OPTIONS"), Caps)
@@ -1088,7 +1089,7 @@ is
                  (if Aclida.CLI.I18n.Active_Translation_Installed
                   then
                     Aclida.CLI.Style_Seam.Render
-                      (Context.Styles.Literal, I18n_Calls.Tr (To_String_Type ("[COMMAND]"), "usage-tag"), Caps)
+                      (Context.Styles.Literal, To_String_Type (I18n_Calls.Tr ("[COMMAND]", "usage-tag")), Caps)
                   else
                     Open_Br
                     & Aclida.CLI.Style_Seam.Render (Context.Styles.Command_Name, To_String_Type ("COMMAND"), Caps)
@@ -1159,21 +1160,21 @@ is
             begin
                if Cmd.Has_Long_Description (The_Cmd) then
                   --  §4.6.J: long descriptions are application-owned text
-                  Desc := I18n_Calls.Tr (To_String_Type (Cmd.Get_Long_Description (The_Cmd)), "app-text");
+                  Desc := To_String_Type (I18n_Calls.Tr (Cmd.Get_Long_Description (The_Cmd), "app-text"));
                elsif not Is_Root then
                   --  For the root command, the short description already
                   --  appears on the first line of Section_Header.  Sub-commands
                   --  fall back to the short description as before.
-                  Desc := I18n_Calls.Tr (To_String_Type (Cmd.Get_Description (The_Cmd)), "app-text");
+                  Desc := To_String_Type (I18n_Calls.Tr (Cmd.Get_Description (The_Cmd), "app-text"));
                end if;
                --  A deprecated command says so in its own help, as in the
                --  command lists: "(DEPRECATED: <message>) <description>"
                --  (KI-034).  @relation(FUNC-DIAG-012)
                if Cmd.Is_Deprecated (The_Cmd) then
                   declare
-                     Label   : constant String_Type := I18n_Calls.Tr (To_String_Type ("DEPRECATED"), "annotation");
+                     Label   : constant String_Type := To_String_Type (I18n_Calls.Tr ("DEPRECATED", "annotation"));
                      Message : constant String_Type :=
-                       I18n_Calls.Tr (To_String_Type (Cmd.Get_Deprecation_Message (The_Cmd)), "app-text");
+                       To_String_Type (I18n_Calls.Tr (Cmd.Get_Deprecation_Message (The_Cmd), "app-text"));
                      Inner   : constant String_Type :=
                        (if Length (Message) > 0 then Label & To_String_Type (": ") & Message else Label);
                      Notice  : constant String_Type :=
@@ -1224,7 +1225,9 @@ is
                      E  : Definition_Entry;
                   begin
                      E.Left_Column := Ex.Command;
-                     E.Right_Column := I18n_Calls.Tr (Ex.Description, "app-text");
+                     E.Right_Column :=
+                       To_String_Type
+                         (I18n_Calls.Tr (Aclida.CLI.Text_Seam.Message_Text_Of (Ex.Description), "app-text"));
                      E.Is_Hidden := False;
                      E.Is_Deprecated := False;
                      if Natural (Definition_Vectors.Length (Sec.Content.Entries)) < Max_Entries_Per_Section then
@@ -1232,7 +1235,7 @@ is
                      end if;
                   end;
                end loop;
-               Sec.Title := I18n_Calls.Tr (To_String_Type ("Examples:"), "section-title");
+               Sec.Title := To_String_Type (I18n_Calls.Tr ("Examples:", "section-title"));
             end;
 
          when Section_Subcommands           =>
@@ -1258,13 +1261,13 @@ is
                            Category    : constant String_Type :=
                              (if Cat_Ref /= null
                               then
-                                I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all)), "app-text")
+                                To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all), "app-text"))
                               else Empty_String);
                            Description : constant String_Type :=
                              (if Cat_Ref /= null
                               then
-                                I18n_Calls.Tr
-                                  (To_String_Type (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all)), "app-text")
+                                To_String_Type
+                                  (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all), "app-text"))
                               else Empty_String);
                            Priority    : constant Integer :=
                              (if Length (Category) > 0
@@ -1273,7 +1276,7 @@ is
                            E           : Definition_Entry;
                         begin
                            E.Left_Column := To_String_Type (Cmd.Get_Name (Sc));
-                           E.Right_Column := I18n_Calls.Tr (To_String_Type (Cmd.Get_Description (Sc)), "app-text");
+                           E.Right_Column := To_String_Type (I18n_Calls.Tr (Cmd.Get_Description (Sc), "app-text"));
                            E.Is_Hidden := False;
                            E.Is_Deprecated := Cmd.Is_Deprecated (Sc);
                            if Cmd.Is_Deprecated (Sc) then
@@ -1282,7 +1285,7 @@ is
                               begin
                                  --  §4.6.J: deprecation messages (app-text).
                                  Ann.Text :=
-                                   I18n_Calls.Tr (To_String_Type (Cmd.Get_Deprecation_Message (Sc)), "app-text");
+                                   To_String_Type (I18n_Calls.Tr (Cmd.Get_Deprecation_Message (Sc), "app-text"));
                                  if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                                     Annotation_Vectors.Append (E.Annotations, Ann);
                                  end if;
@@ -1295,7 +1298,7 @@ is
                end loop;
 
                Sort_Groups_In_Place (Sec.Content.Groups);
-               Sec.Title := I18n_Calls.Tr (To_String_Type ("Commands:"), "section-title");
+               Sec.Title := To_String_Type (I18n_Calls.Tr ("Commands:", "section-title"));
             end;
 
          when Section_Epilogue              =>
@@ -1305,7 +1308,9 @@ is
             end if;
             declare
                --  §4.6.J: epilogue is application-owned text (app-text).
-               Epi : constant String_Type := I18n_Calls.Tr (Root.Get_Epilogue (Root_Cmd), "app-text");
+               Epi : constant String_Type :=
+                 To_String_Type
+                   (I18n_Calls.Tr (Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Epilogue (Root_Cmd)), "app-text"));
             begin
                if Length (Epi) = 0 then
                   Sec.Visible := False;
@@ -1369,7 +1374,7 @@ is
                               --  (§4.6.J: Section_Group.Title, ctxt "app-text").
                               Append_Group_Entry
                                 (Sec.Content.Groups,
-                                 I18n_Calls.Tr (To_String_Type ("Options"), "app-text"),
+                                 To_String_Type (I18n_Calls.Tr ("Options", "app-text")),
                                  Empty_String,
                                  Root.Get_Option_Env_Category_Display_Priority (Root_Cmd),
                                  E);
@@ -1415,14 +1420,14 @@ is
                               Category    : constant String_Type :=
                                 (if Cat_Ref /= null
                                  then
-                                   I18n_Calls.Tr
-                                     (To_String_Type (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all)), "app-text")
+                                   To_String_Type
+                                     (I18n_Calls.Tr (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all), "app-text"))
                                  else Empty_String);
                               Description : constant String_Type :=
                                 (if Cat_Ref /= null
                                  then
-                                   I18n_Calls.Tr
-                                     (To_String_Type (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all)), "app-text")
+                                   To_String_Type
+                                     (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all), "app-text"))
                                  else Empty_String);
                               E           : Definition_Entry;
                            begin
@@ -1430,7 +1435,7 @@ is
                                  E.Left_Column := Build_Env_Left_Column (A, To_String_Type (Args.Get_Env_Name (A)));
                                  --  §4.6.J: env-var descriptions (app-text).
                                  E.Right_Column :=
-                                   I18n_Calls.Tr (To_String_Type (Args.Get_Description (A)), "app-text");
+                                   To_String_Type (I18n_Calls.Tr (Args.Get_Description (A), "app-text"));
                                  E.Is_Hidden := False;
                                  E.Is_Deprecated := False;
                                  Build_Annotations (A, E, Context, Hide_Env_Name => True);
@@ -1450,7 +1455,7 @@ is
                Sort_Groups_In_Place
                  (Sec.Content.Groups,
                   Pin_First => Has_Reserved and then Root.Is_Option_Env_Category_Pinned_First (Root_Cmd));
-               Sec.Title := I18n_Calls.Tr (To_String_Type ("Environment variables:"), "section-title");
+               Sec.Title := To_String_Type (I18n_Calls.Tr ("Environment variables:", "section-title"));
             end;
 
          when Section_Exit_Codes            =>
@@ -1501,14 +1506,14 @@ is
                      --  framework-owned sysexits strings living in the IR)
                      --  translate like any Right_Column (ctxt "app-text").
                      E.Right_Column :=
-                       I18n_Calls.Tr (To_String_Type (Cmd.Entry_Description (Sorted (Idx))), "app-text");
+                       To_String_Type (I18n_Calls.Tr (Cmd.Entry_Description (Sorted (Idx)), "app-text"));
                      E.Is_Hidden := False;
                      E.Is_Deprecated := False;
                      Definition_Vectors.Append (Sec.Content.Entries, E);
                   end;
                end loop;
 
-               Sec.Title := I18n_Calls.Tr (To_String_Type ("Exit status:"), "section-title");
+               Sec.Title := To_String_Type (I18n_Calls.Tr ("Exit status:", "section-title"));
             end;
 
          when Section_Topics                =>
@@ -1532,7 +1537,7 @@ is
                      if Cmd.Is_Topic_Mode (Sc) and then not Cmd.Is_Hidden (Sc) then
                         E.Left_Column := To_String_Type (Cmd.Get_Name (Sc));
                         --  §4.6.J: topic descriptions (app-text).
-                        E.Right_Column := I18n_Calls.Tr (To_String_Type (Cmd.Get_Description (Sc)), "app-text");
+                        E.Right_Column := To_String_Type (I18n_Calls.Tr (Cmd.Get_Description (Sc), "app-text"));
                         E.Is_Hidden := False;
                         E.Is_Deprecated := False;
                         Definition_Vectors.Append (Sec.Content.Entries, E);
@@ -1545,7 +1550,7 @@ is
                   return;
                end if;
 
-               Sec.Title := I18n_Calls.Tr (To_String_Type ("Topics:"), "section-title");
+               Sec.Title := To_String_Type (I18n_Calls.Tr ("Topics:", "section-title"));
             --  @relation(REQ-TOPIC-006)
             end;
 

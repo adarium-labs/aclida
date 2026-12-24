@@ -821,7 +821,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
                            Lbl : constant String_Type :=
                              (if Length (Label_Text (S.Label)) > 0
                               then Label_Text (S.Label)
-                              else Calls.Tr (To_String_Type ("related token"), "label"));
+                              else To_String_Type (Calls.Tr ("related token", "label")));
                         begin
                            Dropped.Append
                              (Calls.Tr_Text
@@ -844,8 +844,8 @@ package body Aclida.CLI.Diagnostics.Rendering is
    is
       Word      : constant String_Type :=
         (case Severity (D) is
-           when Error   => Calls.Tr (To_String_Type ("error"), "severity"),
-           when Warning => Calls.Tr (To_String_Type ("warning"), "severity"));
+           when Error   => To_String_Type (Calls.Tr ("error", "severity")),
+           when Warning => To_String_Type (Calls.Tr ("warning", "severity")));
       --  The argv tokens of D, each converted once for this rendering.
       Argv_Wide : constant Wide_Tokens := Wide_Argv (D);
       Result    : Term.Terminal_Buffer :=
@@ -859,13 +859,13 @@ package body Aclida.CLI.Diagnostics.Rendering is
       end if;
 
       for K in 1 .. Help_Count (D) loop
-         Result := Result & Line_Of (D, Argv_Wide, Calls.Tr (To_String_Type ("help"), "severity"), Help_At (D, K));
+         Result := Result & Line_Of (D, Argv_Wide, To_String_Type (Calls.Tr ("help", "severity")), Help_At (D, K));
       end loop;
       for K in 1 .. Note_Count (D) loop
-         Result := Result & Line_Of (D, Argv_Wide, Calls.Tr (To_String_Type ("note"), "severity"), Note_At (D, K));
+         Result := Result & Line_Of (D, Argv_Wide, To_String_Type (Calls.Tr ("note", "severity")), Note_At (D, K));
       end loop;
       for T of Dropped loop
-         Result := Result & Line_Of (D, Argv_Wide, Calls.Tr (To_String_Type ("note"), "severity"), T);
+         Result := Result & Line_Of (D, Argv_Wide, To_String_Type (Calls.Tr ("note", "severity")), T);
       end loop;
       return Result;
    end Render;

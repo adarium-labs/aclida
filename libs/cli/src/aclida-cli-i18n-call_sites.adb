@@ -112,13 +112,14 @@ package body Aclida.CLI.I18n.Call_Sites is
    --  byte-identical default — otherwise the callback's result, rendered
    --  verbatim by the caller.
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-   function Tr (Msgid : String_Type; Ctxt : String) return String_Type is
+   function Tr (Msgid : Aclida.UTF_8.UTF_8_String; Ctxt : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       return
-        Consult
-          (Aclida.CLI.I18n.Make_Request
-             (Kind => Aclida.CLI.I18n.Message_Contextual, Msgid_Text => Utf (Msgid), Msgctxt_Text => Ctxt),
-           Default => Msgid);
+        Utf
+          (Consult
+             (Aclida.CLI.I18n.Make_Request
+                (Kind => Aclida.CLI.I18n.Message_Contextual, Msgid_Text => Msgid, Msgctxt_Text => Ctxt),
+              Default => Str (Msgid)));
    end Tr;
 
    --  Canonical-template consultation (decision D4): identity composition

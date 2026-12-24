@@ -29,6 +29,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Style_Seam;
 with Aclida.Style;
 with Termicap.Capabilities;
@@ -213,7 +214,7 @@ is
         (Buf,
          Ann_Indent,
          Aclida.CLI.Style_Seam.Render
-           (Context.Styles.Allowed_Annotation, I18n_Calls.Tr (To_String_Type ("Allowed:"), "annotation"), Caps));
+           (Context.Styles.Allowed_Annotation, To_String_Type (I18n_Calls.Tr ("Allowed:", "annotation")), Caps));
 
       --  §4.6.J: labels/descriptions are application-owned text (ctxt
       --  "app-text"); the gutter is measured over the (translated) labels,
@@ -223,7 +224,7 @@ is
             Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
             Lbl_Len : constant Natural :=
               Aclida.CLI.Style_Seam.Visible_Width
-                (I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Label_Of (Detail)), "app-text"));
+                (To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text")));
          begin
             if Lbl_Len > Label_Col then
                Label_Col := Lbl_Len;
@@ -235,9 +236,9 @@ is
          declare
             Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
             Label   : constant String_Type :=
-              I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Label_Of (Detail)), "app-text");
+              To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text"));
             Desc    : constant String_Type :=
-              I18n_Calls.Tr (To_String_Type (Aclida.CLI.Arguments.Description_Of (Detail)), "app-text");
+              To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Detail), "app-text"));
             Lbl_Len : constant Natural := Aclida.CLI.Style_Seam.Visible_Width (Label);
             Line    : String_Type := Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder, Label, Caps);
          begin
@@ -311,7 +312,10 @@ is
 
          when Aclida.CLI.Help.Annot_Repeatable              =>
             --  msgid "(repeatable)", ctxt "annotation" @relation(FUNC-HELP-015)
-            Append_Annotation_Line (Buf, Ann_Indent, I18n_Calls.Tr (Ann.Text, "annotation"));
+            Append_Annotation_Line
+              (Buf,
+               Ann_Indent,
+               To_String_Type (I18n_Calls.Tr (Aclida.CLI.Text_Seam.Message_Text_Of (Ann.Text), "annotation")));
 
          when Aclida.CLI.Help.Annot_Delimiters              =>
             --  @relation(FUNC-HELP-021)

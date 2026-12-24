@@ -181,7 +181,7 @@ package body Aclida.CLI.Errors is
       --  Header: the lowercase severity word "error: " (same msgid as the
       --  diagnostic renderer, ctxt "severity").
       Result :=
-        Aclida.CLI.Terminal_Seam.Styled (Header_Style, I18n_Calls.Tr (To_String_Type ("error"), "severity"))
+        Aclida.CLI.Terminal_Seam.Styled (Header_Style, To_String_Type (I18n_Calls.Tr ("error", "severity")))
         & Aclida.CLI.Terminal_Seam.Plain (To_String_Type (": "));
 
       --  Command path context (styled like a command name).

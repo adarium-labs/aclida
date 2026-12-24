@@ -129,7 +129,7 @@ package body Aclida_I18n_Failure_Tests is
    begin
       --  Tr: the msgid is the default.
       Arm (Raising'Access);
-      Assert (To_Latin_1 (Sites.Tr (To_String_Type ("Hello"), "error")) = "Hello", "Tr shall fall back to the msgid");
+      Assert (To_Latin_1 (To_String_Type (Sites.Tr ("Hello", "error"))) = "Hello", "Tr shall fall back to the msgid");
       Assert (Spy_Calls = 1, "Tr: the translator shall be called once");
 
       --  Tr_Template: the expanded Default, never the {0} template.
@@ -185,14 +185,14 @@ package body Aclida_I18n_Failure_Tests is
       Seam.Set_Observer (Observe'Access);
 
       Assert
-        (To_Latin_1 (Sites.Tr (To_String_Type ("First"), "error")) = "First", "first failure shall return the default");
+        (To_Latin_1 (To_String_Type (Sites.Tr ("First", "error"))) = "First", "first failure shall return the default");
       Assert (Seam.Translator_Disabled, "the first failure shall disable the translator for the run");
       Assert (Spy_Calls = 1, "the translator shall be called once");
       Assert (Observed_Calls = 1, "the observer shall be told once");
       Assert (To_Latin_1 (Observed_Message) = "boom", "the observer shall receive the exception message");
 
       Assert
-        (To_Latin_1 (Sites.Tr (To_String_Type ("Second"), "error")) = "Second",
+        (To_Latin_1 (To_String_Type (Sites.Tr ("Second", "error"))) = "Second",
          "a later call shall return the default");
       Assert (Spy_Calls = 1, "after the first failure the translator shall not be called again");
       Assert (Observed_Calls = 1, "the observer shall not be told again");
@@ -206,7 +206,7 @@ package body Aclida_I18n_Failure_Tests is
       Arm (Raising_Long'Access);
       Seam.Set_Observer (Observe'Access);
 
-      Assert (To_Latin_1 (Sites.Tr (To_String_Type ("Hello"), "error")) = "Hello", "the default shall be returned");
+      Assert (To_Latin_1 (To_String_Type (Sites.Tr ("Hello", "error"))) = "Hello", "the default shall be returned");
       Assert (Observed_Calls = 1, "the observer shall be told once");
       Assert (Length (Observed_Message) = 200, "the observed message shall be bounded to 200 characters");
    end Test_Fallback_Observer_Message_Is_Bounded;
@@ -223,7 +223,7 @@ package body Aclida_I18n_Failure_Tests is
       Aclida.CLI.I18n.Activate (Raising'Access, "fr");
 
       begin
-         Text := Sites.Tr (To_String_Type ("Hello"), "error");
+         Text := To_String_Type (Sites.Tr ("Hello", "error"));
       exception
          when Spy_Failure =>
             Raised := True;
@@ -242,13 +242,13 @@ package body Aclida_I18n_Failure_Tests is
    begin
       Arm (Raising'Access);
       Assert
-        (To_Latin_1 (Sites.Tr (To_String_Type ("First"), "error")) = "First", "first failure shall return the default");
+        (To_Latin_1 (To_String_Type (Sites.Tr ("First", "error"))) = "First", "first failure shall return the default");
       Assert (Seam.Translator_Disabled, "the guard shall be set after the failure");
 
       --  A later install in the same run (as an in-run help request does).
       Aclida.CLI.I18n.Activate (Raising'Access, "fr");
       Assert (Seam.Translator_Disabled, "Activate shall not reset the guard");
-      Assert (To_Latin_1 (Sites.Tr (To_String_Type ("Again"), "error")) = "Again", "the guard shall keep the default");
+      Assert (To_Latin_1 (To_String_Type (Sites.Tr ("Again", "error"))) = "Again", "the guard shall keep the default");
       Assert (Spy_Calls = 1, "a re-installed translator shall not be called after a failure in the run");
    end Test_Activate_Does_Not_Reset_Guard;
 
@@ -268,7 +268,7 @@ package body Aclida_I18n_Failure_Tests is
       Seam.Set_Observer (Observe'Access);
 
       Assert
-        (To_Latin_1 (Sites.Tr (To_String_Type ("Hello"), "error")) = "Hello",
+        (To_Latin_1 (To_String_Type (Sites.Tr ("Hello", "error"))) = "Hello",
          "an empty exception message shall still return the default");
       Assert (Observed_Calls = 1, "the observer shall be told once");
       Assert (Length (Observed_Message) = 0, "an empty exception message shall reach the observer as empty text");
@@ -295,7 +295,7 @@ package body Aclida_I18n_Failure_Tests is
       Arm (Raising_Utf8_Boundary'Access);
       Seam.Set_Observer (Observe'Access);
 
-      Assert (To_Latin_1 (Sites.Tr (To_String_Type ("Hello"), "error")) = "Hello", "the call shall return its default");
+      Assert (To_Latin_1 (To_String_Type (Sites.Tr ("Hello", "error"))) = "Hello", "the call shall return its default");
       Assert (Observed_Calls = 1, "the observer shall be told once");
       Assert
         (To_Latin_1 (Observed_Message) = String'(1 .. 199 => 'a'),
@@ -320,7 +320,7 @@ package body Aclida_I18n_Failure_Tests is
       Arm (Raising_Long'Access);
       Seam.Set_Observer (Observe'Access);
       Assert
-        (To_Latin_1 (Sites.Tr (To_String_Type ("Hello"), "error")) = "Hello",
+        (To_Latin_1 (To_String_Type (Sites.Tr ("Hello", "error"))) = "Hello",
          "the default shall be returned for a long message");
       Assert (Length (Observed_Message) <= 200, "the observed message shall be bounded to 200 characters");
    end Test_Contain_Bounds_Long_Message;
@@ -342,7 +342,7 @@ package body Aclida_I18n_Failure_Tests is
       Seam.Set_Observer (Observe'Access);
 
       Assert
-        (To_Latin_1 (Sites.Tr (To_String_Type ("Hello"), "error")) = "Hello",
+        (To_Latin_1 (To_String_Type (Sites.Tr ("Hello", "error"))) = "Hello",
          "the default shall be returned when the redacted text is bounded");
       Assert (Observed_Calls = 1, "the observer shall be told once");
       Assert (Length (Observed_Message) = 200, "the redacted text shall be bounded to 200 characters");
@@ -366,13 +366,13 @@ package body Aclida_I18n_Failure_Tests is
       Arm (Raising'Access);
       Seam.Set_Observer (Observe_And_Raise'Access);
 
-      Result := Sites.Tr (To_String_Type ("Hello"), "error");
+      Result := To_String_Type (Sites.Tr ("Hello", "error"));
       Assert (To_Latin_1 (Result) = "Hello", "the default shall be returned when the observer raises");
       Assert (Observed_Calls = 1, "the observer shall be called once");
       Assert (Observed_Disabled, "the guard shall be set before the observer runs");
       Assert (Seam.Translator_Disabled, "the guard shall stay set when the observer raises");
 
-      Result := Sites.Tr (To_String_Type ("Again"), "error");
+      Result := To_String_Type (Sites.Tr ("Again", "error"));
       Assert (To_Latin_1 (Result) = "Again", "a later call shall return its default");
       Assert (Spy_Calls = 1, "after the failure the translator shall not be called again");
    end Test_Observer_That_Raises_Is_Ignored;
@@ -387,7 +387,7 @@ package body Aclida_I18n_Failure_Tests is
    begin
       Arm (Raising'Access);
 
-      Result := Sites.Tr (To_String_Type ("Hello"), "error");
+      Result := To_String_Type (Sites.Tr ("Hello", "error"));
       Assert (To_Latin_1 (Result) = "Hello", "the default shall be returned with no observer");
       Assert (Seam.Translator_Disabled, "the guard shall be set with no observer");
       Assert (Observed_Calls = 0, "no observer shall be called when none is installed");
@@ -675,7 +675,7 @@ package body Aclida_I18n_Failure_Tests is
       Arm (Raising'Access);
       Seam.Set_Observer (Observe'Access);
       Seam.Add_Sensitive_Value (To_String_Type ("boom"));
-      Result := Sites.Tr (To_String_Type ("Hello"), "error");
+      Result := To_String_Type (Sites.Tr ("Hello", "error"));
       Assert (To_Latin_1 (Result) = "Hello", "the default stands");
       Assert
         (To_Latin_1 (Observed_Message) = "<redacted>",
@@ -761,7 +761,7 @@ package body Aclida_I18n_Failure_Tests is
       Check_Param ("abc abc", True);
 
       --  A request without parameters is left alone.
-      Result := Sites.Tr (To_String_Type ("Hello"), "error");
+      Result := To_String_Type (Sites.Tr ("Hello", "error"));
       Assert (To_Latin_1 (Result) = "Hello", "no parameter, nothing to mask");
 
       Reset;
@@ -911,7 +911,7 @@ package body Aclida_I18n_Failure_Tests is
    begin
       Arm_Empty;
       Assert
-        (To_Latin_1 (Sites.Tr (To_String_Type ("Hello"), "error")) = "Hello",
+        (To_Latin_1 (To_String_Type (Sites.Tr ("Hello", "error"))) = "Hello",
          "Tr shall render the msgid when the translation is empty");
       Assert (Spy_Calls = 1, "Tr: the translator shall be called once");
    end Test_Empty_Translation_Tr_Uses_Msgid;

@@ -194,7 +194,7 @@ package body Aclida.CLI.Validation is
          --  I18N-LOCALIZATION (§4.6.P, ctxt "error", D4 identity).
          return
            Validation_Failure
-             (Aclida.CLI.Text_Seam.Message_Text_Of (I18n_Calls.Tr (To_String_Type ("the value is empty"), "error")));
+             (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (I18n_Calls.Tr ("the value is empty", "error"))));
       end if;
       return Validation_Success;
    end Not_Empty;
@@ -206,7 +206,7 @@ package body Aclida.CLI.Validation is
       if Length (Text) = 0 then
          return
            Validation_Failure
-             (Aclida.CLI.Text_Seam.Message_Text_Of (I18n_Calls.Tr (To_String_Type ("the value is empty"), "error")));
+             (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (I18n_Calls.Tr ("the value is empty", "error"))));
       end if;
 
       for I in 1 .. Length (Text) loop
@@ -232,7 +232,7 @@ package body Aclida.CLI.Validation is
          return
            Validation_Failure
              (Aclida.CLI.Text_Seam.Message_Text_Of
-                (I18n_Calls.Tr (To_String_Type ("the value contains only whitespace"), "error")));
+                (To_String_Type (I18n_Calls.Tr ("the value contains only whitespace", "error"))));
       end if;
 
       return Validation_Success;
@@ -292,8 +292,8 @@ package body Aclida.CLI.Validation is
                return
                  Validation_Failure
                    (Aclida.CLI.Text_Seam.Message_Text_Of
-                      (I18n_Calls.Tr
-                         (To_String_Type ("the value contains characters that are not letters or digits"), "error")));
+                      (To_String_Type
+                         (I18n_Calls.Tr ("the value contains characters that are not letters or digits", "error"))));
             end if;
          end;
       end loop;
@@ -311,7 +311,7 @@ package body Aclida.CLI.Validation is
                return
                  Validation_Failure
                    (Aclida.CLI.Text_Seam.Message_Text_Of
-                      (I18n_Calls.Tr (To_String_Type ("the value contains characters that are not letters"), "error")));
+                      (To_String_Type (I18n_Calls.Tr ("the value contains characters that are not letters", "error"))));
             end if;
          end;
       end loop;
@@ -329,7 +329,7 @@ package body Aclida.CLI.Validation is
                return
                  Validation_Failure
                    (Aclida.CLI.Text_Seam.Message_Text_Of
-                      (I18n_Calls.Tr (To_String_Type ("the value contains characters that are not digits"), "error")));
+                      (To_String_Type (I18n_Calls.Tr ("the value contains characters that are not digits", "error"))));
             end if;
          end;
       end loop;

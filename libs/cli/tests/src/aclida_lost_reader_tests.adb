@@ -669,7 +669,7 @@ package body Aclida_Lost_Reader_Tests is
       Result   : out Aclida.CLI.Hooks.Hook_Result)
    is
       pragma Unreferenced (Context, Hook_Ctx);
-      Ignored : constant String_Type := Aclida.CLI.I18n.Call_Sites.Tr (To_String_Type (Probe_Msgid), "error");
+      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
       pragma Unreferenced (Ignored);
    begin
       Result := Aclida.CLI.Hooks.Hook_Types.Hook_Continue;

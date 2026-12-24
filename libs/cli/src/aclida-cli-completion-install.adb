@@ -204,15 +204,15 @@ package body Aclida.CLI.Completion.Install is
       --  successful install; identity keeps today's bytes.
       case Shell is
          when Shells.Bash       =>
-            return I18n_Calls.Tr (To_String_Type ("Restart your shell or run: source ~/.bashrc"), "info");
+            return To_String_Type (I18n_Calls.Tr ("Restart your shell or run: source ~/.bashrc", "info"));
 
          when Shells.Zsh        =>
-            return I18n_Calls.Tr (To_String_Type ("Add ~/.zfunc to your fpath and run: compinit"), "info");
+            return To_String_Type (I18n_Calls.Tr ("Add ~/.zfunc to your fpath and run: compinit", "info"));
 
          when Shells.Fish       =>
             --  Fish auto-loads completions from ~/.config/fish/completions; a
             --  new shell (or `exec fish`) picks them up.
-            return I18n_Calls.Tr (To_String_Type ("Start a new shell (or run: exec fish)"), "info");
+            return To_String_Type (I18n_Calls.Tr ("Start a new shell (or run: exec fish)", "info"));
 
          when Shells.Powershell =>
             return Empty_String;
