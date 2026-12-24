@@ -92,7 +92,10 @@ description:
       priority: could
       status: implemented
       legacy_parent: [FUNC-I18N-001]
-      decision: "human 2026-11-24 Q4 (a): an empty translation falls back to the default text for every message; the rule lives in one internal step of Aclida.CLI.I18n.Call_Sites (Consult). Study: workflow/track2-p7e/study.md section B.2 F2b. O-U5c-10 (2026-12-24): Tr_Template_ST fusionné dans Tr_Template (commit 0b5f010f)."
+      decision: "human 2026-11-24 Q4 (a): an empty translation falls back to the default text for every message;
+        the rule lives in one internal step of Aclida.CLI.I18n.Call_Sites (Consult).
+        Study: workflow/track2-p7e/study.md section B.2 F2b.
+        O-U5c-10 (2026-12-24): Tr_Template_ST fusionné dans Tr_Template (commit 0b5f010f)."
   4:
     text: |-
       When a translation callback is installed, the framework shall pass message
