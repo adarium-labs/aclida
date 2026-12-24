@@ -517,3 +517,8 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   VPS run 42a4aba3a3ac40c8b2db368867461238 sur 16b3abf9 : prove RC 0, prove-diff-cli RC 0, 88/111, NEW 0 (vérifié).
   Fixup tests edd0673e (renommage Test_Callback_Receives_Exactly_Count_Params ; capacité complète 8 + 8,
   llr_16_i18n.4) ; 3281/0. Squash du fixup par le codeur, puis Terra r2 S3a-core + revue 16b3abf9.
+- Squash : cœur i18n 479313ba, preuve 712cd5d6 (arbre src = 16b3abf9 prouvé). Terra 698872b8 (archivé) : 479313ba r2
+  SHIPS et 712cd5d6 SHIPS, 0 finding (Q-U5c-6 laissée à l'humain). S3a-core et sa preuve oracle-passed.
+- S3a-tr en vol : codeur Haiku bc89e1ce-a98c-444a-995f-5a7805065e9b (Tr UTF-8 + ~99 appels).
+- S3a-tr : e4fbf067 (Tr UTF-8, 125 appels src+tests, .pot : 33 lignes #: seulement, 3281/0). Msgid dynamiques (34 sites) : conversion gardée, mais aller-retour supprimé quand la source est déjà UTF-8 (amend demandé).
+- S3a-tr amend final 9f2afbdf (3281/0, pot msgid inchangés ; 5 Message_Text_Of restants à source String_Type : Ann.Text ×2, Raw_Label, Ex.Description, Root.Get_Epilogue — U5d/U5e ; 21 allers-retours retirés). Codeur archivé ; Terra + runner VPS.
