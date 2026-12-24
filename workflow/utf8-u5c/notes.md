@@ -522,3 +522,14 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
 - S3a-tr en vol : codeur Haiku bc89e1ce-a98c-444a-995f-5a7805065e9b (Tr UTF-8 + ~99 appels).
 - S3a-tr : e4fbf067 (Tr UTF-8, 125 appels src+tests, .pot : 33 lignes #: seulement, 3281/0). Msgid dynamiques (34 sites) : conversion gardée, mais aller-retour supprimé quand la source est déjà UTF-8 (amend demandé).
 - S3a-tr amend final 9f2afbdf (3281/0, pot msgid inchangés ; 5 Message_Text_Of restants à source String_Type : Ann.Text ×2, Raw_Label, Ex.Description, Root.Get_Epilogue — U5d/U5e ; 21 allers-retours retirés). Codeur archivé ; Terra + runner VPS.
+- Terra 4efff008 (archivé) : S3a-tr 9f2afbdf SHIPS, 0 finding. MAIS : `gmake test` échoue à compiler libs/cli/tests/env_read_failure (sélecteur privé Translated_Text.Text) — régression de 479313ba dans une crate de test séparée (leçon U5b) → à corriger dans le commit suivant, gate = gmake test complet + probes CI.
+- Preuve S3a-tr : run 1033afb1bc5243a4b2745ade43019211 sur ac41fd2a : prove RC 0, prove-diff-cli RC 0, 88/111, NEW 0 (vérifié). S3a-rest en vol : codeur Haiku 1f703005-b2ea-434f-b1bf-997bffe38001.
+- S3a-rest codeur 1f703005 (archivé) : 87a5d712 (env_read_failure réparée : lecteur I18n.Text ; support de test
+  sans Aclida_Parse_Support) ; 0b5f010f (Tr_Template/Tr_Plural/Tr_Text*/App_Text/Opaque UTF-8, Tr_Template_ST
+  fusionné, Localized_Message UTF-8 ; .pot : #: seules ; gmake test RC 0 complet, sondes 0/0/0, check-client 0 ;
+  3281/0). Restes : libellés de tests et docs citant Tr_Template_ST (i18n_failure_tests 146-154, 987 ;
+  docs/tech-specs/i18n.md ; docs/proof/boundaries.md).
+- Décision à valider : type public privé `Param_Value` (Stored_String) + `To_Param` pour les tableaux de paramètres
+  des helpers (élément de tableau contraint). Position orchestrateur (AVANT avis Terra) : conséquence d'A9/O-U5b-3
+  (collection publique de chaînes → élément privé UTF-8) ; alternative à évaluer : réutiliser la collection privée
+  de paramètres déjà créée (Translation_Request) ou Aclida.Containers.String_Vectors pour éviter un 2e type.
