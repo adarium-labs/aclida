@@ -483,3 +483,17 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   Serena find_referencing_symbols vide sur Ada (édition texte).
 - Amend b6574f9e : Normalize_Locale passé SPARK Off (Simple_Lower Off) ; le codeur montre que POSİX ne changeait pas (Simple_Lower ne replie que les séquences de même longueur ⇒ pliage ASCII équivalent pour la comparaison). Mon refus reposait sur une prémisse fausse → retour à la version 9d4a41b8 (SPARK On) + tests POSİX + commentaire d'équivalence (à faire vérifier par Terra).
 - S3a-loc final : 46f437a5 (= 9d4a41b8 + commentaire d'équivalence + tests POSİX ; 3279/0 ; prove --unit i18n.adb 0). Codeur 062fe62d archivé. Revue Terra + runner VPS lancés.
+- Terra 2c485059 (archivé) : S3a-loc 46f437a5 SHIPS ; P2 : ajouter un test KELVIN SIGN (POS + U+212A → inchangé) → dans le commit S3a suivant.
+- Preuve S3a-loc : run 9ecd1de2713a4be38581dd63a2c97aa1 sur 4d6a45fd : prove RC 0, prove-diff-cli RC 0, 88/111, NEW 0 (vérifié). S3a-core en vol : codeur Haiku 79e672e3-6add-40c5-b96c-39a59187fa94.
+- S3a-core codeur 79e672e3 : b25c1b8f (≈ 60 fichiers de test migrés ; 3280/0 ; pot références seules ; test
+  observateur 199 a + é + z → 199 a OK ; Kelvin ajouté). prove --unit i18n.adb : 15 NON PROUVÉES (Compose_Identity :
+  post, Scan_Token, overflow I + 1, boucle) → correctif de preuve requis avant clôture S3a.
+  API : Translation_Request (Kind, N publics ; Make_Request, Add_Param, Set_Param, lecteurs Msgid/Msgctxt/
+  Msgid_Plural/Param_Count/Param) ; Message_Param_Array RETIRÉ ; Translated_Text privé (Make_Translated,
+  Add_Text_Param, lecteurs, No_Text) ; Translator_Failure.Bounded_Message UTF-8 (A-U5c-5).
+- Position orchestrateur (AVANT avis Terra) : (1) Pre publiques `Param (Index <= Param_Count)`, `Add_Param
+  (Count < 8)`, Set_Param, Add_Text_Param = préconditions de REPRÉSENTABILITÉ (capacité 8 préexistante comme borne
+  du tableau, débordement exclu) → A-P-Repr si aucun appelant réel touché + test + rapport. (2) Test
+  `Test_Unset_Params_Beyond_Count_Not_Repacked` : propriété désormais garantie par construction (cellules au-delà
+  de Count inobservables) → réduction acceptable si le test vérifie encore Param_Count et l'ordre ; à confirmer.
+  (3) Redact + Simple_To_Lower sur octets UTF-8 : préexistant → backlog.
