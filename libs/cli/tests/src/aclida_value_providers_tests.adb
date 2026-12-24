@@ -72,7 +72,7 @@ package body Aclida_Value_Providers_Tests is
    function Reject_Port_12345 (Value : Port_Range) return Aclida.CLI.Types.Validation_Result is
    begin
       if Value = 12_345 then
-         return Aclida.CLI.Types.Validation_Failure (To_String_Type ("port 12345 is not allowed"));
+         return Aclida.CLI.Types.Validation_Failure ("port 12345 is not allowed");
       end if;
 
       return Aclida.CLI.Types.Validation_Success;

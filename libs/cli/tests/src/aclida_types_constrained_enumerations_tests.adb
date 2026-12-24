@@ -579,7 +579,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    function Validate_Production_Safe (Value : Log_Level) return Validation_Result is
    begin
       if Value = Debug then
-         return Validation_Failure (To_String_Type ("Debug level not allowed in production"));
+         return Validation_Failure ("Debug level not allowed in production");
       end if;
       return Validation_Success;
    end Validate_Production_Safe;
@@ -843,7 +843,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    function Reject_Critical (Value : Log_Level) return Validation_Result is
    begin
       if Value = Critical then
-         return Validation_Failure (To_String_Type ("Critical not allowed"));
+         return Validation_Failure ("Critical not allowed");
       end if;
       return Validation_Success;
    end Reject_Critical;

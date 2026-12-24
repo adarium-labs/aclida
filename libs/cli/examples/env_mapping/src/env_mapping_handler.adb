@@ -23,7 +23,7 @@ package body Env_Mapping_Handler is
    begin
       --  Code points: the message says "characters" (KI-046 H, 2026-11-18).
       if Code_Point_Length (To_String_Type (Value)) < 8 then
-         return Types.Validation_Failure (To_String_Type ("token '") & Value & To_String_Type ("' is too short"));
+         return Types.Validation_Failure ("token '" & Value & "' is too short");
       end if;
       return Types.Validation_Success;
    end Validate_Token;

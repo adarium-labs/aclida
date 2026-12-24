@@ -382,7 +382,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    function Validate_Non_Zero (Value : Probability) return Validation_Result is
    begin
       if Value = 0.0 then
-         return Validation_Failure (To_String_Type ("Probability must be greater than 0"));
+         return Validation_Failure ("Probability must be greater than 0");
       end if;
       return Validation_Success;
    end Validate_Non_Zero;

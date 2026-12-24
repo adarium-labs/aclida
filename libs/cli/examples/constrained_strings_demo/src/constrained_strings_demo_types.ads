@@ -35,7 +35,6 @@
 with Aclida.UTF_8;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 
 package Constrained_Strings_Demo_Types is
 

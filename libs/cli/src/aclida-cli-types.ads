@@ -43,6 +43,7 @@
 
 with Aclida.Errors;
 with Aclida.Results;
+with Aclida.UTF_8;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Types
@@ -73,7 +74,7 @@ is
    function Validation_Success return Validation_Result;
    --  Returns a successful validation result
 
-   function Validation_Failure (Message : String_Type) return Validation_Result;
+   function Validation_Failure (Message : Aclida.UTF_8.UTF_8_String) return Validation_Result;
    --  Returns a failed validation result with the given error message
 
    ---------------------------------------------------------------------------

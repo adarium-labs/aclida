@@ -285,11 +285,12 @@ is
       if not Parse_Form (Value, Toggles, Parsed) then
          Outcome :=
            Aclida.CLI.Types.Validation_Failure
-             (To_String_Type (Invalid_Message (Value, Forms (Toggles, Quoted => True, With_Aliases => True))));
+             (
+                Invalid_Message (Value, Forms (Toggles, Quoted => True, With_Aliases => True)));
          return;
       end if;
       if Value'Length > Limit then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("argument value exceeds the length limit"));
+         Outcome := Aclida.CLI.Types.Validation_Failure ("argument value exceeds the length limit");
          return;
       end if;
       Aclida.CLI.Arguments.Add_Value_From_Ingress (Arg, Value, Raw, Outcome);

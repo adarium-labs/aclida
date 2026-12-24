@@ -710,14 +710,16 @@ is
                exception
                   when Error : others =>
                      Outcome := Raised_By (Error);
-                     Result := Validation_Failure (Outcome.Exception_Message);
+                     Result := Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Outcome.Exception_Message));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Aclida.CLI.Text_Seam.Message_Text_Of
+                         (Validation_Failed_Message
+                            (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
                   return;
                end if;
             end if;
@@ -730,14 +732,16 @@ is
                exception
                   when Error : others =>
                      Outcome := Raised_By (Error);
-                     Result := Validation_Failure (Outcome.Exception_Message);
+                     Result := Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Outcome.Exception_Message));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Aclida.CLI.Text_Seam.Message_Text_Of
+                         (Validation_Failed_Message
+                            (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
                   return;
                end if;
             end loop;
@@ -818,12 +822,13 @@ is
       Conv_Result : Long_Float_Results.Result;
    begin
       if not Aclida.CLI.Ingress.Length_OK (Value'Length, Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Ingress.Oversized_Message);
          return;
       end if;
       Conv_Result := To_Long_Float (Value);
       if Long_Float_Results.Is_Failure (Conv_Result) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Float_Message (Value));
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Invalid_Float_Message (Value)));
          return;
       end if;
 
@@ -831,7 +836,9 @@ is
          Float_Value : constant Long_Float := Long_Float_Results.Get_Value (Conv_Result);
       begin
          if Float_Value < Long_Float (T'First) or else Float_Value > Long_Float (T'Last) then
-            Outcome := Aclida.CLI.Types.Validation_Failure (Float_Out_Of_Range_Message (Value, Range_Description));
+            Outcome :=
+              Aclida.CLI.Types.Validation_Failure
+                (Aclida.CLI.Text_Seam.Message_Text_Of (Float_Out_Of_Range_Message (Value, Range_Description)));
             return;
          end if;
          Store_Typed (Arg, T (Float_Value), Value, Raw, Outcome);
@@ -848,7 +855,7 @@ is
          Text : constant String := Value;
       begin
          if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
-            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+            Outcome := Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Ingress.Oversized_Message);
             return;
          end if;
          --  No ingress: the value received its own text, so the raw value is that text (take the text).
@@ -933,12 +940,13 @@ is
       Conv_Result : Long_Float_Results.Result;
    begin
       if not Aclida.CLI.Ingress.Length_OK (Value'Length, Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Ingress.Oversized_Message);
          return;
       end if;
       Conv_Result := To_Long_Float (Value);
       if Long_Float_Results.Is_Failure (Conv_Result) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Float_Message (Value));
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Invalid_Float_Message (Value)));
          return;
       end if;
 
@@ -946,7 +954,9 @@ is
          Float_Value : constant Long_Float := Long_Float_Results.Get_Value (Conv_Result);
       begin
          if Float_Value < Long_Float (T'First) or else Float_Value > Long_Float (T'Last) then
-            Outcome := Aclida.CLI.Types.Validation_Failure (Float_Out_Of_Range_Message (Value, Range_Description));
+            Outcome :=
+              Aclida.CLI.Types.Validation_Failure
+                (Aclida.CLI.Text_Seam.Message_Text_Of (Float_Out_Of_Range_Message (Value, Range_Description)));
             return;
          end if;
          Store_Typed (Arg, T (Float_Value), Value, Raw, Outcome);
@@ -963,7 +973,7 @@ is
          Text : constant String := Value;
       begin
          if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
-            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+            Outcome := Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Ingress.Oversized_Message);
             return;
          end if;
          --  No ingress: the value received its own text, so the raw value is that text (take the text).
@@ -1290,12 +1300,13 @@ is
       Conv_Result : Long_Float_Results.Result;
    begin
       if not Aclida.CLI.Ingress.Length_OK (Value'Length, Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Ingress.Oversized_Message);
          return;
       end if;
       Conv_Result := To_Long_Float (Value);
       if Long_Float_Results.Is_Failure (Conv_Result) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Float_Message (Value));
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Invalid_Float_Message (Value)));
          return;
       end if;
 
@@ -1303,7 +1314,9 @@ is
          Float_Value : constant Long_Float := Long_Float_Results.Get_Value (Conv_Result);
       begin
          if Float_Value < Long_Float (T'First) or else Float_Value > Long_Float (T'Last) then
-            Outcome := Aclida.CLI.Types.Validation_Failure (Float_Out_Of_Range_Message (Value, Range_Description));
+            Outcome :=
+              Aclida.CLI.Types.Validation_Failure
+                (Aclida.CLI.Text_Seam.Message_Text_Of (Float_Out_Of_Range_Message (Value, Range_Description)));
             return;
          end if;
          Store_Typed (Arg, T (Float_Value), Value, Raw, Outcome);
@@ -1320,7 +1333,7 @@ is
          Text : constant String := Value;
       begin
          if Text'Length > Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH then
-            Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+            Outcome := Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Ingress.Oversized_Message);
             return;
          end if;
          --  No ingress: the value received its own text, so the raw value is that text (take the text).

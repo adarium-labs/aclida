@@ -549,7 +549,7 @@ package body Aclida_Root_Command_Branch_Tests is
    is
       pragma Unreferenced (Arg, Value);
    begin
-      Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("refused by the test derivation"));
+      Outcome := Aclida.CLI.Types.Validation_Failure ("refused by the test derivation");
    end Add_Value_From_String;
 
    --  llr_17_env.14: a failed binding of a standalone environment variable is reported with the variable name, and

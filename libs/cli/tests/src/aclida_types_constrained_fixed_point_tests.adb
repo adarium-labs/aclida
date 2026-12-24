@@ -338,7 +338,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    function Validate_Min_Transaction (Value : Currency) return Validation_Result is
    begin
       if Value < 1.00 then
-         return Validation_Failure (To_String_Type ("Minimum transaction amount is 1.00"));
+         return Validation_Failure ("Minimum transaction amount is 1.00");
       end if;
       return Validation_Success;
    end Validate_Min_Transaction;

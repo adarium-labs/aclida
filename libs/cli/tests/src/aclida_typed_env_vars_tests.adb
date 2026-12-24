@@ -1513,7 +1513,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    --  typed value, i.e. the raw string for a string entity/option).
    function Reject_Embedding_Value (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
    begin
-      return Aclida.CLI.Types.Validation_Failure (To_String_Type ("REJECT-MARKER value '" & Value & "' is rejected"));
+      return Aclida.CLI.Types.Validation_Failure ("REJECT-MARKER value '" & Value & "' is rejected");
    end Reject_Embedding_Value;
 
    --  A spy validator: counts its calls and embeds both the value and a
@@ -1523,7 +1523,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    function Reject_With_Marker (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
    begin
       Validator_Calls := Validator_Calls + 1;
-      return Aclida.CLI.Types.Validation_Failure (To_String_Type ("REJECT-MARKER value '" & Value & "' is rejected"));
+      return Aclida.CLI.Types.Validation_Failure ("REJECT-MARKER value '" & Value & "' is rejected");
    end Reject_With_Marker;
 
    type Statement_Coverage_Test is new AUnit.Test_Cases.Test_Case with null record;

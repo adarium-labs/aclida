@@ -241,7 +241,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    is
       pragma Unreferenced (Self, Value);
    begin
-      Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("bad default value"));
+      Outcome := Aclida.CLI.Types.Validation_Failure ("bad default value");
    end Add_Value_From_String;
 
    ---------------------------------------------------------------------------
@@ -3131,7 +3131,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    function Not_Seven (Value : Age_Range) return Aclida.CLI.Types.Validation_Result
    is (if Value = 7
-       then Aclida.CLI.Types.Validation_Failure (+"seven is not accepted")
+       then Aclida.CLI.Types.Validation_Failure ("seven is not accepted")
        else Aclida.CLI.Types.Validation_Success);
 
    procedure Test_Source_Positional_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is

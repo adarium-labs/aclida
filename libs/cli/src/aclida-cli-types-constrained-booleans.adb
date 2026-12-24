@@ -80,7 +80,7 @@ is
       if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
          Outcome :=
            Aclida.CLI.Types.Validation_Failure
-             (To_String_Type (Invalid_Enum_Message (Value, Forms (Arg, Quoted => True))));
+             (Invalid_Enum_Message (Value, Forms (Arg, Quoted => True)));
       end if;
    end Store_Spelling;
 

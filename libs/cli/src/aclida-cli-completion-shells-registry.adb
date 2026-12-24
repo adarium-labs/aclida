@@ -371,7 +371,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
       if Is_Registered (Arg.Registry_Handle.all, To_String_Type (Value)) then
          Args.Add_Value_From_String (Args.Argument (Arg), Value, Outcome);
       else
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Rejection_Message (Arg, Value)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Rejection_Message (Arg, Value));
       end if;
    end Add_Value_From_String;
 

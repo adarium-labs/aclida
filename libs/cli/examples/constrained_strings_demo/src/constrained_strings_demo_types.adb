@@ -38,17 +38,17 @@ package body Constrained_Strings_Demo_Types is
 
       --  Must contain exactly one '@'
       if At_Count /= 1 then
-         return Types.Validation_Failure (To_String_Type ("e-mail address must contain exactly one '@'"));
+         return Types.Validation_Failure ("e-mail address must contain exactly one '@'");
       end if;
 
       --  Local part (before '@') must be non-empty
       if At_Position = Raw'First then
-         return Types.Validation_Failure (To_String_Type ("e-mail local part must not be empty"));
+         return Types.Validation_Failure ("e-mail local part must not be empty");
       end if;
 
       --  Domain part (after '@') must be non-empty and contain '.'
       if At_Position = Raw'Last then
-         return Types.Validation_Failure (To_String_Type ("e-mail domain must not be empty"));
+         return Types.Validation_Failure ("e-mail domain must not be empty");
       end if;
 
       for Index in At_Position + 1 .. Raw'Last loop
@@ -59,7 +59,7 @@ package body Constrained_Strings_Demo_Types is
       end loop;
 
       if not Dot_After_At then
-         return Types.Validation_Failure (To_String_Type ("e-mail domain must contain at least one '.'"));
+         return Types.Validation_Failure ("e-mail domain must contain at least one '.'");
       end if;
 
       return Types.Validation_Success;
@@ -74,11 +74,11 @@ package body Constrained_Strings_Demo_Types is
       end if;
 
       if Raw (Raw'First) = ' ' then
-         return Types.Validation_Failure (To_String_Type ("value must not begin with a space"));
+         return Types.Validation_Failure ("value must not begin with a space");
       end if;
 
       if Raw (Raw'Last) = ' ' then
-         return Types.Validation_Failure (To_String_Type ("value must not end with a space"));
+         return Types.Validation_Failure ("value must not end with a space");
       end if;
 
       return Types.Validation_Success;

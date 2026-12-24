@@ -22,9 +22,9 @@ is
       return Validation_Results.Success (True);
    end Validation_Success;
 
-   function Validation_Failure (Message : String_Type) return Validation_Result is
+   function Validation_Failure (Message : Aclida.UTF_8.UTF_8_String) return Validation_Result is
    begin
-      return Validation_Results.Failure (Seam.Make_Error (Message));
+      return Validation_Results.Failure (Aclida.Errors.Make_Error (Message));
    end Validation_Failure;
 
    ---------------------------------------------------------------------------

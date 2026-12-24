@@ -673,16 +673,14 @@ is
                exception
                   when Error : others =>
                      Outcome := Raised_By (Error);
-                     Result := Validation_Failure (Outcome.Exception_Message);
+                     Result := Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Outcome.Exception_Message));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (To_String_Type
-                         (Validation_Failed_Message
-                            (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
+                      (Validation_Failed_Message (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
                   return;
                end if;
             end if;
@@ -695,16 +693,14 @@ is
                exception
                   when Error : others =>
                      Outcome := Raised_By (Error);
-                     Result := Validation_Failure (Outcome.Exception_Message);
+                     Result := Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Outcome.Exception_Message));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (To_String_Type
-                         (Validation_Failed_Message
-                            (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
+                      (Validation_Failed_Message (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
                   return;
                end if;
             end loop;
@@ -786,12 +782,12 @@ is
       Parsed_Ok    : Boolean;
    begin
       if not Aclida.CLI.Ingress.Length_OK (Value'Length, Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Ingress.Oversized_Message);
          return;
       end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Invalid_Modular_Message (Value)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
          return;
       end if;
       Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
@@ -887,12 +883,12 @@ is
       Parsed_Ok    : Boolean;
    begin
       if not Aclida.CLI.Ingress.Length_OK (Value'Length, Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Ingress.Oversized_Message);
          return;
       end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Invalid_Modular_Message (Value)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
          return;
       end if;
       Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
@@ -1226,12 +1222,12 @@ is
       Parsed_Ok    : Boolean;
    begin
       if not Aclida.CLI.Ingress.Length_OK (Value'Length, Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Ingress.Oversized_Message);
          return;
       end if;
       Try_Value (Value, Parsed_Value, Parsed_Ok);
       if not Parsed_Ok then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Invalid_Modular_Message (Value)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
          return;
       end if;
       Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);

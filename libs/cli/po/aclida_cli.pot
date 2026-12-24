@@ -419,12 +419,12 @@ msgctxt "error"
 msgid "the argument '{0}' is required"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:478
+#: src/aclida-cli-types-constrained-strings.adb:473
 msgctxt "error"
 msgid "the character {0} is not one of the allowed characters: {1}"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:512
+#: src/aclida-cli-types-constrained-strings.adb:505
 msgctxt "error"
 msgid "the character {0} is one of the forbidden characters: {1}"
 msgstr ""
@@ -499,37 +499,37 @@ msgctxt "error"
 msgid "the hook at {0} raised the exception '{1}': {2}"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:2054
+#: src/aclida-cli-types-constrained-strings.adb:2043
 msgctxt "error"
 msgid "the length of '{0}' is at least {1}"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:2029
+#: src/aclida-cli-types-constrained-strings.adb:2018
 msgctxt "error"
 msgid "the length of '{0}' is at most {1}"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:2067
+#: src/aclida-cli-types-constrained-strings.adb:2056
 msgctxt "error"
 msgid "the length of '{0}' is in the range {1} .. {2}"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:2016
+#: src/aclida-cli-types-constrained-strings.adb:2005
 msgctxt "error"
 msgid "the length of '{0}' is less than {1}"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:2041
+#: src/aclida-cli-types-constrained-strings.adb:2030
 msgctxt "error"
 msgid "the length of '{0}' is more than {1}"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:370
+#: src/aclida-cli-types-constrained-strings.adb:369
 msgctxt "error"
 msgid "the length of the value is {0}, expected at least {1}"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:391
+#: src/aclida-cli-types-constrained-strings.adb:389
 msgctxt "error"
 msgid "the length of the value is {0}, expected at most {1}"
 msgstr ""
@@ -633,12 +633,12 @@ msgctxt "error"
 msgid "the value contains only whitespace"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:613
+#: src/aclida-cli-types-constrained-strings.adb:602
 msgctxt "error"
 msgid "the value does not contain '{0}'"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:590
+#: src/aclida-cli-types-constrained-strings.adb:580
 msgctxt "error"
 msgid "the value does not end with '{0}'"
 msgstr ""
@@ -648,7 +648,7 @@ msgctxt "error"
 msgid "the value does not match the pattern '{0}'"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:553
+#: src/aclida-cli-types-constrained-strings.adb:544
 msgctxt "error"
 msgid "the value does not start with '{0}'"
 msgstr ""
@@ -668,7 +668,7 @@ msgctxt "error"
 msgid "the value is shorter than {0} characters"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:2210
+#: src/aclida-cli-types-constrained-strings.adb:2199
 msgctxt "error"
 msgid "the value of '{0}' contains '{1}'"
 msgstr ""
@@ -678,12 +678,12 @@ msgctxt "error"
 msgid "the value of '{0}' does not pass validation"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:2196
+#: src/aclida-cli-types-constrained-strings.adb:2185
 msgctxt "error"
 msgid "the value of '{0}' ends with '{1}'"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:1899
+#: src/aclida-cli-types-constrained-strings.adb:1888
 msgctxt "error"
 msgid "the value of '{0}' is not one of the allowed values"
 msgstr ""
@@ -693,12 +693,12 @@ msgctxt "error"
 msgid "the value of '{0}' is not valid"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:1911
+#: src/aclida-cli-types-constrained-strings.adb:1900
 msgctxt "error"
 msgid "the value of '{0}' is one of the allowed values"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:2182
+#: src/aclida-cli-types-constrained-strings.adb:2171
 msgctxt "error"
 msgid "the value of '{0}' starts with '{1}'"
 msgstr ""
@@ -748,7 +748,7 @@ msgctxt "error"
 msgid "value '{0}' is not a number in the range {1}"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-integers.adb:796 src/aclida-cli-types-constrained-modular.adb:603
+#: src/aclida-cli-types-constrained-integers.adb:799 src/aclida-cli-types-constrained-modular.adb:603
 msgctxt "error"
 msgid "value '{0}' is not an integer in the range {1}"
 msgstr ""
@@ -763,12 +763,12 @@ msgctxt "error"
 msgid "value '{0}' is not of the type '{1}'"
 msgstr ""
 
-#: src/aclida-cli-completion-shells-registry.adb:346 src/aclida-cli-types-constrained-booleans.adb:34 src/aclida-cli-types-constrained-enumerations-boolean_forms.adb:261 src/aclida-cli-types-constrained-enumerations.adb:1120 src/aclida-cli-types-constrained-strings.adb:424
+#: src/aclida-cli-completion-shells-registry.adb:346 src/aclida-cli-types-constrained-booleans.adb:34 src/aclida-cli-types-constrained-enumerations-boolean_forms.adb:261 src/aclida-cli-types-constrained-enumerations.adb:1118 src/aclida-cli-types-constrained-strings.adb:421
 msgctxt "error"
 msgid "value '{0}' is not one of the allowed values: {1}"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:448
+#: src/aclida-cli-types-constrained-strings.adb:444
 msgctxt "error"
 msgid "value '{0}' is one of the forbidden values: {1}"
 msgstr ""

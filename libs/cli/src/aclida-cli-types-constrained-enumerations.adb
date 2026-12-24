@@ -1070,16 +1070,15 @@ is
                exception
                   when Error : others =>
                      Outcome := Raised_By (Error);
-                     Result := Validation_Failure (Outcome.Exception_Message);
+                     Result := Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Outcome.Exception_Message));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (To_String_Type
-                         (Validation_Failed_Message
-                            (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
+                      (Validation_Failed_Message
+                         (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
                   return;
                end if;
             end if;
@@ -1092,16 +1091,15 @@ is
                exception
                   when Error : others =>
                      Outcome := Raised_By (Error);
-                     Result := Validation_Failure (Outcome.Exception_Message);
+                     Result := Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Outcome.Exception_Message));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (To_String_Type
-                         (Validation_Failed_Message
-                            (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
+                      (Validation_Failed_Message
+                         (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
                   return;
                end if;
             end loop;
@@ -1223,7 +1221,7 @@ is
    begin
       --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
       if not Parse_Enum_Value (Value, Parsed_Value) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Format_Invalid_Value_Error (Value)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
          return;
       end if;
       declare
@@ -1308,7 +1306,7 @@ is
       Parsed_Value : T;
    begin
       if not Parse_Enum_Value (Value, Parsed_Value) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Format_Invalid_Value_Error (Value)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
          return;
       end if;
       declare
@@ -1593,7 +1591,7 @@ is
       Parsed_Value : T;
    begin
       if not Parse_Enum_Value (Value, Parsed_Value) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Format_Invalid_Value_Error (Value)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
          return;
       end if;
       declare
@@ -2026,7 +2024,7 @@ is
       Parsed_Value : T;
    begin
       if not Parse_Enum_Value (Value, Parsed_Value) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Format_Invalid_Value_Error (Value)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
          return;
       end if;
       Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
@@ -2042,7 +2040,7 @@ is
       Parsed_Value : T;
    begin
       if not Parse_Enum_Value (Value, Parsed_Value) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Format_Invalid_Value_Error (Value)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
          return;
       end if;
       Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);
@@ -2058,7 +2056,7 @@ is
       Parsed_Value : T;
    begin
       if not Parse_Enum_Value (Value, Parsed_Value) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Format_Invalid_Value_Error (Value)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
          return;
       end if;
       Store_Typed (Arg, Parsed_Value, Value, Raw, Outcome);

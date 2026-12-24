@@ -5,7 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with String_Types; use String_Types;
 
 package body Showcase_App_Types is
 
@@ -18,7 +17,7 @@ package body Showcase_App_Types is
       if Value < 1024 then
          return
            Aclida.CLI.Types.Validation_Failure
-             (To_String_Type ("port < 1024 requires root privileges; consider --insecure or a non-privileged port"));
+             ("port < 1024 requires root privileges; consider --insecure or a non-privileged port");
       end if;
       return Aclida.CLI.Types.Validation_Success;
    end Validate_Non_Privileged_Port;
@@ -34,9 +33,7 @@ package body Showcase_App_Types is
          return Aclida.CLI.Types.Validation_Success;
       end if;
       if Raw (Raw'First) = ' ' or else Raw (Raw'Last) = ' ' then
-         return
-           Aclida.CLI.Types.Validation_Failure
-             (To_String_Type ("string value must not have leading or trailing whitespace"));
+         return Aclida.CLI.Types.Validation_Failure ("string value must not have leading or trailing whitespace");
       end if;
       return Aclida.CLI.Types.Validation_Success;
    end Validate_No_Whitespace;

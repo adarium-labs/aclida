@@ -1815,7 +1815,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       if S'Length >= 8 and then S (S'First .. S'First + 7) = "https://" then
          return Validation_Success;
       end if;
-      return Validation_Failure (To_String_Type ("Value must start with 'https://'"));
+      return Validation_Failure ("Value must start with 'https://'");
    end Validate_Starts_With_Https;
 
    --  @relation(FUNC-CS-006)
@@ -1909,7 +1909,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    function Reject_Admin (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result is
    begin
       if Value = "admin" then
-         return Validation_Failure (To_String_Type ("'admin' is a reserved username"));
+         return Validation_Failure ("'admin' is a reserved username");
       end if;
       return Validation_Success;
    end Reject_Admin;
@@ -1918,7 +1918,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    function Reject_Root (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result is
    begin
       if Value = "root" then
-         return Validation_Failure (To_String_Type ("'root' is a reserved username"));
+         return Validation_Failure ("'root' is a reserved username");
       end if;
       return Validation_Success;
    end Reject_Root;
@@ -1929,7 +1929,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       for C of S loop
          if C in 'A' .. 'Z' then
-            return Validation_Failure (To_String_Type ("Value must be entirely lowercase"));
+            return Validation_Failure ("Value must be entirely lowercase");
          end if;
       end loop;
       return Validation_Success;

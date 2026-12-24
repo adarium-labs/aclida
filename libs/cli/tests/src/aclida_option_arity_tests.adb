@@ -759,7 +759,7 @@ package body Aclida_Option_Arity_Tests is
    begin
       Validator_Invocations := Validator_Invocations + 1;
       if Value > 100 then
-         return Aclida.CLI.Types.Validation_Failure (To_String_Type ("count must be at most 100"));
+         return Aclida.CLI.Types.Validation_Failure ("count must be at most 100");
       end if;
       return Aclida.CLI.Types.Validation_Success;
    end Reject_Above_Hundred;

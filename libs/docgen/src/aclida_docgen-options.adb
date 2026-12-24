@@ -320,8 +320,8 @@ is
    --  diagnostic on its token, in the style of the framework messages.
    ---------------------------------------------------------------------------
 
-   function Failure (Text : String) return Aclida.CLI.Types.Validation_Result
-   is (Aclida.CLI.Types.Validation_Failure (String_Types.Get_Value (String_Types.From_UTF_8 (Text))));
+   function Failure (Text : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result
+   is (Aclida.CLI.Types.Validation_Failure (Text));
 
    function Check_Date (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result
    is (if Is_Well_Formed_Date (Value)

@@ -48,7 +48,7 @@ package body Env_Vars_Handler is
       --  units elsewhere, so the same token would pass on one back end and
       --  fail on another (KI-046 L2).
       if Code_Point_Length (To_String_Type (Value)) < 4 then
-         return Types.Validation_Failure (To_String_Type ("token '") & Value & To_String_Type ("' is too short"));
+         return Types.Validation_Failure ("token '" & Value & "' is too short");
       end if;
       return Types.Validation_Success;
    end Validate_Token;

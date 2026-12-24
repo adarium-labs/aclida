@@ -121,14 +121,16 @@ is
                exception
                   when Error : others =>
                      Outcome := Raised_By (Error);
-                     Result := Validation_Failure (Outcome.Exception_Message);
+                     Result := Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Outcome.Exception_Message));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Aclida.CLI.Text_Seam.Message_Text_Of
+                         (Validation_Failed_Message
+                            (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
                   return;
                end if;
             end if;
@@ -141,14 +143,16 @@ is
                exception
                   when Error : others =>
                      Outcome := Raised_By (Error);
-                     Result := Validation_Failure (Outcome.Exception_Message);
+                     Result := Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Outcome.Exception_Message));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Aclida.CLI.Text_Seam.Message_Text_Of
+                         (Validation_Failed_Message
+                            (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
                   return;
                end if;
             end loop;
@@ -841,12 +845,13 @@ is
       Conv_Result : Fixed_Conv.Fixed_Results.Result;
    begin
       if not Aclida.CLI.Ingress.Length_OK (Value'Length, Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Ingress.Oversized_Message);
          return;
       end if;
       Conv_Result := Fixed_Conv.To_Fixed (Value);
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Invalid_Fixed_Message (Value)));
          return;
       end if;
 
@@ -944,12 +949,13 @@ is
       Conv_Result : Fixed_Conv.Fixed_Results.Result;
    begin
       if not Aclida.CLI.Ingress.Length_OK (Value'Length, Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Ingress.Oversized_Message);
          return;
       end if;
       Conv_Result := Fixed_Conv.To_Fixed (Value);
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Invalid_Fixed_Message (Value)));
          return;
       end if;
 
@@ -1289,12 +1295,13 @@ is
       Conv_Result : Fixed_Conv.Fixed_Results.Result;
    begin
       if not Aclida.CLI.Ingress.Length_OK (Value'Length, Limit) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Ingress.Oversized_Message);
          return;
       end if;
       Conv_Result := Fixed_Conv.To_Fixed (Value);
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
-         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
+         Outcome :=
+           Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Invalid_Fixed_Message (Value)));
          return;
       end if;
 

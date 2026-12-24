@@ -72,7 +72,7 @@ package body Aclida_Env_Tests is
          return Aclida.CLI.Types.Validation_Success;
       end if;
 
-      return Aclida.CLI.Types.Validation_Failure (To_String_Type ("only Red is accepted"));
+      return Aclida.CLI.Types.Validation_Failure ("only Red is accepted");
    end Accept_Red_Only;
 
    use type Args.Argument_Access;
