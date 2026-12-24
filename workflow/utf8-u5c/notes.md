@@ -497,3 +497,23 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   `Test_Unset_Params_Beyond_Count_Not_Repacked` : propriété désormais garantie par construction (cellules au-delà
   de Count inobservables) → réduction acceptable si le test vérifie encore Param_Count et l'ordre ; à confirmer.
   (3) Redact + Simple_To_Lower sur octets UTF-8 : préexistant → backlog.
+- Parent : A-P-Repr = bornes de LONGUEUR seulement ; une précondition de CAPACITÉ ne s'en réclame que si la borne
+  était déjà un contrat public (sous-type d'index, Pre) reportée telle quelle ; sinon question humaine (précédent
+  A-U5b-30 B). FAIT sur main (i18n.ads:127-153, 199-200) : `Max_Translation_Params = 8`, `subtype
+  Translation_Param_Count is Natural range 0 .. 8`, `Message_Param_Array is array (1 .. 8)` ; champs publics Params
+  et Param_Count ; doc « Params (1 .. Param_Count) is meaningful ». Donc : capacité 8 (Add_Param Count < 8,
+  Set_Param/Add_Text_Param index ≤ 8) = borne publique PRÉEXISTANTE reportée ; MAIS `Param (Index <= Param_Count)`
+  est plus strict qu'avant (lecture d'un indice 1 .. 8 au-delà du compte permise, valeur conservée — c'est ce que
+  figeait Test_Unset_Params_Beyond_Count_Not_Repacked) → probable question humaine ; attendre l'avis Terra.
+- Terra e520972f (archivé) : S3a-core b25c1b8f r1 DO NOT SHIP (refus = 1). P1 : Pre `Index <= Param_Count` de
+  Param/Set_Param (i18n.ads:204) = nouveau contrat sémantique → décision humaine ; `Count < 8` d'Add_Param/
+  Add_Text_Param (211, 285) = capacité préexistante, aucun appelant réel ne dépasse, MAIS aucun test ne remplit les 8
+  cellules → ajouter un test de capacité complète (2 collections). Q2 : réduction du test légitime, le renommer
+  (« Beyond_Count_Not_Repacked » faux). Q3 : Redact sans risque nouveau. A-U5c-5, Translate/Consult/pluriel,
+  expurgation, conversions, profils Tr, .pot : conformes. CONCORDANT avec ma position → Q-U5c-6 au parent.
+- S3a-proof Sonnet f0dd427e : 16b3abf9 (Compose_Identity prouvé : Scan_Token sur String + Post `Text (Last) = '}'`,
+  Selected_Template Post, Append_Piece/Append_Run/Append_Param, Find_Next, Lemma_Closing_Boundary/End_Boundary
+  Ghost Static, Loop_Variant ; `Fits` supprimé ; contrats en partie privée seulement) ; prove --unit i18n 0 finding ;
+  VPS run 42a4aba3a3ac40c8b2db368867461238 sur 16b3abf9 : prove RC 0, prove-diff-cli RC 0, 88/111, NEW 0 (vérifié).
+  Fixup tests edd0673e (renommage Test_Callback_Receives_Exactly_Count_Params ; capacité complète 8 + 8,
+  llr_16_i18n.4) ; 3281/0. Squash du fixup par le codeur, puis Terra r2 S3a-core + revue 16b3abf9.

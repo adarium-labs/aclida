@@ -24,3 +24,9 @@ Options : (A) plus long préfixe UTF-8 complet, sans marqueur (recommandée) ; (
 (C) U+FFFD ; (D) borne en scalaires. Sans réponse : S3a avance sur les autres commits ; l'observateur attend.
 A-U5c-5 (humain via parent, 2026-12-23) : (A) plus long préfixe UTF-8 complet dans 200 octets, sans marqueur ; coupes
 ASCII inchangées ; test multi-octet ajouté (199 « a » + « é » + « z » → 199 « a »).
+
+## Q-U5c-6 (2026-12-24) — précondition d'indice sur Translation_Request.Param / Set_Param
+Avant (main i18n.ads:136-153) : champs publics Params (1 .. 8) et Param_Count (0 .. 8) ; lire Params (k) pour
+Param_Count < k <= 8 permis (valeur conservée). Après b25c1b8f : collection privée, `Param (R, Index)` et `Set_Param`
+avec Pre `Index <= Param_Count`. Options : (A) garder la Pre (recommandée) ; (B) Param total sur 1 .. 8, rend "" au-delà
+du compte, Set_Param au-delà interdit par capacité seule. Sans réponse : S3a continue sur (A), réversible avant merge.
