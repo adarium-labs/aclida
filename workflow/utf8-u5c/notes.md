@@ -551,3 +551,21 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
 - `Types.Validation_Failure (Message : String_Type)` (types.ads:76) → `UTF_8_String` (A-U5b-45), sans nouvelle Pre ;
   ses ~68 appels qualifiés : littéraux nus ou textes déjà UTF-8.
 - Troncatures/bornes existantes : reprendre Failure_Cut (A-U5b-2) si un texte est borné.
+
+## Avis Astra f82b358b (forme d'API S3b, lu après ma position) — archivé ; CONCORDANT
+- 3 commits : (1) Types.Validation_Failure UTF-8 sans Pre (deux fonctions gardées : instanciations génériques
+  distinctes ; qualifier seulement les sites ambigus ; types-constrained-* integers/floats 14, modular/enumerations/
+  fixed_point 8, strings 3, boolean_forms 1 ; tests ; exemple constrained_strings_demo 6 ; expression seule de
+  completion-shells-registry.adb:374 ; helper docgen aclida_docgen-options.adb:323 à remonter vers UTF-8) ;
+  (2) Substitution privée (2 Stored_String, Make_Sub, lecteurs Placeholder/Value), Substitution_Array public
+  d'éléments privés (comme Param_Array), Format_With_Template UTF-8 ; ordre et recherche répétée préservés ;
+  CORRIGER le débordement `Pos + Length (Placeholder)` sur correspondance terminale (suffixe vide avant l'addition) ;
+  terminaison si une valeur réintroduit sa clé : préexistant, pas de Pre publique (backlog) ; (3) CLI_Error public
+  (Category, Has_Custom) avec porteur privé (Message, Command_Path, Argument_Name, Provided_Value, Expected, Got,
+  Custom_Message) défini avant CLI_Error_Array ; 3 Get_* gardés + 4 lecteurs ajoutés ; No_Error et distinctions
+  vide/personnalisé ; 2 Make_Error, 10 fabriques, From_Validation_Result, From_Aggregate_Result, Set_Custom_Message,
+  With_Command_Path, With_Argument_Name en UTF-8 ("" aux défauts) ; Format_Error/_Color/Format_Suggestions → UTF-8 ;
+  candidats Unknown_* : vecteur UTF-8 ordonné ; résultats : stockage fixe de 3 suggestions (nom privé + distance),
+  adaptation locale à Sug.String_Array dans le corps (Suggestions hors périmètre) ; Count de Format_Suggestions :
+  pas de nouvelle borne. Aucun texte tronqué dans Errors. Rendu : Aclida.Terminal.Render_To_Text inchangé.
+- O-U5c-12 (consensus) : forme ci-dessus.
