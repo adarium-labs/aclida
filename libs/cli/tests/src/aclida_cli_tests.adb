@@ -58,6 +58,8 @@ with Aclida_Types_Constrained_Strings_Tests;
 with Aclida_Argv_Ingress_Tests;
 with Aclida_Types_Ingress_Seam_Tests;
 with Aclida_Failure_Cut_Tests;
+with Aclida_Boundary_Cuts_Tests;
+with Aclida_Diagnostic_Token_Cuts_Tests;
 with Aclida_Metadata_Table_Tests;
 with Aclida_Negated_Flag_Tests;
 with Aclida_Env_Raw_Tests;
@@ -190,6 +192,8 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Argv_Ingress_Tests.Suite);
       Result.Add_Test (Aclida_Types_Ingress_Seam_Tests.Suite);
       Result.Add_Test (Aclida_Failure_Cut_Tests.Suite);
+      Result.Add_Test (Aclida_Diagnostic_Token_Cuts_Tests.Suite);
+      Result.Add_Test (Aclida_Boundary_Cuts_Tests.Suite);
       Result.Add_Test (Aclida_Metadata_Table_Tests.Suite);
       Result.Add_Test (Aclida_Negated_Flag_Tests.Suite);
       Result.Add_Test (Aclida_Env_Raw_Tests.Suite);
