@@ -963,3 +963,59 @@ intervalles). Aucun public nouveau. Un littéral non ASCII demande une garde.
   remote/local gate sans étape « gmake test » complète (outillage, parent).
 - Branche wip/u5c-short-names : conservée jusqu'au merge (à supprimer ensuite, locale seulement).
 - Prochaine action : S5a (lien Value_Slices ↔ AST, retrait du pont A-U5b-6.1).
+- En vol (S5) : Explore Haiku 3ef64923-3ccb-4d7d-9962-d2550eb48380 (faits pont Value_Slices ↔ AST, lecture seule) ; codeur Haiku S5c 449ef031-8257-4eee-9d52-eca8569511f3 (Test_Home_Raw_Octets, O-U5b-19).
+
+## S5a — faits (Explore 3ef64923, archivé ; HEAD 296b53eb)
+- Pont = `Lexed_Text` (root_command.adb:219-250) + frère octets `Native_Value` (175-210, seul SPARK_Mode On explicite de
+  root_command.adb ; root_command.ads n'en déclare pas). Post des deux : `'Result'First = 1` seulement ; `Text` (valeur AST)
+  n'est lu que pour `Length (Text) = 0`. L'égalité AST = tranche est un commentaire « TESTÉE » (Test_Text_Bridge_* ×5,
+  argv_ingress_tests.adb:830-866, sans --@covers). Appelants : 5668, 5723, 5996, 6011 ; Native_Value : 5724, 5871.
+- Value_Slices (542 l., privé, On, Assertion_Policy Ghost/Post Ignore) : Scalar_Slice prouvée (longueur/frontières).
+  Origines Before/Through via Token_Origin (146-153) / Field_Origin (880-885) depuis Value_Loc, non contraintes.
+- Lexer : Assign_Locations SPARK_Mode Off (lexer.adb:777) + 2 autres Off (839, 872) ; aucune Post token ↔ sous-chaîne de
+  l'argument dans tokens.ads/ast.ads. Lexed_Argv (réécrit par raccourcis, To_UTF_8_Text) et Native_Argv non reliés.
+
+## Position orchestrateur S5a (écrite AVANT l'avis Astra)
+- La preuve complète « valeur AST = tranche » au point du pont exige : Assign_Locations et 2 voisins en SPARK, Post des
+  tokens valeur reliant Get_Value à Part (Arg, Value_Loc), conservation par le parser/AST, relation Lexed_Argv ↔ argv
+  réécrit, et des sites d'appel prouvés dans root_command.adb, qui n'est pas en SPARK (cible Track 3 / U5e). Hors de portée
+  en U5c à coût raisonnable : le « lien prouvé » ne peut l'être que jusqu'à la sortie du lexer.
+- Proposition : (1) supprimer le besoin d'égalité PAR CONSTRUCTION : le pont ne prend plus `Text` (valeur AST) ; la valeur
+  liée est la tranche de Lexed_Argv à Value_Loc ; le cas « origine absente / texte vide » devient explicite par l'origine
+  (pas par Length (Text) = 0) ; la Pre « testée » disparaît, les tests Test_Text_Bridge_* restent (régression, --@covers) ;
+  (2) côté lexer, Post prouvée liant chaque token valeur à `Part (Arg, Value_Loc)` si Assign_Locations peut passer en
+  SPARK sans coût excessif, sinon backlog Track 3 ; (3) Lexed_Argv ↔ Native_Argv après raccourci : reste testé, listé.
+- Classification : (1) change un sous-programme interne (corps de root_command), pas d'API publique → consensus ; si (1)
+  n'est pas faisable ou si la preuve lexer (2) est abandonnée, l'écart avec A-U5b-6.1 (« preuve complète en U5c ») est un
+  FAIT DÉMENTI → question humaine.
+- En vol : Astra cb6a3e26-7b89-4db8-85ef-7c3477e3d8c7 (avis aveugle S5a) ; codeur S5c 449ef031.
+- S5c (Haiku 449ef031, archivé) : QUESTION, rien modifié. O-U5b-19 (u5b report.md:162, 420-421) ne prescrit aucune forme ;
+  finding d'origine : `To_UTF_8 (From_Env.Path)` « conversion non totale » sur octets mal formés injectés.
+## Position orchestrateur S5c (écrite AVANT l'avis Terra)
+- Depuis U1 (ADR-0045), anystrings n'a plus que le backend standard : String_Type = Unbounded_String d'octets ; To_UTF_8
+  copie les octets tels quels (leçon ada-lessons-learned « byte-exact emitter on every backend »), donc totale et exacte même
+  sur octets mal formés. La non-totalité ne valait que pour les backends wide, supprimés. → S5c SANS OBJET (comme S5d),
+  aucun changement, classé O-U5c-22 si Terra concorde ; sinon question.
+## Avis Astra cb6a3e26 (S5a, lu APRÈS ma position) — archivé ; DIVERGENCE de portée
+Astra : produire texte + provenance ensemble dans le lexer (Scalar_Slice à l'émission), conserver la provenance par le
+parser/AST (attention Tokens_Equal ignore Loc) et les champs délimités, puis basculer les appelants et retirer Lexed_Text ;
+chemin natif (Native_Value, raccourcis synthétiques, U+FFFD) = obligation distincte, commit séparé. Piège : `--clé=`
+(diagnostic sur `=`, contenu vide après `=`). Hors SPARK : Assign_Locations, Tokenize_Args_Leveled, Visible_Defs.
+Estimation 1 à 2 semaines. Si U5c se limite au texte de l'AST : remonter à l'humain que l'égalité reste ouverte.
+Comparaison : concordance sur « preuve complète non triviale » et « limitation = question humaine » ; divergence : moi
+« hors de portée en U5c », Astra « faisable en 1-2 semaines ». → Q-U5c-15 à l'humain (portée/calendrier, U5d attend).
+- Q-U5c-15 envoyée au parent (reco C : S5a en lot dédié ; S5a ne démarre pas, merge attend). En vol : Terra S5c b7b81612 (classification + type cible, précision parent) ; Haiku S5b b2b21c9d-c278-4c9d-a863-069fbef8396c (LLR dérivée troncature Validate_All).
+- A-U5c-15 = (C) : S5a reporté (lot dédié). plan.md corrigé (mon sed S4 avait aussi marqué S5a/S5c in-progress via leur colonne de dépendance « S4 »).
+- Terra b7b81612 (S5c, archivé) : verdict (a), CONCORDANT. From_Env.Path : String_Type = Unbounded_String (backend standard,
+  sans prédicat) ; To_UTF_8 rend un String Ada (`return To_String (Source)`, anystring standard_string_operations.adb:139-148) ;
+  au site (aclida_completion_tests.adb:4145-4149, 4157-4159) le résultat n'est qu'opérande d'une égalité String = String
+  dans Assert, aucun UTF_8_String (prédicat aclida-utf_8.ads:112-113) n'est cible ; -gnata sans effet ; ADR-0045:425-430.
+- O-U5c-22 (consensus) : S5c SANS OBJET (aucun changement) ; finding O-U5b-19 clos (préexistant, caduc depuis U1).
+- S5b livré (Haiku b2b21c9d, archivé) : 5ec18407 ; LLR DÉRIVÉE llr_9_val.39 (origin: synthesized + meta.decision, forme du
+  corpus ; parent hlr_3_cli_validation.4 ; à SIGNER par l'humain au merge) ; 2 tests annotés + 1 test nouveau
+  (Test_Every_Validator_Runs_After_The_Cut) ; validate-reqs, trace-check, crate validation_truncation RC 0.
+  Backlog : validation.ads:99 et :212 citent llr_9_val.7 (motifs) au lieu de llr_9_val.39 (hors périmètre U5c).
+- En vol : Terra S5b 7f950ae4-02f4-492f-aa28-52ac546ad9eb. Parent : demande créneau VPS S6 + SHA de main (local main = merge-base = c60a125f).
+- Parent : main = origin/main = c60a125f (rien à rebaser) ; créneau VPS ACCORDÉ (closing DETACH=1, puis check-client, 3 sondes, ci-local-fast ; gmake test local sur SHA final) ; VPS 72 % (> 85 % → prévenir avant relance) ; vérifier aucun gnatprove/gprbuild résiduel au VPS avant ; baseline 66/111 = question humaine avec diff exact, avec le rapport. Lancement après le verdict Terra S5b.
+- Terra S5b r1 (7f950ae4, archivé) : DO NOT SHIP ; P1 implemented_by sans Aclida.CLI.Validation.Validate_All (README:132) ; P2 ordre « in chain order » non discriminé (3 validateurs identiques). Refus S5b : 1. Fix Haiku d50736cb-e4a0-4162-8a5f-734a44eaabd6 (fixup+autosquash sur 296b53eb).
+- S5b fix r1 (d50736cb, archivé) : S5b = e64e969d (P1 implemented_by + Validate_All ; P2 Trace = [1, 2, 3]) ; validate-reqs/trace-check/crate RC 0. S6 lancé : docs commit, puis closing VPS + Terra r2 S5b en parallèle.

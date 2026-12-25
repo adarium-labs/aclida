@@ -94,3 +94,27 @@ long-only (API publique nouvelle de fait) ; (C) la garder telle quelle : impossi
 Sans réponse : (A) reste appliquée sur la branche de travail ; le commit final S4 attend la réponse (réversible).
 
 A-U5c-14 (humain via parent, 2026-12-25) : (A). Create_Help_Flag_Fallback supprimée ; aide `--help` seul quand `-h` est pris ; à lister au rapport (retrait public + changement visible) et au CHANGELOG Unreleased.
+
+## Q-U5c-15 (2026-12-25) — portée de S5a : preuve du lien « tranche Value_Slices = valeur de l'AST » (décision A-U5b-6.1)
+Projet Aclida, lot U5c (migration UTF-8 du parsing de libs/cli ; S1-S4 faits, lot U5d attend le merge d'U5c).
+Décidé (A-U5b-6.1, 2026-12-15) : la valeur liée à une option est une « tranche typée » prouvée sous-chaîne de l'argv ; son
+égalité avec la valeur de l'AST est une précondition tenue par 5 tests ; « la preuve complète du lien est faite en U5c », puis
+la précondition testée et le pont (fonctions internes Lexed_Text / Native_Value de root_command.adb) sont retirés.
+Fait établi : aucun contrat ne relie aujourd'hui la valeur d'un token à une sous-chaîne de l'argument ; Assign_Locations,
+Tokenize_Args_Leveled (lexer) sont hors SPARK ; root_command.adb (11 178 l.) n'est pas en SPARK hors Native_Value ; les
+raccourcis réécrivent l'argv (littéraux synthétiques). Exemple : `--clé=` (diagnostic sur `=`, valeur vide après `=`).
+Estimation Astra : 1 à 2 semaines (lexer → AST → champs délimités → appelants ; chemin des octets natifs à part).
+Options :
+(A) Preuve complète dans U5c (plan Astra, 4 commits). Coût 1-2 semaines ; retarde le merge d'U5c et le début d'U5d ; aucune
+    API publique ; risque de preuve réel (unités hors SPARK à passer en SPARK).
+(B) Partiel dans U5c : le lexer construit texte + provenance ensemble et la liaison lit ce texte (égalité par construction
+    jusqu'à la sortie du lexer) ; la conservation parser/AST/champs et le chemin natif restent testés ; ~3-5 jours ; amende
+    A-U5b-6.1 (preuve complète reportée à Track 3 / U5e).
+(C) Reporter S5a entier à un lot dédié après le merge d'U5c (et d'U5d) : U5c merge avec la précondition testée actuelle,
+    inscrite au backlog du rapport ; aucun coût pour U5c ; amende A-U5b-6.1 (« en U5c » → lot dédié).
+Recommandation orchestrateur : (C) — la preuve touche le lexer ET root_command (périmètre U5e / Track 3), son coût dépasse
+le reste du lot et bloque U5d ; un lot dédié peut la mener sur la grammaire finale sans contrainte de calendrier.
+Avis Astra : faisable en 1-2 semaines (A), limitation = à remonter à l'humain.
+Sans réponse : S5b et S6 avancent ; S5a ne démarre pas ; le merge d'U5c attend la réponse.
+
+A-U5c-15 (humain via parent, 2026-12-25) : (C). S5a reporté à un lot dédié après les merges U5c et U5d ; U5c merge avec la précondition testée actuelle (5 tests Test_Text_Bridge_*) ; A-U5b-6.1 amendé (« en U5c » → « lot dédié », sur la grammaire finale). Rapport : backlog « lot dédié preuve provenance lexer → liaison » avec l avis Astra cb6a3e26 (provenance construite par le lexer, conservation parser/AST/champs, chemin natif à part, piège `--clé=`), mention au § e.
