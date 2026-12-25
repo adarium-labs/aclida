@@ -11,6 +11,7 @@
 
 with Aclida.UTF_8.Substitution;
 with AUnit.Assertions;
+with Ada.Strings.Fixed;
 with AUnit.Test_Caller;
 
 with Aclida.Containers.String_Vectors;
@@ -56,7 +57,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    is (Par.Error_Of (Result).Kind);
 
    function Error_Message (Result : Par.Parse_Result) return String_Type
-   is (Par.Error_Of (Result).Message);
+   is (To_String_Type (Parsing.Get_Message (Par.Error_Of (Result))));
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -1304,6 +1305,10 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       return Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH - Marker'Length) & To_String_Type (Marker);
    end Cut_Quoted_Name;
 
+   --  The token a diagnostic quotes for the option name Name.
+   function Quoted_Name (Name : String_Type) return String_Type
+   is (To_String_Type (Parsing.Bounded_Token (Sup.To_UTF (Name))));
+
    --  The default text of a missing value for the long option Name.
    function Missing_Text (Quoted : String_Type) return String_Type
    is (To_String_Type ("the option '--") & Quoted & To_String_Type ("' has no value"));
@@ -1313,7 +1318,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       pragma Unreferenced (T);
       Name : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
    begin
-      Assert (Parsing.Bounded_Token (Name) = Name, "llr_8_parse.55: a token of exactly the bound is quoted whole");
+      Assert (Quoted_Name (Name) = Name, "llr_8_parse.55: a token of exactly the bound is quoted whole");
    end Test_Bounded_Token_Keeps_Bound_Length_Token;
 
    procedure Test_Bounded_Token_Cuts_Longer_Token (T : in out Parser_Test) is
@@ -1322,11 +1327,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Name : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
    begin
       Assert
-        (Length (Parsing.Bounded_Token (Name)) = Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH,
+        (Length (Quoted_Name (Name)) = Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH,
          "llr_8_parse.55: a longer token is cut to exactly the bound");
-      Assert
-        (Parsing.Bounded_Token (Name) = Cut_Quoted_Name,
-         "llr_8_parse.55: the cut keeps a prefix and ends with the marker");
+      Assert (Quoted_Name (Name) = Cut_Quoted_Name, "llr_8_parse.55: the cut keeps a prefix and ends with the marker");
    end Test_Bounded_Token_Cuts_Longer_Token;
 
    procedure Test_Missing_Value_Token_At_Bound (T : in out Parser_Test) is
@@ -1366,7 +1369,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
            (Error_Message (Result) = Missing_Text (Cut_Quoted_Name),
             "llr_8_parse.55: a longer token is quoted cut, with the marker");
          Assert
-           (Length (Par.Error_Of (Result).Token) = Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1,
+           (Parsing.Get_Token (Par.Error_Of (Result))'Length = Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1,
             "llr_8_parse.55: the diagnostic keeps the full token");
       end;
    end Test_Missing_Value_Token_Cut;
@@ -1452,6 +1455,100 @@ package body Aclida_CLI_Parsing_Parser_Tests is
             "llr_8_parse.55: the translated text quotes the same bounded token");
       end;
    end Test_Localized_Missing_Value_Token_Cut;
+
+   ---------------------------------------------------------------------------
+   --  The quoted token is bounded in code points (llr_8_parse.55, A-U5c-11)
+   ---------------------------------------------------------------------------
+
+   function Repeat (Text : String; Times : Natural) return String is
+      Result : String (1 .. Text'Length * Times);
+   begin
+      for Index in 0 .. Times - 1 loop
+         Result (Index * Text'Length + 1 .. (Index + 1) * Text'Length) := Text;
+      end loop;
+      return Result;
+   end Repeat;
+
+   --  One character of two, three and four octets, written as octets.
+   E_Acute : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+   Euro    : constant String := [Character'Val (16#E2#), Character'Val (16#82#), Character'Val (16#AC#)];
+   Smiley  : constant String :=
+     [Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#98#), Character'Val (16#80#)];
+
+   Marker : constant String := Parsing.TOKEN_TRUNCATION_MARKER;
+
+   --  The bound in code points, and the code points kept when the token is cut.
+   Bound : constant := Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH;
+   Kept  : constant := Bound - 12;
+
+   function Quoted (Token : String) return String
+   is (Parsing.Bounded_Token (Token));
+
+   procedure Check_Glyph (Glyph : String; Label : String) is
+   begin
+      Assert
+        (Quoted (Repeat ("a", Bound - 1) & Glyph) = Repeat ("a", Bound - 1) & Glyph,
+         "llr_8_parse.55: " & Label & " as the last code point of the bound is quoted whole");
+      Assert
+        (Quoted (Repeat ("a", Bound - 1) & Glyph & "z") = Repeat ("a", Kept) & Marker,
+         "llr_8_parse.55: " & Label & " past the bound is cut to the first code points and the marker");
+      Assert
+        (Quoted (Repeat ("a", Kept - 1) & Glyph & Repeat ("a", 100)) = Repeat ("a", Kept - 1) & Glyph & Marker,
+         "llr_8_parse.55: " & Label & " is the last code point kept (cut just after it)");
+      Assert
+        (Quoted (Repeat ("a", Kept) & Glyph & Repeat ("a", 100)) = Repeat ("a", Kept) & Marker,
+         "llr_8_parse.55: " & Label & " is the first code point dropped (cut just before it)");
+   end Check_Glyph;
+
+   procedure Test_Bounded_Token_Counts_Code_Points (T : in out Parser_Test) is
+      --@covers llr_8_parse.55
+      pragma Unreferenced (T);
+   begin
+      Assert (Quoted ("") = "", "llr_8_parse.55: an empty token is quoted empty");
+      Check_Glyph (E_Acute, "a two-octet character");
+      Check_Glyph (Euro, "a three-octet character");
+      Check_Glyph (Smiley, "a four-octet character");
+   end Test_Bounded_Token_Counts_Code_Points;
+
+   procedure Test_Bounded_Token_Four_Octet_Run (T : in out Parser_Test) is
+      --@covers llr_8_parse.55
+      pragma Unreferenced (T);
+      Result : constant String := Quoted (Repeat (Smiley, 5_000));
+   begin
+      Assert
+        (Result = Repeat (Smiley, Kept) & Marker,
+         "llr_8_parse.55: a long run of four-octet characters is cut at a character boundary");
+      Assert (Result'Length = 4 * Kept + 12, "llr_8_parse.55: the octets are four per kept code point and the marker");
+      Assert (Quoted (Repeat (Smiley, Bound)) = Repeat (Smiley, Bound), "llr_8_parse.55: the bound itself is kept");
+   end Test_Bounded_Token_Four_Octet_Run;
+
+   --  The default text and the translated text quote the same bounded token,
+   --  with one marker each, whatever the character the cut falls next to.
+   procedure Test_Texts_Quote_Same_Multibyte_Token (T : in out Parser_Test) is
+      --@covers llr_8_parse.55
+      pragma Unreferenced (T);
+      Name       : constant String := Repeat ("a", Kept - 1) & Smiley & Repeat ("a", 100);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF (To_String_Type ("--" & Name)));
+      Options    : Par.Option_Vector (Par.Max_Options);
+      Expected   : constant String := "the option '--" & Repeat ("a", Kept - 1) & Smiley & Marker & "' has no value";
+   begin
+      Aclida.CLI.I18n.Deactivate;
+      Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', To_String_Type (Name), True));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+         Plain  : constant String := Parsing.Get_Message (Par.Error_Of (Result));
+         Local  : constant String := Aclida.CLI.I18n.Parse_Messages.Localized_Message (Par.Error_Of (Result));
+      begin
+         Assert (Par.Is_Error (Result), "llr_8_parse.55: a missing value is a parse error");
+         Assert (Plain = Expected, "llr_8_parse.55: the default text quotes the bounded token");
+         Assert (Local = Expected, "llr_8_parse.55: the translated text quotes the same bounded token");
+         Assert (Ada.Strings.Fixed.Count (Plain, Marker) = 1, "llr_8_parse.55: one marker in the default text");
+         Assert (Ada.Strings.Fixed.Count (Local, Marker) = 1, "llr_8_parse.55: one marker in the translated text");
+         Assert
+           (Parsing.Get_Token (Par.Error_Of (Result)) = Name, "llr_8_parse.55: the diagnostic keeps the whole token");
+      end;
+   end Test_Texts_Quote_Same_Multibyte_Token;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
@@ -1580,6 +1677,14 @@ package body Aclida_CLI_Parsing_Parser_Tests is
            ("055: Bounded_Token keeps a token of the bound", Test_Bounded_Token_Keeps_Bound_Length_Token'Access));
       S.Add_Test
         (Caller.Create ("055: Bounded_Token cuts a longer token", Test_Bounded_Token_Cuts_Longer_Token'Access));
+      S.Add_Test
+        (Caller.Create ("055: Bounded_Token counts code points", Test_Bounded_Token_Counts_Code_Points'Access));
+      S.Add_Test
+        (Caller.Create
+           ("055: Bounded_Token cuts a run of four-octet characters", Test_Bounded_Token_Four_Octet_Run'Access));
+      S.Add_Test
+        (Caller.Create
+           ("055: both texts quote the same multibyte token", Test_Texts_Quote_Same_Multibyte_Token'Access));
       S.Add_Test (Caller.Create ("055: missing value, token of the bound", Test_Missing_Value_Token_At_Bound'Access));
       S.Add_Test (Caller.Create ("055: missing value, token cut", Test_Missing_Value_Token_Cut'Access));
       S.Add_Test

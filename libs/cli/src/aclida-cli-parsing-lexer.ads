@@ -45,6 +45,7 @@ with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
+with String_Types; use String_Types;
 private with Aclida.CLI.Boundary_Cuts;
 private with Aclida.UTF_8_Storage;
 

@@ -1130,8 +1130,10 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert (Result.Status = Status_Error, "the status must be Status_Error");
       Assert (Is_Error (Result), "Is_Error agrees with the error variant");
       Assert
-        (Index (Error_Of (Result).Message, To_String_Type ("limit")) > 0,
-         "the diagnostic must name the exceeded limit; got '" & As_UTF_8 (Error_Of (Result).Message) & "'");
+        (Index (To_String_Type (Aclida.CLI.Parsing.Get_Message (Error_Of (Result))), To_String_Type ("limit")) > 0,
+         "the diagnostic must name the exceeded limit; got '"
+         & Aclida.CLI.Parsing.Get_Message (Error_Of (Result))
+         & "'");
    end Test_Capacity_Overflow_Is_Error;
 
    procedure Test_Short_Cluster_No_Exception (T : in out Lexer_Test) is

@@ -8179,7 +8179,7 @@ package body Aclida.CLI.Commands.Root_Command is
                begin
                   if Diagnostic.Kind = Parsing.Error_Unknown_Option then
                      Emit_Unknown_Option
-                       (Diagnostic.Token,
+                       (To_String_Type (Parsing.Get_Token (Diagnostic)),
                         Diagnostic.Is_Long,
                         Diagnostic.Loc,
                         Classified_Path,
@@ -8191,8 +8191,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      declare
                         Spelling : constant String_Type :=
                           (if Diagnostic.Is_Long
-                           then To_String_Type ("--") & Diagnostic.Token
-                           else To_String_Type ("-") & Diagnostic.Token);
+                           then To_String_Type ("--") & To_String_Type (Parsing.Get_Token (Diagnostic))
+                           else To_String_Type ("-") & To_String_Type (Parsing.Get_Token (Diagnostic)));
                         D        : Diag.Diagnostic :=
                           Diag.Error
                             ("missing-value",

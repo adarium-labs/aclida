@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.Diagnostic_Token_Cuts;
 with Aclida.UTF_8_Lemmas;
 
 package body Aclida.CLI.Parsing.Lexer
@@ -131,33 +132,15 @@ is
    --  Capacity contract, whatever the command line.
    Max_Real_Tokens : constant := Tok.Max_Tokens - 1;
 
-   --  Decimal image of Value with no leading space (Integer'Image inserts
-   --  one; the diagnostic must read "limit 1000 tokens").
-   function Decimal_Image (Value : Natural) return String_Type is
-      Raw   : constant String := Natural'Image (Value);
-      First : Positive := Raw'First;
-   begin
-      while First <= Raw'Last and then Raw (First) = ' ' loop
-         First := First + 1;
-      end loop;
-      return To_String_Type (Raw (First .. Raw'Last));
-   end Decimal_Image;
-
    --  The diagnostic of a lexer capacity overflow; it names the limit.
-   function Capacity_Error_Message return String_Type
-   is (To_String_Type (String'("too many command-line arguments (limit "))
-       & Decimal_Image (Tok.Max_Tokens)
-       & To_String_Type (String'(" tokens)")));
+   function Capacity_Error_Message return Aclida.UTF_8.UTF_8_String
+   is (Diagnostic_Token_Cuts.Capacity_Text ("tokens", Tok.Max_Tokens));
 
    --  The one error shape the lexer builds: a capacity overflow names its
    --  kind and message; there is no token to point at.
    function Capacity_Diagnostic (Position : Natural) return Parse_Diagnostic
-   is ((Kind     => Error_Too_Many_Arguments,
-        Message  => Capacity_Error_Message,
-        Token    => Empty_String,
-        Is_Long  => False,
-        Loc      => No_Loc,
-        Position => Position));
+   is (Make_Parse_Diagnostic
+         (Kind => Error_Too_Many_Arguments, Message => Capacity_Error_Message, Position => Position));
 
    --  Append Item when a real-token slot is free; Appended is False once
    --  the capacity is reached, leaving the vector untouched.  The vector

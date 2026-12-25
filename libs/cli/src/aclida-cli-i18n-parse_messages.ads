@@ -8,7 +8,7 @@
 --  Package: Aclida.CLI.I18n.Parse_Messages
 --
 --  Purpose: The user-facing text of a parser diagnostic.  The parser stores
---  the untranslated default English text in Parse_Diagnostic.Message and
+--  the untranslated default English text in Parse_Diagnostic text (Get_Message) and
 --  never consults the translation seam (it stays provable, SPARK); this
 --  package translates that text where the diagnostic becomes output.
 --

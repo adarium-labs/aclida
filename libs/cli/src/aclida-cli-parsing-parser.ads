@@ -66,6 +66,7 @@ with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.CLI.Parsing.AST;
 with Aclida.UTF_8;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Parsing.Parser
   with SPARK_Mode

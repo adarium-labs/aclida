@@ -1114,8 +1114,8 @@ description:
         TOKEN_TRUNCATION_MARKER (" [truncated]"), the marker counted inside the
         bound, so the quoted name is exactly MAX_DIAGNOSTIC_TOKEN_LENGTH characters
         and ends with the marker.
-      * The bound applies to the quoted text only: Parse_Diagnostic.Token keeps the
-        full token, and the Kind, Loc and Position of the diagnostic are unchanged.
+      * The bound applies to the quoted text only: the token of the Parse_Diagnostic
+        (Get_Token) keeps the full token, and the Kind, Loc and Position of the diagnostic are unchanged.
       * The quoted name, with its one or two dashes, is the parameter of the default
         text and of the translated text (Localized_Message) of the missing-value,
         unexpected-value and unknown-option diagnostics, so both quote the same text.
@@ -1131,7 +1131,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "T3-6a 2026-11-13: quoted token bounded at 4096 characters like FIXED-9, human decision"
+      decision: "T3-6a 2026-11-13: quoted token bounded at 4096 characters like FIXED-9, human decision. A-U5c-11 (humain, 2026-12-24) : caractères = code points ; coupe à une frontière de caractère ; pas d'U+FFFD"
 
   # --- Empty first word after a command with sub-commands (KI-048 D-k) ---
   56:

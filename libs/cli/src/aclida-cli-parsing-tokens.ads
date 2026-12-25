@@ -40,6 +40,7 @@
 
 with SPARK.Containers.Formal.Vectors;
 with Aclida.UTF_8;
+with String_Types; use String_Types;
 with Aclida_Cli_Config;
 private with Aclida.UTF_8_Storage;
 

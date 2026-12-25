@@ -12,6 +12,7 @@
 --    @relation(FUNC-PARSE-027)
 
 with Aclida.CLI.Arity;
+with Aclida.CLI.Diagnostic_Token_Cuts;
 
 package body Aclida.CLI.Parsing.Parser
   with SPARK_Mode
@@ -28,83 +29,54 @@ is
    function Error_Of (Result : Parse_Result) return Parse_Diagnostic
    is (Result.Error);
 
+   package Cuts renames Aclida.CLI.Diagnostic_Token_Cuts;
+
    --  The default English text of the three option diagnostics.  The
    --  parameter is the option spelling with its dashes, as typed (Dashed,
-   --  at most MAX_DIAGNOSTIC_TOKEN_LENGTH + 2 characters: the bound makes
-   --  each concatenation provable, llr_8_parse.55).
+   --  at most four octets per code point of MAX_DIAGNOSTIC_TOKEN_LENGTH plus
+   --  two: the bound makes each concatenation provable, llr_8_parse.55).
    --  The parser stores this text untranslated; Localized_Message
    --  (Parse_Messages) translates it at render time from the same Kind,
    --  Token and Is_Long.
-   function Missing_Value_Message (Option_Name : String_Type) return String_Type
-   is (To_String_Type ("the option '") & Option_Name & To_String_Type ("' has no value"))
-   with Pre => Length (Option_Name) <= MAX_DIAGNOSTIC_TOKEN_LENGTH + 2;
+   MAX_OPTION_NAME_OCTETS : constant := 4 * MAX_DIAGNOSTIC_TOKEN_LENGTH + 2;
+
+   --  Head, the option name and Tail, one after the other.  Head and Tail are
+   --  ASCII literals.
+   function Option_Message
+     (Head : String; Option_Name : Aclida.UTF_8.UTF_8_String; Tail : String) return Aclida.UTF_8.UTF_8_String
+   is (Cuts.Join (Cuts.Join (Cuts.ASCII_Text (Head), Option_Name), Cuts.ASCII_Text (Tail)))
+   with
+     Pre =>
+       Head'Length <= 64
+       and then Tail'Length <= 64
+       and then (for all C of Head => Character'Pos (C) <= 127)
+       and then (for all C of Tail => Character'Pos (C) <= 127)
+       and then Option_Name'Length <= MAX_OPTION_NAME_OCTETS;
+
+   function Missing_Value_Message (Option_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Option_Message ("the option '", Option_Name, "' has no value"))
+   with Pre => Option_Name'Length <= MAX_OPTION_NAME_OCTETS;
 
    --  B8 / llr_8_parse.51: a flag declared without a value given an attached
    --  value.
-   function Unexpected_Value_Message (Option_Name : String_Type) return String_Type
-   is (To_String_Type ("option '") & Option_Name & To_String_Type ("' does not take a value"))
-   with Pre => Length (Option_Name) <= MAX_DIAGNOSTIC_TOKEN_LENGTH + 2;
+   function Unexpected_Value_Message (Option_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Option_Message ("option '", Option_Name, "' does not take a value"))
+   with Pre => Option_Name'Length <= MAX_OPTION_NAME_OCTETS;
 
-   function Unknown_Option_Message (Option_Name : String_Type) return String_Type
-   is (To_String_Type ("the option '") & Option_Name & To_String_Type ("' is not defined"))
-   with Pre => Length (Option_Name) <= MAX_DIAGNOSTIC_TOKEN_LENGTH + 2;
-
-   --  ASCII octets are well-formed UTF-8: each one is its own sequence.
-   procedure Lemma_ASCII_Well_Formed (Text : String)
-   with
-     Ghost  => Static,
-     Global => null,
-     Pre    => (for all C of Text => Character'Pos (C) <= 127),
-     Post   => Aclida.UTF_8.Is_Well_Formed (Text)
-   is
-   begin
-      null;
-   end Lemma_ASCII_Well_Formed;
-
-   --  Decimal image without a leading space; the capacity diagnostics must
-   --  read "limit 1000 tokens", never "limit  1000" (llr_8_parse.50).  Natural
-   --  has at most ten decimal digits: they are written right to left into a
-   --  zero-padded buffer, and the leading zeros are skipped.
-   function Decimal_Image (Value : Natural) return Aclida.UTF_8.UTF_8_String
-   with Post => Decimal_Image'Result'Length in 1 .. 10 and then (for all C of Decimal_Image'Result => C in '0' .. '9')
-   is
-      Buffer : String (1 .. 10) := [others => '0'];
-      Rest   : Natural := Value;
-      First  : Positive := 1;
-   begin
-      for Index in reverse 1 .. 10 loop
-         Buffer (Index) := Character'Val (Character'Pos ('0') + Rest mod 10);
-         Rest := Rest / 10;
-         pragma Loop_Invariant (for all J in 1 .. 10 => Buffer (J) in '0' .. '9');
-      end loop;
-      while First < 10 and then Buffer (First) = '0' loop
-         First := First + 1;
-         pragma Loop_Invariant (First in 1 .. 10);
-         pragma Loop_Variant (Increases => First);
-      end loop;
-      Lemma_ASCII_Well_Formed (Buffer (First .. 10));
-      return Buffer (First .. 10);
-   end Decimal_Image;
+   function Unknown_Option_Message (Option_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Option_Message ("the option '", Option_Name, "' is not defined"))
+   with Pre => Option_Name'Length <= MAX_OPTION_NAME_OCTETS;
 
    --  The diagnostic of an exhausted parse-tree capacity; it names the limit.
-   function Too_Many_Arguments_Message return String_Type
-   is (To_String_Type (String'("too many command-line arguments (limit "))
-       & To_String_Type (Decimal_Image (AST.Max_Nodes))
-       & To_String_Type (String'(" nodes)")));
+   function Too_Many_Arguments_Message return Aclida.UTF_8.UTF_8_String
+   is (Cuts.Capacity_Text ("nodes", AST.Max_Nodes));
 
    --  The diagnostic of an exhausted collector capacity; it names the limit.
-   --  Every octet is ASCII (a literal and decimal digits), so the text is
-   --  well-formed UTF-8 whatever its pieces: it is built as a String, and the
-   --  ASCII lemma states the predicate before it is returned.
    function Too_Many_Unknown_Message return Aclida.UTF_8.UTF_8_String is
-      Head    : constant String := "too many unknown parameters (limit ";
-      Image   : constant Aclida.UTF_8.UTF_8_String := Decimal_Image (AST.MAX_UNKNOWN_PARAMETERS);
-      Message : constant String := Head & Image & ")";
+      Head : constant Aclida.UTF_8.UTF_8_String :=
+        Cuts.Append_ASCII (Cuts.Append_ASCII (Cuts.ASCII_Text ("too many "), "unknown "), "parameters (limit ");
    begin
-      pragma Assert (for all C of Head => Character'Pos (C) <= 127);
-      pragma Assert (for all C of Image => Character'Pos (C) <= 127);
-      Lemma_ASCII_Well_Formed (Message);
-      return Message;
+      return Cuts.Append_ASCII (Cuts.Join (Head, Cuts.Decimal_Image (AST.MAX_UNKNOWN_PARAMETERS)), ")");
    end Too_Many_Unknown_Message;
 
    ---------------------------------------------------------------------------
@@ -288,15 +260,16 @@ is
       begin
          Success := False;
          Error :=
-           (Kind     => Error_Too_Many_Arguments,
-            Message  => Too_Many_Arguments_Message,
-            Token    => Empty_String,
-            Is_Long  => False,
-            Loc      => No_Loc,
-            Position => Natural (Context.Current_Index));
+           Make_Parse_Diagnostic
+             (Kind     => Error_Too_Many_Arguments,
+              Message  => Too_Many_Arguments_Message,
+              Position => Natural (Context.Current_Index));
       end Reject_Overflow;
    begin
       Success := True;
+      --  Error is read only when Success is False; its initial value completes the out parameter on the paths
+      --  that succeed.
+      Error := Make_Parse_Diagnostic (Kind => Error_Unknown_Option, Message => "");
 
       --  After delimiter, everything is positional
       if Context.State = State_After_Delimiter then
@@ -451,7 +424,7 @@ is
    ---------------------------------------------------------------------------
 
    function Parse (Tokens : Tok.Token_Vector) return Parse_Result is
-      Result  : Parse_Result;
+      Result  : Parse_Result := (Status => Parse_Success, Tree => AST.Empty_Tree);
       Context : Parser_Context := Initial_Context;
       Success : Boolean;
       Error   : Parse_Diagnostic;
@@ -493,7 +466,7 @@ is
      (Tokens : Tok.Token_Vector; Options : Option_Vector; Mode : Unknown_Parameter_Mode := Mode_Strict)
       return Parse_Result
    is
-      Result  : Parse_Result;
+      Result  : Parse_Result := (Status => Parse_Success, Tree => AST.Empty_Tree);
       Context : Parser_Context := Initial_Context;
       Success : Boolean;
       Error   : Parse_Diagnostic;
@@ -571,17 +544,11 @@ is
 
       --  Record an exhausted node capacity as a defined parse error.
       procedure Fail_Overflow (Position : Natural) is
+         Diagnostic : constant Parse_Diagnostic :=
+           Make_Parse_Diagnostic
+             (Kind => Error_Too_Many_Arguments, Message => Too_Many_Arguments_Message, Position => Position);
       begin
-         Result :=
-           (Status => Parse_Error,
-            Tree   => Result.Tree,
-            Error  =>
-              (Kind     => Error_Too_Many_Arguments,
-               Message  => Too_Many_Arguments_Message,
-               Token    => Empty_String,
-               Is_Long  => False,
-               Loc      => No_Loc,
-               Position => Position));
+         Result := (Status => Parse_Error, Tree => Result.Tree, Error => Diagnostic);
       end Fail_Overflow;
 
    begin
@@ -765,13 +732,13 @@ is
                                    (Status => Parse_Error,
                                     Tree   => Result.Tree,
                                     Error  =>
-                                      (Kind     => Error_Missing_Value,
-                                       Message  =>
-                                         Missing_Value_Message (Dashed (To_String_Type (Token_Value), Is_Long)),
-                                       Token    => To_String_Type (Token_Value),
-                                       Is_Long  => Is_Long,
-                                       Loc      => Current_Token.Loc,
-                                       Position => Natural (Context.Current_Index)));
+                                      Make_Parse_Diagnostic
+                                        (Kind     => Error_Missing_Value,
+                                         Message  => Missing_Value_Message (Dashed (Token_Value, Is_Long)),
+                                         Token    => Token_Value,
+                                         Is_Long  => Is_Long,
+                                         Loc      => Current_Token.Loc,
+                                         Position => Natural (Context.Current_Index)));
                                  return Result;
                               end if;
                            end;
@@ -787,12 +754,13 @@ is
                              (Status => Parse_Error,
                               Tree   => Result.Tree,
                               Error  =>
-                                (Kind     => Error_Unexpected_Value,
-                                 Message  => Unexpected_Value_Message (Dashed (To_String_Type (Token_Value), Is_Long)),
-                                 Token    => To_String_Type (Token_Value),
-                                 Is_Long  => Is_Long,
-                                 Loc      => Current_Token.Loc,
-                                 Position => Natural (Context.Current_Index)));
+                                Make_Parse_Diagnostic
+                                  (Kind     => Error_Unexpected_Value,
+                                   Message  => Unexpected_Value_Message (Dashed (Token_Value, Is_Long)),
+                                   Token    => Token_Value,
+                                   Is_Long  => Is_Long,
+                                   Loc      => Current_Token.Loc,
+                                   Position => Natural (Context.Current_Index)));
                            return Result;
                         end if;
 
@@ -828,14 +796,14 @@ is
                           (Status => Parse_Error,
                            Tree   => Result.Tree,
                            Error  =>
-                             (Kind     => Error_Unknown_Option,
-                              Message  =>
-                                Unknown_Option_Message
-                                  (Dashed (To_String_Type (Token_Value), Current_Token.Kind = Tok.Long_Option)),
-                              Token    => To_String_Type (Token_Value),
-                              Is_Long  => Current_Token.Kind = Tok.Long_Option,
-                              Loc      => Current_Token.Loc,
-                              Position => Natural (Context.Current_Index)));
+                             Make_Parse_Diagnostic
+                               (Kind     => Error_Unknown_Option,
+                                Message  =>
+                                  Unknown_Option_Message (Dashed (Token_Value, Current_Token.Kind = Tok.Long_Option)),
+                                Token    => Token_Value,
+                                Is_Long  => Current_Token.Kind = Tok.Long_Option,
+                                Loc      => Current_Token.Loc,
+                                Position => Natural (Context.Current_Index)));
                         return Result;
 
                      when Mode_Permissive =>
@@ -864,12 +832,10 @@ is
                                 (Status => Parse_Error,
                                  Tree   => Result.Tree,
                                  Error  =>
-                                   (Kind     => Error_Too_Many_Arguments,
-                                    Message  => To_String_Type (Too_Many_Unknown_Message),
-                                    Token    => Empty_String,
-                                    Is_Long  => False,
-                                    Loc      => No_Loc,
-                                    Position => Natural (Context.Current_Index)));
+                                   Make_Parse_Diagnostic
+                                     (Kind     => Error_Too_Many_Arguments,
+                                      Message  => Too_Many_Unknown_Message,
+                                      Position => Natural (Context.Current_Index)));
                               return Result;
                            end if;
                            AST.Add_Unknown

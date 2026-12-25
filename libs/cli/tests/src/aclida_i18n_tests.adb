@@ -1287,9 +1287,10 @@ package body Aclida_I18n_Tests is
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
       Assert
-        (To_Latin_1 (Par.Error_Of (Result).Message) = "the option '--out' has no value",
+        (To_Latin_1 (To_String_Type (Aclida.CLI.Parsing.Get_Message (Par.Error_Of (Result))))
+         = "the option '--out' has no value",
          String'("Parser missing-value identity golden mismatch, got '")
-         & To_Latin_1 (Par.Error_Of (Result).Message)
+         & To_Latin_1 (To_String_Type (Aclida.CLI.Parsing.Get_Message (Par.Error_Of (Result))))
          & String'("'"));
    end Test_Parser_Missing_Value_Message_Identity;
 
@@ -1309,9 +1310,10 @@ package body Aclida_I18n_Tests is
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "An unregistered option shall fail to parse");
       Assert
-        (To_Latin_1 (Par.Error_Of (Result).Message) = "the option '--bogus' is not defined",
+        (To_Latin_1 (To_String_Type (Aclida.CLI.Parsing.Get_Message (Par.Error_Of (Result))))
+         = "the option '--bogus' is not defined",
          String'("Parser unknown-option identity golden mismatch, got '")
-         & To_Latin_1 (Par.Error_Of (Result).Message)
+         & To_Latin_1 (To_String_Type (Aclida.CLI.Parsing.Get_Message (Par.Error_Of (Result))))
          & String'("'"));
    end Test_Parser_Unknown_Option_Message_Identity;
 
@@ -1337,9 +1339,10 @@ package body Aclida_I18n_Tests is
       Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
       Assert (Callback_Call_Count = 0, "The parser shall never consult the translation seam (ADR-0003 SPARK island)");
       Assert
-        (To_Latin_1 (Par.Error_Of (Result).Message) = "the option '--out' has no value",
+        (To_Latin_1 (To_String_Type (Aclida.CLI.Parsing.Get_Message (Par.Error_Of (Result))))
+         = "the option '--out' has no value",
          String'("Parser diagnostic must store the untranslated default, got '")
-         & To_Latin_1 (Par.Error_Of (Result).Message)
+         & To_Latin_1 (To_String_Type (Aclida.CLI.Parsing.Get_Message (Par.Error_Of (Result))))
          & String'("'"));
 
       --  The translation happens at render time, through the seam, exactly once.

@@ -26,14 +26,16 @@
 --
 --  See ADR-0007 for architectural rationale on lexer/parser separation.
 
-with String_Types; use String_Types;
+with Aclida.UTF_8;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Parsing
   with SPARK_Mode
 is
 
-   --  This package is not Pure: it holds Parse_Diagnostic, whose Message and
-   --  Token are String_Type (anystrings is not a pure unit).
+   --  This package is not Pure: Parse_Diagnostic holds its texts in UTF-8
+   --  storage (Aclida.UTF_8_Storage).
 
    --  Where a token comes from on the command line (ADR-0030): Arg is the
    --  index of its element in the argv vector given to the lexer (0 when
@@ -66,58 +68,105 @@ is
       Error_Unexpected_Value);  --  an attached value on a value-less flag
 
    --  Maximum length, in characters, of the token a diagnostic quotes (the
-   --  name without its dashes).  A longer token is cut like a FIXED-9 failure
-   --  text: its prefix followed by TOKEN_TRUNCATION_MARKER, inside the bound
-   --  (llr_8_parse.55, human decision 2026-11-13).
+   --  name without its dashes).  A character is a code point of the UTF-8
+   --  text (decision A-U5c-11).  A longer token is cut like a FIXED-9
+   --  failure text: its prefix followed by TOKEN_TRUNCATION_MARKER, inside the
+   --  bound (llr_8_parse.55, human decision 2026-11-13).
    MAX_DIAGNOSTIC_TOKEN_LENGTH : constant := 4_096;
 
    --  Appended to a quoted token cut at its bound.  The same text as the
    --  FIXED-9 marker of Aclida.CLI.Context.TRUNCATION_MARKER.
    TOKEN_TRUNCATION_MARKER : constant String := " [truncated]";
 
-   --  The token as a diagnostic quotes it: the token itself when it fits
-   --  MAX_DIAGNOSTIC_TOKEN_LENGTH, otherwise its longest prefix that fits
-   --  with TOKEN_TRUNCATION_MARKER, so the result is exactly the bound long.
-   --  Total: it never raises, and the bound is proved for every caller.
-   --  @relation(FUNC-DIAG-001)
-   function Bounded_Token (Token_Value : String_Type) return String_Type
-   is (if Length (Token_Value) <= MAX_DIAGNOSTIC_TOKEN_LENGTH
-       then Token_Value
-       else
-         Slice (Token_Value, 1, MAX_DIAGNOSTIC_TOKEN_LENGTH - TOKEN_TRUNCATION_MARKER'Length)
-         & To_String_Type (TOKEN_TRUNCATION_MARKER))
+   --  The token as a diagnostic quotes it: the token itself when it holds at
+   --  most MAX_DIAGNOSTIC_TOKEN_LENGTH code points, otherwise its first
+   --  MAX_DIAGNOSTIC_TOKEN_LENGTH - TOKEN_TRUNCATION_MARKER'Length code
+   --  points, cut at a character boundary, followed by the marker: exactly
+   --  MAX_DIAGNOSTIC_TOKEN_LENGTH code points, never a replacement
+   --  character.  The postcondition states what a caller needs without the
+   --  count of code points (a private ghost function of the body): the
+   --  result starts at 1, holds at most four octets per code point of the
+   --  bound, and is the token itself when the token has at most that many
+   --  octets.  Total: it never raises, and the bound is proved for every
+   --  caller.  @relation(FUNC-DIAG-001)
+   function Bounded_Token (Token_Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    with
      Post =>
-       Length (Bounded_Token'Result)
-       = (if Length (Token_Value) <= MAX_DIAGNOSTIC_TOKEN_LENGTH
-          then Length (Token_Value)
-          else MAX_DIAGNOSTIC_TOKEN_LENGTH)
-       and then (if Length (Token_Value) <= MAX_DIAGNOSTIC_TOKEN_LENGTH then Bounded_Token'Result = Token_Value);
+       Bounded_Token'Result'First = 1
+       and then Bounded_Token'Result'Length <= 4 * MAX_DIAGNOSTIC_TOKEN_LENGTH
+       and then (if Token_Value'Length <= MAX_DIAGNOSTIC_TOKEN_LENGTH then Bounded_Token'Result = Token_Value);
 
    --  The option as the user typed it: "--name" for a long token, "-n" for a
    --  short one (Token_Value carries the name without its dashes).  The quoted
-   --  name is Bounded_Token, so the result is at most two characters longer
-   --  than MAX_DIAGNOSTIC_TOKEN_LENGTH.
-   function Dashed (Token_Value : String_Type; Is_Long : Boolean) return String_Type
-   is ((if Is_Long then To_String_Type ("--") else To_String_Type ("-")) & Bounded_Token (Token_Value))
-   with Post => Length (Dashed'Result) <= MAX_DIAGNOSTIC_TOKEN_LENGTH + 2;
+   --  name is Bounded_Token, so the result is at most two octets longer than
+   --  four octets per code point of MAX_DIAGNOSTIC_TOKEN_LENGTH.
+   function Dashed (Token_Value : Aclida.UTF_8.UTF_8_String; Is_Long : Boolean) return Aclida.UTF_8.UTF_8_String
+   with Post => Dashed'Result'First = 1 and then Dashed'Result'Length <= 4 * MAX_DIAGNOSTIC_TOKEN_LENGTH + 2;
+
+   --  The message and the token of a diagnostic: private, stored as UTF-8.
+   type Parse_Diagnostic_Text is private with Default_Initial_Condition;
 
    --  The single shape a parsing failure is reported through: it cannot be
-   --  built without a kind and a message, and it carries the faulty token
-   --  (its text without dashes for an option, in full: only the quoted text
-   --  in Message is bounded, by Bounded_Token), its argv location and the
-   --  token index.  Message is the UNTRANSLATED default English text; the
-   --  parser never consults the translation seam.  The text a user sees is
+   --  built without a kind and a message (Make_Parse_Diagnostic), and it
+   --  carries the faulty token (its text without dashes for an option, in
+   --  full: only the quoted text in the message is bounded, by
+   --  Bounded_Token), its argv location and the token index.  The message is
+   --  the UNTRANSLATED default English text; the parser never consults the
+   --  translation seam.  The text a user sees is
    --  Aclida.CLI.I18n.Parse_Messages.Localized_Message (Diagnostic), which
-   --  translates Message from Kind, Token and Is_Long at render time.
+   --  translates it from Kind, Token and Is_Long at render time.
    --  @relation(FUNC-DIAG-001)
    type Parse_Diagnostic is record
       Kind     : Parse_Error_Kind;
-      Message  : String_Type;
-      Token    : String_Type := Empty_String;
+      Texts    : Parse_Diagnostic_Text;
       Is_Long  : Boolean := False;
       Loc      : Source_Loc := No_Loc;
       Position : Natural := 0;
    end record;
+
+   --  A diagnostic of Kind with its default English Message and the faulty
+   --  Token (empty when there is none).
+   function Make_Parse_Diagnostic
+     (Kind     : Parse_Error_Kind;
+      Message  : Aclida.UTF_8.UTF_8_String;
+      Token    : Aclida.UTF_8.UTF_8_String := "";
+      Is_Long  : Boolean := False;
+      Loc      : Source_Loc := No_Loc;
+      Position : Natural := 0) return Parse_Diagnostic;
+
+   --  The untranslated default text (lower bound 1)
+   function Get_Message (Item : Parse_Diagnostic) return Aclida.UTF_8.UTF_8_String
+   with Post => Get_Message'Result'First = 1;
+
+   --  The faulty token, whole (lower bound 1)
+   function Get_Token (Item : Parse_Diagnostic) return Aclida.UTF_8.UTF_8_String
+   with Post => Get_Token'Result'First = 1;
+
+private
+
+   type Parse_Diagnostic_Text is record
+      Message : Aclida.UTF_8_Storage.Stored_String;
+      Token   : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   function Make_Parse_Diagnostic
+     (Kind     : Parse_Error_Kind;
+      Message  : Aclida.UTF_8.UTF_8_String;
+      Token    : Aclida.UTF_8.UTF_8_String := "";
+      Is_Long  : Boolean := False;
+      Loc      : Source_Loc := No_Loc;
+      Position : Natural := 0) return Parse_Diagnostic
+   is (Kind     => Kind,
+       Texts    =>
+         (Message => Aclida.UTF_8_Storage.To_Stored (Message), Token => Aclida.UTF_8_Storage.To_Stored (Token)),
+       Is_Long  => Is_Long,
+       Loc      => Loc,
+       Position => Position);
+
+   function Get_Message (Item : Parse_Diagnostic) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Message));
+
+   function Get_Token (Item : Parse_Diagnostic) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Token));
 
 end Aclida.CLI.Parsing;
