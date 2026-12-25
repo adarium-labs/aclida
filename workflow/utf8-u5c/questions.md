@@ -78,3 +78,4 @@ A-U5c-12 (humain via parent, 2026-12-24) : (1) Pre publique Length (Values) <= 1
 ## Q-U5c-13 (2026-12-24) — invariant « plusieurs valeurs implicites ⇒ délimiteur » : surcharges publiques
 Has_Delimiters (Option'Class) (ajoutée en e5ed5468) et Implicit_Count (Option'Class) + Pre publique sur
 Set_Delimiters. (A) recommandée (Terra 493687c4) ; (B) Pre sur le getter seulement ; (C) Type_Invariant.
+A-U5c-13 (humain via parent, 2026-12-24) : (A) Has_Delimiters (Option'Class) gardée ; Implicit_Count (Option'Class) ajoutée ; Pre publique Delimiters'Length > 0 or else Implicit_Count (O) <= 1 sur Set_Delimiters + test du cas refusé.

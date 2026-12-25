@@ -680,3 +680,19 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   else Implicit_Count (O) <= 1` ; nécessite une surcharge publique `Implicit_Count (Option'Class)` (l'existante
   prend Argument_Access, arguments.ads:1395) ; `Has_Delimiters (Option'Class)` (arguments.ads:1350) nécessaire.
   → Q-U5c-13 au parent (2 surcharges publiques + Pre publique sur Set_Delimiters).
+- Terra fe5eb3fc (archivé) : 10cfdb83, d9915bfd, e5ed5468 SHIPS, 0 finding (Q-U5c-13 hors classement). S3c-2 Parsing en vol : Sonnet 1f03b991-6c7b-4ba1-981b-6717d47cb8cf.
+- A-U5c-13 (humain) : (A) ; petit commit confié (file d'attente) au codeur Sonnet 1f03b991 après son commit Parsing.
+- S3c-2 Sonnet 1f03b991 (archivé) : 34d75532 (Parse_Diagnostic_Text privé + Make_Parse_Diagnostic/Get_Message/
+  Get_Token ; Bounded_Token en code points via unités privées Diagnostic_Token_Counts (Count ghost opaque) et
+  Diagnostic_Token_Cuts (Kept_Octets, Bounded…, Capacity_Text) ; 3287 tests) ; be7df163 (A-U5c-13 :
+  Implicit_Count (Option'Class) + Pre Set_Delimiters ; 3288). VPS run 66e6e16f6be74e38b2efdf5b8b29dca8 sur
+  be7df163 : prove RC 0, prove-diff-cli RC 0 (vérifié). Écarts signalés : (1) Post publique de Bounded_Token en
+  octets (≤ 4 × 4 096, identité si ≤ 4 096 octets ?) — les Post en code points sont privées ; (3) `Kind : … :=
+  Error_Unknown_Option` (DÉFAUT AJOUTÉ à un champ PUBLIC) + Default_Initial_Condition pour le flow ; (4) Error
+  initialisé en tête de Process_Token ; (5) `with String_Types` ajoutés à tokens/parser/lexer .ads ; (7) Count ghost
+  exécuté sous -gnata. Commit : aucune adresse privée dans les messages (vérifié).
+- Position orchestrateur (AVANT Terra) : (3) défaut public sur Kind = changement visible non décidé → éviter :
+  initialiser l'out/la variable au site (Make_Parse_Diagnostic) ; sinon question humaine. (1) vérifier que la Post
+  publique « identité si ≤ 4 096 octets » ne contredit pas la sémantique code points (identité attendue jusqu'à
+  4 096 CODE POINTS). (5) régression de dépendance publique à anystrings dans des specs migrées → à retirer si
+  possible.
