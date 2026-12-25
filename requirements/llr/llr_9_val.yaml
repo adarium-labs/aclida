@@ -895,3 +895,19 @@ description:
       status: implemented
       origin: synthesized
       decision: "U5b O-U5b-27 / A-U5b-42 / A-U5b-44"
+
+  # --- Validate_All collection cap (derived) ---
+  39:
+    text: |-
+      The framework shall, when a validator chain is run on a value with Validate_All, run every validator of the chain in chain order and keep their failures in that order up to the capacity of the aggregate result, the failures beyond that capacity being dropped and recorded as a cut that Is_Truncated reports (false when nothing was dropped).
+    parent_req:
+      - hlr_3_cli_validation.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation
+      - Aclida.CLI.Validation.Validate_All
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "derived (U5c S5b, backlog U5b): LLR with no legacy UID for the collection cap of Validate_All (A-U5b-53-15, crate validation_truncation); states the behaviour of the body, no new behaviour; ADR-0030 collection rule"

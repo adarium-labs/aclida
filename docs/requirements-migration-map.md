@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 944 (hlr 130, llr 814)
-status: approved=89, draft=5, implemented=848, retired=2
+statements: 945 (hlr 130, llr 815)
+status: approved=89, draft=5, implemented=849, retired=2
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 335, Approved -> retired: 1, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -1075,6 +1075,7 @@ violations: 0
 | `llr_9_val.36` | implemented | human decision 2026-11-24 P7e-1b (closed Description, r12 arity per operation, r13 closed list): the constructors take the operands of their operator only; Negate, Conjoin and Disjoin take descriptions built earlier, so a composite cannot reference a child that does not exist; the default value is unknown |
 | `llr_9_val.37` | implemented | D-i/D-m, human 2026-11-26, amended 2026-11-27 (option b; workflow/lot1b-polarity/study.md): new requirement, the contract of the primitive Explain (one evaluation, witnesses of the outcome, default body) |
 | `llr_9_val.38` | implemented | U5b O-U5b-27 / A-U5b-42 / A-U5b-44 |
+| `llr_9_val.39` | implemented | derived (U5c S5b, backlog U5b): LLR with no legacy UID for the collection cap of Validate_All (A-U5b-53-15, crate validation_truncation); states the behaviour of the body, no new behaviour; ADR-0030 collection rule |
 | `hlr_13_nfr_backlog.1` | approved | umbrella: groups NFR-PERF-001, NFR-PERF-002, NFR-PERF-003 |
 | `hlr_13_nfr_backlog.2` | approved | umbrella: groups NFR-COMPAT-003 (NFR-COMPAT-004 retired in pass-3: no measurable embedded target, see legacy_dispositions.yaml) |
 | `hlr_13_nfr_backlog.3` | approved | umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-004 (NFR-QUAL-003 retired in pass-3: zero CVEs is not a software property, see legacy_dispositions.yaml) |
