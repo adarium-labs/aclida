@@ -710,3 +710,81 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   et telemetry_hook réparés (`with String_Types` inutilisé en spec cassait e2e AVANT : régression du lot, corrigée
   dans ff5bcfca)). Sondes check_*.sh NON exécutées (allowlist lean-ctx) → à faire exécuter. Argv mal formé :
   Message_Text_Of vs ancien To_Wide, identique pour UTF-8 valide, non testé pour invalide → à classer (Terra).
+- Terra 4714ffb5 (archivé) : f587e0aa et ff5bcfca SHIPS, 0 finding ; géométrie conservée ; réparation des exemples légitime ; Q1 argv mal formé INATTEIGNABLE (Current_Run.Argv rempli par Message_Text_Of, root_command.adb:7969 ; ingress répare, ADR-0045:239 ; String_List n'admet que UTF_8_String) → O-U5c-16 (consensus) : pas de test supplémentaire. Fix Kind en vol : Sonnet 12fae9a2-f430-4bac-9048-c1e5fe4f4071.
+- Terra 69b26f02 (archivé) : 0557687a r2 SHIPS (P1 corrigé, initialisation Parse_Success neutre) ; beb6de60 neutre.
+  S3c CLOS. Preuve : run c9b0e7514cc04df5a757e5d23bc498b6 sur 460ed05d : prove RC 0, prove-diff-cli RC 0, NEW 0,
+  68 / baseline 111 (43 FIXED) — vérifié.
+
+# HANDOFF (2026-12-25, fin de S3c ; contexte orchestrateur ~650k ; remplacement demandé par le parent)
+
+## État
+- Branche feat/utf8-u5c-parsing-errors, worktree /home/heziode/.paseo/worktrees/2sulhz1d/utf8-u5c, base main
+  c60a125f (FORMAT mergé). HEAD = commit docs de ce handoff. Rien poussé vers origin (le remote-gate pousse vers le
+  bare du VPS seulement). `.serena/project.yml` modifié localement par Serena : JAMAIS commité.
+- Aucun agent en vol. Plan : workflow/utf8-u5c/plan.md. Questions/réponses : workflow/utf8-u5c/questions.md.
+- Sous-lots clos (revue Terra SHIPS + prove-diff-cli NEW 0 au VPS, RC vérifiés par moi) : S0, S1, S2a, S2b, S2c,
+  preuve S2, S3a, S3b, S3c, S5d (sans objet). Restent : S4, S5a, S5b, S5c, S6.
+- Commits de code (main..HEAD, hors docs) :
+  S1 : 37fddafb, ad61ade2, 50cbefaa (contrats lexer repris).
+  S2 : d30fab77 (tokens/AST, Get_Error_Name, llr_1_cmd.66), f019f799 (lexer/parser), f4eb0b26 (Assign_Locations),
+       23f4aed8 (preuve ; unité privée Aclida.CLI.Boundary_Cuts, déplacée ensuite sous Aclida.CLI).
+  S3a : 46f437a5 (locales), 479313ba (requêtes/résultats de traduction), 712cd5d6 (preuve Compose_Identity),
+        9f2afbdf (Tr), 87a5d712 (crate env_read_failure), 0b5f010f (helpers, Param_Value).
+  S3b : 2a149ebe (refs Tr_Template_ST), 37e89d10 (Types.Validation_Failure), ec927e96 (repli lignes),
+        8e20d6c9 (Substitution), 861e044b (CLI_Error).
+  S3c : 10cfdb83 (Store_Suggestions par contrat), d9915bfd (format), e5ed5468 (Set_Optional_Value + To_Wide
+        d'arguments), 0557687a (Parse_Diagnostic UTF-8, coupe 4 096 cp ; ex-34d75532), 97d022f1 (Set_Delimiters,
+        ex-be7df163), 9dc471fb (Diagnostics, ex-f587e0aa), beb6de60 (Rendering, ex-ff5bcfca).
+  (Certains hashes cités plus haut dans ces notes sont antérieurs à des autosquash : se fier à cette liste.)
+- Dernier état vérifié : gmake test RC 0 (3289 tests cli + autres crates), 3 sondes RC 0, check-client RC 0,
+  e2e RC 0 (sur beb6de60), pot : seules des lignes `#:` ont changé, prove-diff-cli NEW 0 (68/111).
+
+## Décisions humaines (questions.md) : A-U5c-1 (générateur = extension de tools/ucd/src + regenerate.sh, aucun
+.gpr/alire.toml), A-U5c-5 (observateur : plus long préfixe UTF-8 ≤ 200 octets sans marqueur), A-U5c-6 (Pre
+Index <= Param_Count), A-U5c-7 (Param_Value validé a posteriori), A-U5c-8 (Errors complet), A-U5c-9 (Get_Suggestion
+indexé), A-U5c-10 (Highlight Get_Text/Get_Role ; Parse_Diagnostic_Text), A-U5c-11 (4 096 CODE POINTS, marqueur dans
+la borne, Token entier), A-U5c-12 (Pre Set_Optional_Value ; REQ-IRJSON-018 amendée), A-U5c-13 (Implicit_Count
+(Option'Class) + Pre Set_Delimiters), A-P-Repr (Pre publique de LONGUEUR par consensus).
+## Décisions par consensus : O-U5c-1 … O-U5c-16 (voir sections ci-dessus) ; à lister au rapport, avec O-U5c-11
+« prise sans question préalable, validée A-U5c-7 ».
+## Compteurs de refus (Terra) : S2a 2 (escalade Sonnet), S2c 1, preuve S2 1, S3a-core 1, S3c-Parsing 1 ; autres 0.
+
+## Règles ajoutées en cours de lot (en plus de P1-P8 et 1-20)
+- Tout NOUVEAU type ou sous-programme PUBLIC non prévu par plan/ADR → question humaine AVANT le commit, même avec
+  consensus. Précondition de CAPACITÉ ≠ A-P-Repr sauf borne publique préexistante reportée.
+- Code inatteignable : soit un contrat le rend impossible (Pre/sous-type prouvé, branche/clamp supprimé), soit
+  question humaine ; jamais de clamp.
+- prove-unit local abandonné (preuve à froid) ; diagnostic = VPS prove + prove-diff-cli DETACH=1 après chaque
+  sous-lot SPARK. Packets : `gmake test` COMPLET (crates séparées env_read_failure, validation_truncation…), 3
+  sondes `bash libs/cli/tests/scripts/check_*.sh` (outil Bash natif si lean-ctx refuse), regen_pot --check.
+- CHANGELOG : section Unreleased seulement. tools/i18n_extract : ne pas toucher (backlog outillage).
+- Littéraux de test non ASCII : octets par Character'Val (sous -gnatW8 un "é" n'est pas UTF-8).
+- Les codeurs Paseo peuvent être fermés en cours de tâche : vérifier git status/log et relancer un codeur neuf
+  depuis l'état du worktree.
+
+## Backlog / rapport (à reprendre en S6)
+- LLR dérivée llr_1_cmd.66 (Get_Error_Name) à signer par l'humain au merge.
+- Baseline de preuve cli : 68 findings contre 111 → mise à jour en commit dédié à la clôture (décision humaine).
+- Backlog outillage : variante morte R_Tr_Template_ST dans tools/i18n_extract.
+- Track 3 : Pre de Process_Token liant Context.Current_Index et Tokens + Post de First_Index (gain de preuve).
+- Préexistant : Format_With_Template ne termine pas si une valeur réintroduit sa clé (pas de Pre, à décider).
+- 5 Message_Text_Of à source String_Type (Ann.Text ×2, Raw_Label, Ex.Description, Root.Get_Epilogue) : U5d/U5e.
+- docs/improvement-backlog.md cite encore Tr_Template_ST (historique).
+- Test voisin de Get_Error_Name citant llr_1_cmd.2 (alias) : trace erronée préexistante.
+- `gmake format` reformatait des fichiers hors périmètre : corrigé par d9915bfd ; revérifier en S6 (pre-review).
+
+## Prochaine action : S4 (bascule Short_Name en UN commit)
+- Spec : plan.md ligne S4 + notes § Périmètre + migration-plan l. 170-184 ; A-U5c-1 (table générée par extension de
+  tools/ucd : src + regenerate.sh seulement ; rejouer regenerate.sh, tables de casse de libs/common identiques) ;
+  O-U5c-1 (paquet Aclida.CLI.Short_Names DANS le commit unique) ; O-U5c-2 (amender aussi llr_1_cmd.yaml:297-304) ;
+  `-?` long-only ; tests lexer `-@`/`-=` négatifs ; llr_8_parse.22 amendée ; guide (-W POSIX, -o=file vs getopt).
+  Le défaut d'Assign_Locations est déjà corrigé (f4eb0b26) : tester `-é=x` dans S4.
+  Make_Short_Option : sa branche U+FFFD (O-U5c-6) disparaît avec le nouveau type.
+- Liste réservée des sites (à revérifier par sous-programme sur HEAD : les numéros de lignes ont bougé) :
+  § « Liste réservée par sous-programme » plus haut ; ≈ 110 fichiers.
+- Méthode : relais de codeurs sur une branche de travail, squash final en un commit signé ; questions humaines AVANT
+  commit pour tout public nouveau non couvert par A-U5a-1/5/6/7 (paquet Short_Names décidé) ; puis S5a (lien
+  Value_Slices ↔ AST, Assign_Locations prouvable), S5b (LLR troncature Validate_All), S5c (completion tests
+  Test_Home_Raw_Octets 4148/4158), S6 clôture (créneau VPS à demander au parent ; ligne complète : rebase main,
+  prove + prove-diff-cli, check-coverage, check-client, sondes, test-cli, e2e, pre-review BASE=main, dco,
+  ci-local-fast ; RC vérifiés sur SHA final ; report.md).
