@@ -696,3 +696,17 @@ convient aux deux) : O-U5c-10. Fusion Tr_Template_ST : retrait public, conséque
   publique « identité si ≤ 4 096 octets » ne contredit pas la sémantique code points (identité attendue jusqu'à
   4 096 CODE POINTS). (5) régression de dépendance publique à anystrings dans des specs migrées → à retirer si
   possible.
+- Terra 5db4299a (archivé) : 34d75532 DO NOT SHIP (refus tâche Parsing = 1) : P1 défaut public `Kind :=
+  Error_Unknown_Option` (parsing.ads:120) non décidé → retirer, initialiser explicitement par Make_Parse_Diagnostic
+  au point d'usage (parser.adb:272 déjà correct) ; Relaxed_Initialization en dernier recours ;
+  Default_Initial_Condition du type privé peut rester. Reste conforme (tests limites, unités privées, .pot, LLR).
+  Q2 : `with String_Types` nécessaires (Character_Type dans les signatures publiques jusqu'à S4). Post publique en
+  octets de Bounded_Token : acceptable comme contrat minimal (pas de fonction publique de comptage). be7df163 SHIPS.
+- CONCORDANT avec ma position. Correction (fixup de 34d75532) APRÈS le codeur Diagnostics b8a8e29d (un seul
+  écrivain) : codeur Sonnet neuf + VPS.
+- S3c-3/4 codeur b8a8e29d (archivé) : f587e0aa (Diagnostics UTF-8, Highlight privé + Get_Text/Get_Role A-U5c-10,
+  String_List Indefinite_Vectors UTF-8 ; gmake test RC 0, 3288) ; ff5bcfca (Rendering : 8 To_Wide → Decode_Run,
+  Encode sans BOM, 3 tests d'octets CJK/combinant/secret ; gmake test RC 0 (3289), gmake e2e RC 0 ; exemples env_vars
+  et telemetry_hook réparés (`with String_Types` inutilisé en spec cassait e2e AVANT : régression du lot, corrigée
+  dans ff5bcfca)). Sondes check_*.sh NON exécutées (allowlist lean-ctx) → à faire exécuter. Argv mal formé :
+  Message_Text_Of vs ancien To_Wide, identique pour UTF-8 valide, non testé pour invalide → à classer (Terra).
