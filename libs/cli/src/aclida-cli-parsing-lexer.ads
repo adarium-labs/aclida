@@ -46,7 +46,6 @@ with Aclida.CLI.Parsing.Tokens;
 with Aclida.CLI.Short_Names;
 with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
-with String_Types; use String_Types;
 private with Aclida.CLI.Boundary_Cuts;
 private with Aclida.UTF_8_Storage;
 
@@ -115,21 +114,6 @@ is
    --  True when S is a signed decimal with a fractional part ("-1.5"): such a
    --  word is an argument, not a short cluster.
    function Looks_Like_Negative_Number (S : Aclida.UTF_8.UTF_8_String) return Boolean;
-
-   --  Long option names accept any Unicode letter, decimal digit, '-' or '_'.
-   --  Backed by anystrings' classification primitives so a name like "café"
-   --  tokenizes on every backend (Latin-1 on standard, full Unicode on vss).
-   function Is_Option_Char (C : Character_Type) return Boolean
-   is (Is_Letter (C) or else Is_Digit (C) or else C = '-' or else C = '_');
-
-   --  Whitespace recognised by the lexer: SP / HT / LF / CR. We intentionally
-   --  keep this narrower than String_Types.Is_Whitespace (which also accepts
-   --  VT/FF and Unicode space separators) so token boundaries stay stable.
-   function Is_Whitespace (C : Character_Type) return Boolean
-   is (C = ' '
-       or else C = Character_Type'Val (9)
-       or else C = Character_Type'Val (10)
-       or else C = Character_Type'Val (13));
 
    ---------------------------------------------------------------------------
    --  Option-Aware Tokenization Support (POSIX Guideline 5)

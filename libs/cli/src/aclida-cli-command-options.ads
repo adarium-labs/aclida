@@ -270,8 +270,8 @@ is
 
    private
 
-      --  The texts (UTF-8 storage) and the aliases; short aliases keep their
-      --  one-octet elements, as before.
+      --  The texts (UTF-8 storage) and the aliases; short aliases keep one
+      --  code point per element, as before.
       --  Short aliases are one Short_Name each, the domain of the short option name
       --  (frozen for U5c, A-U5b-17): a formal vector of Short_Name, private.
       package Short_Alias_Vectors is new

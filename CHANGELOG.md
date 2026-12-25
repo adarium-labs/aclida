@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- API: `Aclida.CLI.Parsing.Lexer.Is_Option_Char` is removed and `Is_Whitespace` is private to the lexer: residues of the
+  anystrings character type (ADR-0045), with no caller.
 - API: a short option name is one Unicode code point of General_Category `Lu`, `Ll`, `Lt`, `Lm`, `Lo` or `Nd`
   (letters and decimal digits, UCD 18.0.0), so `-é` is valid. The short-name parameters and fields use the types of
   the new package `Aclida.CLI.Short_Names` (`Short_Name`; `Optional_Short_Name`, whose sentinel `No_Short` means no

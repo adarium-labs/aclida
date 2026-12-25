@@ -8,6 +8,7 @@
 with Aclida.CLI.Diagnostic_Token_Cuts;
 with Aclida.UTF_8.Case_Mapping;
 with Aclida.UTF_8_Lemmas;
+with String_Types; use String_Types;
 
 package body Aclida.CLI.Parsing.Lexer
   with SPARK_Mode
@@ -55,6 +56,12 @@ is
    HT_CT : constant Character_Type := Character_Type'Val (9);
    LF_CT : constant Character_Type := Character_Type'Val (10);
    CR_CT : constant Character_Type := Character_Type'Val (13);
+
+   --  Whitespace recognised by the lexer: SP / HT / LF / CR.  Deliberately
+   --  narrower than String_Types whitespace (which also accepts VT/FF and
+   --  Unicode space separators) so token boundaries stay stable.
+   function Is_Whitespace (C : Character) return Boolean
+   is (C = ' ' or else C = HT_CT or else C = LF_CT or else C = CR_CT);
 
    ---------------------------------------------------------------------------
    --  Error_Of Implementation
