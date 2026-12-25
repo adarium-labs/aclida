@@ -938,3 +938,28 @@ intervalles). Aucun public nouveau. Un littéral non ASCII demande une garde.
 - Terra finale r1 (87ff6558, archivé) : DO NOT SHIP, P1 Collect_Already_Used (completion-engine.adb:718) parcourt par octet → -é non répétable re-proposé. Refus S4 final : 1. Fix Haiku ce1bf7f2-bf24-4bc4-8178-3f5a69f40ece (fixup+autosquash, gate complet au premier plan avec rc.txt daté /tmp/u5c-s4-final). Runner VPS 6c4aac14 continue sur 2e7217f2 (diagnostic ; re-preuve après fix).
 - Runner VPS 6c4aac14 (archivé) : run 57ce6da2c8ce4bab8a952cbd654843c2 sur 2e7217f2 state=failed : prove RC 0 (2514 s), prove-diff-cli RC 1 : cli 67/111, FIXED 45, 1 NEW = lexer.adb overflow « Next_Off + 1 » (32 bits). VPS 68 %. → correctif de preuve Sonnet après le fix Collect_Already_Used (un rédacteur).
 - Fix final r1 (ce1bf7f2, archivé) : S4 = b2a3e64d (HEAD~2), HEAD d02ff543 ; Collect_Already_Used par code point + 2 tests (llr_20_shell.28) ; gate local au premier plan /tmp/u5c-s4-final/rc.txt : build, test (3309 cli), e2e, check-client, 3 sondes, pot, format RC 0 sur d02ff543 (vérifié). Suite : Sonnet preuve NEW lexer Next_Off + 1, puis Terra r2 des 2 correctifs + VPS.
+- En vol : Sonnet preuve 046ce426-345f-4dc2-be1b-c4aafc196cf3 (NEW lexer Next_Off + 1, fixup S4, VPS prove) ; Terra finale r2 c81b1741-5443-4720-a914-2b96c94a1cca (diff 55f3d73d..b2a3e64d). docs e900ef8a. Test log : 8 suites, 0 échec, 3309 cli.
+- Terra finale r2 (c81b1741, archivé) : SHIPS, aucun finding (Collect_Already_Used correct, tests discriminants, llr_20_shell.28 pertinent, diff dans le sous-programme réservé). Reste pour clore S4 : NEW = 0 au VPS (Sonnet 046ce426) + revue du correctif de preuve.
+- Preuve (Sonnet 046ce426, archivé) : S4 = 55a00a2f, HEAD 5c02235a (vérifié : 4 commits, diff vs e900ef8a = lexer seul +9/-6, 1 Signed-off-by). Cause : Pos := Next_Off + 1 (Next_Off ≤ Arg_Len ≤ Natural'Last) ; fix : boucle sur Offset, invariant 1 ≤ Offset ≤ Arg_Len + Is_Boundary, pas Offset := Next_Off. VPS run a0f755b0bf5d435391de913cc403dfb3 state=ok, prove RC 0, prove-diff-cli RC 0 sur 5c02235a : cli 66/111, NEW 0, FIXED 45. gmake test du codeur sur arbre non commité (HEAD e900ef8a) → rejoué par runner 73f70d5d-7a7b-4683-afb1-ab730a59b122 sur 5c02235a (/tmp/u5c-s4-close). Terra r3 38f79900-3f70-4031-9b6e-661e183301b7 sur le fix lexer.
+- Terra r3 (38f79900, archivé) : SHIPS, aucun finding (équivalence exacte Pos = Offset + 1, invariant via Lemma_Boundary_After_ASCII/Lemma_Next_Start, variant strict, tests -o=value/-ovalue/-o=/grappes/-p). Reste : RC du runner 73f70d5d sur 5c02235a.
+- Runner 73f70d5d (archivé) sur 5c02235a : build RC 0, e2e RC 0, test RC 2 = gnat1 « Killed signal » sur root_command.adb (OOM probable ; machine 16 Go, 2 Go dispo ; gmake test lance gprbuild sans -j). Relance runner 8eb89d9d-b92b-450c-beb3-3a88c4699c0e avec ACLIDA_CI_BUILD_SWITCHES='-s -m -m2 -j2'.
+- Runner 8eb89d9d (archivé) : test-r2 sans RC — job ctx_shell auto-détaché tué en silence (log figé après « Build finished », pas d'OOM tracé). Relance r3 254bfc30-fc20-42b0-8a3a-5d41fea52831 : Bash natif, setsid nohup + flock + -j2, attente au premier plan sur rc.txt. Leçon : gmake test (> 110 s) jamais par ctx_shell au premier plan ; setsid + boucle sur .rc.
+- Parent : voie locale longue = gmake local-gate DETACH=1 + local-gate-wait. Fait vérifié : tools/gate_steps.txt n'a PAS d'étape « gmake test » complète (seulement test-cli = libs/cli/tests ; build-all-crates compile sans tester) ; local-gate exige un arbre suivi propre (.serena/project.yml modifié → à mettre de côté par cp avant). Si r3 (ctx_shell timeout 3600000) échoue : local-gate DETACH=1 test-cli + signaler au parent l'absence d'étape test complète. setsid falsifié (allowlist) : ne plus le proposer.
+- Runner r3 (254bfc30, archivé) : gmake test COMPLET RC 0 sur 5c02235a (19:17, ctx_shell timeout 3600000, ~22 min) ; 8 suites,
+  0 échec, 3309 cli (vérifié /tmp/u5c-s4-close/rc.txt + test-r3.log). build RC 0, e2e RC 0 sur 5c02235a.
+
+## S4 CLOS (2026-12-25) — oracle-passed
+- Commit unique 55a00a2f `refactor(cli): type option short names as Unicode code points` (parent 07118c2a, 1 Signed-off-by),
+  + docs 2dc904fd, 71ae4d49, 5c02235a. Revues Terra : A SHIPS r1 ; B+C DO NOT SHIP r1 → SHIPS r2 ; finale DO NOT SHIP r1
+  (Collect_Already_Used) → SHIPS r2 ; fix preuve lexer SHIPS r3. Refus S4 : C 1, finale 1.
+- Preuve VPS run a0f755b0 sur 5c02235a : prove RC 0, prove-diff-cli RC 0, cli 66/111, NEW 0, FIXED 45.
+- Local sur 5c02235a : build 0, gmake test complet 0 (3309 cli), e2e 0. Sur d02ff543 (avant le seul fix lexer) : check-client,
+  3 sondes, pot, format RC 0 ; validate-reqs/trace-check/29 exemples RC 0 sur 55f3d73d. Tout rejoué en S6.
+- Décisions : O-U5c-17 (méthode), O-U5c-18 (Post ASCII), O-U5c-19 (borne 10FFFF), O-U5c-20 (clés brutes), O-U5c-21 (No_Short_Option
+  gardée, ralliement), A-U5c-14 (humain : Create_Help_Flag_Fallback supprimée). Changements visibles au rapport : -? supprimé,
+  --help seul si -h pris, noms courts non alnum refusés (-@ -= -+ -# -! -?), -W admis, IR \uXXXX.
+- Backlog : test docgen --@covers none (llr_23_markdown_docs.33/.15 vérifiées par review) ; 4 copies de conversion code point →
+  texte (factorisation U5d ?) ; Message_Text(…, MAX_INPUT_LENGTH) dans completion (mot tronqué au-delà de la borne) ;
+  remote/local gate sans étape « gmake test » complète (outillage, parent).
+- Branche wip/u5c-short-names : conservée jusqu'au merge (à supprimer ensuite, locale seulement).
+- Prochaine action : S5a (lien Value_Slices ↔ AST, retrait du pont A-U5b-6.1).
