@@ -788,3 +788,148 @@ la borne, Token entier), A-U5c-12 (Pre Set_Optional_Value ; REQ-IRJSON-018 amend
   Test_Home_Raw_Octets 4148/4158), S6 clôture (créneau VPS à demander au parent ; ligne complète : rebase main,
   prove + prove-diff-cli, check-coverage, check-client, sondes, test-cli, e2e, pre-review BASE=main, dco,
   ci-local-fast ; RC vérifiés sur SHA final ; report.md).
+
+# Orchestrateur n°2 (prise de poste 2026-12-25, HEAD 07118c2a vérifié, aucun agent en vol)
+
+## Position orchestrateur sur la méthode S4 (écrite AVANT l'avis Astra)
+- Branche de travail `wip/u5c-short-names` créée à 07118c2a dans le même worktree (un seul rédacteur à la fois) ;
+  un codeur NEUF par étape, un commit WIP par étape verte ; intégrateur final : `git merge --squash` (ou reset --soft)
+  sur `feat/utf8-u5c-parsing-errors` → UN commit signé `refactor(cli): type option short names as Unicode code points`.
+- W1 (Sonnet, preuve) : extension tools/ucd/src + regenerate.sh (A-U5c-1) générant la table d'intervalles Lu Ll Lt
+  Lm Lo Nd UCD 18.0.0 ; paquet `Aclida.CLI.Short_Names` (SPARK_Mode On spec+corps, Optional_Short_Name/No_Short,
+  Short_Name à prédicat, fonction de domaine prouvable sans locale) + tests unitaires ; rejouer regenerate.sh, tables de
+  casse libs/common identiques ; non utilisé. Push wip → VPS prove + prove-diff-cli (diagnostic précoce du prédicat).
+- W2 (Haiku) : cœur — Arguments/Command.Options (stockage, Make_Short_Option sans branche U+FFFD), Tokens/Lexer (2
+  chemins, groupes, valeur attachée)/Parser, Context, root_command built-ins `-h`/`-V`, `-?` long-only,
+  types-constrained-* ; gate = build lib (les tests peuvent casser jusqu'à W4, admis sur WIP).
+- W3 (Haiku) : sites RÉSERVÉS seulement — help-builder, completion-engine, command-serialization (.ads/.adb) ; build.
+- W4a (Haiku) : tests cli (~50, dont completion réservés) + tests docgen ; négatifs `-@`/`-=`, `-é=x`, nom court
+  non ASCII (lettre, chiffre Nd non ASCII), rejet ponctuation/symbole ; gate = gmake test complet.
+- W4b (Haiku) : exemples (~22) compilés + e2e.
+- W5 (Haiku) : llr_8_parse.22 et llr_1_cmd.yaml:297-304 amendées (meta.decision), traces --@covers, guide (-W POSIX,
+  -o=file vs getopt, tutorial 01), CHANGELOG Unreleased ; validate-reqs, trace-check.
+- Intégrateur (Haiku) : squash, gmake format, awk 120, gmake test, e2e, check-client, 3 sondes, regen_pot --check ;
+  puis revue Terra neuve du commit unique ; puis VPS prove + prove-diff-cli NEW 0 sur la branche poussée.
+- Risque : W2 casse la compilation des tests jusqu'à W4a → WIP intermédiaires non verts côté tests (accepté, jamais
+  mergés). Tout nouveau public hors Short_Names → question humaine avant le commit final.
+- 2026-12-25 parent (précision) : les sites Short_Name listés par sous-programme (help-builder, completion-engine,
+  command-serialization, tests completion) sont réservés À U5c : S4 les modifie. Le reste de ces fichiers est à U5d :
+  ne pas y toucher. Le message 7118ceca n'avait aucun contenu à renvoyer.
+
+## Avis Astra aacea241 (méthode S4, lu APRÈS ma position) — archivé ; CONCORDANT sur le fond
+Branche wip + un rédacteur + squash par intégrateur (checkpoint WIP = reprise, commit S4 = acceptation) ; relais
+A (Sonnet : Short_Names, prédicat, table, générateur ; gate : régénération double identique, tables de casse
+inchangées, appartenance vérifiée exhaustivement contre UCD 18.0.0 Lu Ll Lt Lm Lo Nd plages First/Last comprises,
+No_Short à part) → B (stockage, signatures, constructeurs, types contraints ; inventaire avant/après ; public nouveau
+= question) → C (lexer/parser 2 chemins, groupes, valeur attachée, multioctets, `-o=file`, Assign_Locations) → D
+(built-ins, help, completion, IR, docgen ; scénario transversal d'un nom multioctet ; `-h`/`-V` libres/occupés, pas
+d'alias `-?`) → E (tests, exemples, LLR, guide ; gate complet). Squash : parent unique 07118c2a, rev-list = 1, arbre
+identique au dernier WIP, DCO. Preuve : candidat squashé seulement. Revue : par checkpoint (surtout A, C) + revue
+finale fraîche B..candidat ; inventaire `rg -ni 'short_name|no_short|short_spelling|version_short'`, hunks des fichiers
+U5d confrontés aux sous-programmes réservés, pas de `.gpr`/`alire.toml`, sites Tr et S5c exclus.
+Écarts : (a) découpage plus fin (B et C séparés, D regroupe help/completion/IR/built-ins), adopté (planification) ;
+(b) revues par checkpoint A et C, adoptées ; (c) preuve : Astra seulement sur le candidat squashé ; je garde en plus un
+diagnostic VPS sur wip après A (le prédicat est le seul risque de preuve neuf ; coût = un run) : planification.
+- O-U5c-17 (consensus) : méthode S4 = relais A→E sur `wip/u5c-short-names` (base B=07118c2a), squash signé unique
+  vérifié (parent B, 1 commit, arbre = dernier WIP), revue Terra aux checkpoints A et C + revue finale, preuve VPS
+  du candidat (+ diagnostic après A).
+
+## Agents en vol (orchestrateur n°2)
+- S4-A : codeur Sonnet 9a0a7186-f163-43db-9d3a-9024d68ab2ce (Short_Names + table UCD + générateur + tests ; WIP
+  sur wip/u5c-short-names ; diagnostic VPS prove + prove-diff-cli). Lancé 2026-12-25. Puis revue Terra du checkpoint A.
+- 2026-12-25 S4-A livré (Sonnet 9a0a7186, archivé) : WIP 6e489799 sur wip/u5c-short-names (vérifié : 1 commit sur
+  07118c2a, signé, 8 fichiers). gmake build/test RC 0 ; régénération ×2 identique ; libs/common inchangé ; script
+  exhaustif 158 942 cp, 0 écart, 746 intervalles ; pas de .gpr/alire.toml. Public : Is_Valid_Short_Name (nom choisi
+  par le codeur), No_Short, Optional_Short_Name, Short_Name ; table en private package UCD_Table. Dichotomie
+  remplacée par balayage linéaire (4 findings Is_Sorted au run 1). Spec : Is_Valid_Short_Name SANS Post (à surveiller).
+- BLOCAGE : disque VPS plein ; run 83130439002948d5baafef5f9cc6b134 mort (prove DEVICE_ERROR, affiché running).
+  Parent prévenu (libération disque demandée). Relancer prove + prove-diff-cli sur wip après son feu vert.
+- Revue Terra r1 du checkpoint A : 71d5a13a-b5af-45a1-b7ee-b3e5d3c83dfd (en vol).
+- notes.md/plan.md : modifs non commitées, portées sur la branche wip ; à commiter sur feat après le squash.
+- Revue Terra r1 checkpoint A (71d5a13a, archivé) : SHIPS ; P2 = ajouter tests négatifs U+4DFF et U+A48D (bornes de
+  l'intervalle fusionné U+4E00..U+A48C) → confié au relais B. Refus S4-A : 0.
+
+## Position orchestrateur : contrat de Is_Valid_Short_Name pour les appelants SPARK (écrite AVANT l'avis Astra)
+- Fait : la spec publique déclare `Is_Valid_Short_Name` sans Post ; corps = balayage de la table privée. Les relais
+  D (built-ins `-h`/`-V`, constantes de sous-type Short_Name) et C (conversion d'un code point d'argv) en SPARK ne
+  pourront pas prouver le prédicat d'une constante littérale.
+- Position : ajouter à la spec une Post PARTIELLE prouvable par le corps, fixant le cas ASCII :
+  `(if C in 'a'..'z' | 'A'..'Z' | '0'..'9' then Result) and (if C <= 16#7F# hors alnum then not Result)` ; aucun
+  nouveau sous-programme public ; le non-ASCII reste opaque (les appelants testent par `if Is_Valid_Short_Name (C)`
+  avant conversion). Classement : renforcement de contrat d'une API décidée et non mergée → consensus, sans question.
+- En vol (2026-12-25) : Astra aaae1e45-be1c-4e75-8b2e-01654829e074 (avis aveugle contrat Is_Valid_Short_Name) ;
+  codeur Haiku S4-B c4c14ea0-2edc-4b22-8d15-68d7a9473cac (stockage/signatures Arguments, Command.Options,
+  constructeurs, types-constrained, context ; + P2 tests U+4DFF/U+A48D ; ne touche pas short_names.ads).
+
+## Avis Astra aaae1e45 (contrat Is_Valid_Short_Name, lu APRÈS ma position) — archivé ; CONCORDANT
+Littéraux `'h'`/`'V'` et défauts IR improuvables sans valeur connue (Global => null ne fixe rien) ; conversion
+d'argv OK sous garde `if Is_Valid_Short_Name (C)` ; `S /= No_Short` déductible seulement si la fonction rejette 0.
+Recommandation : Post ASCII `(if Wide_Wide_Character'Pos (C) <= 127 then Result = (C in '0'..'9' | 'A'..'Z' |
+'a'..'z'))` ; corps : même test en branche ASCII, `Contains` en else (preuve locale, pas d'instanciation sur 746
+intervalles). Aucun public nouveau. Un littéral non ASCII demande une garde.
+- O-U5c-18 (consensus) : Post ASCII ci-dessus (forme Astra, équivalence sur 0..127, couvre No_Short) + corps à branche
+  ASCII ; appliquée au relais C (premier relais après B), testée, listée au rapport (renforcement de contrat d'une
+  API décidée, non mergée ; aucun appelant existant).
+- 2026-12-25 parent : VPS libéré (82 %, 15 Go). Branche-repère wip/u5c-s4a = 6e489799 (A seul, car B commite déjà
+  sur wip/u5c-short-names : 54653f55). Runner Haiku 6f747686-f4af-4223-bd1a-57a85e7f5e9b : prove + prove-diff-cli
+  DETACH=1 sur wip/u5c-s4a. Disque > 85 % → prévenir le parent tôt.
+- S4-B livré (Haiku c4c14ea0, archivé) : WIP 54653f55 (vérifié, signé, 23 fichiers : arguments, command-options,
+  context, types-constrained ×8, test P2). gmake build RC 2, erreurs seulement command-options.adb:645 (attend
+  Parser.Def_Option Short en Optional_Short_Name, relais C) et command-serialization.adb:618/693/1391 (relais D).
+  Tests non construits (admis WIP). Choix du codeur à relire : (1) clés de recherche Matches_Short/Find_By_Short/
+  Has_Short_Alias en Wide_Wide_Character brut ; (2) Get_Display_Name via Ada.Strings.UTF_Encoding.Wide_Wide_Strings
+  (stdlib, SPARK ?) ; (3) Matches_Any via Character'Pos sur nom de longueur 1.
+## Position orchestrateur sur ces choix (écrite AVANT la revue Terra du checkpoint C)
+- (1) Clé de recherche brute Wide_Wide_Character : correct (fonction totale, un code point non valide → « non trouvé »
+  sans violation de prédicat) ; garder. (2) Encodage : utiliser l'encodeur code point → UTF-8 du projet s'il existe
+  (SPARK, prouvé), sinon stdlib seulement hors SPARK → à vérifier au relais C. (3) Matches_Any : acceptable si le
+  nom long d'un caractère est garanti ASCII par contrat ; sinon décoder le code point.
+- En vol : runner 6f747686 (VPS S4-A) ; codeur Sonnet S4-C da2d73c5-ad19-49e4-aca1-4f193ed894bb (lexer/parser,
+  command-options.adb:645, O-U5c-18 appliquée, tests lexer). Puis revue Terra checkpoint C (diff 6e489799..C : B+C).
+- S4-C livré (Sonnet da2d73c5, archivé) : WIP 79571714. Build : erreurs seulement root_command, help-builder,
+  completion-engine, command-serialization (D) ; 9 fichiers de tests à E. O-U5c-18 appliquée. Lexer : décodage
+  Case_Mapping.Decode + Sequence_Width_At ; Is_Valid_Short_Option_Char et Is_Known_Option supprimés ; fantôme récursif
+  Valid_From ajouté (O(n²) sous -gnata) ; No_Short_Option gardée (= No_Short) ; Get_Display_Name via Simple_Case.UTF_8_Of ;
+  tests -+ -# -! aussi inversés. QUESTION du codeur : UTF_8_Of a Pre CP <= 16#10FFFF#, non garantie par
+  Is_Valid_Short_Name.
+## Position orchestrateur (écrite AVANT la revue Terra du checkpoint C)
+- Post de Is_Valid_Short_Name : ajouter le conjoint `(if Is_Valid_Short_Name'Result then Wide_Wide_Character'Pos (C)
+  <= 16#10FFFF#)` (prouvable : Code_Point de la table borné) ; même classe que O-U5c-18 → consensus.
+- Valid_From récursif : risque connu (mémoire : Post fantôme récursive = boucle d'appariement, coût d'exécution sous
+  -gnata) ; préférer un invariant de boucle linéaire (« chaque nom déjà lu est valide ») sans fantôme récursif.
+- No_Short_Option doublon de No_Short : à supprimer (pas de doublon public) au relais D/E en touchant ses usagers.
+- 2026-12-25 parent : (1) No_Short_Option est dans la partie VISIBLE de la spec publique Aclida.CLI.Parsing.Parser
+  (parser.ads:228, utilisée :270) → la supprimer = retrait public non prévu → question humaine avant le commit final
+  (sinon la garder, retypée). Par défaut : GARDÉE ; ma position « supprimer » devient une question si Terra concorde.
+  (2) tests -+ -# -! négatifs = conséquence du domaine A-U5a-6 : à lister au rapport parmi les changements visibles ;
+  le guide (relais E) doit décrire le domaine alnum Unicode.
+- Revue Terra r1 checkpoint B+C (4a5b44d8, archivé) : DO NOT SHIP. P1 Post Is_Valid_Short_Name sans borne 10FFFF
+  (UTF_8_Of Pre) ; P2 Valid_From récursif Θ(n²) sous -gnata → invariant local/lemme ; P3 tests groupe Unicode
+  déclaration-aware (-aéb avec defs) et -éval, Source_Loc. Refus S4-C : 1.
+  Q1 concordant → O-U5c-19 : Post += `(if Result then Wide_Wide_Character'Pos (C) <= 16#10FFFF#)`, pas de Pre.
+  Q2 concordant → O-U5c-20 : clés de recherche Wide_Wide_Character brut gardées.
+  Q3 Terra : garder No_Short_Option ; moi : supprimer → je me rallie (statu quo, aucun retrait public ; parent :
+  suppression = question humaine) → O-U5c-21 (ralliement, écart noté au rapport).
+- Fix S4-C r1 → codeur Sonnet neuf.
+- En vol : runner 6f747686 (VPS S4-A) ; codeur Sonnet fix S4-C r1 f5b5ed79-e598-46d9-8e9b-b7b23ec7e144. Puis revue Terra r2 (diff 79571714..fix).
+- Fix S4-C r1 livré (f5b5ed79, archivé) : WIP 5501b74b (P1/P2/P3 CONFIRMED ; Valid_From supprimé, All_Short_Names = expression function quantifiée + Lemma_Next_Start). Revue Terra r2 lancée.
+- Revue Terra r2 checkpoint C (cbed2909, archivé) : SHIPS, aucun finding. S4-C clos (refus 1). En vol : runner 6f747686 (VPS S4-A) ; codeur Haiku S4-D 405b288b-2b15-4ea1-b818-a3236f23edc6 (built-ins, help, completion, IR ; sites réservés seulement ; gmake build RC 0).
+- Runner 6f747686 (archivé) : run 9732fb08edf2465a9063e3a2afb386be state=ok, prove RC 0 (2441 s), prove-diff-cli RC 0, SHA 6e489799, cli 68/111, NEW 0. VPS 86 % → parent prévenu. Branche-repère wip/u5c-s4a à supprimer après le squash.
+- 2026-12-25 parent : VPS à 65 % (28 Go) ; worktree+gate wip-u5c-s4a supprimés côté VPS ; branche locale wip/u5c-s4a supprimée. Règle : pas de branche-repère avec worktree VPS sans besoin ; la signaler au parent pour nettoyage après usage.
+- S4-D livré (Haiku 405b288b, archivé) : WIP 8395d356 (vérifié, signé, 6 fichiers), gmake build RC 0. -h/-V libres →
+  court+long ; occupés → long seul ; -? supprimé partout. Public changé : Builtin_Help/Version_Short_Name,
+  Should_Early_Exit (types → Optional_Short_Name, prévu), Create_Help_Flag_Fallback SUPPRIMÉE (root_command.ads) →
+  Q-U5c-14 au parent (reco A supprimer). Hunks hors liste dans root_command (compilation) : Sync_Option_To_Command,
+  Display_Name, NUL, Emit_Unknown_Option (+ Is_Prefix privé). Limite : completion-engine marche les grappes par octet
+  (`-aé` non complété) → site RÉSERVÉ U5c (Classify_Option_Word) → correctif D-fix. 4 copies de conversion UTF-8
+  (Short_Text, Is_Prefix, inline) : à juger en revue finale. Tests à migrer (E) : captured_run, command_serialization
+  _aclida2, declaration_checks, help_layout, inherited_help, integration, level_classification, occurrence_policy,
+  parse_diagnostics, run_reset ; 33 exemples non compilés.
+- Q-U5c-14 envoyée au parent (2026-12-25). En vol : codeur Haiku D-fix 65f1388c-78dd-4fe1-a5d5-f0dfb7446182 (grappes Unicode en complétion).
+- A-U5c-14 = (A) suppression ; CHANGELOG Unreleased (relais E) + rapport.
+- D-fix livré (Haiku 65f1388c, archivé) : WIP 6bca564e, gmake build RC 0, seul Classify_Option_Word (grappe) + with Case_Mapping ; décodage via Message_Text(…, MAX_INPUT_LENGTH) (troncature ? revue finale). En vol : codeur Haiku S4-E1 947729e2-d00c-4032-a3b0-fc7244ee3e28 (tests, gmake test complet, sondes). Suivent E2 (exemples + e2e), E3 (LLR, guide domaine alnum, CHANGELOG A-U5c-14), intégrateur.
+- E1 (947729e2) : DÉFAUT trouvé en test : completion-engine.adb:127 et :800 passent ' ' (prédicat Optional_Short_Name violé ; 24 ERROR) → autorisé à le corriger (No_Short, commit WIP séparé, recherche d'autres sites de même nature), puis tests nouveaux a/b/c + gate complet. Test lexer -v?h → -v1h accepté. Tests 3289 → 3299 (avant nouveaux).
+- E1 livré (947729e2, archivé) : WIP 5bad974f (No_Short aux 2 appels long-name, Classify_Option_Word et Generate_Normalised) + 6a7bd89c (tests, 18 fichiers ; 3307 tests, 0 échec ; gmake test RC 0 ; 3 sondes RC 0). Nouveau fichier aclida_short_name_switch_tests (llr_1_cmd.15, llr_8_parse.22, llr_21_command_ir_json_dump.5) + 2 tests completion (llr_20_shell.28). IR échappe é en \u00e9 (llr_21 .5) : le packet disait UTF-8 brut, la LLR prévaut. Reformatage completion-engine en attente → E2. En vol : Haiku S4-E2 fe11da92-3ed3-4644-b004-42fed774ff1c (exemples, e2e, docgen).
+- E2 livré (fe11da92, archivé) : 46100ca2 (format completion) + a3abac21 (12 exemples : with String_Types déplacés, aucun comportement changé ; 28 exemples compilés ; e2e 36 ok RC 0 ; gmake test RC 0). docgen : décodeur \uXXXX établi par lecture seule → test ajouté en E3. En vol : Haiku S4-E3 432fc1ab-904d-48f7-8ed9-bac8d13ef679 (llr_8_parse.22, llr_1_cmd.15, guide, CHANGELOG, test docgen é).
+- E3 livré (432fc1ab, archivé) : 7d580803 (llr_8_parse.22 + llr_1_cmd.15 amendées avec meta.decision ; reference/api-command.md § Short option names ; CHANGELOG Unreleased ; test docgen \u00e9 → -é, --@covers none : llr_23_markdown_docs.33/.15 vérifiées par review seulement → backlog rapport ; -W admis comme nom ordinaire). validate-reqs/trace-check/gmake test RC 0 ; regen_pot --check RC 1 (#: seulement) → régénéré par l'intégrateur. En vol : intégrateur Haiku 094896d0-294c-4f48-8dfd-bc2270566085 (squash sur feat, pot, gate local complet). Ensuite : revue Terra finale 07118c2a..S4 + VPS prove/prove-diff-cli sur feat.
+- Intégrateur (094896d0, archivé) : S4 = 55f3d73d sur feat (parent 07118c2a, 1 commit, 79 fichiers, 1 Signed-off-by, diff vs wip = pot #: + format docgen test) ; gate local RC 0 vérifié (/tmp/u5c-gate/rc.txt) : build, test 4189, e2e, check-client, 3 sondes, pot, validate-reqs, trace-check, 29 exemples. Suite : revue Terra finale + VPS prove/prove-diff-cli sur feat.

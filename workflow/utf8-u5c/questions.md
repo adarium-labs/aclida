@@ -79,3 +79,18 @@ A-U5c-12 (humain via parent, 2026-12-24) : (1) Pre publique Length (Values) <= 1
 Has_Delimiters (Option'Class) (ajoutée en e5ed5468) et Implicit_Count (Option'Class) + Pre publique sur
 Set_Delimiters. (A) recommandée (Terra 493687c4) ; (B) Pre sur le getter seulement ; (C) Type_Invariant.
 A-U5c-13 (humain via parent, 2026-12-24) : (A) Has_Delimiters (Option'Class) gardée ; Implicit_Count (Option'Class) ajoutée ; Pre publique Delimiters'Length > 0 or else Implicit_Count (O) <= 1 sur Set_Delimiters + test du cas refusé.
+
+## Q-U5c-14 (2026-12-25) — retrait de la fonction publique `Create_Help_Flag_Fallback` (repli d'aide `-?`)
+Projet Aclida, lot U5c (migration UTF-8 du parsing ; S4 = noms courts d'options = un code point Unicode lettre ou
+chiffre, décision humaine A-U5a-6, avec « `-?` devient long-only »). Fait : la spec publique
+`Aclida.CLI.Commands.Root_Command` déclarait `function Create_Help_Flag_Fallback return Flag_Access` (« crée le flag
+d'aide avec `-?` comme repli quand `-h` est pris »). `?` n'étant plus un nom court valide, cette fonction ne peut plus
+produire ce qu'annonce son nom ; le relais D l'a supprimée (WIP 8395d356, non mergé). Le repli effectif devient
+`--help` seul quand `-h` est occupé (comme `-V`). Exemple : option utilisateur `-h, --host` déclarée → avant : aide
+`-?, --help` ; après : `--help`.
+Options : (A) supprimer la fonction (recommandé : sa raison d'être disparaît avec la décision humaine ; pré-release,
+casse libre ; aucun appelant hors root_command.adb) ; (B) la garder, renommée/redéfinie pour créer un flag `--help`
+long-only (API publique nouvelle de fait) ; (C) la garder telle quelle : impossible (`'?'` refusé par le type).
+Sans réponse : (A) reste appliquée sur la branche de travail ; le commit final S4 attend la réponse (réversible).
+
+A-U5c-14 (humain via parent, 2026-12-25) : (A). Create_Help_Flag_Fallback supprimée ; aide `--help` seul quand `-h` est pris ; à lister au rapport (retrait public + changement visible) et au CHANGELOG Unreleased.
