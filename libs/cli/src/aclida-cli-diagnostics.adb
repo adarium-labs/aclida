@@ -12,7 +12,6 @@
 
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Recording;
-with Aclida.CLI.Text_Seam;
 
 --  The body installs the numbering setter of Recording when it is elaborated:
 --  Recording's body has to be elaborated first.
@@ -20,26 +19,27 @@ pragma Elaborate (Aclida.CLI.Recording);
 
 package body Aclida.CLI.Diagnostics is
 
-   function Make (Severity : Severity_Level; Code : String; Message : Translated_Text) return Diagnostic is
+   function Make
+     (Severity : Severity_Level; Code : Aclida.UTF_8.UTF_8_String; Message : Translated_Text) return Diagnostic is
    begin
       return D : Diagnostic do
          D.Severity := Severity;
-         D.Code := To_String_Type (Code);
+         D.Code := Aclida.UTF_8_Storage.To_Stored (Code);
          D.Message := Message;
       end return;
    end Make;
 
-   function Error (Code : String; Message : Translated_Text) return Diagnostic
+   function Error (Code : Aclida.UTF_8.UTF_8_String; Message : Translated_Text) return Diagnostic
    is (Make (Error, Code, Message));
 
-   function Error (Code : String; Message : String_Type) return Diagnostic
-   is (Make (Error, Code, Aclida.CLI.I18n.Call_Sites.App_Text (Aclida.CLI.Text_Seam.Message_Text_Of (Message))));
+   function Error (Code : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String) return Diagnostic
+   is (Make (Error, Code, Aclida.CLI.I18n.Call_Sites.App_Text (Message)));
 
-   function Warning (Code : String; Message : Translated_Text) return Diagnostic
+   function Warning (Code : Aclida.UTF_8.UTF_8_String; Message : Translated_Text) return Diagnostic
    is (Make (Warning, Code, Message));
 
-   function Warning (Code : String; Message : String_Type) return Diagnostic
-   is (Make (Warning, Code, Aclida.CLI.I18n.Call_Sites.App_Text (Aclida.CLI.Text_Seam.Message_Text_Of (Message))));
+   function Warning (Code : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String) return Diagnostic
+   is (Make (Warning, Code, Aclida.CLI.I18n.Call_Sites.App_Text (Message)));
 
    procedure Set_Message (D : in out Diagnostic; Message : Translated_Text) is
    begin
@@ -81,9 +81,9 @@ package body Aclida.CLI.Diagnostics is
       D.Helps.Append (Text);
    end Add_Help;
 
-   procedure Add_Help (D : in out Diagnostic; Text : String_Type) is
+   procedure Add_Help (D : in out Diagnostic; Text : Aclida.UTF_8.UTF_8_String) is
    begin
-      D.Helps.Append (Aclida.CLI.I18n.Call_Sites.App_Text (Aclida.CLI.Text_Seam.Message_Text_Of (Text)));
+      D.Helps.Append (Aclida.CLI.I18n.Call_Sites.App_Text (Text));
    end Add_Help;
 
    procedure Add_Note (D : in out Diagnostic; Text : Translated_Text) is
@@ -91,17 +91,23 @@ package body Aclida.CLI.Diagnostics is
       D.Notes.Append (Text);
    end Add_Note;
 
-   procedure Add_Note (D : in out Diagnostic; Text : String_Type) is
+   procedure Add_Note (D : in out Diagnostic; Text : Aclida.UTF_8.UTF_8_String) is
    begin
-      D.Notes.Append (Aclida.CLI.I18n.Call_Sites.App_Text (Aclida.CLI.Text_Seam.Message_Text_Of (Text)));
+      D.Notes.Append (Aclida.CLI.I18n.Call_Sites.App_Text (Text));
    end Add_Note;
 
-   procedure Add_Highlight (D : in out Diagnostic; Text : String_Type; Role : Highlight_Role) is
+   procedure Add_Highlight (D : in out Diagnostic; Text : Aclida.UTF_8.UTF_8_String; Role : Highlight_Role) is
    begin
-      if Length (Text) > 0 then
-         D.Highlights.Append (Highlight'(Text => Text, Role => Role));
+      if Text'Length > 0 then
+         D.Highlights.Append (Highlight'(Text => Aclida.UTF_8_Storage.To_Stored (Text), Role => Role));
       end if;
    end Add_Highlight;
+
+   function Get_Text (H : Highlight) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (H.Text));
+
+   function Get_Role (H : Highlight) return Highlight_Role
+   is (H.Role);
 
    function Highlight_Count (D : Diagnostic) return Natural
    is (Natural (D.Highlights.Length));
@@ -123,10 +129,10 @@ package body Aclida.CLI.Diagnostics is
    procedure Point_At
      (D       : in out Diagnostic;
       Handle  : Aclida.CLI.Arguments.Argument_Access;
-      Label   : String_Type;
+      Label   : Aclida.UTF_8.UTF_8_String;
       Primary : Boolean := True) is
    begin
-      Point_At (D, Handle, Aclida.CLI.I18n.Call_Sites.App_Text (Aclida.CLI.Text_Seam.Message_Text_Of (Label)), Primary);
+      Point_At (D, Handle, Aclida.CLI.I18n.Call_Sites.App_Text (Label), Primary);
    end Point_At;
 
    procedure Set_Exit_Code (D : in out Diagnostic; Code : Integer) is
@@ -148,8 +154,8 @@ package body Aclida.CLI.Diagnostics is
    function Severity (D : Diagnostic) return Severity_Level
    is (D.Severity);
 
-   function Code (D : Diagnostic) return String_Type
-   is (D.Code);
+   function Code (D : Diagnostic) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (D.Code));
 
    function Message (D : Diagnostic) return Translated_Text
    is (D.Message);

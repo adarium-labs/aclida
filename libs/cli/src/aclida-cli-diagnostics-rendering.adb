@@ -22,6 +22,8 @@ with Aclida.CLI.Terminal_Seam;
 
 package body Aclida.CLI.Diagnostics.Rendering is
 
+   use String_Types;
+
    package Term renames Aclida.CLI.Terminal_Seam;
    package Calls renames Aclida.CLI.I18n.Call_Sites;
    package Sty renames Aclida.Style;
@@ -500,7 +502,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
       Result : Wide_Tokens;
    begin
       for I in 1 .. Natural (Args.Length) loop
-         Result.Append (Aclida.CLI.Conversion_Boundary.To_Wide (Args.Element (I)));
+         Result.Append (Aclida.CLI.Conversion_Boundary.To_Wide (To_String_Type (Args.Element (I))));
       end loop;
       return Result;
    end Wide_Argv;
@@ -542,8 +544,8 @@ package body Aclida.CLI.Diagnostics.Rendering is
             H : constant Highlight := Highlight_At (D, K);
          begin
             Mark
-              (Aclida.CLI.Conversion_Boundary.To_Wide (H.Text),
-               (case H.Role is
+              (Aclida.CLI.Conversion_Boundary.To_Wide (To_String_Type (Get_Text (H))),
+               (case Get_Role (H) is
                   when Highlight_Name    => Name_Mark,
                   when Highlight_Invalid => Invalid_Mark,
                   when Highlight_Valid   => Valid_Mark));

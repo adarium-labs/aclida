@@ -1177,8 +1177,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       end;
 
       Assert
-        (Diag.Code (Root.Callback_Error_Diagnostic (To_String_Type ("guard exploded")))
-         = To_String_Type ("callback-error"),
+        (Diag.Code (Root.Callback_Error_Diagnostic (To_String_Type ("guard exploded"))) = "callback-error",
          "the raising-predicate diagnostic carries the callback-error code");
    end Test_Raising_Predicate_Run_Reports_Callback_Error;
 

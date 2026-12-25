@@ -679,7 +679,8 @@ is
         (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type)
       with SPARK_Mode => Off
       is
-         D : Aclida.CLI.Diagnostics.Diagnostic := Aclida.CLI.Diagnostics.Error ("application", Message);
+         D : Aclida.CLI.Diagnostics.Diagnostic :=
+           Aclida.CLI.Diagnostics.Error ("application", Aclida.CLI.Text_Seam.Message_Text_Of (Message));
       begin
          Aclida.CLI.Diagnostics.Point_At (D, Handle);
          Report (Ctx, D);

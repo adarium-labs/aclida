@@ -44,6 +44,7 @@ with String_Types;
 
 with Aclida.CLI.Native_Vectors;
 with Aclida.UTF_8;
+with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Types;
@@ -593,9 +594,6 @@ is
    --  Diagnostics of the tool (ADR-0030)
    ---------------------------------------------------------------------------
 
-   function Text (S : String) return String_Types.String_Type
-   is (String_Types.Get_Value (String_Types.From_UTF_8 (S)));
-
    procedure Report_Error (E : Error_Record) is
       Message : constant String := Message_Image (E);
       Path    : constant String := Path_Image (E);
@@ -604,12 +602,13 @@ is
          return;
       end if;
       declare
-         D : Aclida.CLI.Diagnostics.Diagnostic := Aclida.CLI.Diagnostics.Error ("docgen-error", Text (Message));
+         D : Aclida.CLI.Diagnostics.Diagnostic :=
+           Aclida.CLI.Diagnostics.Error ("docgen-error", Aclida.UTF_8.Substitution.To_Well_Formed (Message));
       begin
          if Path'Length > 0 then
             Aclida.CLI.Diagnostics.Add_Note
               (D,
-               Text
+               Aclida.UTF_8.Substitution.To_Well_Formed
                  (if E.Kind = K_Invalid_Dump
                   then "the error is at '" & Path & "' in the dump"
                   else "the path is '" & Path & "'"));
@@ -621,7 +620,7 @@ is
    procedure Report_Warning (Message : String) is
    begin
       Aclida.CLI.Diagnostics.Rendering.Emit_On_Stderr
-        (Aclida.CLI.Diagnostics.Warning ("docgen-warning", Text (Message)));
+        (Aclida.CLI.Diagnostics.Warning ("docgen-warning", Aclida.UTF_8.Substitution.To_Well_Formed (Message)));
    end Report_Warning;
 
 end Aclida_Docgen.Options;

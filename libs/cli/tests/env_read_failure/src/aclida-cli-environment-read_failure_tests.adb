@@ -405,9 +405,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       D : constant Aclida.CLI.Diagnostics.Diagnostic := Aclida.CLI.Env_Diagnostics.Read_Failed (+"APP_X", 8);
    begin
       Assert (Aclida.CLI.Diagnostics.Severity (D) = Aclida.CLI.Diagnostics.Error, "the failure is an error");
-      Assert
-        (String_Types.To_UTF_8 (Aclida.CLI.Diagnostics.Code (D)) = "env-read-failed",
-         "the error code is env-read-failed");
+      Assert (Aclida.CLI.Diagnostics.Code (D) = "env-read-failed", "the error code is env-read-failed");
       Assert (Aclida.CLI.Diagnostics.Span_Count (D) = 0, "the error has no span");
       Assert
         (Aclida.CLI.I18n.Text (Aclida.CLI.Diagnostics.Message (D))

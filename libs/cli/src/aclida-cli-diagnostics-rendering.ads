@@ -47,6 +47,7 @@
 --    - ADR-0030 (primary), ADR-0019 (Aclida.Terminal)
 
 with Aclida.Terminal;
+with String_Types;
 with Termicap.Dimensions;
 
 package Aclida.CLI.Diagnostics.Rendering
@@ -64,7 +65,7 @@ is
    --  printable characters; '' when empty; otherwise between single
    --  quotes with ' written '\'' and a control character written \xNN.
    --  @relation(FUNC-DIAG-003)
-   function Quote_Token (Token : String_Type) return String_Type;
+   function Quote_Token (Token : String_Types.String_Type) return String_Types.String_Type;
 
    --  One diagnostic block, ending with a line feed.
    --  @relation(FUNC-DIAG-002) @relation(FUNC-DIAG-004)

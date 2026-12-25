@@ -422,8 +422,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    begin
       Assert (Aclida.CLI.Diagnostics.Severity (D) = Aclida.CLI.Diagnostics.Error, "the rejection is an error");
       Assert
-        (String_Types.To_UTF_8 (Aclida.CLI.Diagnostics.Code (D)) = "invalid-env-value",
-         "the rejection carries the invalid-env-value code");
+        (Aclida.CLI.Diagnostics.Code (D) = "invalid-env-value", "the rejection carries the invalid-env-value code");
       Assert
         (Aclida.CLI.I18n.Text (Aclida.CLI.Diagnostics.Message (D)) = "argument value exceeds the length limit",
          "the rejection line is the ingress line, exactly");

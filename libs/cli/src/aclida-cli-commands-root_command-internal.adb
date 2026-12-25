@@ -32,7 +32,7 @@ is
 
    function Oversized_Env_Diagnostic return Aclida.CLI.Diagnostics.Diagnostic is
    begin
-      return Aclida.CLI.Diagnostics.Error ("invalid-env-value", To_String_Type (Aclida.CLI.Ingress.Oversized_Message));
+      return Aclida.CLI.Diagnostics.Error ("invalid-env-value", Aclida.CLI.Ingress.Oversized_Message);
    end Oversized_Env_Diagnostic;
 
 end Aclida.CLI.Commands.Root_Command.Internal;

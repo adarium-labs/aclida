@@ -251,11 +251,11 @@ package body Aclida_Conversion_Golden_Tests is
    begin
       for K in Words'Range loop
          if Words (K) = ' ' then
-            Result.Append (Str (Words (Start .. K - 1)));
+            Result.Append (Ada.Strings.Unbounded.To_String (Str (Words (Start .. K - 1))));
             Start := K + 1;
          end if;
       end loop;
-      Result.Append (Str (Words (Start .. Words'Last)));
+      Result.Append (Ada.Strings.Unbounded.To_String (Str (Words (Start .. Words'Last))));
       return Result;
    end Argv;
 
@@ -310,7 +310,8 @@ package body Aclida_Conversion_Golden_Tests is
       Diag.Add_Span (Multi, Chars (Diag.Primary, 1, 10, 11, "euro and grin"));
       Diag.Add_Span (Multi, Chars (Diag.Secondary, 1, 9, 9, "accent"));
       Diag.Add_Span (Multi, Diag.Token_Span (2, Diag.Secondary, Text ("replacement")));
-      Diag.Add_Highlight (Multi, Str ("'" & ACUTE & EURO & "'"), Diag.Highlight_Invalid);
+      Diag.Add_Highlight
+        (Multi, Ada.Strings.Unbounded.To_String (Str ("'" & ACUTE & EURO & "'")), Diag.Highlight_Invalid);
       Diag.Add_Help (Multi, Text ("the value must be ASCII"));
       Diag.Add_Note (Multi, Text ("code points: " & ACUTE & EURO & GRIN));
       Put_Render (Out_Text, "multibyte", Multi);

@@ -1314,7 +1314,7 @@ package body Aclida_Middleware_Outcome_Tests is
    --  A warning reported before the Next (kept), then the Next.
    procedure Report_Keep_Then_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
-      Ctx.Report (Context, Aclida.CLI.Diagnostics.Warning ("KEEP", To_String_Type ("kept")));
+      Ctx.Report (Context, Aclida.CLI.Diagnostics.Warning ("KEEP", "kept"));
       Exec.Proceed (Next, Context);
    end Report_Keep_Then_Next;
 
@@ -1322,7 +1322,7 @@ package body Aclida_Middleware_Outcome_Tests is
    procedure Report_Drop_Then_Raise (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
       pragma Unreferenced (Next);
    begin
-      Ctx.Report (Context, Aclida.CLI.Diagnostics.Warning ("DROP", To_String_Type ("dropped")));
+      Ctx.Report (Context, Aclida.CLI.Diagnostics.Warning ("DROP", "dropped"));
       raise Inner_Boom with "drop failure";
    end Report_Drop_Then_Raise;
 
@@ -1822,7 +1822,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Result.Status = Exec.Exec_Callback_Error, "the inner raise is the run's outcome");
       Assert (Aclida.CLI.Diagnostics.Length (Kept) = 1, "one diagnostic is kept");
       Assert
-        (As_UTF_8 (Aclida.CLI.Diagnostics.Code (Aclida.CLI.Diagnostics.Element (Kept, 1))) = "KEEP",
+        (Aclida.CLI.Diagnostics.Code (Aclida.CLI.Diagnostics.Element (Kept, 1)) = "KEEP",
          "the diagnostic reported before the Next is the one kept");
       Assert (Get_Log = "", "the handler does not run");
       Aclida.CLI.Diagnostics.Clear_Reported;

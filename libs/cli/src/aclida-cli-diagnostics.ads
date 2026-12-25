@@ -47,10 +47,13 @@
 --    - ADR-0015: captured handles, no name or index lookup
 --    - ADR-0027: translation seam (Translated_Text)
 
+with Ada.Containers.Indefinite_Vectors;
 with Ada.Containers.Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.I18n;
-with String_Types; use String_Types;
+with Aclida.UTF_8;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Diagnostics
   with SPARK_Mode => Off
@@ -65,7 +68,9 @@ is
    --  Strings
    ---------------------------------------------------------------------------
 
-   package String_Lists is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => String_Type);
+   --  The ordered UTF-8 texts of the argv and of the command path.
+   package String_Lists is new
+     Ada.Containers.Indefinite_Vectors (Index_Type => Positive, Element_Type => Aclida.UTF_8.UTF_8_String);
 
    subtype String_List is String_Lists.Vector;
 
@@ -103,17 +108,17 @@ is
    type Diagnostic is private;
 
    --  An error with its stable kebab-case code and message.
-   function Error (Code : String; Message : Translated_Text) return Diagnostic;
+   function Error (Code : Aclida.UTF_8.UTF_8_String; Message : Translated_Text) return Diagnostic;
 
    --  An error with an application message (shown as is).
    --  @relation(FUNC-DIAG-009)
-   function Error (Code : String; Message : String_Type) return Diagnostic;
+   function Error (Code : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String) return Diagnostic;
 
    --  A warning (never changes the exit code, FUNC-DIAG-011).
-   function Warning (Code : String; Message : Translated_Text) return Diagnostic;
+   function Warning (Code : Aclida.UTF_8.UTF_8_String; Message : Translated_Text) return Diagnostic;
 
    --  A warning with an application message.
-   function Warning (Code : String; Message : String_Type) return Diagnostic;
+   function Warning (Code : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String) return Diagnostic;
 
    procedure Set_Message (D : in out Diagnostic; Message : Translated_Text);
 
@@ -139,28 +144,32 @@ is
    procedure Add_Help (D : in out Diagnostic; Text : Translated_Text);
 
    --  Application help line (shown as is).
-   procedure Add_Help (D : in out Diagnostic; Text : String_Type);
+   procedure Add_Help (D : in out Diagnostic; Text : Aclida.UTF_8.UTF_8_String);
 
    procedure Add_Note (D : in out Diagnostic; Text : Translated_Text);
 
    --  Application note line (shown as is).
-   procedure Add_Note (D : in out Diagnostic; Text : String_Type);
+   procedure Add_Note (D : in out Diagnostic; Text : Aclida.UTF_8.UTF_8_String);
 
    --  What a highlighted piece of text is, for the styles of the renderer
    --  (clap): an option or command name (bold), the rejected value
    --  (yellow), an allowed or suggested value (green).  @relation(FUNC-DIAG-002)
    type Highlight_Role is (Highlight_Name, Highlight_Invalid, Highlight_Valid);
 
-   type Highlight is record
-      Text : String_Type := Empty_String;
-      Role : Highlight_Role := Highlight_Name;
-   end record;
+   --  One highlighted text of a diagnostic: its text and its role.  The
+   --  representation is private (decision A-U5c-10); read it with Get_Text
+   --  and Get_Role.
+   type Highlight is private;
+
+   function Get_Text (H : Highlight) return Aclida.UTF_8.UTF_8_String;
+
+   function Get_Role (H : Highlight) return Highlight_Role;
 
    --  Mark Text with Role where it appears between single quotes in the
    --  message or in a help or note line.  The renderer also marks, by
    --  itself, the text of the primary spans (rejected) and the quoted
    --  names that start with "-" or "<" (names).
-   procedure Add_Highlight (D : in out Diagnostic; Text : String_Type; Role : Highlight_Role);
+   procedure Add_Highlight (D : in out Diagnostic; Text : Aclida.UTF_8.UTF_8_String; Role : Highlight_Role);
 
    function Highlight_Count (D : Diagnostic) return Natural;
 
@@ -181,7 +190,7 @@ is
    procedure Point_At
      (D       : in out Diagnostic;
       Handle  : Aclida.CLI.Arguments.Argument_Access;
-      Label   : String_Type;
+      Label   : Aclida.UTF_8.UTF_8_String;
       Primary : Boolean := True);
 
    --  The code that Run returns for this diagnostic (an error only).
@@ -198,7 +207,7 @@ is
 
    function Severity (D : Diagnostic) return Severity_Level;
 
-   function Code (D : Diagnostic) return String_Type;
+   function Code (D : Diagnostic) return Aclida.UTF_8.UTF_8_String;
 
    function Message (D : Diagnostic) return Translated_Text;
 
@@ -339,13 +348,18 @@ private
 
    package Pending_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Pending_Point);
 
+   type Highlight is record
+      Text : Aclida.UTF_8_Storage.Stored_String;
+      Role : Highlight_Role := Highlight_Name;
+   end record;
+
    package Highlight_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Highlight);
 
    DEFAULT_EXIT_CODE : constant := 2;
 
    type Diagnostic is record
       Severity      : Severity_Level := Error;
-      Code          : String_Type := Empty_String;
+      Code          : Aclida.UTF_8_Storage.Stored_String;
       Message       : Translated_Text := No_Text;
       Spans         : Span_Vectors.Vector;
       Helps         : Text_Vectors.Vector;

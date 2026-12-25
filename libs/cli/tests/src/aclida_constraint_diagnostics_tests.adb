@@ -8,6 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-DIAG-007) @relation(FUNC-VAL-003)
 
+with Ada.Strings.Unbounded;
 with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 
@@ -2766,21 +2767,21 @@ package body Aclida_Constraint_Diagnostics_Tests is
    procedure Test_A91_Stage2_No_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);
-      D    : Diag.Diagnostic := Diag.Error ("excerpt", +"long line");
+      D    : Diag.Diagnostic := Diag.Error ("excerpt", Ada.Strings.Unbounded.To_String (+"long line"));
       Argv : Diag.String_List := Diag.String_Lists.Empty_Vector;
       Buf  : Aclida_Test_Terminal.Terminal_Buffer;
    begin
-      Diag.String_Lists.Append (Argv, To_String_Type ("app"));
+      Diag.String_Lists.Append (Argv, "app");
       for K in 1 .. 12 loop
-         Diag.String_Lists.Append (Argv, To_String_Type ("padding"));
+         Diag.String_Lists.Append (Argv, "padding");
       end loop;
-      Diag.String_Lists.Append (Argv, From_Bytes (CJK_Bytes));
-      Diag.String_Lists.Append (Argv, From_Bytes (Emoji_Bytes));
+      Diag.String_Lists.Append (Argv, Ada.Strings.Unbounded.To_String (From_Bytes (CJK_Bytes)));
+      Diag.String_Lists.Append (Argv, Ada.Strings.Unbounded.To_String (From_Bytes (Emoji_Bytes)));
       for K in 1 .. 20 loop
-         Diag.String_Lists.Append (Argv, From_Bytes (Combining_Bytes));
+         Diag.String_Lists.Append (Argv, Ada.Strings.Unbounded.To_String (From_Bytes (Combining_Bytes)));
       end loop;
       for K in 1 .. 12 loop
-         Diag.String_Lists.Append (Argv, To_String_Type ("trailing"));
+         Diag.String_Lists.Append (Argv, "trailing");
       end loop;
       Diag.Set_Argv (D, Argv);
       Diag.Add_Span (D, Diag.Token_Span (5));
@@ -2889,13 +2890,13 @@ package body Aclida_Constraint_Diagnostics_Tests is
    procedure Test_Stage2_Window_No_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);
-      D    : Diag.Diagnostic := Diag.Error ("excerpt", +"windowed line");
+      D    : Diag.Diagnostic := Diag.Error ("excerpt", Ada.Strings.Unbounded.To_String (+"windowed line"));
       Argv : Diag.String_List := Diag.String_Lists.Empty_Vector;
       Buf  : Aclida_Test_Terminal.Terminal_Buffer;
    begin
-      Diag.String_Lists.Append (Argv, To_String_Type ("app"));
+      Diag.String_Lists.Append (Argv, "app");
       for K in 1 .. 40 loop
-         Diag.String_Lists.Append (Argv, To_String_Type ("token"));
+         Diag.String_Lists.Append (Argv, "token");
       end loop;
       Diag.Set_Argv (D, Argv);
       Diag.Add_Span (D, Diag.Token_Span (2, Diag.Primary));

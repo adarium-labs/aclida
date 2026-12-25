@@ -81,7 +81,7 @@ procedure Conversion_Seam_Gates is
       Words : constant String := "prog alpha beta gamma delta epsilon zeta eta";
       Argv  : Diag.String_List;
       Start : Positive := Words'First;
-      D     : Diag.Diagnostic := Diag.Error ("seam-diagnostic", To_String_Type ("the value"));
+      D     : Diag.Diagnostic := Diag.Error ("seam-diagnostic", "the value");
    begin
       for K in Words'Range loop
          if Words (K) = ' ' then

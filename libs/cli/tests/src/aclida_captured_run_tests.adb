@@ -159,7 +159,7 @@ package body Aclida_Captured_Run_Tests is
    is
       pragma Unreferenced (Hook_Ctx);
    begin
-      Ctx.Report (Context, Diag.Error ("finalizer-error", To_String_Type ("finalizer check")));
+      Ctx.Report (Context, Diag.Error ("finalizer-error", "finalizer check"));
       Result := Hks.Hook_Types.Hook_Continue;
    end Reporting_Finalize_Hook;
 
@@ -200,7 +200,7 @@ package body Aclida_Captured_Run_Tests is
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Hook_Ctx);
-      D : Diag.Diagnostic := Diag.Error ("hook-diag", To_String_Type ("hook report check"));
+      D : Diag.Diagnostic := Diag.Error ("hook-diag", "hook report check");
    begin
       Diag.Set_Exit_Code (D, Reported_Error_Code);
       Ctx.Report (Context, D);
@@ -213,7 +213,7 @@ package body Aclida_Captured_Run_Tests is
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Hook_Ctx);
-      D : Diag.Diagnostic := Diag.Error ("hook-diag", To_String_Type ("fresh hook report"));
+      D : Diag.Diagnostic := Diag.Error ("hook-diag", "fresh hook report");
    begin
       Diag.Clear_Reported;
       Diag.Set_Exit_Code (D, Reported_Error_Code + 1);
@@ -233,7 +233,7 @@ package body Aclida_Captured_Run_Tests is
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Hook_Ctx);
-      D : Diag.Diagnostic := Diag.Error ("hook-diag", To_String_Type ("saved hook report"));
+      D : Diag.Diagnostic := Diag.Error ("hook-diag", "saved hook report");
    begin
       Diag.Set_Exit_Code (D, Reported_Error_Code);
       Ctx.Report (Context, D);
@@ -280,7 +280,7 @@ package body Aclida_Captured_Run_Tests is
    is
       pragma Unreferenced (Hook_Ctx);
    begin
-      Ctx.Report (Context, Diag.Error ("hook-diag", To_String_Type ("numbered hook report")));
+      Ctx.Report (Context, Diag.Error ("hook-diag", "numbered hook report"));
       Observed_Report_Number := Diag.Sequence (Diag.Element (Diag.Reported, Diag.Length (Diag.Reported)));
       Result := Hks.Hook_Types.Hook_Continue;
    end Reporting_Numbering_Named_Hook;
@@ -290,7 +290,7 @@ package body Aclida_Captured_Run_Tests is
    procedure Reporting_Then_Rejecting_Named_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
-      D : Diag.Diagnostic := Diag.Error ("hook-diag", To_String_Type ("hook report check"));
+      D : Diag.Diagnostic := Diag.Error ("hook-diag", "hook report check");
    begin
       Diag.Set_Exit_Code (D, Reported_Error_Code);
       Ctx.Report (Context, D);
@@ -349,7 +349,7 @@ package body Aclida_Captured_Run_Tests is
    --  early-return path of Run_Core).
    procedure Reporting_Handler (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Report (Context, Diag.Error ("handler-diag", To_String_Type ("reported failure")));
+      Ctx.Report (Context, Diag.Error ("handler-diag", "reported failure"));
    end Reporting_Handler;
 
    --  A handler that succeeds but sets the former hook-exception metadata key
@@ -376,7 +376,7 @@ package body Aclida_Captured_Run_Tests is
    procedure Spoofing_Reporting_Handler (Context : in out Ctx.Execution_Context) is
    begin
       Ctx.Set_Metadata (Context, "raised-hook-message", "spoofed boom");
-      Ctx.Report (Context, Diag.Error ("handler-diag", To_String_Type ("reported failure")));
+      Ctx.Report (Context, Diag.Error ("handler-diag", "reported failure"));
    end Spoofing_Reporting_Handler;
 
    --  Hooks that raise at the pre and post handler points (ADR-0042, § 3).
@@ -414,7 +414,7 @@ package body Aclida_Captured_Run_Tests is
    is
       pragma Unreferenced (Hook_Ctx, Result);
    begin
-      Ctx.Report (Context, Diag.Error ("hook-diag", To_String_Type ("hook reported")));
+      Ctx.Report (Context, Diag.Error ("hook-diag", "hook reported"));
       raise Constraint_Error with "post boom";
    end Reporting_Raising_Post_Hook;
 
@@ -573,7 +573,7 @@ package body Aclida_Captured_Run_Tests is
       Capture_Outer_Before;
       Nested_Inner_Code := Root.Run (Nested_App, Occ.Argv ("inner"), Inner_Out_Sink, Inner_Err_Sink);
       Capture_Outer_After;
-      Ctx.Report (Context, Diag.Warning ("nested-sink-probe", To_String_Type ("outer stderr still active")));
+      Ctx.Report (Context, Diag.Warning ("nested-sink-probe", "outer stderr still active"));
    end Handler_Calls_Nested_Injected_Run;
 
    --  A handler that runs a nested Run while the active translation callback
@@ -4642,7 +4642,7 @@ package body Aclida_Captured_Run_Tests is
    is
       pragma Unreferenced (Hook_Ctx);
    begin
-      Ctx.Report (Context, Diag.Warning ("probe-warning", To_String_Type ("careful probe")));
+      Ctx.Report (Context, Diag.Warning ("probe-warning", "careful probe"));
       Result := Hks.Hook_Types.Hook_Continue;
    end Warning_Probe_Hook;
 
@@ -5499,8 +5499,7 @@ package body Aclida_Captured_Run_Tests is
    --  Rows 5 and 6 on the middleware chain.  The translator seam is armed as a run
    --  arms it, with an observer that records the failure in the reported list.
    procedure Record_To_Reported (Name : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String) is
-      D : Diag.Diagnostic :=
-        Diag.Error ("callback-error", To_String_Type (Name) & To_String_Type (": ") & To_String_Type (Message));
+      D : Diag.Diagnostic := Diag.Error ("callback-error", Name & ": " & Message);
    begin
       Diag.Set_Exit_Code (D, Integer (Root.Exit_Internal));
       Diag.Record_Reported (D);

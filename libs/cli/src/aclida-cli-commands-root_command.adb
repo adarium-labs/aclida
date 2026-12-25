@@ -369,7 +369,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Name_Text : constant String_Type := To_String_Type (Name);
       Text      : constant String_Type :=
         (if Message'Length = 0 then Name_Text else Name_Text & To_String_Type (": ") & To_String_Type (Message));
-      D         : Diag.Diagnostic := Diag.Error ("callback-error", Text);
+      D         : Diag.Diagnostic := Diag.Error ("callback-error", Aclida.CLI.Text_Seam.Message_Text_Of (Text));
    begin
       Diag.Set_Exit_Code (D, Integer (Exit_Internal));
       Diag.Record_Reported (D);
@@ -497,7 +497,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    function Callback_Error_Diagnostic (Message : String_Type) return Diag.Diagnostic is
    begin
-      return Diag.Error ("callback-error", Message);
+      return Diag.Error ("callback-error", Aclida.CLI.Text_Seam.Message_Text_Of (Message));
    end Callback_Error_Diagnostic;
 
    --  A user validator of Arg raised on its last Validate (ADR-0042 layer 8,
@@ -990,7 +990,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  back to its default text (llr_16_i18n.3), so the message is never empty.
    procedure Emit_Hook_Rejection (Error_Msg : String_Type) is
    begin
-      Emit_Diagnostic (Diag.Error ("hook-error", Error_Msg));
+      Emit_Diagnostic (Diag.Error ("hook-error", Aclida.CLI.Text_Seam.Message_Text_Of (Error_Msg)));
    end Emit_Hook_Rejection;
 
    --  The current run's argument vector, space-joined (program name first),
@@ -1004,7 +1004,7 @@ package body Aclida.CLI.Commands.Root_Command is
          if I > 1 then
             Aclida.UTF_8_Storage.Append (Result, " ");
          end if;
-         Aclida.UTF_8_Storage.Append (Result, Aclida.CLI.Text_Seam.Message_Text_Of (Current_Run.Argv.Element (I)));
+         Aclida.UTF_8_Storage.Append (Result, Current_Run.Argv.Element (I));
       end loop;
       return Aclida.UTF_8_Storage.Value (Result);
    end Argument_Vector_Text;
@@ -1020,19 +1020,18 @@ package body Aclida.CLI.Commands.Root_Command is
       Emit_Diagnostic
         (Diag.Warning
            ("hook-error",
-            String_Types.To_String_Type
-              (I18n_Calls.Tr_Template
-                 (Msgid   => "a hook at {0} reported an error: {1}",
-                  Ctxt    => "warning",
-                  Params  =>
-                    [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Point_Name)),
-                     2 => I18n_Calls.To_Param (I18n_Calls.Opaque (Aclida.CLI.Text_Seam.Message_Text_Of (Error_Msg)))],
-                  Default =>
-                    Aclida.CLI.Text_Seam.Message_Text_Of
-                      (To_String_Type ("a hook at ")
-                       & Point_Name
-                       & To_String_Type (" reported an error: ")
-                       & Error_Msg)))));
+            I18n_Calls.Tr_Template
+              (Msgid   => "a hook at {0} reported an error: {1}",
+               Ctxt    => "warning",
+               Params  =>
+                 [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Point_Name)),
+                  2 => I18n_Calls.To_Param (I18n_Calls.Opaque (Aclida.CLI.Text_Seam.Message_Text_Of (Error_Msg)))],
+               Default =>
+                 Aclida.CLI.Text_Seam.Message_Text_Of
+                   (To_String_Type ("a hook at ")
+                    & Point_Name
+                    & To_String_Type (" reported an error: ")
+                    & Error_Msg))));
    end Emit_Hook_Point_Warning;
 
    function Find_Category_Priority_Index
@@ -1192,7 +1191,7 @@ package body Aclida.CLI.Commands.Root_Command is
          return;
       end if;
       for I in Suggestions'Range loop
-         Diag.Add_Highlight (D, Suggestions (I).Name, Diag.Highlight_Valid);
+         Diag.Add_Highlight (D, Aclida.CLI.Text_Seam.Message_Text_Of (Suggestions (I).Name), Diag.Highlight_Valid);
          if Length (Joined) > 0 then
             Joined := Joined & To_String_Type (", ");
          end if;
@@ -1275,8 +1274,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Values : constant Aclida.Containers.String_Vectors.Vector := Args.Get_Accepted_Values (Arg.all);
    begin
       for K in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Values)) loop
-         Diag.Add_Highlight
-           (D, To_String_Type (Aclida.Containers.String_Vectors.Element (Values, K)), Diag.Highlight_Valid);
+         Diag.Add_Highlight (D, Aclida.Containers.String_Vectors.Element (Values, K), Diag.Highlight_Valid);
       end loop;
    end Add_Accepted_Highlights;
 
@@ -3050,7 +3048,7 @@ package body Aclida.CLI.Commands.Root_Command is
    function Shortcut_Failure (Message : Translated_Text; Reason : String_Type) return Diag.Diagnostic is
       D : Diag.Diagnostic := Diag.Error ("shortcut-error", Message);
    begin
-      Diag.Add_Note (D, Reason);
+      Diag.Add_Note (D, Aclida.CLI.Text_Seam.Message_Text_Of (Reason));
       return D;
    end Shortcut_Failure;
 
@@ -4407,7 +4405,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Register_Sensitive_Tokens is
       procedure Register (Token : Natural) is
       begin
-         Aclida.CLI.Translator_Failure.Add_Sensitive_Value (Current_Run.Argv.Element (Token + 1));
+         Aclida.CLI.Translator_Failure.Add_Sensitive_Value (To_String_Type (Current_Run.Argv.Element (Token + 1)));
       end Register;
    begin
       Visit_Redacted_Tokens (Register'Access);
@@ -4586,9 +4584,9 @@ package body Aclida.CLI.Commands.Root_Command is
                       & Quoted (Var_Name)
                       & To_String_Type (" is not valid"))));
       else
-         D := Diag.Error ("invalid-env-value", Conversion_Message (Outcome));
+         D := Diag.Error ("invalid-env-value", Aclida.CLI.Text_Seam.Message_Text_Of (Conversion_Message (Outcome)));
          Add_Accepted_Highlights (D, Entity);
-         Diag.Add_Highlight (D, Value, Diag.Highlight_Invalid);
+         Diag.Add_Highlight (D, Aclida.CLI.Text_Seam.Message_Text_Of (Value), Diag.Highlight_Invalid);
          Diag.Add_Note
            (D,
             I18n_Calls.Tr_Text
@@ -4707,7 +4705,8 @@ package body Aclida.CLI.Commands.Root_Command is
          D :=
            Diag.Error
              ("invalid-value",
-              Aclida.CLI.Text_Seam.Error_Text (Aclida.CLI.Types.Validation_Results.Get_Error (Result)));
+              Aclida.CLI.Text_Seam.Message_Text_Of
+                (Aclida.CLI.Text_Seam.Error_Text (Aclida.CLI.Types.Validation_Results.Get_Error (Result))));
          if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Default then
             Diag.Add_Note
               (D,
@@ -4735,7 +4734,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  The text of the argv token at Loc (the character range when set).
    function Loc_Text (Loc : Source_Loc) return String_Type is
-      Whole : constant String_Type := Current_Run.Argv.Element (Loc.Arg + 1);
+      Whole : constant String_Type := To_String_Type (Current_Run.Argv.Element (Loc.Arg + 1));
    begin
       --  The code-point slice (KI-046 L6): a byte slice would cut multibyte text.
       return Aclida.CLI.Code_Point_Slice.Slice (Whole, Loc.First, Loc.Last);
@@ -4806,7 +4805,7 @@ package body Aclida.CLI.Commands.Root_Command is
               Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Name))],
               Default => Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type ("wrong number of values for ") & Name)));
    begin
-      Diag.Add_Note (D, Fragment);
+      Diag.Add_Note (D, Aclida.CLI.Text_Seam.Message_Text_Of (Fragment));
       return D;
    end Arity_Error;
 
@@ -5033,7 +5032,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  The message: the rule's own text, else one built from the roles
       if Val.Typed_Rules.Message_Of (Rule)'Length > 0 then
-         D := Diag.Error ("constraint", To_String_Type (Val.Typed_Rules.Message_Of (Rule)));
+         D := Diag.Error ("constraint", Val.Typed_Rules.Message_Of (Rule));
       --  Invariant: Has_When holds only with a condition, since its witnesses
       --  come from Explain, which Evaluate_With_Witnesses calls only for a
       --  non-null condition (a rule with none succeeds, so is not diagnosed).
@@ -5214,7 +5213,11 @@ package body Aclida.CLI.Commands.Root_Command is
                         (To_String_Type ("when ") & When_Text & To_String_Type (", the command line is not allowed"))));
          end;
       else
-         D := Diag.Error ("constraint", Aclida.CLI.Text_Seam.Error_Text (Val.Single_Results.Get_Error (Result)));
+         D :=
+           Diag.Error
+             ("constraint",
+              Aclida.CLI.Text_Seam.Message_Text_Of
+                (Aclida.CLI.Text_Seam.Error_Text (Val.Single_Results.Get_Error (Result))));
       end if;
 
       --  The spans
@@ -5354,14 +5357,13 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Index (To_String_Type (Val.Typed_Rules.Message_Of (Rule)), Name) = 0 then
                         Diag.Add_Note
                           (D,
-                           String_Types.To_String_Type
-                             (I18n_Calls.Tr_Template
-                                (Msgid   => "'{0}' is absent",
-                                 Ctxt    => "note",
-                                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Name))],
-                                 Default =>
-                                   Aclida.CLI.Text_Seam.Message_Text_Of
-                                     (To_String_Type ("'") & Name & To_String_Type ("' is absent")))));
+                           I18n_Calls.Tr_Template
+                             (Msgid   => "'{0}' is absent",
+                              Ctxt    => "note",
+                              Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Name))],
+                              Default =>
+                                Aclida.CLI.Text_Seam.Message_Text_Of
+                                  (To_String_Type ("'") & Name & To_String_Type ("' is absent"))));
                      end if;
                   end;
                end if;
@@ -5694,7 +5696,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                  & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
                                                  & To_String_Type (" is not valid"))));
                                  else
-                                    D := Diag.Error ("invalid-value", Rejection);
+                                    D := Diag.Error ("invalid-value", Aclida.CLI.Text_Seam.Message_Text_Of (Rejection));
                                  end if;
                                  Diag.Add_Span
                                    (D,
@@ -5755,7 +5757,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                                               (Reg_Arg, Empty_String, Empty_String))
                                                        & To_String_Type (" is not valid"))));
                                        else
-                                          D := Diag.Error ("invalid-value", Conversion_Message (Outcome));
+                                          D :=
+                                            Diag.Error
+                                              ("invalid-value",
+                                               Aclida.CLI.Text_Seam.Message_Text_Of (Conversion_Message (Outcome)));
                                        end if;
                                        Diag.Add_Span
                                          (D,
@@ -5906,7 +5911,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                      & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
                                      & To_String_Type (" is not valid"))));
                      else
-                        D := Diag.Error ("invalid-value", Rejection);
+                        D := Diag.Error ("invalid-value", Aclida.CLI.Text_Seam.Message_Text_Of (Rejection));
                      end if;
                      Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                      Diag.Add_Span (D, Span_Of (Value_Loc));
@@ -5946,7 +5951,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                            & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
                                            & To_String_Type (" is not valid"))));
                            else
-                              D := Diag.Error ("invalid-value", Conversion_Message (Outcome));
+                              D :=
+                                Diag.Error
+                                  ("invalid-value",
+                                   Aclida.CLI.Text_Seam.Message_Text_Of (Conversion_Message (Outcome)));
                            end if;
                            Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                            Diag.Add_Span (D, Span_Of (Value_Loc));
@@ -6205,8 +6213,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                              D : Diag.Diagnostic :=
                                                Diag.Error
                                                  ("invalid-value",
-                                                  Aclida.CLI.Text_Seam.Error_Text
-                                                    (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
+                                                  Aclida.CLI.Text_Seam.Message_Text_Of
+                                                    (Aclida.CLI.Text_Seam.Error_Text
+                                                       (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result))));
                                           begin
                                              Point_At_Argument (Root_Cmd, D, Target);
                                              Append_Reserved (Diags, D, Reserve);
@@ -6631,7 +6640,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                               & To_String_Type (" is not valid"))));
                               end;
                            else
-                              D := Diag.Error ("invalid-value", Conversion_Message (Outcome));
+                              D :=
+                                Diag.Error
+                                  ("invalid-value",
+                                   Aclida.CLI.Text_Seam.Message_Text_Of (Conversion_Message (Outcome)));
                            end if;
                            Diag.Add_Note (D, Source_Note);
                            Append_Reserved (Diags, D, Reserve);
@@ -6827,8 +6839,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  --  the run ends with it (Rejected).
                                  Append_Reserved
                                    (Diags,
-                                    Diag.Error
-                                      ("invalid-provider-value", To_String_Type (Aclida.CLI.Ingress.Oversized_Message)),
+                                    Diag.Error ("invalid-provider-value", Aclida.CLI.Ingress.Oversized_Message),
                                     Aclida.CLI.Recording.Take_Sequence);
                                  Rejected := True;
                               else
@@ -6888,7 +6899,10 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  note that carries the provider's text.  A
                               --  non-sensitive Failed keeps the note verbatim.
                               if not VP.Is_Sensitive (Result) then
-                                 Diag.Add_Note (D, Aclida.CLI.Text_Seam.Error_Text (VP.Error (Result)));
+                                 Diag.Add_Note
+                                   (D,
+                                    Aclida.CLI.Text_Seam.Message_Text_Of
+                                      (Aclida.CLI.Text_Seam.Error_Text (VP.Error (Result))));
                               end if;
                               Append_Reserved (Diags, D, Reserve);
                            end;
@@ -7096,7 +7110,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                         & Quoted (Display_Name (Entity))
                                         & To_String_Type (" is not valid"))));
                         else
-                           D := Diag.Error ("invalid-default", Conversion_Message (Outcome));
+                           D :=
+                             Diag.Error
+                               ("invalid-default", Aclida.CLI.Text_Seam.Message_Text_Of (Conversion_Message (Outcome)));
                         end if;
                         Diag.Add_Note
                           (D,
@@ -7952,12 +7968,13 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  What the diagnostics of this run show (ADR-0030)
       Current_Run.Argv.Clear;
-      Current_Run.Argv.Append (Get_Name (Root_Cmd));
+      Current_Run.Argv.Append (Aclida.CLI.Text_Seam.Message_Text_Of (Get_Name (Root_Cmd)));
       for I in 1 .. Natural (Str_Vec.Length (Args_Vector)) loop
-         Current_Run.Argv.Append (Aclida.CLI.Text_Seam.Element_Text (Args_Vector, I));
+         Current_Run.Argv.Append
+           (Aclida.CLI.Text_Seam.Message_Text_Of (Aclida.CLI.Text_Seam.Element_Text (Args_Vector, I)));
       end loop;
       Current_Run.Path.Clear;
-      Current_Run.Path.Append (Get_Name (Root_Cmd));
+      Current_Run.Path.Append (Aclida.CLI.Text_Seam.Message_Text_Of (Get_Name (Root_Cmd)));
       for J in Run_Locations'Range loop
          Run_Locations (J).Clear;
       end loop;
@@ -8108,7 +8125,10 @@ package body Aclida.CLI.Commands.Root_Command is
             Decide (Aclida.CLI.Recording.Take_Sequence);
             for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
                Emit_Diagnostic
-                 (Diag.Error ("shortcut-error", Aclida.CLI.Text_Seam.Error_Text (Val.Get_Error (Shortcut_Errors, K))));
+                 (Diag.Error
+                    ("shortcut-error",
+                     Aclida.CLI.Text_Seam.Message_Text_Of
+                       (Aclida.CLI.Text_Seam.Error_Text (Val.Get_Error (Shortcut_Errors, K)))));
             end loop;
             Report_Raised_Hook
               (Shortcut_Provider_Raised_Message (Shortcut_Outcome.Exception_Name, Shortcut_Outcome.Exception_Message),
@@ -8131,8 +8151,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Current_Run.Path.Clear;
          for K in 1 .. Cmd.Path_Length (Classified_Path) loop
             Current_Run.Path.Append
-              (To_String_Type
-                 (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Path_Element (Classified_Path, K)))));
+              (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Path_Element (Classified_Path, K))));
          end loop;
 
          --  Step 1-2: --version and --help early exit.  --version is answered
@@ -8159,7 +8178,10 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
          for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
             Emit_Diagnostic
-              (Diag.Error ("shortcut-error", Aclida.CLI.Text_Seam.Error_Text (Val.Get_Error (Shortcut_Errors, K))));
+              (Diag.Error
+                 ("shortcut-error",
+                  Aclida.CLI.Text_Seam.Message_Text_Of
+                    (Aclida.CLI.Text_Seam.Error_Text (Val.Get_Error (Shortcut_Errors, K)))));
          end loop;
 
          declare
@@ -8230,8 +8252,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  names the flag; emit it on the same usage-error path.
                      declare
                         D : Diag.Diagnostic :=
-                          Diag.Error
-                            ("unexpected-value", To_String_Type (Parse_Messages.Localized_Message (Diagnostic)));
+                          Diag.Error ("unexpected-value", Parse_Messages.Localized_Message (Diagnostic));
                      begin
                         Fire_Error_Hooks (Hks.On_Parse_Error, Rendered (Diag.Message (D)));
                         Diag.Add_Span (D, Span_Of (Diagnostic.Loc));
@@ -8242,7 +8263,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   else
                      declare
                         D : Diag.Diagnostic :=
-                          Diag.Error ("parse-error", To_String_Type (Parse_Messages.Localized_Message (Diagnostic)));
+                          Diag.Error ("parse-error", Parse_Messages.Localized_Message (Diagnostic));
                      begin
                         Fire_Error_Hooks (Hks.On_Parse_Error, Rendered (Diag.Message (D)));
                         Diag.Add_Span (D, Span_Of (Diagnostic.Loc));
@@ -8565,8 +8586,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            if Parser_Collected + Surplus_Count + Out_Of_Scope_Count > AST.MAX_UNKNOWN_PARAMETERS then
                               Decide (Aclida.CLI.Recording.Take_Sequence);
                               declare
-                                 D : Diag.Diagnostic :=
-                                   Diag.Error ("parse-error", To_String_Type (Par.Too_Many_Unknown_Message));
+                                 D : Diag.Diagnostic := Diag.Error ("parse-error", Par.Too_Many_Unknown_Message);
                               begin
                                  Fire_Error_Hooks
                                    (Hks.On_Parse_Error, Rendered (Diag.Message (D)), Resolved_Cmd_Id, Resolution.Path);
@@ -9052,7 +9072,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  begin
                                     Diag.Add_Span (D, Span_Of (Loc, Diag.Secondary));
                                     if Length (To_String_Type (Cmd.Get_Deprecation_Message (Path_Cmd))) > 0 then
-                                       Diag.Add_Note (D, To_String_Type (Cmd.Get_Deprecation_Message (Path_Cmd)));
+                                       Diag.Add_Note (D, Cmd.Get_Deprecation_Message (Path_Cmd));
                                     end if;
                                     Diag.Append_New (Warnings, D);
                                  end;
@@ -9110,7 +9130,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  begin
                                     Diag.Add_Span (D, Span_Of (Loc, Diag.Secondary));
                                     if Length (To_String_Type (Args.Get_Deprecation_Message (Reg_Arg))) > 0 then
-                                       Diag.Add_Note (D, To_String_Type (Args.Get_Deprecation_Message (Reg_Arg)));
+                                       Diag.Add_Note (D, Args.Get_Deprecation_Message (Reg_Arg));
                                     end if;
                                     Diag.Append_New (Warnings, D);
                                  end;
@@ -9356,8 +9376,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                              D :=
                                                Diag.Error
                                                  ("invalid-value",
-                                                  Aclida.CLI.Text_Seam.Error_Text
-                                                    (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
+                                                  Aclida.CLI.Text_Seam.Message_Text_Of
+                                                    (Aclida.CLI.Text_Seam.Error_Text
+                                                       (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result))));
                                           end if;
                                           Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
                                           Append_Reserved (Diags, D, Reserve);
@@ -9618,7 +9639,10 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  A handler, hook or prerequisite error set with
                               --  Set_Error: a diagnostic without span, the
                               --  handler's exit code (FUNC-DIAG-009).
-                              Emit_Diagnostic (Diag.Error ("handler-error", Exec.Error_Message_Of (Exec_Result)));
+                              Emit_Diagnostic
+                                (Diag.Error
+                                   ("handler-error",
+                                    Aclida.CLI.Text_Seam.Message_Text_Of (Exec.Error_Message_Of (Exec_Result))));
                               --  A pre/post-handler hook Error ends the run
                               --  with the declared hook-rejection status
                               --  (llr_3_hooks.14); a legacy hook that only set
@@ -9648,7 +9672,9 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             Ada.Exceptions.Save_Occurrence (Original, E);
             begin
-               Emit_Diagnostic (Diag.Error ("internal-error", Exception_Identity_Text (Original)));
+               Emit_Diagnostic
+                 (Diag.Error
+                    ("internal-error", Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Identity_Text (Original))));
             exception
                when others =>
                   null;
@@ -9744,7 +9770,9 @@ package body Aclida.CLI.Commands.Root_Command is
                begin
                   Emit_Diagnostic
                     (Diag.Error
-                       ("internal-error", To_String_Type ("On_Finalize hook failed: ") & Exception_Identity_Text (F)));
+                       ("internal-error",
+                        "On_Finalize hook failed: "
+                        & Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Identity_Text (F))));
                exception
                   when others =>
                      null;
@@ -10513,7 +10541,11 @@ package body Aclida.CLI.Commands.Root_Command is
 
             --  FUNC-SHELL-016 / llr_20_shell.48: --install auto-install mode.
             if not Selected.Is_Install_Supported then
-               Builtin_Failure (Context, Diag.Error ("completion-error", Selected.Unsupported_Message (App_Name)));
+               Builtin_Failure
+                 (Context,
+                  Diag.Error
+                    ("completion-error",
+                     Aclida.CLI.Text_Seam.Message_Text_Of (Selected.Unsupported_Message (App_Name))));
                return;
             end if;
 

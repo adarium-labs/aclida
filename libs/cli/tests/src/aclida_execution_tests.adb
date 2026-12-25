@@ -322,7 +322,7 @@ package body Aclida_Execution_Tests is
    procedure Report_Then_Raise (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
       pragma Unreferenced (Next);
    begin
-      Ctx.Report (Context, Aclida.CLI.Diagnostics.Error ("mw-diag", To_String_Type ("middleware reported")));
+      Ctx.Report (Context, Aclida.CLI.Diagnostics.Error ("mw-diag", "middleware reported"));
       raise Program_Error with "middleware boom";
    end Report_Then_Raise;
 
@@ -377,7 +377,7 @@ package body Aclida_Execution_Tests is
    procedure Report_Then_Raise_Handler (Context : in out Ctx.Execution_Context) is
    begin
       Append_Log ("handler_raise");
-      Ctx.Report (Context, Aclida.CLI.Diagnostics.Error ("test-report", To_String_Type ("reported")));
+      Ctx.Report (Context, Aclida.CLI.Diagnostics.Error ("test-report", "reported"));
       raise Program_Error with "handler boom";
    end Report_Then_Raise_Handler;
 
