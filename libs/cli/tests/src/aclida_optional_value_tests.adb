@@ -522,6 +522,44 @@ package body Aclida_Optional_Value_Tests is
       Assert (Args.Implicit_Count (Bare) = 1, "the refused call changes nothing");
    end Test_Several_Values_Need_Delimiter;
 
+   --  An option that holds several implicit values keeps a delimiter: clearing
+   --  it is refused by the precondition of Set_Delimiters and changes nothing;
+   --  with at most one implicit value, clearing it is legal.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_Clearing_Delimiter_Needs_At_Most_One_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.45
+      pragma Unreferenced (T);
+      Several : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name       => "several",
+           Arity_In        => Ari.One_Plus,
+           Delimiters      => ",",
+           Implicit_Values => String_Args.No_Implicit_Values);
+      Single  : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name       => "single",
+           Arity_In        => Ari.One_Plus,
+           Delimiters      => ",",
+           Implicit_Values => String_Args.No_Implicit_Values);
+      Refused : Boolean := False;
+   begin
+      Args.Set_Optional_Value (Args.Option'Class (Several.all), Text_Values ("a", "b"));
+      begin
+         Args.Set_Delimiters (Args.Option'Class (Several.all), "");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Refused := True;
+      end;
+      Assert (Refused, "clearing the delimiter of two implicit values is refused by the precondition");
+      Assert (Args.Has_Delimiters (Several), "the refused call changes nothing");
+      Assert (Args.Get_Implicit_Value_As_String (Several) = To_String_Type ("a,b"), "the values are still joined");
+
+      Args.Set_Optional_Value (Args.Option'Class (Single.all), Text_Values ("a"));
+      Args.Set_Delimiters (Args.Option'Class (Single.all), "");
+      Assert (not Args.Has_Delimiters (Single), "clearing the delimiter of one implicit value is allowed");
+      Assert (Args.Implicit_Count (Args.Option'Class (Single.all)) = 1, "the option overload counts the values");
+   end Test_Clearing_Delimiter_Needs_At_Most_One_Value;
+
    --  The join uses the octets of a multi-byte canonical delimiter (U+00B7),
    --  not its code point as a byte.
    --  @relation(FUNC-PARSE-029)
@@ -1605,6 +1643,10 @@ package body Aclida_Optional_Value_Tests is
         (T,
          (Test_Several_Values_Need_Delimiter'Access,
           AUnit.Format ("029: several implicit values need a declared delimiter (Pre of Set_Optional_Value)")));
+      Add_Routine
+        (T,
+         (Test_Clearing_Delimiter_Needs_At_Most_One_Value'Access,
+          AUnit.Format ("029: clearing the delimiter needs at most one implicit value (Pre of Set_Delimiters)")));
       Add_Routine
         (T,
          (Test_Implicit_Join_Multibyte_Delimiter'Access,

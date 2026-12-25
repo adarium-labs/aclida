@@ -1324,6 +1324,11 @@ package Aclida.CLI.Arguments is
    --  Getters return the neutral value ("" / One_Word / 0 / False) for
    --  arguments that are not options.
 
+   --  Returns the number of implicit values of the option itself (the same
+   --  answer as for its access, without the access).
+   --  @relation(FUNC-PARSE-029)
+   function Implicit_Count (Argument_Instance : Option'Class) return Natural;
+
    --  Sets the declared delimiter set of an option (FUNC-PARSE-015).  The
    --  first character is canonical, the others are alternatives; the order
    --  is kept.  Called by the typed factories from their Delimiters
@@ -1332,7 +1337,10 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance The option to update
    --  @param Delimiters        The delimiter characters ("" = none)
    --  @relation(FUNC-PARSE-015)
-   procedure Set_Delimiters (Argument_Instance : in out Option'Class; Delimiters : Aclida.UTF_8.UTF_8_String);
+   --  An option that holds several implicit values keeps a delimiter: they
+   --  are joined by the canonical delimiter (A-U5c-13).
+   procedure Set_Delimiters (Argument_Instance : in out Option'Class; Delimiters : Aclida.UTF_8.UTF_8_String)
+   with Pre => Delimiters'Length > 0 or else Implicit_Count (Argument_Instance) <= 1;
 
    --  Returns the declared delimiter set, canonical first ("" when none or
    --  not an option).

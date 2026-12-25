@@ -683,6 +683,12 @@ package body Aclida.CLI.Arguments is
    end Implicit_Count;
 
    --  @relation(FUNC-PARSE-029)
+   function Implicit_Count (Argument_Instance : Option'Class) return Natural is
+   begin
+      return Natural (Stored_String_Vectors.Length (Argument_Instance.Implicit_Values));
+   end Implicit_Count;
+
+   --  @relation(FUNC-PARSE-029)
    function Is_Optional_Value (Argument_Instance : Argument_Access) return Boolean is
    begin
       return Argument_Instance.all in Option'Class and then Option'Class (Argument_Instance.all).Optional_Value;
