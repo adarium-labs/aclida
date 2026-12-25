@@ -18,6 +18,7 @@ with AUnit.Test_Caller;
 
 with String_Types; use String_Types;
 with Aclida.CLI.Command;
+with Aclida.CLI.Command.Options;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.Parser.Test_Seam;
@@ -27,11 +28,13 @@ package body Aclida_Command_Tests is
    use AUnit.Assertions;
 
    package Cmd renames Aclida.CLI.Command;
+   package Cmd_Options renames Aclida.CLI.Command.Options;
    package AST renames Aclida.CLI.Parsing.AST;
    package Par renames Aclida.CLI.Parsing.Parser;
    package Par_Seam renames Aclida.CLI.Parsing.Parser.Test_Seam;
 
    use type Cmd.Command_Mode;
+   use type Cmd.Command;
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -162,6 +165,27 @@ package body Aclida_Command_Tests is
       Assert (Cmd.Matches_Name (C, "delete"), "Should match second alias");
       Assert (not Cmd.Matches_Name (C, "del"), "Should not match partial alias");
    end Test_Matches_Name_With_Aliases;
+
+   procedure Test_Command_Equality_Compares_Aliases_And_Options (T : in out Command_Test) is
+      --@covers none: predefined equality of two commands compares the stored aliases and options; no LLR states it
+      pragma Unreferenced (T);
+      Output : constant Par.Option_Def :=
+        Cmd_Options.To_Basic_Option (Cmd_Options.Make_Option ('o', "output", "Output"));
+      Other  : constant Par.Option_Def :=
+        Cmd_Options.To_Basic_Option (Cmd_Options.Make_Option ('o', "output", "Other"));
+      Left   : Cmd.Command := Cmd.Make_Command ("remove", "Remove items");
+      Right  : Cmd.Command := Cmd.Make_Command ("remove", "Remove items");
+   begin
+      Cmd.Add_Alias (Left, "rm");
+      Cmd.Add_Alias (Right, "rm");
+      Cmd.Add_Option (Left, Output);
+      Cmd.Add_Option (Right, Output);
+      Assert (Left = Right, "the same aliases and options make equal commands");
+
+      Cmd.Add_Option (Left, Output);
+      Cmd.Add_Option (Right, Other);
+      Assert (Left /= Right, "a different option description makes different commands");
+   end Test_Command_Equality_Compares_Aliases_And_Options;
 
    procedure Test_Case_Insensitive_Matching (T : in out Command_Test) is
       --@covers none: llr_1_cmd.2 is review-verified
@@ -1237,6 +1261,10 @@ package body Aclida_Command_Tests is
       --  Alias tests
       S.Add_Test (Caller.Create ("Test_Command_Aliases", Test_Command_Aliases'Access));
       S.Add_Test (Caller.Create ("Test_Matches_Name_With_Aliases", Test_Matches_Name_With_Aliases'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Command_Equality_Compares_Aliases_And_Options",
+            Test_Command_Equality_Compares_Aliases_And_Options'Access));
       S.Add_Test (Caller.Create ("Test_Case_Insensitive_Matching", Test_Case_Insensitive_Matching'Access));
       S.Add_Test
         (Caller.Create ("Test_Non_ASCII_Case_Insensitive_Matching", Test_Non_ASCII_Case_Insensitive_Matching'Access));

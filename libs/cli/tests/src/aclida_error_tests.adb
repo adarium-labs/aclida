@@ -545,6 +545,7 @@ package body Aclida_Error_Tests is
    procedure Register_Tests (T : in out Custom_Test_Case);
 
    procedure Test_Set_Custom_Message (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Error_Text_Accessors (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Template_Single_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Template_Multiple_Placeholders (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Template_Repeated_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -563,6 +564,8 @@ package body Aclida_Error_Tests is
    begin
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Set_Custom_Message'Access, AUnit.Format ("Set_Custom_Message overrides default")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Error_Text_Accessors'Access, AUnit.Format ("Error text accessors return the stored texts")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Template_Single_Placeholder'Access, AUnit.Format ("Template with single placeholder")));
       AUnit.Test_Cases.Add_Routine
@@ -585,6 +588,24 @@ package body Aclida_Error_Tests is
       Assert (Has_Custom_Message (Custom), "Should have custom message flag");
       Assert (Formatted = "My custom error", "Formatted should return custom message exactly");
    end Test_Set_Custom_Message;
+
+   procedure Test_Error_Text_Accessors (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the stored-text accessors of CLI_Error return what the factories stored; no LLR states them
+      pragma Unreferenced (T);
+      Arity     : constant CLI_Error := Arity_Error (Utf8 ("files"), Utf8 ("1..3"), 5);
+      Invalid   : constant CLI_Error := Invalid_Value_Error (Utf8 ("--port"), Utf8 ("abc"), Utf8 ("integer"));
+      Custom    : constant CLI_Error := Set_Custom_Message (Invalid, Utf8 ("My custom error"));
+      Unrelated : constant CLI_Error := Relationship_Error (Utf8 ("a excludes b"));
+      Related   : constant CLI_Error := Relationship_Error (Utf8 ("a excludes b"), Utf8 ("a, b"));
+   begin
+      Assert (Plain (Get_Expected (Arity)) = "1..3", "Arity: the expected arity is stored");
+      Assert (Plain (Get_Got (Arity)) = "5", "Arity: the actual count is stored");
+      Assert (Plain (Get_Provided_Value (Invalid)) = "abc", "Invalid value: the provided value is stored");
+      Assert (Plain (Get_Expected (Invalid)) = "integer", "Invalid value: the expected type is stored");
+      Assert (Plain (Get_Custom_Message (Custom)) = "My custom error", "the custom message is stored");
+      Assert (Plain (Get_Argument_Name (Unrelated)) = "", "no involved argument: the name stays empty");
+      Assert (Plain (Get_Argument_Name (Related)) = "a, b", "the involved arguments are stored");
+   end Test_Error_Text_Accessors;
 
    procedure Test_Template_Single_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Format_With_Template substitutes {name}; no test-verified LLR states this legacy template helper

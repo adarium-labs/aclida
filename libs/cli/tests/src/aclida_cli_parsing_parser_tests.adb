@@ -1132,6 +1132,51 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       end;
    end Test_Max_Nodes_Plus_One_Errors_Through_Both;
 
+   --  A full tree refuses the node a token of any kind would add, before any
+   --  Add_*: every node-producing branch of Process_Token, with and without
+   --  the delimiter in front, ends in the same capacity error (llr_8_parse.50).
+   procedure Test_Max_Nodes_Overflow_In_Every_Token_Branch (T : in out Parser_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Full : constant Natural := Natural (AST.Max_Nodes);
+
+      --  Max_Nodes nodes (the delimiter counting as one when Delimited), then
+      --  Tail, then an option value when With_Value.
+      procedure Check (Label : String; Delimited : Boolean; Tail : Tok.Token; With_Value : Boolean := False) is
+         Tokens : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Full + 4));
+         Result : Par.Parse_Result;
+      begin
+         for I in 1 .. (if Delimited then Full - 1 else Full) loop
+            Tok.Append (Tokens, Sup.Tok_Argument (To_String_Type ("arg")));
+         end loop;
+         if Delimited then
+            Tok.Append (Tokens, Tok.Make_Delimiter);
+         end if;
+         Tok.Append (Tokens, Tail);
+         if With_Value then
+            Tok.Append (Tokens, Tok.Make_Option_Value ("v"));
+         end if;
+         Tok.Append (Tokens, Tok.Make_End_Of_Input);
+         Result := Par_Seam.Parse (Tokens);
+         Assert (Par.Is_Error (Result), Label & ": a full tree must refuse the token");
+         Assert (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments, Label & ": the kind names the capacity");
+      end Check;
+   begin
+      Check ("short option", False, Tok.Make_Short_Option ('v'));
+      Check ("short option with value", False, Tok.Make_Short_Option ('v'), With_Value => True);
+      Check ("long option", False, Sup.Tok_Long_Option (To_String_Type ("long")));
+      Check ("long option with value", False, Sup.Tok_Long_Option (To_String_Type ("long")), With_Value => True);
+      Check ("option value", False, Tok.Make_Option_Value ("v"));
+      Check ("delimiter", False, Tok.Make_Delimiter);
+      Check ("stdio", False, Tok.Make_Stdio);
+      Check ("flag", False, Tok.Make_Flag ("flag"));
+      Check ("variadic separator", False, Tok.Make_Variadic_Sep);
+      Check ("argument after the delimiter", True, Sup.Tok_Argument (To_String_Type ("arg")));
+      Check ("short option after the delimiter", True, Tok.Make_Short_Option ('v'));
+      Check ("option value after the delimiter", True, Tok.Make_Option_Value ("v"));
+      Check ("stdio after the delimiter", True, Tok.Make_Stdio);
+   end Test_Max_Nodes_Overflow_In_Every_Token_Branch;
+
    --  Exactly MAX_UNKNOWN_PARAMETERS unknown options is the valid boundary
    --  (llr_8_parse.50).
    procedure Test_Collector_At_Capacity_Succeeds (T : in out Parser_Test) is
@@ -1647,6 +1692,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       S.Add_Test
         (Caller.Create
            ("050: Max_Nodes + 1 errors through both entry points", Test_Max_Nodes_Plus_One_Errors_Through_Both'Access));
+      S.Add_Test
+        (Caller.Create
+           ("050: a full tree refuses each token kind", Test_Max_Nodes_Overflow_In_Every_Token_Branch'Access));
       S.Add_Test
         (Caller.Create ("050: 64 unknown options is the valid boundary", Test_Collector_At_Capacity_Succeeds'Access));
 
