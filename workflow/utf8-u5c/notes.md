@@ -1019,3 +1019,20 @@ Comparaison : concordance sur « preuve complète non triviale » et « limitati
 - Parent : main = origin/main = c60a125f (rien à rebaser) ; créneau VPS ACCORDÉ (closing DETACH=1, puis check-client, 3 sondes, ci-local-fast ; gmake test local sur SHA final) ; VPS 72 % (> 85 % → prévenir avant relance) ; vérifier aucun gnatprove/gprbuild résiduel au VPS avant ; baseline 66/111 = question humaine avec diff exact, avec le rapport. Lancement après le verdict Terra S5b.
 - Terra S5b r1 (7f950ae4, archivé) : DO NOT SHIP ; P1 implemented_by sans Aclida.CLI.Validation.Validate_All (README:132) ; P2 ordre « in chain order » non discriminé (3 validateurs identiques). Refus S5b : 1. Fix Haiku d50736cb-e4a0-4162-8a5f-734a44eaabd6 (fixup+autosquash sur 296b53eb).
 - S5b fix r1 (d50736cb, archivé) : S5b = e64e969d (P1 implemented_by + Validate_All ; P2 Trace = [1, 2, 3]) ; validate-reqs/trace-check/crate RC 0. S6 lancé : docs commit, puis closing VPS + Terra r2 S5b en parallèle.
+- S6 (2026-12-25) : docs aad8904e. En vol : runner closing VPS 2d89ecd3-3cee-4b4d-9be4-c1775408ceb3 (preset closing sur aad8904e) ; Terra S5b r2 a2b348c9-3340-4840-a6eb-d718f543052f. Ensuite : check-client, 3 sondes, ci-local-fast, gmake test local, Terra fraîche main..HEAD, report.md.
+- Terra S5b r2 (a2b348c9, archivé) : SHIPS, aucun finding. S5b clos (refus 1). Lancement de la revue Terra fraîche du diff complet c60a125f..aad8904e.
+- En vol : runner closing 2d89ecd3 ; Terra fraîche diff complet 920654be-1209-466c-b50d-cf9f76898bd1 (c60a125f..aad8904e, 207 fichiers).
+- Terra fraîche diff complet (920654be, archivé) : DO NOT SHIP. P1 : spec publique Lexer garde `with String_Types`,
+  `Is_Option_Char (Character_Type)` (aucun appelant, doc « Latin-1 … vss » caduque ADR-0045) et `Is_Whitespace
+  (Character_Type)` (appelé seulement dans lexer.adb:215, 304, 356 ; aucun test) = double représentation résiduelle.
+  P2 : command-options.ads:273 commentaire « one-octet elements » faux (Short_Name = code point). Refus revue de lot : 1.
+- Position (concordante avec Terra) : retirer Is_Option_Char ; Is_Whitespace → privé (corps ou partie privée) sur Character ;
+  retirer le with String_Types de la spec. Retrait public non décidé → Q-U5c-16 humaine. P2 corrigé dans le même correctif.
+  Le gate closing en cours sur aad8904e continue (diagnostic) ; un nouveau closing sera nécessaire sur le SHA corrigé.
+- Q-U5c-16 envoyée au parent (reco A). En vol : runner closing 2d89ecd3 (diagnostic sur aad8904e) ; Haiku 15070e8a-af84-4b97-abda-4e1e9c44ac62 prépare (A) sur wip/u5c-lexer-residue.
+- A-U5c-16 = (A). Après le codeur 15070e8a : fast-forward de feat sur wip/u5c-lexer-residue, Terra du correctif, nouveau closing.
+- Codeur 15070e8a (archivé) : correctif A-U5c-16 écrit non commité sur feat (pas de wip) ; gmake build RC 0 ; tests cli impossibles : gnat1 OOM ×3 (-j2/-j1), /dev/shm 7,5 Go de p0-5c-* (autres sessions) → parent prévenu. Commit confié à Haiku 827da653-abc3-4cf3-9683-a8523499783d (format, build, commit). Vérification : Terra + nouveau closing VPS (après fin du closing diagnostic, même slug).
+- Parent : /dev/shm libéré (382 Mo), RAM dispo 8 Go ; gmake test local de nouveau possible (-j2, flock, ctx_shell timeout_ms 3600000). Plan A-U5c-16 validé.
+- Fix A-U5c-16 commité : 994de1f2 (Haiku 827da653, archivé ; build RC 0). gmake format reformate le test validation_truncation de S5b (non formaté → pre-review FORMAT) → commit style par Haiku ad0aaa09-5921-49be-92c4-95ec5976141f. Ensuite Terra du correctif (994de1f2 + style).
+- Style c077ba2e (Haiku ad0aaa09, archivé ; diff -w vide, build RC 0). Terra correctif ccd00e64-3b8b-4ff0-a72d-bf7ce5917970 (aad8904e..c077ba2e). Runner closing diagnostic 2d89ecd3 toujours en vol.
+- Terra correctif (ccd00e64, archivé) : SHIPS, aucun finding. Revue de lot : 1 refus (résidu lexer) → corrigé A-U5c-16 → SHIPS. Candidat final = commit docs ci-dessous ; local gmake test + closing VPS dessus.

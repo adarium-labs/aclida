@@ -118,3 +118,18 @@ Avis Astra : faisable en 1-2 semaines (A), limitation = à remonter à l'humain.
 Sans réponse : S5b et S6 avancent ; S5a ne démarre pas ; le merge d'U5c attend la réponse.
 
 A-U5c-15 (humain via parent, 2026-12-25) : (C). S5a reporté à un lot dédié après les merges U5c et U5d ; U5c merge avec la précondition testée actuelle (5 tests Test_Text_Bridge_*) ; A-U5b-6.1 amendé (« en U5c » → « lot dédié », sur la grammaire finale). Rapport : backlog « lot dédié preuve provenance lexer → liaison » avec l avis Astra cb6a3e26 (provenance construite par le lexer, conservation parser/AST/champs, chemin natif à part, piège `--clé=`), mention au § e.
+
+## Q-U5c-16 (2026-12-25) — retrait de deux fonctions publiques résiduelles du lexer (`Is_Option_Char`, `Is_Whitespace`)
+Projet Aclida, lot U5c (migration UTF-8 du parsing de libs/cli, ADR-0045 « une seule représentation UTF-8 »). Fait (revue
+finale de lot, Terra) : la spec publique `Aclida.CLI.Parsing.Lexer` déclare encore, sur l'ancien type caractère d'anystrings,
+`function Is_Option_Char (C : Character_Type) return Boolean` (lettre/chiffre/`-`/`_` ; documentée « Latin-1 sur standard,
+Unicode complet sur vss », matrice supprimée par ADR-0045 ; AUCUN appelant dans le dépôt) et `function Is_Whitespace (C :
+Character_Type) return Boolean` (SP/HT/LF/CR ; appelée seulement par le corps du lexer, 3 sites ; aucun test). Elles
+obligent la spec à garder `with String_Types` : l'API du lexer reste à deux représentations.
+Options : (A) retirer `Is_Option_Char`, rendre `Is_Whitespace` privée (corps du lexer, sur `Character`), retirer le
+`with String_Types` de la spec — recommandé : aucun appelant externe, pré-release (casse libre), conforme à ADR-0045 ;
+noté au CHANGELOG Unreleased et au rapport ; (B) les garder et corriger seulement la documentation, retrait au lot U5e —
+laisse la double représentation dans le périmètre parsing d'U5c.
+Sans réponse : (A) est préparée sur une branche de travail ; le commit et le gate de clôture final attendent la réponse.
+
+A-U5c-16 (humain via parent, 2026-12-25) : (A). Is_Option_Char retirée ; Is_Whitespace privée dans le corps du lexer (sur Character) ; `with String_Types` retiré de la spec du lexer ; CHANGELOG Unreleased + rapport ; P2 command-options.ads:273 dans le même correctif ; puis revue Terra du correctif et nouveau closing complet sur le SHA corrigé (closing aad8904e = diagnostic).
