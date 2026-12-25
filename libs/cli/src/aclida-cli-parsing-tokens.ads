@@ -39,8 +39,10 @@
 --     Variadic_Sep("++"), Long_Option("output"), Option_Value("result.txt")]
 
 with SPARK.Containers.Formal.Vectors;
+with Aclida.CLI.Short_Names;
 with Aclida.UTF_8;
-with String_Types; use String_Types;
+with Aclida.UTF_8.Simple_Case;
+with Aclida.UTF_8.Substitution;
 with Aclida_Cli_Config;
 private with Aclida.UTF_8_Storage;
 
@@ -151,13 +153,9 @@ is
    --  Token Constructors
    ---------------------------------------------------------------------------
 
-   --  The UTF-8 text of one option character: the character itself when it is
-   --  ASCII; U+FFFD for an octet above 127, which is not a code point of its own
-   --  (the substitution of Aclida.CLI.Text_Seam, applied to one octet).
-   function Short_Option_Text (Opt : Character_Type) return Aclida.UTF_8.UTF_8_String
-   is (if Character'Pos (Opt) < 128
-       then [1 => Opt]
-       else [1 => Character'Val (16#EF#), 2 => Character'Val (16#BF#), 3 => Character'Val (16#BD#)])
+   --  The UTF-8 text of one short name: the bytes of its code point.
+   function Short_Option_Text (Opt : Aclida.CLI.Short_Names.Short_Name) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8.Substitution.To_Well_Formed (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Opt))))
    with Post => Short_Option_Text'Result'First = 1;
 
    --  Create an Argument token from a string value
@@ -165,10 +163,8 @@ is
    is ((Kind => Argument, Value => Token_Text.To_Text (Value), others => <>))
    with Post => Make_Argument'Result.Kind = Argument and then Get_Value (Make_Argument'Result) = Value;
 
-   --  Create a Short_Option token from an option character. An octet of 128 or
-   --  more produces U+FFFD (one per octet); it is replaced by Short_Names in
-   --  sub-lot S4.
-   function Make_Short_Option (Opt : Character_Type) return Token
+   --  Create a Short_Option token from a short name (its UTF-8 text is the value)
+   function Make_Short_Option (Opt : Aclida.CLI.Short_Names.Short_Name) return Token
    is ((Kind => Short_Option, Value => Token_Text.To_Text (Short_Option_Text (Opt)), others => <>))
    with Post => Make_Short_Option'Result.Kind = Short_Option;
 

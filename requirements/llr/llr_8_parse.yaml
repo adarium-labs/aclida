@@ -433,9 +433,12 @@ description:
   # --- FUNC-PARSE-019 ---
   22:
     text: |-
-      The framework shall validate short-option characters against the set of
-      visible ASCII characters (33-126) excluding ``-``, ``:`` and ``;``, in
-      ``Aclida.CLI.Parsing.Lexer``.
+      The framework shall validate short-option characters against the Unicode
+      short-name domain of ``Aclida.CLI.Short_Names``: one code point whose
+      General_Category is ``Lu``, ``Ll``, ``Lt``, ``Lm``, ``Lo`` or ``Nd`` in the
+      Unicode Character Database 18.0.0, in ``Aclida.CLI.Parsing.Lexer``. Any
+      other character, including ``-``, ``:``, ``;``, ``=``, ``@``, ``+``, ``#``,
+      ``!`` and ``?``, is refused as a short name.
     parent_req:
       - hlr_2_cli_parsing.1
     verification: test
@@ -445,6 +448,12 @@ description:
       legacy: [FUNC-PARSE-019]
       priority: must
       status: implemented
+      decision: >-
+        amended (human decision A-U5a-6, 2026-12-11, utf8-u5c S4): the short
+        name domain widens from visible ASCII 33-126 minus ``-``, ``:``, ``;``
+        to the Unicode letters and decimal digits (General_Category Lu, Ll, Lt,
+        Lm, Lo, Nd of UCD 18.0.0), a superset of the POSIX XBD 12.2 Guideline 3
+        alnum set; ADR-0045 (one UTF-8 string representation)
 
   # --- FUNC-PARSE-020 ---
   23:

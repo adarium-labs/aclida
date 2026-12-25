@@ -397,7 +397,7 @@ is
 
    procedure Record_Occurrence
      (Ctx              : in out Execution_Context;
-      Short            : Character_Type;
+      Short            : Aclida.CLI.Short_Names.Optional_Short_Name;
       Long             : Aclida.UTF_8.UTF_8_String;
       Origin_Id        : Cmd.Command_Id_Extended;
       Is_Flag_Node     : Boolean;
@@ -430,7 +430,7 @@ is
 
    procedure Remove_Option_Entries
      (Ctx       : in out Execution_Context;
-      Short     : Character_Type;
+      Short     : Aclida.CLI.Short_Names.Optional_Short_Name;
       Long      : Aclida.UTF_8.UTF_8_String;
       Origin_Id : Cmd.Command_Id_Extended)
    is

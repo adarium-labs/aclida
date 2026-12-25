@@ -151,7 +151,7 @@ package body Aclida_Parse_Support is
    end Tok_Long_Option;
 
    function Def_Option
-     (Short          : Character_Type;
+     (Short          : Aclida.CLI.Short_Names.Optional_Short_Name;
       Long           : String_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
@@ -193,7 +193,7 @@ package body Aclida_Parse_Support is
    end Def_Long_Option;
 
    function Def_Short_Option
-     (Short          : Character_Type;
+     (Short          : Aclida.CLI.Short_Names.Optional_Short_Name;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
       Is_Variadic    : Boolean := False;
@@ -207,7 +207,7 @@ package body Aclida_Parse_Support is
    end Def_Short_Option;
 
    function Def_Flag
-     (Short : Character_Type; Long : String_Type; Description : String_Type := Empty_String)
+     (Short : Aclida.CLI.Short_Names.Optional_Short_Name; Long : String_Type; Description : String_Type := Empty_String)
       return Aclida.CLI.Parsing.Parser.Option_Def is
    begin
       return Aclida.CLI.Parsing.Parser.Def_Flag (Short, To_UTF (Long), To_UTF (Description));

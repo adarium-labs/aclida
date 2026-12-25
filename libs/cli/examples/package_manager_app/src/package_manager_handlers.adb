@@ -7,6 +7,7 @@
 
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
+with String_Types; use String_Types;
 
 package body Package_Manager_Handlers is
 

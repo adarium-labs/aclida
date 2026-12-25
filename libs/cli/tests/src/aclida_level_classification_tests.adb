@@ -53,11 +53,11 @@ package body Aclida_Level_Classification_Tests is
 
    function Value_Option (Long : String; Short : Character := ASCII.NUL) return Args.Argument_Access
    is (String_Args.Create_Option
-         (Long_Name => Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => "option"));
+         (Long_Name => Long, Short_Name => Wide_Wide_Character'Val (Character'Pos (Short)), Description => "option"));
 
    function Switch (Long : String; Short : Character := ASCII.NUL) return Args.Flag_Access
    is (Args.New_Flag
-         (Long_Name => Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => "flag"));
+         (Long_Name => Long, Short_Name => Wide_Wide_Character'Val (Character'Pos (Short)), Description => "flag"));
 
    ---------------------------------------------------------------------------
    --  Test case
@@ -245,7 +245,7 @@ package body Aclida_Level_Classification_Tests is
       Verbose : constant Args.Flag_Access :=
         Args.New_Flag
           (Long_Name   => "verbose",
-           Short_Name  => Character_Type'Val (Character'Pos ('V')),
+           Short_Name  => Wide_Wide_Character'Val (Character'Pos ('V')),
            Description => "flag",
            Inheritable => False);
       pragma Unreferenced (Sub_Id);

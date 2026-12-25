@@ -13,6 +13,7 @@
 
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
+with String_Types; use String_Types;
 
 package body Hook_Points_Handlers is
 

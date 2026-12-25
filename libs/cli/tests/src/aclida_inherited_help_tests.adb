@@ -17,8 +17,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida_Integration_Support; use Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
 
@@ -36,7 +34,7 @@ package body Aclida_Inherited_Help_Tests is
    function Plain_Flag (Long : String; Short : Character; Description : String) return Args.Flag_Access
    is (Args.New_Flag
          (Long_Name          => Long,
-          Short_Name         => Character_Type'Val (Character'Pos (Short)),
+          Short_Name         => Wide_Wide_Character'Val (Character'Pos (Short)),
           Description        => Description,
           No_Negation        => True,
           Hide_Default_Value => True));

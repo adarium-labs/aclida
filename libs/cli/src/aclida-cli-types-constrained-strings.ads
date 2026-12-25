@@ -73,6 +73,7 @@
 
 with Ada.Containers;
 with Ada.Assertions;
+with Aclida.CLI.Short_Names;
 with Aclida.CLI.Native_Vectors;
 with Aclida.Containers.String_Vectors;
 with SPARK.Containers.Formal.Unbounded_Vectors;
@@ -89,7 +90,6 @@ with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Effects;
-with String_Types;         use String_Types;
 
 generic
 package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
@@ -444,7 +444,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @relation(FUNC-PARSE-015) @relation(FUNC-HELP-020)
    function Create_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
@@ -514,7 +514,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @relation(FUNC-PARSE-015)
    function Create_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
@@ -584,7 +584,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @relation(FUNC-PARSE-015)
    function Create_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
@@ -657,7 +657,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024) @relation(FUNC-HELP-020)
    function Create_Optional_Value_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
@@ -710,7 +710,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
    function Create_Optional_Value_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
@@ -763,7 +763,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024) @relation(FUNC-HELP-020)
    function Create_Optional_Value_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
@@ -815,7 +815,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
    function Create_Optional_Value_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;

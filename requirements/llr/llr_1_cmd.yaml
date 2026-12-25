@@ -294,14 +294,16 @@ description:
     text: |-
       The framework shall use deferred flag registration to resolve conflicts
       between built-in flags and user-defined flags: a user-defined ``-h`` makes
-      built-in help use ``-?`` as fallback, a user-defined ``-V`` leaves built-in
-      version long-form only, the conflict detection is re-evaluated on every
-      ``Run``, and user-defined flags take precedence over built-in short forms.
+      built-in help long-form only (``--help``), a user-defined ``-V`` leaves
+      built-in version long-form only, the conflict detection is re-evaluated on
+      every ``Run``, and user-defined flags take precedence over built-in short
+      forms.
 
       * The built-in help short spelling is resolved per command level: a
         command's built-in help keeps ``-h`` unless a declaration visible at
         that level (the command's own, or an inheritable one on an ancestor)
-        already uses ``-h``, in which case it falls back to ``-?``; a child's
+        already uses ``-h``, in which case it has no short spelling and stays
+        ``--help``; there is no ``-?`` fallback; a child's
         declaration never moves an ancestor's or a sibling's built-in.  The
         root-only ``-V`` follows the root's own visible declarations
         (llr_8_parse.39, llr_8_parse.41).
@@ -325,7 +327,10 @@ description:
         re-evaluated on every Run and resolved per command level, so a user
         -h/-V declared after an earlier Run takes precedence exactly as if it
         had been declared before the first Run, and a child's declaration
-        never moves an ancestor's built-in help.
+        never moves an ancestor's built-in help.  amended (human decision
+        A-U5c-14, 2026-12-25, utf8-u5c S4): the ``-?`` fallback is removed
+        (``Create_Help_Flag_Fallback`` deleted); a user-defined ``-h`` leaves
+        built-in help ``--help`` only, as ``-V`` does.
   16:
     text: |-
       The framework shall provide a ``Run`` overload that takes, besides the root

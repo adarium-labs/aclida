@@ -16,7 +16,6 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
-with String_Types; use String_Types;
 
 package Relationships_Demo_Types is
 

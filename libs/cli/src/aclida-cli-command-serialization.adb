@@ -80,6 +80,7 @@ with Aclida.CLI.Validation.Descriptions;
 with Aclida.CLI.Value_Providers.Handle;
 with Aclida.CLI.Value_Providers.Handle.Callbacks;
 with Aclida.CLI.Value_Source;
+with Aclida.UTF_8.Simple_Case;
 
 package body Aclida.CLI.Command.Serialization
   with SPARK_Mode => Off
@@ -545,9 +546,13 @@ is
       end Dash_Run;
 
       --  "-" & Short for a short-only option name / alias.
-      function Short_Spelling (Short : Character_Type) return String_Type is
+      --  The short name is one code point: its text is the UTF-8 of that
+      --  code point, never a Character'Val of it (which would corrupt U+0080 and up).
+      function Short_Spelling (Short : Aclida.CLI.Short_Names.Optional_Short_Name) return String_Type is
       begin
-         return String_Types."&" (Dash_Run (1), Short);
+         return
+           String_Types."&"
+             (Dash_Run (1), To_String_Type (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Short))));
       end Short_Spelling;
 
       --  Spelling with leading dashes of the stored name normalized away
@@ -683,7 +688,7 @@ is
       --  option when their normalized long names match, or (short-only)
       --  when the short characters match.
       function Same_Option_Key (Def_Rec : Par.Option_Def; Handle : Args.Argument_Access) return Boolean is
-         None     : constant Character_Type := Character_Type'Val (0);
+         None     : constant Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
          Def_Long : constant String_Type := Strip_Leading_Dashes (To_String_Type (Par.Long_Name (Def_Rec)));
          Arg_Long : constant String_Type := Strip_Leading_Dashes (To_String_Type (Args.Get_Long_Name (Handle)));
       begin
@@ -1367,8 +1372,10 @@ is
 
       --  The "aliases" member of an option: a long-named option's short
       --  character is its sole alias.
-      procedure Emit_Short_Alias (O_Level : Natural; Long : String_Type; Short : Character_Type) is
-         None : constant Character_Type := Character_Type'Val (0);
+      procedure Emit_Short_Alias
+        (O_Level : Natural; Long : String_Type; Short : Aclida.CLI.Short_Names.Optional_Short_Name)
+      is
+         None : constant Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       begin
          if String_Types.Length (Long) > 0 and then Short /= None then
             Emit_Open (O_Level, "aliases", "[");
@@ -1387,7 +1394,7 @@ is
          --  The only Builtin feed entry is the root version flag: its object
          --  keeps the stable default 'V', so emit the run-time resolved spelling
          --  (follow-up D review).
-         Short           : constant Character_Type :=
+         Short           : constant Aclida.CLI.Short_Names.Optional_Short_Name :=
            (if Builtin then Walk_Input.Version_Short_Name else Args.Get_Short_Name (Handle));
          Ar              : constant Arit.Arity := Args.Get_Arity (Handle);
          Min             : constant Natural := Arit.Minimum_Required (Ar);
@@ -1511,7 +1518,7 @@ is
       --  §10.12).
       procedure Emit_Def_Option (O_Level : Natural; Def_Rec : Par.Option_Def; Builtin : Boolean) is
          Long  : constant String_Type := To_String_Type (Par.Long_Name (Def_Rec));
-         Short : constant Character_Type := Def_Rec.Short_Name;
+         Short : constant Aclida.CLI.Short_Names.Optional_Short_Name := Def_Rec.Short_Name;
          --  The declared per-occurrence maximum (Positive'Last = unbounded)
          Max   : constant Natural := (if Def_Rec.Requires_Value then Def_Rec.Max_Values else 0);
       begin

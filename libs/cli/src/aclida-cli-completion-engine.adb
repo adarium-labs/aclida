@@ -15,7 +15,10 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Command_Lookup;
 with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Short_Names;
 with Aclida.CLI.Text_Seam;
+with Aclida.UTF_8.Case_Mapping;
+with Aclida.UTF_8.Simple_Case;
 with Aclida.UTF_8.Substitution;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 
@@ -65,7 +68,7 @@ package body Aclida.CLI.Completion.Engine is
      (Registry : Cmd.Command_Registry;
       Id       : Cmd.Command_Id;
       Long     : String_Type;
-      Short    : Character_Type;
+      Short    : Aclida.CLI.Short_Names.Optional_Short_Name;
       Def      : out Aclida.CLI.Parsing.Parser.Option_Def;
       Found    : out Boolean)
    is
@@ -83,7 +86,9 @@ package body Aclida.CLI.Completion.Engine is
                   Opt : constant Par.Option_Def := Cmd.Get_Option_Definition (Cmd_Rec, I);
                begin
                   if (Length (Long) > 0 and then To_String_Type (Par.Long_Name (Opt)) = Long)
-                    or else (Length (Long) = 0 and then Opt.Short_Name = Short)
+                    or else (Length (Long) = 0
+                             and then Short /= Aclida.CLI.Short_Names.No_Short
+                             and then Opt.Short_Name = Short)
                   then
                      Def := Opt;
                      Found := True;
@@ -119,7 +124,7 @@ package body Aclida.CLI.Completion.Engine is
                return;
             end if;
          end loop;
-         Find_Chain_Option (Registry, Id, Slice (Word, 3, Word_Len), ' ', Def, Found);
+         Find_Chain_Option (Registry, Id, Slice (Word, 3, Word_Len), Aclida.CLI.Short_Names.No_Short, Def, Found);
          --  A bare optional-value option leaves the next word alone
          --  (FUNC-SHELL-020 AC3, FUNC-PARSE-029)
          if Found and then Def.Requires_Value and then not Def.Optional_Value then
@@ -127,18 +132,41 @@ package body Aclida.CLI.Completion.Engine is
             Value_Of := To_String_Type (Aclida.CLI.Parsing.Parser.Long_Name (Def));
          end if;
       elsif Word_Len > 1 then
-         --  Short cluster: the first value-taking letter takes the rest of
-         --  the word as its value, or the next word when it is the last one.
-         for J in 2 .. Word_Len loop
-            Find_Chain_Option (Registry, Id, Empty_String, Element (Word, J), Def, Found);
-            if Found and then Def.Requires_Value then
-               if J = Word_Len and then not Def.Optional_Value then
-                  Next_Is_Value := True;
-                  Value_Of := To_String_Type (Aclida.CLI.Parsing.Parser.Long_Name (Def));
-               end if;
-               return;
-            end if;
-         end loop;
+         --  Short cluster, read code point by code point (full UTF-8 width):
+         --  a code point of the short-name domain is looked up by its raw key
+         --  (Find_By_Short); any other code point names no option.  The first
+         --  value-taking name takes the rest of the word as its value, or the
+         --  next word when it is the last code point.
+         declare
+            Text     : constant Aclida.UTF_8.UTF_8_String :=
+              Aclida.CLI.Text_Seam.Message_Text
+                (String_Types.To_UTF_8 (Word), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
+            Text_Len : constant Natural := Text'Length;
+            Offset   : Natural := 1;
+            Width    : Natural;
+         begin
+            while Offset < Text_Len loop
+               Width := Aclida.UTF_8.Sequence_Width_At (Text, Offset);
+               declare
+                  Code : constant Wide_Wide_Character :=
+                    Wide_Wide_Character'Val (Aclida.UTF_8.Case_Mapping.Decode (Text, Text'First + Offset).Code_Point);
+                  Name : constant Aclida.CLI.Short_Names.Optional_Short_Name :=
+                    (if Aclida.CLI.Short_Names.Is_Valid_Short_Name (Code)
+                     then Code
+                     else Aclida.CLI.Short_Names.No_Short);
+               begin
+                  Find_Chain_Option (Registry, Id, Empty_String, Name, Def, Found);
+                  if Found and then Def.Requires_Value then
+                     if Offset + Width = Text_Len and then not Def.Optional_Value then
+                        Next_Is_Value := True;
+                        Value_Of := To_String_Type (Aclida.CLI.Parsing.Parser.Long_Name (Def));
+                     end if;
+                     return;
+                  end if;
+               end;
+               Offset := Offset + Width;
+            end loop;
+         end;
       end if;
    end Classify_Option_Word;
 
@@ -363,11 +391,13 @@ package body Aclida.CLI.Completion.Engine is
                Opt           : constant Par.Option_Def := Cmd.Get_Option_Definition (Cmd_Rec, I);
                Long          : constant String_Type := To_String_Type (Par.Long_Name (Opt));
                Long_Len      : constant Natural := Length (Long);
-               Short_Char    : constant Character_Type := Opt.Short_Name;
+               Short_Char    : constant Aclida.CLI.Short_Names.Optional_Short_Name := Opt.Short_Name;
                Has_Short     : constant Boolean := Short_Char /= Par.No_Short_Option;
                Desc          : constant String_Type := To_String_Type (Par.Description (Opt));
                Short_String  : constant String_Type :=
-                 (if Has_Short then From_Character (Short_Char) else Empty_String);
+                 (if Has_Short
+                  then To_String_Type (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Short_Char)))
+                  else Empty_String);
                Long_Seen     : constant Boolean := Long_Len > 0 and then Contains_String (Seen_Longs, Long);
                Short_Seen    : constant Boolean := Has_Short and then Contains_String (Seen_Shorts, Short_String);
                Was_Used      : constant Boolean := Long_Len > 0 and then Contains_Used (Already_Used, Long);
@@ -683,19 +713,39 @@ package body Aclida.CLI.Completion.Engine is
                         Add (Slice (Word, 3, Name_Last));
                      end;
                   else
-                     --  Short cluster: each letter up to the first
-                     --  value-taking one names an option.
-                     for J in 2 .. Word_Len loop
-                        declare
-                           Def   : Par.Option_Def;
-                           Found : Boolean;
-                        begin
-                           Find_Chain_Option (Registry, Resolved_Id, Empty_String, Element (Word, J), Def, Found);
-                           exit when not Found;
-                           Add (To_String_Type (Par.Long_Name (Def)));
-                           exit when Def.Requires_Value;
-                        end;
-                     end loop;
+                     --  Short cluster, read code point by code point (full UTF-8
+                     --  width): each code point up to the first value-taking
+                     --  one names an option; a code point outside the
+                     --  short-name domain names none.
+                     declare
+                        Text     : constant Aclida.UTF_8.UTF_8_String :=
+                          Aclida.CLI.Text_Seam.Message_Text
+                            (String_Types.To_UTF_8 (Word), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
+                        Text_Len : constant Natural := Text'Length;
+                        Offset   : Natural := 1;
+                        Width    : Natural;
+                     begin
+                        while Offset < Text_Len loop
+                           Width := Aclida.UTF_8.Sequence_Width_At (Text, Offset);
+                           declare
+                              Code  : constant Wide_Wide_Character :=
+                                Wide_Wide_Character'Val
+                                  (Aclida.UTF_8.Case_Mapping.Decode (Text, Text'First + Offset).Code_Point);
+                              Name  : constant Aclida.CLI.Short_Names.Optional_Short_Name :=
+                                (if Aclida.CLI.Short_Names.Is_Valid_Short_Name (Code)
+                                 then Code
+                                 else Aclida.CLI.Short_Names.No_Short);
+                              Def   : Par.Option_Def;
+                              Found : Boolean;
+                           begin
+                              Find_Chain_Option (Registry, Resolved_Id, Empty_String, Name, Def, Found);
+                              exit when not Found;
+                              Add (To_String_Type (Par.Long_Name (Def)));
+                              exit when Def.Requires_Value;
+                           end;
+                           Offset := Offset + Width;
+                        end loop;
+                     end;
                   end if;
                   Classify_Option_Word (Registry, Resolved_Id, Word, Skip_Value, Value_Of);
                end if;
@@ -758,7 +808,7 @@ package body Aclida.CLI.Completion.Engine is
                Def   : Par.Option_Def;
                Found : Boolean;
             begin
-               Find_Chain_Option (Registry, Resolved_Id, Name, ' ', Def, Found);
+               Find_Chain_Option (Registry, Resolved_Id, Name, Aclida.CLI.Short_Names.No_Short, Def, Found);
                if Found and then Def.Requires_Value then
                   declare
                      Lead    : constant String_Type := Slice (Cursor_Word, 1, Eq);

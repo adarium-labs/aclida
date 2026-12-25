@@ -9,6 +9,7 @@ with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
 with Aclida.CLI.Types;
+with String_Types; use String_Types;
 
 package body Env_Mapping_Handler is
 

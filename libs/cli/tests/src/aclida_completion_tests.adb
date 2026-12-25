@@ -4228,9 +4228,146 @@ package body Aclida_Completion_Tests is
       Assert (Has_Item (Result, "--verbose"), "the options of the non-ASCII sub-command are completed");
    end Test_Non_ASCII_Subcommand_Completion;
 
+   ---------------------------------------------------------------------------
+   --  Non-ASCII short names in completion (llr_20_shell.28)
+   --  E_ACUTE_Word: the octets of U+00E9, the short name of encoding.
+   ---------------------------------------------------------------------------
+
+   E_ACUTE_Octets : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+
+   --  Root options: -a (flag, long all) and -e-acute (value, long encoding).
+   procedure Add_Short_Name_Root_Options (Root_Command : in out Cmd.Command) is
+   begin
+      Cmd.Add_Option (Root_Command, Sup.Def_Option ('a', +"all", False, +"All"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Option (Wide_Wide_Character'Val (16#E9#), +"encoding", True, +"Encoding"));
+   end Add_Short_Name_Root_Options;
+
+   procedure Test_Cluster_Value_Short_Name_At_End (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.28
+      pragma Unreferenced (T);
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "-a" & E_ACUTE_Octets);
+      Result          : Completion_Result;
+   begin
+      Add_Short_Name_Root_Options (Root_Command);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
+
+      --  -ae-acute: a is a flag, e-acute is a value option, so the cursor word ends on
+      --  the value of encoding, which has no provider here.
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2);
+
+      Assert (Item_Count (Result) = 0, "the value of encoding is awaited, with no candidate");
+      Assert (not Has_Item (Result, "--all"), "a flag already consumed is not offered");
+      Assert (not Has_Item (Result, "--help"), "the value position offers no option");
+   end Test_Cluster_Value_Short_Name_At_End;
+
+   procedure Test_Cluster_Value_Takes_Rest_As_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.28
+      pragma Unreferenced (T);
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
+      Words           : constant Aclida.Containers.String_Vectors.Vector :=
+        Words_Of ("myapp", "-" & E_ACUTE_Octets & "a");
+      Result          : Completion_Result;
+   begin
+      Add_Short_Name_Root_Options (Root_Command);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
+
+      --  -e-acutea: e-acute takes the rest a as its value, so no option is suggested.
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2);
+
+      Assert (Item_Count (Result) = 0, "the rest of -e-acutea is the value of encoding: no option candidate");
+      Assert (not Has_Item (Result, "--all"), "-a is not read inside the value of -e-acute");
+      Assert (not Has_Item (Result, "--encoding"), "encoding is not suggested after its own value");
+   end Test_Cluster_Value_Takes_Rest_As_Value;
+
+   --  Already-used filter on a non-ASCII short name (FUNC-SHELL-014): the byte
+   --  walk used to read -e-acute octet by octet and missed encoding.
+   --  @relation(FUNC-SHELL-014)
+   procedure Test_Already_Used_Short_Name_Excluded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.28
+      pragma Unreferenced (T);
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
+      --  "myapp -e-acute -": the non-repeatable flag -e-acute (long encoding) is already matched.
+      Words           : constant Aclida.Containers.String_Vectors.Vector :=
+        Words_Of ("myapp", "-" & E_ACUTE_Octets, "-");
+      Result          : Completion_Result;
+   begin
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag (Wide_Wide_Character'Val (16#E9#), +"encoding", +"Encoding"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('a', +"all", +"All"));
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
+
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
+
+      Assert (Has_Item (Result, "--all"), "Unused options must still be suggested");
+      Assert (not Has_Item (Result, "--encoding"), "Already-used non-ASCII short flag must exclude its long name");
+      Assert (not Has_Item (Result, "-" & E_ACUTE_Octets), "Already-used non-ASCII short flag must not be suggested");
+   end Test_Already_Used_Short_Name_Excluded;
+
+   --  ASCII control of Test_Already_Used_Short_Name_Excluded.
+   --  @relation(FUNC-SHELL-014)
+   procedure Test_Already_Used_ASCII_Short_Excluded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.28
+      pragma Unreferenced (T);
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Test application");
+      --  "myapp -e -": the non-repeatable flag -e (long encoding) is already matched.
+      Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "-e", "-");
+      Result          : Completion_Result;
+   begin
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('e', +"encoding", +"Encoding"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('a', +"all", +"All"));
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
+
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
+
+      Assert (Has_Item (Result, "--all"), "Unused options must still be suggested");
+      Assert (not Has_Item (Result, "--encoding"), "Already-used ASCII short flag must exclude its long name");
+      Assert (not Has_Item (Result, "-e"), "Already-used ASCII short flag must not be suggested");
+   end Test_Already_Used_ASCII_Short_Excluded;
+
+   type Short_Name_Completion_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Short_Name_Completion_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Short_Name_Completion_Test_Case);
+
+   overriding
+   function Name (T : Short_Name_Completion_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Non-ASCII short names in completion (llr_20_shell.28)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Short_Name_Completion_Test_Case) is
+   begin
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Cluster_Value_Short_Name_At_End'Access, "-ae-acute at the end: the value of encoding is awaited");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Cluster_Value_Takes_Rest_As_Value'Access, "-e-acutea: e-acute takes a as its value");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Already_Used_Short_Name_Excluded'Access, "-e-acute then -: used non-ASCII short flag excluded");
+      AUnit.Test_Cases.Registration.Register_Routine
+        (T, Test_Already_Used_ASCII_Short_Excluded'Access, "-e then -: the used ASCII short flag is excluded");
+   end Register_Tests;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Short_Name_Completion_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Completion_Types_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Completion_Provider_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shell_Kind_Test_Case));

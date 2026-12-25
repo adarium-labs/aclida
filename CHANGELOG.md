@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- API: a short option name is one Unicode code point of General_Category `Lu`, `Ll`, `Lt`, `Lm`, `Lo` or `Nd`
+  (letters and decimal digits, UCD 18.0.0), so `-é` is valid. The short-name parameters and fields use the types of
+  the new package `Aclida.CLI.Short_Names` (`Short_Name`; `Optional_Short_Name`, whose sentinel `No_Short` means no
+  short name) instead of `Character_Type`.
+- Parsing: the other characters are refused as short names, among them `-@`, `-=`, `-+`, `-#`, `-!` and `-?`.
+- Help: the `-?` fallback is removed. When a visible declaration already uses `-h`, the built-in help is `--help`
+  only, as `-V` already is. `Aclida.CLI.Commands.Root_Command.Create_Help_Flag_Fallback` is removed.
+- Command IR JSON: a non-ASCII short name is written as a `\uXXXX` escape, so the dump stays pure ASCII.
 - API: the terminal stack (`aclida_terminal`, `style`, `reflow`, `layout`) carries text as `Aclida.UTF_8.UTF_8_String`
   and no longer depends on anystrings (ADR-0045). The `layout` crate drops its anystrings dependency.
 - API: `Aclida.Terminal.Terminal_Buffer` is private (ADR-0045 section 3): read its text with `Text`, its spans with

@@ -20,7 +20,6 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 
 package Options_Demo_Types is
 

@@ -50,13 +50,13 @@ package body Aclida_Declaration_Checks_Tests is
    function New_Option (Long : String; Short : Character := ASCII.NUL; Max : Positive := 1) return Args.Argument_Access
    is (String_Args.Create_Option
          (Long_Name   => Long,
-          Short_Name  => Character_Type'Val (Character'Pos (Short)),
+          Short_Name  => Wide_Wide_Character'Val (Character'Pos (Short)),
           Description => "option",
           Arity_In    => Ari.Exactly (Max)));
 
    function New_Switch (Long : String; Short : Character := ASCII.NUL) return Args.Flag_Access
    is (Args.New_Flag
-         (Long_Name => Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => "flag"));
+         (Long_Name => Long, Short_Name => Wide_Wide_Character'Val (Character'Pos (Short)), Description => "flag"));
 
    --  "o1", "o2", ... (distinct long names)
    function Nth_Name (N : Positive) return String is

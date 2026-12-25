@@ -223,7 +223,7 @@ package body Aclida_Help_Layout_Tests is
    function Plain_Flag (Long : String; Short : Character; Description : String) return Args.Flag_Access
    is (Args.New_Flag
          (Long_Name          => Long,
-          Short_Name         => Character_Type'Val (Character'Pos (Short)),
+          Short_Name         => Wide_Wide_Character'Val (Character'Pos (Short)),
           Description        => Description,
           No_Negation        => True,
           Hide_Default_Value => True));
@@ -784,8 +784,8 @@ package body Aclida_Help_Layout_Tests is
    begin
       Root.Add_Subcommand (App, Sub, Id);
       --  -h is taken at the sub-command level only (follow-up D review): the
-      --  root rows keep -h and -V, and the sub-command's own help falls back
-      --  to -?.
+      --  root rows keep -h and -V, and the sub-command's own help shows --help
+      --  alone: there is no -? fallback (A-U5c-14).
       Root.Add_Flag (App, Id, Plain_Flag ("human", 'h', "Human sizes"));
       Assert_Text
         (Section (Help_Of (App, 80), "Options:"),
@@ -797,7 +797,8 @@ package body Aclida_Help_Layout_Tests is
       declare
          R : constant Captured_Run := Run_Captured (App, "run --help");
       begin
-         Assert (Has (R.Stdout, "-?, --help"), "run rows fall back to -?: " & R.Stdout);
+         Assert (Has (R.Stdout, "--help"), "run row --help alone: " & R.Stdout);
+         Assert (not Has (R.Stdout, "-?"), "run rows never use -?: " & R.Stdout);
       end;
    end Test_Builtin_Rows_Per_Level;
 

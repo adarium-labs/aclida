@@ -18,7 +18,6 @@ with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
-with String_Types; use String_Types;
 
 package Validation_App_Types is
 

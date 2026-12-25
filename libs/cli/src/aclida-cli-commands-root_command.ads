@@ -91,6 +91,7 @@ with Aclida.UTF_8;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Arguments.Handle;
 with Aclida.CLI.Command;
+with Aclida.CLI.Short_Names;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Completion.Shells.Backend;
 with Aclida.CLI.Completion.Shells.Registry;
@@ -599,7 +600,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  whole lifetime of the root: Get_Help_Flag returns the same access value
    --  before and after any spelling change, and the object is never freed or
    --  replaced.  Its own short name is the framework default 'h'; the
-   --  effective per-command short spelling (which may fall back to '?') is
+   --  effective per-command short spelling (which may be long-only) is
    --  obtained from Builtin_Help_Short_Name and is what the parser, the help
    --  rows, the usage line and the IR use.
    function Get_Help_Flag (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
@@ -612,21 +613,22 @@ package Aclida.CLI.Commands.Root_Command is
    function Get_Version_Flag (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
 
    --  Short name of the built-in help flag for the command Command_Id after
-   --  conflict resolution: 'h', or '?' when a declaration visible at that
+   --  conflict resolution: 'h', or No_Short (long-only) when a declaration visible at that
    --  command's level already takes -h (the command's own declaration, or an
    --  inheritable one on an ancestor; llr_8_parse.39/.41).  A child's
    --  declaration never changes an ancestor's spelling.  Same rule as the
    --  run-time setup, usable before Run (help generation).
    --  @relation(FUNC-HELP-017) @relation(FUNC-PARSE-027)
    function Builtin_Help_Short_Name
-     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Character_Type
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id)
+      return Aclida.CLI.Short_Names.Optional_Short_Name
    with Pre => Root /= null and then Is_Registered_Command (Root, Command_Id);
 
    --  Short name of the root-only built-in version flag after conflict
-   --  resolution: 'V', or Character_Type'Val (0) (long-only) when a
+   --  resolution: 'V', or No_Short (long-only) when a
    --  declaration visible at the root level takes -V.
    --  @relation(FUNC-HELP-017) @relation(FUNC-PARSE-027)
-   function Builtin_Version_Short_Name (Root : Root_Command_Access) return Character_Type
+   function Builtin_Version_Short_Name (Root : Root_Command_Access) return Aclida.CLI.Short_Names.Optional_Short_Name
    with Pre => Root /= null;
 
    --  Long name of the built-in help flag: the long name of the flag object
@@ -2204,8 +2206,9 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Version_Short Short character for version flag (e.g., 'V')
    --  @return The early exit kind
    function Should_Early_Exit
-     (Arguments : Aclida.Containers.String_Vectors.Vector; Help_Short : Character_Type; Version_Short : Character_Type)
-      return Early_Exit_Kind;
+     (Arguments     : Aclida.Containers.String_Vectors.Vector;
+      Help_Short    : Aclida.CLI.Short_Names.Optional_Short_Name;
+      Version_Short : Aclida.CLI.Short_Names.Optional_Short_Name) return Early_Exit_Kind;
 
 private
 
@@ -2592,9 +2595,6 @@ private
 
    --  Create the built-in help flag with proper settings
    function Create_Help_Flag return Aclida.CLI.Arguments.Flag_Access;
-
-   --  Create the built-in help flag using -? as fallback (when -h is taken)
-   function Create_Help_Flag_Fallback return Aclida.CLI.Arguments.Flag_Access;
 
    --  Create the built-in version flag with proper settings
    function Create_Version_Flag return Aclida.CLI.Arguments.Flag_Access;

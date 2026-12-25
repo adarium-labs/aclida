@@ -641,9 +641,7 @@ package body Aclida_Parse_Diagnostics_Tests is
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
       Root.Add_Option
-        (App,
-         String_Args.Create_Option
-           (Long_Name => "number", Short_Name => Character_Type'Val (Character'Pos ('n')), Description => "option"));
+        (App, String_Args.Create_Option (Long_Name => "number", Short_Name => 'n', Description => "option"));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "-n 1 -n 2"),
          "error: option '-n' ('--number') cannot be used more than once"

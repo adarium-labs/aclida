@@ -597,7 +597,7 @@ is
 
    function Create_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Enable_Numeric      : Boolean := True;
@@ -653,7 +653,7 @@ is
 
    function Create_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Enable_Numeric      : Boolean := True;
@@ -708,7 +708,7 @@ is
 
    function Create_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Enable_Numeric      : Boolean := True;

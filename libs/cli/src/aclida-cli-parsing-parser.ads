@@ -65,8 +65,8 @@ with SPARK.Containers.Formal.Vectors;
 with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.CLI.Parsing.AST;
+with Aclida.CLI.Short_Names;
 with Aclida.UTF_8;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Parsing.Parser
   with SPARK_Mode
@@ -171,7 +171,7 @@ is
    --  arity maximum is greater than 1 (ADR-0031, tech spec R6).
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    type Option_Def is record
-      Short_Name       : Character_Type;  --  Short option char (NUL if none)
+      Short_Name       : Aclida.CLI.Short_Names.Optional_Short_Name;  --  Short name (No_Short if none)
       Requires_Value   : Boolean;         --  Takes a value (required OR optional)
       Is_Variadic      : Boolean;         --  Captures the following bare words
       Max_Values       : Positive;        --  Per-occurrence value maximum @relation(FUNC-PARSE-024)
@@ -225,7 +225,7 @@ is
    is (Def.Level = Token_Level or else (Def.Level < Token_Level and then Def.Inherited));
 
    --  No short option marker
-   No_Short_Option : constant Character_Type := Character_Type'Val (0);
+   No_Short_Option : constant Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
 
    --  Create an option definition with short and long names
    --  @param Max_Values     Per-occurrence value maximum (Positive'Last = unbounded)
@@ -233,7 +233,7 @@ is
    --  @param Delimiters     Declared delimiter set ("" = none)
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Option
-     (Short          : Character_Type;
+     (Short          : Aclida.CLI.Short_Names.Optional_Short_Name;
       Long           : Aclida.UTF_8.UTF_8_String;
       Requires_Value : Boolean := True;
       Description    : Aclida.UTF_8.UTF_8_String := "";
@@ -282,7 +282,7 @@ is
    --  @param Delimiters     Declared delimiter set ("" = none)
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Short_Option
-     (Short          : Character_Type;
+     (Short          : Aclida.CLI.Short_Names.Optional_Short_Name;
       Requires_Value : Boolean := True;
       Description    : Aclida.UTF_8.UTF_8_String := "";
       Is_Variadic    : Boolean := False;
@@ -302,8 +302,9 @@ is
    --  Create a flag definition (boolean option, no value, Max_Values = 1)
    --  @relation(FUNC-PARSE-024)
    function Def_Flag
-     (Short : Character_Type; Long : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "")
-      return Option_Def
+     (Short       : Aclida.CLI.Short_Names.Optional_Short_Name;
+      Long        : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String := "") return Option_Def
    with Post => not Def_Flag'Result.Requires_Value and then Def_Flag'Result.Max_Values = 1;
 
    ---------------------------------------------------------------------------

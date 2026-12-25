@@ -518,10 +518,10 @@ package body Aclida_Command_Options_Tests is
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Flag ('h', "help", "Show help");
    begin
-      Opt.Add_Short_Alias (O, '?');
+      Opt.Add_Short_Alias (O, 'x');
 
       Assert (Opt.Matches_Any (O, "h"), "Should match 'h'");
-      Assert (Opt.Matches_Any (O, "?"), "Should match '?' alias");
+      Assert (Opt.Matches_Any (O, "x"), "Should match 'x' alias");
    end Test_Matches_Short_Alias;
 
    ---------------------------------------------------------------------------

@@ -13,6 +13,7 @@
 -------------------------------------------------------------------------------
 
 with Ada.Text_IO;
+with String_Types; use String_Types;
 
 package body Git_Like_App_Handlers is
 

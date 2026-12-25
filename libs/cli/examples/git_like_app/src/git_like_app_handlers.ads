@@ -8,7 +8,6 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 
 package Git_Like_App_Handlers is
 

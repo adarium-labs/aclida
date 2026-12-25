@@ -88,6 +88,7 @@
 --    @relation(FUNC-HOOK-006) -- Global lifecycle hooks (Phase_Initialize, Phase_Finalize)
 
 with Ada.Containers;
+with Aclida.CLI.Short_Names;
 with Aclida.UTF_8;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
@@ -687,7 +688,7 @@ is
    --  @relation(FUNC-PARSE-005)
    procedure Record_Occurrence
      (Ctx              : in out Execution_Context;
-      Short            : Character_Type;
+      Short            : Aclida.CLI.Short_Names.Optional_Short_Name;
       Long             : Aclida.UTF_8.UTF_8_String;
       Origin_Id        : Cmd.Command_Id_Extended;
       Is_Flag_Node     : Boolean;
@@ -713,7 +714,7 @@ is
    --  @relation(FUNC-PARSE-005)
    procedure Remove_Option_Entries
      (Ctx       : in out Execution_Context;
-      Short     : Character_Type;
+      Short     : Aclida.CLI.Short_Names.Optional_Short_Name;
       Long      : Aclida.UTF_8.UTF_8_String;
       Origin_Id : Cmd.Command_Id_Extended)
    with Post => Option_Count (Ctx) <= Option_Count (Ctx'Old);

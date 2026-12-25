@@ -13,8 +13,6 @@ with AUnit.Test_Cases;
 with Ada.Strings.Unbounded;
 
 with Aclida_UTF8_Test_Text;
-with String_Types; use String_Types;
-
 with Aclida.Errors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types.Constrained.Enumerations;

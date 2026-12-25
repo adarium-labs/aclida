@@ -52,6 +52,7 @@ with Aclida.CLI.Value_Slices;
 with Aclida.OS_Ingress;
 with Aclida.Conversion;
 with Aclida.OS_Ingress_Decoding;
+with Aclida.UTF_8.Simple_Case;
 with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
@@ -1375,19 +1376,6 @@ package body Aclida.CLI.Commands.Root_Command is
            Inheritable        => False);
    end Create_Version_Flag;
 
-   function Create_Help_Flag_Fallback return Args.Flag_Access is
-   begin
-      --  Use -? as fallback when -h is already taken by user
-      return
-        Args.New_Flag
-          (Long_Name          => Builtin_Help_Long,
-           Short_Name         => '?',
-           Description        => "Display this help message and exit",
-           Default_Value      => False,
-           No_Negation        => True,
-           Hide_Default_Value => True);
-   end Create_Help_Flag_Fallback;
-
    function Create_Version_Flag_Long_Only return Args.Flag_Access is
    begin
       --  Version flag without short form when -V is already taken by user
@@ -1544,12 +1532,21 @@ package body Aclida.CLI.Commands.Root_Command is
    end Lookup_Positional;
 
    ---------------------------------------------------------------------------
+   --  The text of a short name: its UTF-8 bytes, never a Character'Val of the code point.
+   function Short_Text (Short : Aclida.CLI.Short_Names.Optional_Short_Name) return String_Type
+   is (To_String_Type (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Short))));
+
+   --  The argv spelling of a short name: "-" followed by its text.
+   function Short_Argv (Short : Aclida.CLI.Short_Names.Optional_Short_Name) return String_Type
+   is (String_Types."&" (To_String_Type ("-"), Short_Text (Short)));
+
    --  Should_Early_Exit — Pure helper for Run early-exit detection
    ---------------------------------------------------------------------------
 
    function Should_Early_Exit
-     (Arguments : Aclida.Containers.String_Vectors.Vector; Help_Short : Character_Type; Version_Short : Character_Type)
-      return Early_Exit_Kind
+     (Arguments     : Aclida.Containers.String_Vectors.Vector;
+      Help_Short    : Aclida.CLI.Short_Names.Optional_Short_Name;
+      Version_Short : Aclida.CLI.Short_Names.Optional_Short_Name) return Early_Exit_Kind
    is
       Count : constant Natural := Natural (Aclida.Containers.String_Vectors.Length (Arguments));
 
@@ -1558,13 +1555,10 @@ package body Aclida.CLI.Commands.Root_Command is
       is (To_String_Type (Aclida.Containers.String_Vectors.Element (Arguments, Index)))
       with Pre => Index <= Count;
 
-      function Matches_Short_Char (Arg : String_Type; Short : Character_Type) return Boolean is
+      function Matches_Short_Char (Arg : String_Type; Short : Aclida.CLI.Short_Names.Optional_Short_Name) return Boolean
+      is
       begin
-         return
-           Short /= Character_Type'Val (0)
-           and then String_Types.Length (Arg) = 2
-           and then String_Types.Element (Arg, 1) = '-'
-           and then String_Types.Element (Arg, 2) = Short;
+         return Short /= Aclida.CLI.Short_Names.No_Short and then String_Types."=" (Arg, Short_Argv (Short));
       end Matches_Short_Char;
    begin
       --  If first argument is __complete or __dump-registry, bypass early
@@ -1640,7 +1634,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  never changes an ancestor's or a sibling's spelling (follow-up D
    --  review).
    function Has_Visible_Short_Name
-     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Short_Name : Character_Type) return Boolean
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Short_Name : Wide_Wide_Character) return Boolean
    is
       --  True when Ancestor is on the parent chain of Descendant.
       function Is_Ancestor (Ancestor : Cmd.Command_Id; Descendant : Cmd.Command_Id) return Boolean is
@@ -1892,11 +1886,13 @@ package body Aclida.CLI.Commands.Root_Command is
       return Root.Version_Flag;
    end Get_Version_Flag;
 
-   function Builtin_Help_Short_Name (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) return Character_Type
-   is (if Has_Visible_Short_Name (Root, Command_Id, 'h') then '?' else 'h');
+   --  The built-in help is -h, or long-only (--help) when a visible declaration already uses h.
+   function Builtin_Help_Short_Name
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) return Aclida.CLI.Short_Names.Optional_Short_Name
+   is (if Has_Visible_Short_Name (Root, Command_Id, 'h') then Aclida.CLI.Short_Names.No_Short else 'h');
 
-   function Builtin_Version_Short_Name (Root : Root_Command_Access) return Character_Type
-   is (if Has_Visible_Short_Name (Root, Root.Root_Id, 'V') then Character_Type'Val (0) else 'V');
+   function Builtin_Version_Short_Name (Root : Root_Command_Access) return Aclida.CLI.Short_Names.Optional_Short_Name
+   is (if Has_Visible_Short_Name (Root, Root.Root_Id, 'V') then Aclida.CLI.Short_Names.No_Short else 'V');
 
    function Builtin_Help_Long_Name (Root : Root_Command_Access) return String_Type
    is (if Get_Help_Flag (Root) /= null
@@ -1922,7 +1918,7 @@ package body Aclida.CLI.Commands.Root_Command is
      (Registry : in out Cmd.Command_Registry; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access)
    is
       The_Command : Cmd.Command := Cmd.Get_Command (Registry, Command_Id);
-      Short       : constant Character_Type := Args.Get_Short_Name (Arg);
+      Short       : constant Aclida.CLI.Short_Names.Optional_Short_Name := Args.Get_Short_Name (Arg);
       Long        : constant Aclida.UTF_8.UTF_8_String := Args.Get_Long_Name (Arg);
       Desc        : constant Aclida.UTF_8.UTF_8_String := Args.Get_Description (Arg);
    begin
@@ -1930,7 +1926,7 @@ package body Aclida.CLI.Commands.Root_Command is
          return;
       elsif Args.Is_Flag (Arg) then
          Cmd.Add_Option (The_Command, Par.Def_Flag (Short, Long, Desc));
-      elsif Short = Character_Type'Val (0) then
+      elsif Short = Aclida.CLI.Short_Names.No_Short then
          --  The optional-value and delimiter facts feed the completion
          --  engine (FUNC-SHELL-020)
          Cmd.Add_Option
@@ -2934,7 +2930,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  The short spelling resolved for THIS command's level (follow-up D
       --  review): a child's -h never moves an ancestor's built-in help.
-      Help_Short : constant Character_Type := Builtin_Help_Short_Name (Root, Command_Id);
+      Help_Short : constant Aclida.CLI.Short_Names.Optional_Short_Name := Builtin_Help_Short_Name (Root, Command_Id);
 
       --  Position of this pass's own built-in help definition in Options (0 =
       --  absent), remembered in the private Builtin_Surface index array so no
@@ -3892,7 +3888,7 @@ package body Aclida.CLI.Commands.Root_Command is
    function Has_Conflicting_Declaration
      (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access) return Boolean
    is
-      NUL : constant Character_Type := Character_Type'Val (0);
+      NUL : constant Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
    begin
       if Args.Is_Argument (Arg) then
          return False;
@@ -3973,16 +3969,18 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Build_Option_Definitions
      (Root_Cmd        : Root_Command_Access;
       Path            : Cmd.Command_Path;
-      Help_Short      : Character_Type;
-      Version_Short   : Character_Type;
+      Help_Short      : Aclida.CLI.Short_Names.Optional_Short_Name;
+      Version_Short   : Aclida.CLI.Short_Names.Optional_Short_Name;
       Lexer_Defs      : in out Lex.Leveled_Option_Def_Array;
       Lexer_Def_Count : in out Natural;
       Parser_Defs     : in out Par.Option_Vector)
    is
 
-      procedure Add_Lexer_Def (Short : Character_Type; Requires : Boolean; Level : Natural; Inherited : Boolean) is
+      procedure Add_Lexer_Def
+        (Short : Aclida.CLI.Short_Names.Optional_Short_Name; Requires : Boolean; Level : Natural; Inherited : Boolean)
+      is
       begin
-         if Short /= Character_Type'Val (0) then
+         if Short /= Aclida.CLI.Short_Names.No_Short then
             Lexer_Def_Count := Lexer_Def_Count + 1;
             Lexer_Defs (Lexer_Def_Count) :=
               (Def => (Short_Name => Short, Requires_Value => Requires), Level => Level, Inherited => Inherited);
@@ -3998,7 +3996,8 @@ package body Aclida.CLI.Commands.Root_Command is
       for I in 2 .. Cmd.Path_Length (Path) loop
          declare
             Path_Cmd : constant Cmd.Command_Id := Cmd.Path_Element (Path, I);
-            Help_S   : constant Character_Type := Builtin_Help_Short_Name (Root_Cmd, Path_Cmd);
+            Help_S   : constant Aclida.CLI.Short_Names.Optional_Short_Name :=
+              Builtin_Help_Short_Name (Root_Cmd, Path_Cmd);
          begin
             Add_Lexer_Def (Help_S, False, I - 1, True);
             Par.Option_Vectors.Append (Parser_Defs, Par.With_Level (Par.Def_Flag (Help_S, "help", ""), I - 1, True));
@@ -4015,7 +4014,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Reg_Arg    : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
             Long_Name  : constant Aclida.UTF_8.UTF_8_String := Args.Get_Name (Reg_Arg);
-            Short_Name : constant Character_Type := Args.Get_Short_Name (Reg_Arg);
+            Short_Name : constant Aclida.CLI.Short_Names.Optional_Short_Name := Args.Get_Short_Name (Reg_Arg);
             Depth      : constant Natural := Path_Depth (Path, Root_Cmd.Custom_Args.Args (I).Command_Id);
             Inherited  : constant Boolean := Depth /= NOT_ON_PATH and then Args.Is_Inheritable (Reg_Arg);
          begin
@@ -4062,8 +4061,8 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Classify_Levels
      (Root_Cmd      : Root_Command_Access;
       Argv          : Str_Vec.Vector;
-      Help_Short    : Character_Type;
-      Version_Short : Character_Type;
+      Help_Short    : Aclida.CLI.Short_Names.Optional_Short_Name;
+      Version_Short : Aclida.CLI.Short_Names.Optional_Short_Name;
       Path          : in out Cmd.Command_Path;
       Words         : out Natural;
       Levels        : out Lex.Level_Array;
@@ -4133,8 +4132,8 @@ package body Aclida.CLI.Commands.Root_Command is
       Raw_Argv      : Str_Vec.Vector;
       Argv          : Str_Vec.Vector;
       Levels        : Lex.Level_Array;
-      Help_Short    : Character_Type;
-      Version_Short : Character_Type;
+      Help_Short    : Aclida.CLI.Short_Names.Optional_Short_Name;
+      Version_Short : Aclida.CLI.Short_Names.Optional_Short_Name;
       Should_Return : out Boolean;
       Exit_Code_Out : out Exit_Code)
    with Pre => Current_Root /= null and then Levels'First = 1 and then Levels'Length = Natural (Str_Vec.Length (Argv))
@@ -4164,10 +4163,8 @@ package body Aclida.CLI.Commands.Root_Command is
                begin
                   if Levels (I) > 0
                     and then (String_Types."=" (Arg, To_String_Type ("--version"))
-                              or else (Version_Short /= Character_Type'Val (0)
-                                       and then String_Types.Length (Arg) = 2
-                                       and then String_Types.Element (Arg, 1) = '-'
-                                       and then String_Types.Element (Arg, 2) = Version_Short))
+                              or else (Version_Short /= Aclida.CLI.Short_Names.No_Short
+                                       and then String_Types."=" (Arg, Short_Argv (Version_Short))))
                   then
                      Aclida.Containers.String_Vectors.Append (Cmd_Args, "");
                   else
@@ -4436,7 +4433,7 @@ package body Aclida.CLI.Commands.Root_Command is
       elsif Length (To_String_Type (Args.Get_Name (Arg))) > 0 then
          return To_String_Type ("--") & To_String_Type (Args.Get_Name (Arg));
       else
-         return To_String_Type ("-") & From_Character (Args.Get_Short_Name (Arg));
+         return To_String_Type ("-") & Short_Text (Args.Get_Short_Name (Arg));
       end if;
    end Display_Name;
 
@@ -4767,7 +4764,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
          begin
             if not Args.Is_Argument (Arg)
-              and then To_String_Type ("-") & From_Character (Args.Get_Short_Name (Arg)) = Spelling
+              and then To_String_Type ("-") & Short_Text (Args.Get_Short_Name (Arg)) = Spelling
             then
                return Typed_Name (Spelling, Arg);
             end if;
@@ -5438,12 +5435,12 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd           : Root_Command_Access;
       Tree               : AST.Parse_Tree;
       Path               : Cmd.Command_Path;
-      Help_Short         : Character_Type;
-      Version_Short      : Character_Type;
+      Help_Short         : Aclida.CLI.Short_Names.Optional_Short_Name;
+      Version_Short      : Aclida.CLI.Short_Names.Optional_Short_Name;
       Node_Target        : out Node_Target_Array;
       First_Out_Of_Scope : out Natural)
    is
-      NUL              : constant Character_Type := Character_Type'Val (0);
+      NUL              : constant Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Path_Len         : constant Natural := Cmd.Path_Length (Path);
       Positionals_Seen : Natural := 0;
       Start_Target     : Natural := NO_TARGET;
@@ -5460,13 +5457,13 @@ package body Aclida.CLI.Commands.Root_Command is
               String_Types."=" (Name, To_String_Type ("help"))
               or else (Level = 1 and then String_Types."=" (Name, To_String_Type ("version")));
          else
-            --  Help_Short is 'h' or '?' (Builtin_Help_Short_Name), never NUL. A NUL
+            --  Help_Short is 'h' or No_Short (Builtin_Help_Short_Name). A NUL
             --  Version_Short (a user -V at the root) matches no flag name: argv
             --  holds no NUL byte, so the comparison is false, as the built-in is
             --  off. A short flag name is compared whole (no length test needed).
             return
-              String_Types."=" (Name, From_Character (Help_Short))
-              or else (Level = 1 and then String_Types."=" (Name, From_Character (Version_Short)));
+              String_Types."=" (Name, Short_Text (Help_Short))
+              or else (Level = 1 and then String_Types."=" (Name, Short_Text (Version_Short)));
          end if;
       end Is_Builtin;
 
@@ -5490,9 +5487,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      then
                         if not Is_Long then
                            Matches :=
-                             Length (Name) = 1
-                             and then Args.Get_Short_Name (Reg_Arg) /= NUL
-                             and then Args.Get_Short_Name (Reg_Arg) = Element (Name, 1);
+                             Args.Get_Short_Name (Reg_Arg) /= NUL
+                             and then Short_Text (Args.Get_Short_Name (Reg_Arg)) = Name;
                         elsif Negated then
                            Matches :=
                              String_Types."=" (To_String_Type (Args.Get_Name (Reg_Arg)), Name)
@@ -5824,7 +5820,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  in Context_Overflow (by its spelling Label) and mirrored nowhere, so the
          --  caller ends the run with a usage error (llr_8_parse.53).
          procedure Mirror
-           (Short            : Character_Type;
+           (Short            : Aclida.CLI.Short_Names.Optional_Short_Name;
             Long             : Aclida.UTF_8.UTF_8_String;
             Is_Flag_Node     : Boolean;
             Origin_Id        : Cmd.Command_Id_Extended;
@@ -6090,18 +6086,16 @@ package body Aclida.CLI.Commands.Root_Command is
              then String_Types."=" (To_String_Type (AST.Get_Name (Flag)), To_String_Type (Builtin_Version_Long))
              else
                String_Types."="
-                 (To_String_Type (AST.Get_Name (Flag)), From_Character (Builtin_Version_Short_Name (Root_Cmd))));
+                 (To_String_Type (AST.Get_Name (Flag)), Short_Text (Builtin_Version_Short_Name (Root_Cmd))));
 
          --  The name the context records for a built-in flag node: the spelling read, as a literal (a long
-         --  built-in is "help" or "version"; a short one is "h" or "?" for help, "V" for version), so no AST
+         --  built-in is "help" or "version"; a short one is "h" for help, "V" for version), so no AST
          --  text is converted.
          function Builtin_Mirror_Name (Flag : AST.Parsed_Flag) return Aclida.UTF_8.UTF_8_String
          is (if Flag.Is_Long
              then (if Is_Version_Spelling (Flag) then Builtin_Version_Long else Builtin_Help_Long)
              elsif Is_Version_Spelling (Flag)
              then "V"
-             elsif String_Types."=" (To_String_Type (AST.Get_Name (Flag)), From_Character ('?'))
-             then "?"
              else "h");
 
          --  State of a counted occurrence, read from its first node
@@ -6158,7 +6152,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  mirror only (Step 7.5 reads them from the AST).
                      if Node.Kind = AST.Node_Flag and then Node.Flag_Data.Present then
                         Mirror
-                          (Character_Type'Val (0),
+                          (Aclida.CLI.Short_Names.No_Short,
                            Builtin_Mirror_Name (Node.Flag_Data),
                            Is_Flag_Node     => True,
                            Origin_Id        => Cmd.No_Command,
@@ -7752,8 +7746,8 @@ package body Aclida.CLI.Commands.Root_Command is
    is
 
       --  Short names for help/version (set after Setup_Builtin_Flags)
-      Help_Short    : Character_Type;
-      Version_Short : Character_Type;
+      Help_Short    : Aclida.CLI.Short_Names.Optional_Short_Name;
+      Version_Short : Aclida.CLI.Short_Names.Optional_Short_Name;
 
       --  Shortcut expansion state.  Args_Vector is initialised from a
       --  Bind_Shortcuts call so any argv[1] rewriting happens once,
@@ -7867,6 +7861,13 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
       end Add_Shortcut_Note;
 
+      --  True when Prefix is the leading bytes of Whole: a short name's UTF-8 text
+      --  against a bare token holds exactly when the token starts with that code point.
+      function Is_Prefix (Prefix : String_Type; Whole : String_Type) return Boolean
+      is (String_Types.Length (Prefix) <= String_Types.Length (Whole)
+          and then (for all K in 1 .. String_Types.Length (Prefix) =>
+                      String_Types.Element (Prefix, K) = String_Types.Element (Whole, K)));
+
       --  Unknown option, shared by a spelling declared nowhere (Step 6) and
       --  an out-of-scope occurrence (Step 6.1): Name is the bare token text
       --  (no dashes), Loc its argv location, Level its command level on
@@ -7900,7 +7901,7 @@ package body Aclida.CLI.Commands.Root_Command is
                if not Args.Is_Argument (Reg_Arg)
                  and then (if Is_Long
                            then String_Types."=" (To_String_Type (Args.Get_Name (Reg_Arg)), Name)
-                           else Args.Get_Short_Name (Reg_Arg) = Element (Name, 1))
+                           else Is_Prefix (Short_Text (Args.Get_Short_Name (Reg_Arg)), Name))
                then
                   Owner := Root_Cmd.Custom_Args.Args (I).Command_Id;
                   exit;
@@ -8005,7 +8006,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Step 0: Setup the built-in flags and re-resolve their conflict with
       --  user declarations on every Run (follow-up D).  This must happen
       --  BEFORE early-exit checks so we know which short names to check for
-      --  (-h or -? for help, -V or none for version).
+      --  (-h or none for help, -V or none for version).
       Setup_Builtin_Flags (Root_Cmd);
 
       --  Step 0.1: Add built-in subcommands (help and version).  Human
@@ -8731,14 +8732,14 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  The short spelling resolved for the RESOLVED command's
                         --  level (follow-up D review): an application -h must
                         --  not be mistaken for the built-in help of a command
-                        --  whose own fallback is -?.
+                        --  whose own help is long-only.
                         Resolved_Help_Short_Str : constant String_Type :=
-                          (if Builtin_Help_Short_Name (Root_Cmd, Resolved_Cmd_Id) /= Character_Type'Val (0)
-                           then From_Character (Builtin_Help_Short_Name (Root_Cmd, Resolved_Cmd_Id))
+                          (if Builtin_Help_Short_Name (Root_Cmd, Resolved_Cmd_Id) /= Aclida.CLI.Short_Names.No_Short
+                           then Short_Text (Builtin_Help_Short_Name (Root_Cmd, Resolved_Cmd_Id))
                            else Empty_String);
                         Version_Short_Str       : constant String_Type :=
-                          (if Version_Short /= Character_Type'Val (0)
-                           then From_Character (Version_Short)
+                          (if Version_Short /= Aclida.CLI.Short_Names.No_Short
+                           then Short_Text (Version_Short)
                            else Empty_String);
 
                         Help_Wanted : constant Boolean :=

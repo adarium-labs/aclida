@@ -401,7 +401,7 @@ package body Aclida_Run_Reset_Tests is
    end Test_Subcommand_Added_After_Run_Gets_Help_Flag;
 
    --  Follow-up D (llr_1_cmd.15): declared before the first Run, the app -h
-   --  wins, the built-in falls back to -? and --help still prints help.
+   --  wins, the built-in help shows --help alone (no -? fallback, A-U5c-14).
    procedure Test_Help_Spelling_Declared_Before_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.15
       pragma Unreferenced (T);
@@ -425,9 +425,7 @@ package body Aclida_Run_Reset_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--help");
       begin
          Assert (Run.Code = Root.Exit_Success and then not Root_Ran, "app --help prints help");
-         Assert
-           (Ada.Strings.Fixed.Index (Run.Stdout, "-?, --help") > 0,
-            "fallback row -?, --help, got [" & Run.Stdout & "]");
+         Assert (Ada.Strings.Fixed.Index (Run.Stdout, "--help") > 0, "row --help (-h taken), got [" & Run.Stdout & "]");
       end;
    end Test_Help_Spelling_Declared_Before_Run;
 
@@ -471,8 +469,8 @@ package body Aclida_Run_Reset_Tests is
             Assert
               (Run.Code = Root.Exit_Success and then not Root_Ran, "run" & Run_Number'Image & ": --help prints help");
             Assert
-              (Ada.Strings.Fixed.Count (Run.Stdout, "-?, --help") = 1,
-               "run" & Run_Number'Image & ": one fallback help row, got [" & Run.Stdout & "]");
+              (Ada.Strings.Fixed.Count (Run.Stdout, "--help") = 1,
+               "run" & Run_Number'Image & ": one --help row, got [" & Run.Stdout & "]");
             Assert
               (Ada.Strings.Fixed.Index (Run.Stdout, "-h, --help") = 0,
                "run" & Run_Number'Image & ": no stale -h help row");
@@ -655,7 +653,7 @@ package body Aclida_Run_Reset_Tests is
    begin
       begin
          declare
-            Ignored : constant Character_Type := Root.Builtin_Help_Short_Name (App_A, Sub_B);
+            Ignored : constant Wide_Wide_Character := Root.Builtin_Help_Short_Name (App_A, Sub_B);
          begin
             pragma Unreferenced (Ignored);
          end;
@@ -699,8 +697,8 @@ package body Aclida_Run_Reset_Tests is
       begin
          Assert (Run.Code = Root.Exit_Success and then not Sub_Ran, Label & ": deploy --help prints help");
          Assert
-           (Ada.Strings.Fixed.Count (Run.Stdout, "-?, --help") = 1,
-            Label & ": deploy fallback row, got [" & Run.Stdout & "]");
+           (Ada.Strings.Fixed.Count (Run.Stdout, "--help") = 1,
+            Label & ": deploy --help row, got [" & Run.Stdout & "]");
       end;
    end Check_Subcommand_H_At_Deploy;
 

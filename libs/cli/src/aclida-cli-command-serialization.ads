@@ -150,6 +150,7 @@ with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Occurrences;
+with Aclida.CLI.Short_Names;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Value_Providers;
@@ -370,8 +371,8 @@ package Aclida.CLI.Command.Serialization is
       --  Effective root-only short spelling of the built-in version flag
       --  (follow-up D review).  The version flag object keeps its stable
       --  default 'V', so the IR emits this resolved spelling instead;
-      --  Character_Type'Val (0) means long-only.
-      Version_Short_Name : Character_Type := 'V';
+      --  No_Short means long-only.
+      Version_Short_Name : Aclida.CLI.Short_Names.Optional_Short_Name := 'V';
 
       --  ADR-0035: documentation facts of "info" (REQ-IRJSON-022).
       Info_Docs : Info_Doc_Facts;
@@ -877,8 +878,8 @@ private
       --  Effective root-only short spelling of the built-in version flag
       --  (follow-up D review).  The version flag object keeps its stable
       --  default 'V', so the IR emits this resolved spelling instead;
-      --  Character_Type'Val (0) means long-only.
-      Version_Short_Name : Character_Type := 'V';
+      --  No_Short means long-only.
+      Version_Short_Name : Aclida.CLI.Short_Names.Optional_Short_Name := 'V';
 
       --  ADR-0035: the roles of the framework-generated commands.
       Builtin_Roles : Builtin_Role_Feed_Vectors.Vector;

@@ -11,6 +11,7 @@
 --    @relation(FUNC-VAL-010)
 --    @relation(FUNC-VAL-011)
 
+with String_Types;
 with Aclida.Containers.String_Vectors;
 with Ada.Exceptions;
 with Aclida.CLI.Ingress;
@@ -175,7 +176,7 @@ is
 
    function Create_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
@@ -227,7 +228,7 @@ is
 
    function Create_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
@@ -278,7 +279,7 @@ is
 
    function Create_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
@@ -1301,7 +1302,7 @@ is
    --  @relation(FUNC-PARSE-029)
    function Create_Optional_Value_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
@@ -1354,7 +1355,7 @@ is
    --  @relation(FUNC-PARSE-029)
    function Create_Optional_Value_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
@@ -1407,7 +1408,7 @@ is
    --  @relation(FUNC-PARSE-029)
    function Create_Optional_Value_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
@@ -1462,7 +1463,7 @@ is
    --  @relation(FUNC-PARSE-029)
    function Create_Optional_Value_Option
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;

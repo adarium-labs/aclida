@@ -959,8 +959,9 @@ package body Aclida_Argv_Ingress_Tests is
          Arg & ": not recorded under the name " & Other);
    end Check_Builtin;
 
-   --  The built-in help flag is recorded in the context under the spelling read, as in the base: -h under "h",
-   --  -? under "?", --help under "help". The version flag stops the run before any hook, so it is not observable
+   --  The built-in help flag is recorded in the context under the spelling read: -h under "h", --help under
+   --  "help". There is no -? alias (A-U5c-14): -? is not the help flag and is not checked here (see the
+   --  built-in short name tests). The version flag stops the run before any hook, so it is not observable
    --  there. Verifies no named clause: covers none.
    procedure Test_Builtin_Help_Recorded (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none:
@@ -968,7 +969,6 @@ package body Aclida_Argv_Ingress_Tests is
    begin
       Check_Builtin (False, "-h", "h", "help");
       Check_Builtin (False, "--help", "help", "h");
-      Check_Builtin (True, "-?", "?", "help");
    end Test_Builtin_Help_Recorded;
 
    type Ingress_Test is new AUnit.Test_Cases.Test_Case with null record;

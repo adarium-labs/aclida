@@ -46,6 +46,27 @@ The built-in `--version` / `-V` is answered only before the first sub-command
 word. Below the root, the two spellings bind to a user declaration visible at
 that level (inheritance included); otherwise they are unknown options.
 
+### Short option names
+
+A short name is one Unicode code point, `Aclida.CLI.Short_Names.Short_Name`.
+`Optional_Short_Name` adds the sentinel `No_Short` for an option with no short
+name. The domain is the code points of General_Category `Lu`, `Ll`, `Lt`, `Lm`,
+`Lo` or `Nd` in the Unicode Character Database 18.0.0: letters and decimal digits
+of any script. So `-v`, `-7` and `-é` are short names; `-@`, `-=`, `-+`, `-#`,
+`-!` and `-?` are not, and no declaration can use them.
+
+When a visible declaration already uses `-h`, the built-in help has no short
+spelling and stays `--help`. There is no `-?` fallback. The same holds for
+`-V` and `--version`.
+
+Two points differ from POSIX `getopt`:
+
+- `-W` is not reserved. POSIX (XBD 12.2, Utility Syntax Guideline 3) reserves
+  `-W` for implementation extensions; Aclida accepts it as an ordinary short name.
+  An application that wants strictly POSIX option letters avoids `-W`.
+- `-o=file` yields the value `file`. `getopt` yields `=file`: the `=` after a
+  short name is the separator between the name and its value.
+
 ### Running
 
 ```ada

@@ -43,6 +43,7 @@
 with Ada.Containers;
 with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Tokens;
+with Aclida.CLI.Short_Names;
 with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
 with String_Types; use String_Types;
@@ -121,10 +122,6 @@ is
    function Is_Option_Char (C : Character_Type) return Boolean
    is (Is_Letter (C) or else Is_Digit (C) or else C = '-' or else C = '_');
 
-   --  @relation(FUNC-PARSE-019)
-   function Is_Valid_Short_Option_Char (C : Character_Type) return Boolean
-   is (C in '!' .. '~' and then C /= '-' and then C /= ':' and then C /= ';');
-
    --  Whitespace recognised by the lexer: SP / HT / LF / CR. We intentionally
    --  keep this narrower than String_Types.Is_Whitespace (which also accepts
    --  VT/FF and Unicode space separators) so token boundaries stay stable.
@@ -141,13 +138,13 @@ is
    Max_Option_Defs : constant := Aclida_Cli_Config.Max_Option_Defs;
 
    type Lexer_Option_Def is record
-      Short_Name     : Character_Type;
+      Short_Name     : Aclida.CLI.Short_Names.Optional_Short_Name;
       Requires_Value : Boolean;
    end record;
 
    type Lexer_Option_Def_Array is array (Positive range <>) of Lexer_Option_Def;
 
-   No_Option_Defs : constant Lexer_Option_Def_Array (1 .. 0) := [others => (Character_Type'Val (0), False)];
+   No_Option_Defs : constant Lexer_Option_Def_Array (1 .. 0) := [others => (Aclida.CLI.Short_Names.No_Short, False)];
 
    ---------------------------------------------------------------------------
    --  Classification by Command Level (FUNC-PARSE-027, amended)
@@ -265,7 +262,8 @@ private
      Post => Tok.Length (Result_Tokens) in Tok.Length (Result_Tokens)'Old .. Tok.Length (Result_Tokens)'Old + 2;
 
    --  Append the tokens of one short-option cluster.  Without declarations
-   --  every valid short-option character in the cluster is a short option
+   --  every code point of the cluster that belongs to the short-name domain
+   --  (Aclida.CLI.Short_Names) is a short option
    --  (-n5 => Short n, Short 5); only a leading '=' in the remainder gives
    --  an attached value (-o=v => Short o, Value "v").  Success is False only
    --  when the token capacity is exhausted (llr_8_parse.50); a partial

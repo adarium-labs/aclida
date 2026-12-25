@@ -107,7 +107,7 @@ violations: 0
 | FUNC-CMD-012 | Implemented | Must | 1:1 | `llr_1_cmd.12` | implemented |  |
 | FUNC-CMD-013 | Implemented | Should | 1:1 | `llr_1_cmd.13` | implemented | amended (human decision 2026-10-14, W5-Q1): the built-in help sub-command exists only on a root that declares at least one sub-command of its own (llr_1_cmd.6). |
 | FUNC-CMD-014 | Implemented | Should | 1:1 | `llr_1_cmd.14` | implemented | amended (human decision 2026-10-14, W5-Q1): the built-in version sub-command exists only on a root that declares at least one sub-command of its own (llr_1_cmd.6). |
-| FUNC-CMD-015 | Implemented | Should | 1:1 | `llr_1_cmd.15` | implemented | amended (human decision 2026-10-14, follow-up D): the conflict detection was one-time (command tree initialization); it is now re-evaluated on every Run and resolved per command level, so a user -h/-V declared after an earlier Run takes precedence exactly as if it had been declared before the first Run, and a child's declaration never moves an ancestor's built-in help. |
+| FUNC-CMD-015 | Implemented | Should | 1:1 | `llr_1_cmd.15` | implemented | amended (human decision 2026-10-14, follow-up D): the conflict detection was one-time (command tree initialization); it is now re-evaluated on every Run and resolved per command level, so a user -h/-V declared after an earlier Run takes precedence exactly as if it had been declared before the first Run, and a child's declaration never moves an ancestor's built-in help.  amended (human decision A-U5c-14, 2026-12-25, utf8-u5c S4): the ``-?`` fallback is removed (``Create_Help_Flag_Fallback`` deleted); a user-defined ``-h`` leaves built-in help ``--help`` only, as ``-V`` does. |
 | FUNC-CMD-022 | Approved | Should | 1:1 | `llr_1_cmd.16` | implemented |  |
 
 ## `02-functional/cli/command-ir-json-dump.sdoc`
@@ -362,7 +362,7 @@ violations: 0
 | FUNC-PARSE-016 | Implemented | Must | 1:1 | `llr_8_parse.19` | implemented |  |
 | FUNC-PARSE-017 | Implemented | Must | 1:1 | `llr_8_parse.20` | implemented |  |
 | FUNC-PARSE-018 | Implemented | Must | 1:1 | `llr_8_parse.21` | implemented |  |
-| FUNC-PARSE-019 | Implemented | Must | 1:1 | `llr_8_parse.22` | implemented |  |
+| FUNC-PARSE-019 | Implemented | Must | 1:1 | `llr_8_parse.22` | implemented | amended (human decision A-U5a-6, 2026-12-11, utf8-u5c S4): the short name domain widens from visible ASCII 33-126 minus ``-``, ``:``, ``;`` to the Unicode letters and decimal digits (General_Category Lu, Ll, Lt, Lm, Lo, Nd of UCD 18.0.0), a superset of the POSIX XBD 12.2 Guideline 3 alnum set; ADR-0045 (one UTF-8 string representation) |
 | FUNC-PARSE-020 | Implemented | Should | 1:1 | `llr_8_parse.23` | implemented |  |
 | FUNC-PARSE-021 | Implemented | Must | 1:1 | `llr_8_parse.24` | implemented |  |
 | FUNC-PARSE-022 | Implemented | Must | 1:1 | `llr_8_parse.25` | implemented |  |

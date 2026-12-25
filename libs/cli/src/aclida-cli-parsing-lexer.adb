@@ -6,11 +6,13 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Diagnostic_Token_Cuts;
+with Aclida.UTF_8.Case_Mapping;
 with Aclida.UTF_8_Lemmas;
 
 package body Aclida.CLI.Parsing.Lexer
   with SPARK_Mode
 is
+   use Aclida.CLI.Short_Names;
 
    --  The sequence that follows a well-formed sequence of S starts one.  The
    --  lemma is static ghost: proved, never run.
@@ -107,20 +109,22 @@ is
       return 0;
    end Find_Char;
 
-   --  True when every character of S can stand as a short option of a
+   --  The code point of the sequence at the octet offset Offset (0-based) of S.
+   function Code_Point_At (S : Aclida.UTF_8.UTF_8_String; Offset : Natural) return Wide_Wide_Character
+   is (Wide_Wide_Character'Val (Aclida.UTF_8.Case_Mapping.Decode (S, S'First + Offset).Code_Point))
+   with Pre => Offset < S'Length and then Aclida.UTF_8.Sequence_Width_At (S, Offset) > 0;
+
+   --  True when every code point of S can stand as a short option of a
    --  cluster (the declaration-free rule, T3): the same predicate the
-   --  declaration-aware tokenizer applies per character, so the two
-   --  pipelines agree on -n5 (Short n, Short 5).
-   function All_Short_Option_Chars (S : Aclida.UTF_8.UTF_8_String) return Boolean is
-      S_Len : constant Natural := S'Length;
-   begin
-      for I in 1 .. S_Len loop
-         if not Is_Valid_Short_Option_Char (Byte (S, I)) then
-            return False;
-         end if;
-      end loop;
-      return True;
-   end All_Short_Option_Chars;
+   --  declaration-aware tokenizer applies per code point, so the two
+   --  pipelines agree on -n5 (Short n, Short 5).  One quantifier over the
+   --  octet offsets, no loop and no recursion: it is evaluated once, in
+   --  linear time, and a caller that holds it knows the code point at every
+   --  offset that starts a sequence.
+   function All_Short_Names (S : Aclida.UTF_8.UTF_8_String) return Boolean
+   is (for all K in 0 .. S'Length - 1 =>
+         (if Aclida.UTF_8.Sequence_Width_At (S, K) > 0 then Is_Valid_Short_Name (Code_Point_At (S, K))))
+   with Global => null;
 
    ---------------------------------------------------------------------------
    --  Token Capacity (llr_8_parse.50)
@@ -432,7 +436,6 @@ is
    is
       pragma Unreferenced (Context);
       Arg_Len      : constant Natural := Arg'Length;
-      First_Opt    : constant Character_Type := Byte (Arg, 2);
       Appended     : Boolean;
       --  The entry length: the loop below never shrinks the vector, which
       --  is what the postcondition of Process_Short_Options states.
@@ -440,54 +443,71 @@ is
    begin
       Success := True;
 
-      if not Is_Valid_Short_Option_Char (First_Opt) then
-         Append_Token (Result_Tokens, Tok.Make_Option_Value (Arg), Appended);
-         Success := Appended;
-         return;
-      end if;
-
-      Append_Token (Result_Tokens, Tok.Make_Short_Option (First_Opt), Appended);
-      if not Appended then
-         Success := False;
-         return;
-      end if;
-
-      if 2 >= Arg_Len then
-         return;
-      end if;
-
-      --  The cluster letter is a valid short option character, hence ASCII:
-      --  the rest of the element starts right after it.
-      Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, 1);
+      --  The prefix is ASCII: the first name starts right after it.
+      Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, 0);
 
       declare
-         Remainder : constant Aclida.UTF_8.UTF_8_String := Part (Arg, 3, Arg_Len);
-         Rem_Len   : constant Natural := Remainder'Length;
+         First_Width : constant Positive := Aclida.UTF_8.Sequence_Width_At (Arg, 1);
+         First_Name  : constant Wide_Wide_Character := Code_Point_At (Arg, 1);
       begin
-         if Byte (Remainder, 1) = '=' then
-            Boundary_Cuts.Lemma_Boundary_After_ASCII (Remainder, 0);
-            if Rem_Len > 1 then
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Remainder, 2, Rem_Len)), Appended);
-            else
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (""), Appended);
-            end if;
+         if not Is_Valid_Short_Name (First_Name) then
+            Append_Token (Result_Tokens, Tok.Make_Option_Value (Arg), Appended);
             Success := Appended;
             return;
          end if;
 
-         if All_Short_Option_Chars (Remainder) then
-            for I in 1 .. Rem_Len loop
-               Append_Token (Result_Tokens, Tok.Make_Short_Option (Byte (Remainder, I)), Appended);
-               if not Appended then
-                  Success := False;
-                  return;
-               end if;
-               pragma Loop_Invariant (Tok.Length (Result_Tokens) >= Start_Length);
-            end loop;
-         else
-            Append_Token (Result_Tokens, Tok.Make_Option_Value (Remainder), Appended);
-            Success := Appended;
+         Append_Token (Result_Tokens, Tok.Make_Short_Option (First_Name), Appended);
+         if not Appended then
+            Success := False;
+            return;
          end if;
+
+         if 1 + First_Width >= Arg_Len then
+            return;
+         end if;
+
+         --  The rest of the element starts right after the first name.
+         Lemma_Next_Start (Arg, 1);
+
+         declare
+            Remainder : constant Aclida.UTF_8.UTF_8_String := Part (Arg, 2 + First_Width, Arg_Len);
+            Rem_Len   : constant Natural := Remainder'Length;
+         begin
+            if Byte (Remainder, 1) = '=' then
+               Boundary_Cuts.Lemma_Boundary_After_ASCII (Remainder, 0);
+               if Rem_Len > 1 then
+                  Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Remainder, 2, Rem_Len)), Appended);
+               else
+                  Append_Token (Result_Tokens, Tok.Make_Option_Value (""), Appended);
+               end if;
+               Success := Appended;
+               return;
+            end if;
+
+            if All_Short_Names (Remainder) then
+               declare
+                  Offset : Natural := 0;
+               begin
+                  while Offset < Rem_Len loop
+                     pragma Loop_Invariant (Tok.Length (Result_Tokens) >= Start_Length);
+                     pragma Loop_Invariant (Aclida.UTF_8.Sequence_Width_At (Remainder, Offset) > 0);
+                     pragma Loop_Variant (Increases => Offset);
+                     Append_Token (Result_Tokens, Tok.Make_Short_Option (Code_Point_At (Remainder, Offset)), Appended);
+                     if not Appended then
+                        Success := False;
+                        return;
+                     end if;
+                     if Offset + Aclida.UTF_8.Sequence_Width_At (Remainder, Offset) < Rem_Len then
+                        Lemma_Next_Start (Remainder, Offset);
+                     end if;
+                     Offset := Offset + Aclida.UTF_8.Sequence_Width_At (Remainder, Offset);
+                  end loop;
+               end;
+            else
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (Remainder), Appended);
+               Success := Appended;
+            end if;
+         end;
       end;
    end Process_Short_Options;
 
@@ -503,7 +523,7 @@ is
       Option_Defs   : Lexer_Option_Def_Array;
       Success       : out Boolean)
    is
-      function Requires_Value (C : Character_Type) return Boolean is
+      function Requires_Value (C : Wide_Wide_Character) return Boolean is
       begin
          for I in Option_Defs'Range loop
             if Option_Defs (I).Short_Name = C then
@@ -513,22 +533,9 @@ is
          return False;
       end Requires_Value;
 
-      --  '=' is a permitted short-option character (llr_8_parse.22): at the
-      --  first cluster position it is an option character when declared,
-      --  never a value separator (B6).
-      function Is_Known_Option (C : Character_Type) return Boolean is
-      begin
-         for I in Option_Defs'Range loop
-            if Option_Defs (I).Short_Name = C then
-               return True;
-            end if;
-         end loop;
-         return False;
-      end Is_Known_Option;
-
       Arg_Len  : constant Natural := Arg'Length;
-      Pos      : Positive := 2;
-      Opt_Char : Character_Type;
+      --  The octet offset of the name being read: at most Arg_Len, so no addition below can overflow.
+      Offset   : Natural := 1;
       Appended : Boolean;
    begin
       Success := True;
@@ -538,63 +545,76 @@ is
          return;
       end if;
 
-      while Pos <= Arg_Len loop
-         --  The octet before Pos is ASCII: the prefix '-', or a valid short
-         --  option character already read.
-         pragma Loop_Invariant (Pos >= 2 and then Aclida.UTF_8.Octet_At (Arg, Pos - 2) <= 127);
-         Opt_Char := Byte (Arg, Pos);
+      --  The prefix is ASCII: the first name starts right after it.
+      Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, 0);
 
-         if Opt_Char = '=' and then not (Pos = 2 and then Is_Known_Option ('=')) then
-            if Pos < Arg_Len then
-               Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, Pos - 1);
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos + 1, Arg_Len)), Appended);
-            else
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (""), Appended);
-            end if;
-            Success := Appended;
-            return;
-         end if;
-
-         if not Is_Valid_Short_Option_Char (Opt_Char) then
-            if Pos > 2 then
-               Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, Pos - 2);
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos, Arg_Len)), Appended);
-            else
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (Arg), Appended);
-            end if;
-            Success := Appended;
-            return;
-         end if;
-
-         Append_Token (Result_Tokens, Tok.Make_Short_Option (Opt_Char), Appended);
-         if not Appended then
-            Success := False;
-            return;
-         end if;
-
-         --  A value-taking short option (required or optional value) takes
-         --  the rest of its cluster, without one leading '=': -ovalue and
-         --  -o=value both give "value", -o= gives "" (FUNC-PARSE-029/030).
-         --  The parser decides what a missing attached value means.
-         if Requires_Value (Opt_Char) then
-            if Pos + 1 <= Arg_Len and then Byte (Arg, Pos + 1) = '=' then
-               if Pos + 1 < Arg_Len then
-                  Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, Pos);
-                  Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos + 2, Arg_Len)), Appended);
+      while Offset < Arg_Len loop
+         --  A sequence starts at Offset.
+         pragma Loop_Invariant (Offset >= 1 and then Offset <= Arg_Len);
+         pragma Loop_Invariant (Boundary_Cuts.Is_Boundary (Arg, Offset));
+         pragma Loop_Variant (Increases => Offset);
+         declare
+            Pos      : constant Positive := Offset + 1;
+            Width    : constant Positive := Aclida.UTF_8.Sequence_Width_At (Arg, Pos - 1);
+            Opt_Name : constant Wide_Wide_Character := Code_Point_At (Arg, Pos - 1);
+            --  The octet offset that follows the name at Pos
+            Next_Off : constant Natural := (Pos - 1) + Width;
+         begin
+            if Byte (Arg, Pos) = '=' then
+               if Pos < Arg_Len then
+                  Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, Pos - 1);
+                  Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos + 1, Arg_Len)), Appended);
                else
                   Append_Token (Result_Tokens, Tok.Make_Option_Value (""), Appended);
                end if;
-            elsif Pos < Arg_Len then
-               Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, Pos - 1);
-               Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos + 1, Arg_Len)), Appended);
-            else
-               Appended := True;
+               Success := Appended;
+               return;
             end if;
-            Success := Appended;
-            return;
-         end if;
 
-         Pos := Pos + 1;
+            if not Is_Valid_Short_Name (Opt_Name) then
+               if Pos > 2 then
+                  Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Pos, Arg_Len)), Appended);
+               else
+                  Append_Token (Result_Tokens, Tok.Make_Option_Value (Arg), Appended);
+               end if;
+               Success := Appended;
+               return;
+            end if;
+
+            Append_Token (Result_Tokens, Tok.Make_Short_Option (Opt_Name), Appended);
+            if not Appended then
+               Success := False;
+               return;
+            end if;
+
+            --  What follows the name starts a sequence, or ends the element.
+            if Next_Off < Arg_Len then
+               Lemma_Next_Start (Arg, Pos - 1);
+            end if;
+
+            --  A value-taking short option (required or optional value) takes
+            --  the rest of its cluster, without one leading '=': -ovalue and
+            --  -o=value both give "value", -o= gives "" (FUNC-PARSE-029/030).
+            --  The parser decides what a missing attached value means.
+            if Requires_Value (Opt_Name) then
+               if Next_Off < Arg_Len and then Byte (Arg, Next_Off + 1) = '=' then
+                  if Next_Off + 1 < Arg_Len then
+                     Boundary_Cuts.Lemma_Boundary_After_ASCII (Arg, Next_Off);
+                     Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Next_Off + 2, Arg_Len)), Appended);
+                  else
+                     Append_Token (Result_Tokens, Tok.Make_Option_Value (""), Appended);
+                  end if;
+               elsif Next_Off < Arg_Len then
+                  Append_Token (Result_Tokens, Tok.Make_Option_Value (Part (Arg, Next_Off + 1, Arg_Len)), Appended);
+               else
+                  Appended := True;
+               end if;
+               Success := Appended;
+               return;
+            end if;
+
+            Offset := Next_Off;
+         end;
       end loop;
    end Process_Short_Options_With_Defs;
 
@@ -710,7 +730,7 @@ is
       Levels  : constant Level_Array (1 .. Natural (Aclida.Containers.String_Vectors.Length (Args))) := [others => 0];
       --  No definitions: the empty array, with every component given explicitly
       No_Defs : constant Leveled_Option_Def_Array (1 .. 0) :=
-        [others => (Def => (Character_Type'Val (0), False), Level => 0, Inherited => True)];
+        [others => (Def => (No_Short, False), Level => 0, Inherited => True)];
    begin
       pragma Assert (Levels'Length = Natural (Aclida.Containers.String_Vectors.Length (Args)));
       return Tokenize_Args_Leveled (Args, No_Defs, Levels);
@@ -745,9 +765,9 @@ is
    --  attached value.  Two coordinates walk Arg: Pos is the code point
    --  (what Source_Loc records, ADR-0030) and Byte_Pos the octet index of
    --  that same code point (what the '=' test reads).  Code point 1 is the
-   --  prefix, so both start after it.  Short option names are ASCII, one
-   --  octet each, so a short option advances Pos by one and Byte_Pos by the
-   --  width of its code point.
+   --  prefix, so both start after it.  A short option name is one code point,
+   --  so a short option advances Pos by one and Byte_Pos by the width of its
+   --  code point.
    procedure Assign_Locations
      (Tokens : in out Tok.Token_Vector;
       From   : Positive;

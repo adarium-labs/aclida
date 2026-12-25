@@ -117,6 +117,7 @@
 with Ada.Assertions;
 with Ada.Containers;
 with SPARK.Containers.Formal.Unbounded_Vectors;
+with Aclida.CLI.Short_Names;
 with Aclida.UTF_8;
 with Aclida.Conversion;
 with Aclida.UTF_8.Substitution;
@@ -509,7 +510,7 @@ package Aclida.CLI.Arguments is
    --  (llr_8_parse.5).
    --  @relation(FUNC-PARSE-004)
    function Is_Declarable_Option_Name
-     (Long_Name : Aclida.UTF_8.UTF_8_String; Short_Name : Character_Type) return Boolean;
+     (Long_Name : Aclida.UTF_8.UTF_8_String; Short_Name : Aclida.CLI.Short_Names.Optional_Short_Name) return Boolean;
 
    --  Sets the argument description
    procedure Set_Description
@@ -1531,7 +1532,7 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-HCAA-001) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-010)
    function New_Flag
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Default_Value       : Boolean := False;
       Is_Deprecated       : Boolean := False;
@@ -1662,16 +1663,17 @@ package Aclida.CLI.Arguments is
    with Post => Get_Long_Name'Result'First = 1;
 
    --  Returns the short name character (NUL if none).
-   function Get_Short_Name (Argument_Instance : Argument_Access) return Character_Type;
+   function Get_Short_Name (Argument_Instance : Argument_Access) return Aclida.CLI.Short_Names.Optional_Short_Name;
 
    --  Sets the short name for Options (class-wide for derived types).
-   procedure Set_Short_Name (Argument_Instance : in out Option'Class; Short_Name : Character_Type);
+   procedure Set_Short_Name
+     (Argument_Instance : in out Option'Class; Short_Name : Aclida.CLI.Short_Names.Optional_Short_Name);
 
    --  Convenience overloads for Flag_Access
    function Get_Long_Name (Flag_Instance : Flag_Access) return Aclida.UTF_8.UTF_8_String
    is (Get_Long_Name (Argument_Access (Flag_Instance)));
 
-   function Get_Short_Name (Flag_Instance : Flag_Access) return Character_Type;
+   function Get_Short_Name (Flag_Instance : Flag_Access) return Aclida.CLI.Short_Names.Optional_Short_Name;
 
    ---------------------------------------------------------------------------
    --  Type Checking Functions
@@ -1919,7 +1921,7 @@ private
 
    type Option is new Argument with record
       --  Short option name (e.g., 'v' for -v)
-      Short_Name : Character_Type := Character_Type'Val (0);
+      Short_Name : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
 
       --  Whether this option can be inherited by subcommands in help
       Inheritable : Boolean := True;
@@ -1956,7 +1958,7 @@ private
 
    type Flag is new Abstract_Argument with record
       --  Short flag name (e.g., 'v' for -v)
-      Short_Name : Character_Type := Character_Type'Val (0);
+      Short_Name : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
 
       --  Whether the flag was explicitly set
       Set : Boolean := False;

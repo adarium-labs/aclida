@@ -103,17 +103,15 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert_Token (Result.Tokens, 2, Tok.End_Of_Input, "", "End marker");
    end Test_Single_Positional_Argument;
 
-   --  A short option built from an octet above 127 carries U+FFFD (EF BF BD), one per octet.
-   procedure Test_Short_Option_Octet_Above_127_Is_U_FFFD (T : in out Lexer_Test) is
-      --@covers none: llr_8_parse.1 tokenizes short options; no LLR states the text of such a token
+   --  A short option built from a non-ASCII short name carries the UTF-8 bytes of its code point.
+   procedure Test_Short_Option_Non_ASCII_Text (T : in out Lexer_Test) is
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
-      Tk : constant Tok.Token := Tok.Make_Short_Option (Character'Val (16#80#));
+      Tk : constant Tok.Token := Tok.Make_Short_Option (Wide_Wide_Character'Val (16#E9#));
    begin
       Assert (Tk.Kind = Tok.Short_Option, "The token is a short option");
-      Assert
-        (Tok.Get_Value (Tk) = Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#),
-         "The octet 80 is carried as U+FFFD (EF BF BD)");
-   end Test_Short_Option_Octet_Above_127_Is_U_FFFD;
+      Assert (Tok.Get_Value (Tk) = Character'Val (16#C3#) & Character'Val (16#A9#), "U+00E9 is carried as C3 A9");
+   end Test_Short_Option_Non_ASCII_Text;
 
    procedure Test_Multiple_Positional_Arguments (T : in out Lexer_Test) is
       --@covers none: positional-argument tokenization is llr_8_parse.2, review-verified
@@ -896,133 +894,199 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  POSIX Special Character Short Option Tests
    ---------------------------------------------------------------------------
 
-   --  Test -? as valid short option (critical for help fallback)
+   --  Test -? is not a short name: the element is an option value (llr_8_parse.22)
    procedure Test_Question_Mark_Option (T : in out Lexer_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-?");
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -?");
-      Assert_Token_Count (Result.Tokens, 1, "Single option");
-      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "?", "Question mark option");
+      Assert_Token_Count (Result.Tokens, 1, "Single token");
+      Assert_Token (Result.Tokens, 1, Tok.Option_Value, "-?", "Question mark is not an option");
    end Test_Question_Mark_Option;
 
-   --  Test -? combined with other flags
+   --  Test -v? : v is an option, the rest is not a cluster of short names
    procedure Test_Question_Mark_Combined (T : in out Lexer_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-v?");
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -v?");
-      Assert_Token_Count (Result.Tokens, 2, "Two combined options");
+      Assert_Token_Count (Result.Tokens, 2, "Option and value");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "v", "First option");
-      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "?", "Question mark option");
+      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "?", "The rest is a value");
    end Test_Question_Mark_Combined;
 
-   --  Test -? with option definitions (help flag)
+   --  Test -? with option definitions: not a short name, whatever the definitions
    procedure Test_Question_Mark_With_Defs (T : in out Lexer_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Empty_Vector (10);
-      --  Define '?' as a flag (help)
-      Defs   : constant Lexer_Option_Def_Array := [1 => (Short_Name => '?', Requires_Value => False)];
+      Defs   : constant Lexer_Option_Def_Array := [1 => (Short_Name => 'v', Requires_Value => False)];
       Result : Tokenize_Result;
    begin
       Append_String (Args, "-?");
       Result := Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Is_Success (Result), "Tokenization should succeed");
-      Assert_Token_Count (Result.Tokens, 1, "Single flag");
-      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "?", "Help flag");
+      Assert_Token_Count (Result.Tokens, 1, "Single token");
+      Assert_Token (Result.Tokens, 1, Tok.Option_Value, "-?", "Not an option");
    end Test_Question_Mark_With_Defs;
 
-   --  Test -@ (at sign - file list convention)
+   --  Test -@: not a short name, the element is an option value (llr_8_parse.22)
    procedure Test_At_Sign_Option (T : in out Lexer_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-@");
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -@");
-      Assert_Token_Count (Result.Tokens, 1, "Single option");
-      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "@", "At sign option");
+      Assert_Token_Count (Result.Tokens, 1, "Single token");
+      Assert_Token (Result.Tokens, 1, Tok.Option_Value, "-@", "At sign is not an option");
    end Test_At_Sign_Option;
 
-   --  Test -+ (plus - increment mode convention)
+   --  Test -+: not a short name, the element is an option value (llr_8_parse.22)
    procedure Test_Plus_Option (T : in out Lexer_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-+");
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -+");
-      Assert_Token_Count (Result.Tokens, 1, "Single option");
-      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "+", "Plus option");
+      Assert_Token_Count (Result.Tokens, 1, "Single token");
+      Assert_Token (Result.Tokens, 1, Tok.Option_Value, "-+", "Plus is not an option");
    end Test_Plus_Option;
 
-   --  Test -# (hash - numbered output convention)
+   --  Test -#: not a short name, the element is an option value (llr_8_parse.22)
    procedure Test_Hash_Option (T : in out Lexer_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-#");
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -#");
-      Assert_Token_Count (Result.Tokens, 1, "Single option");
-      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "#", "Hash option");
+      Assert_Token_Count (Result.Tokens, 1, "Single token");
+      Assert_Token (Result.Tokens, 1, Tok.Option_Value, "-#", "Hash is not an option");
    end Test_Hash_Option;
 
-   --  Test -! (exclamation - negate/invert convention)
+   --  Test -!: not a short name, the element is an option value (llr_8_parse.22)
    procedure Test_Exclamation_Option (T : in out Lexer_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-!");
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -!");
-      Assert_Token_Count (Result.Tokens, 1, "Single option");
-      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "!", "Exclamation option");
+      Assert_Token_Count (Result.Tokens, 1, "Single token");
+      Assert_Token (Result.Tokens, 1, Tok.Option_Value, "-!", "Exclamation mark is not an option");
    end Test_Exclamation_Option;
 
-   --  Test -= (equals sign - valid POSIX option char)
+   --  Test -=: not a short name, the element is an option value (llr_8_parse.22)
    procedure Test_Equals_Option (T : in out Lexer_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-=");
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -=");
-      Assert_Token_Count (Result.Tokens, 1, "Single option");
-      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "=", "Equals option");
+      Assert_Token_Count (Result.Tokens, 1, "Single token");
+      Assert_Token (Result.Tokens, 1, Tok.Option_Value, "-=", "Equals sign is not an option");
    end Test_Equals_Option;
 
-   --  Test combined special chars (-?@+)
+   --  Test combined special chars (-?@+): not short names, one option value
    procedure Test_Combined_Special_Chars (T : in out Lexer_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-?@+");
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -?@+");
-      Assert_Token_Count (Result.Tokens, 3, "Three combined special options");
-      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "?", "Question mark");
-      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "@", "At sign");
-      Assert_Token (Result.Tokens, 3, Tok.Short_Option, "+", "Plus");
+      Assert_Token_Count (Result.Tokens, 1, "Single token");
+      Assert_Token (Result.Tokens, 1, Tok.Option_Value, "-?@+", "Special characters are not options");
    end Test_Combined_Special_Chars;
 
-   --  Test special char with attached value
+   --  Test -@files.txt with a declared 'f': '@' is not a short name, the element is an option value
    procedure Test_Special_Char_With_Value (T : in out Lexer_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Empty_Vector (10);
-      --  Define '@' as option requiring value (file list)
-      Defs   : constant Lexer_Option_Def_Array := [1 => (Short_Name => '@', Requires_Value => True)];
+      Defs   : constant Lexer_Option_Def_Array := [1 => (Short_Name => 'f', Requires_Value => True)];
       Result : Tokenize_Result;
    begin
       Append_String (Args, "-@files.txt");
       Result := Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Is_Success (Result), "Tokenization should succeed");
-      Assert_Token_Count (Result.Tokens, 2, "Option and value");
-      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "@", "At sign option");
-      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "files.txt", "File list");
+      Assert_Token_Count (Result.Tokens, 1, "Single token");
+      Assert_Token (Result.Tokens, 1, Tok.Option_Value, "-@files.txt", "Not an option");
    end Test_Special_Char_With_Value;
+
+   ---------------------------------------------------------------------------
+   --  Unicode Short Names (llr_8_parse.22)
+   ---------------------------------------------------------------------------
+
+   --  U+00E9 as UTF-8 octets, with no non-ASCII character in the source.
+   E_Acute         : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+   --  U+0660 ARABIC-INDIC DIGIT ZERO (Nd), U+0301 COMBINING ACUTE ACCENT (Mn)
+   Arabic_Zero     : constant String := [Character'Val (16#D9#), Character'Val (16#A0#)];
+   Combining_Acute : constant String := [Character'Val (16#CC#), Character'Val (16#81#)];
+
+   procedure Test_Unicode_Short_Name (T : in out Lexer_Test) is
+      --@covers llr_8_parse.22
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-" & E_Acute);
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for -U+00E9");
+      Assert_Token_Count (Result.Tokens, 1, "Single option");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, E_Acute, "A letter outside ASCII is a short name");
+   end Test_Unicode_Short_Name;
+
+   procedure Test_Unicode_Short_Name_Attached_Value (T : in out Lexer_Test) is
+      --@covers llr_8_parse.22
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Args   : Vector := Empty_Vector (10);
+      Defs   : constant Lexer_Option_Def_Array :=
+        [1 => (Short_Name => Wide_Wide_Character'Val (16#E9#), Requires_Value => True)];
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, Utf8 ("-" & E_Acute & "=x"));
+      Result := Tokenize_Args_With_Options (Args, Defs);
+
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 2, "Option and value");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, E_Acute, "The declared U+00E9 option");
+      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "x", "The value after '=' is x");
+   end Test_Unicode_Short_Name_Attached_Value;
+
+   procedure Test_Unicode_Short_Name_Cluster (T : in out Lexer_Test) is
+      --@covers llr_8_parse.22
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-a" & E_Acute & "b");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 3, "Three options");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "a", "First option");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, E_Acute, "Second option, two octets wide");
+      Assert_Token (Result.Tokens, 3, Tok.Short_Option, "b", "Third option");
+   end Test_Unicode_Short_Name_Cluster;
+
+   procedure Test_Non_ASCII_Decimal_Digit_Is_Short_Name (T : in out Lexer_Test) is
+      --@covers llr_8_parse.22
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-" & Arabic_Zero);
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "Single option");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, Arabic_Zero, "A decimal digit (Nd) is a short name");
+   end Test_Non_ASCII_Decimal_Digit_Is_Short_Name;
+
+   procedure Test_Combining_Mark_Is_Not_Short_Name (T : in out Lexer_Test) is
+      --@covers llr_8_parse.22
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-" & Combining_Acute);
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "Single token");
+      Assert_Token
+        (Result.Tokens, 1, Tok.Option_Value, "-" & Combining_Acute, "A nonspacing mark (Mn) is not a short name");
+   end Test_Combining_Mark_Is_Not_Short_Name;
 
    ---------------------------------------------------------------------------
    --  Regression Tests - Alphanumeric Options Still Work
@@ -1065,12 +1129,12 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    procedure Test_Regression_Mixed_Options (T : in out Lexer_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-v?h");
+      Result : constant Tokenize_Result := Tokenize ("-v1h");
    begin
-      Assert (Is_Success (Result), "Tokenization should succeed for -v?h");
+      Assert (Is_Success (Result), "Tokenization should succeed for -v1h");
       Assert_Token_Count (Result.Tokens, 3, "Three combined options");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "v", "Verbose");
-      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "?", "Help");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "1", "Digit");
       Assert_Token (Result.Tokens, 3, Tok.Short_Option, "h", "Also help");
    end Test_Regression_Mixed_Options;
 
@@ -1157,7 +1221,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
                C := Character'Val (Character'Pos ('0') + I - 53);
             end if;
             Cluster (I) := C;
-            Defs (I) := (Short_Name => Character_Type'Val (Character'Pos (C)), Requires_Value => False);
+            Defs (I) := (Short_Name => Wide_Wide_Character'Val (Character'Pos (C)), Requires_Value => False);
          end;
       end loop;
       SV.Append (Args, Utf8 (String'("-") & Cluster));
@@ -1167,17 +1231,16 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Short_Cluster_No_Exception;
 
    ---------------------------------------------------------------------------
-   --  Declared '=' short option (W1-RB B6, llr_8_parse.22)
+   --  '=' is no short option (W1-RB B6, llr_8_parse.22)
    ---------------------------------------------------------------------------
 
-   --  In the option-aware cluster path, an '=' at the first position is a
-   --  declared short option, not a value separator; after a value-taking
-   --  option the '=' keeps its separator role.
+   --  '=' is not a short name: with definitions it separates the value, and a value-taking option keeps
+   --  its separator role (llr_8_parse.22).
    procedure Test_Leveled_Equals_Is_Option (T : in out Lexer_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Flag_Defs  : constant Leveled_Option_Def_Array :=
-        [1 => (Def => (Short_Name => '=', Requires_Value => False), Level => 0, Inherited => True)];
+        [1 => (Def => (Short_Name => 'f', Requires_Value => False), Level => 0, Inherited => True)];
       Val_Defs   : constant Leveled_Option_Def_Array :=
         [1 => (Def => (Short_Name => 'o', Requires_Value => True), Level => 0, Inherited => True)];
       Equals_Arg : SV.Vector := SV.Empty_Vector (10);
@@ -1188,8 +1251,8 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       SV.Append_String (Equals_Arg, "-=");
       Eq_Result := Tokenize_Args_Leveled (Equals_Arg, Flag_Defs, Zero_Levels (Equals_Arg));
       Assert (Is_Success (Eq_Result), "B6: -= tokenizes");
-      Assert_Token_Count (Eq_Result.Tokens, 1, "B6: -= is one option token");
-      Assert_Token (Eq_Result.Tokens, 1, Tok.Short_Option, "=", "B6: '=' is a declared short option");
+      Assert_Token_Count (Eq_Result.Tokens, 1, "B6: -= is one token");
+      Assert_Token (Eq_Result.Tokens, 1, Tok.Option_Value, "", "B6: '=' is no short option, the value is empty");
 
       SV.Append_String (Value_Arg, "-o=val");
       Val_Result := Tokenize_Args_Leveled (Value_Arg, Val_Defs, Zero_Levels (Value_Arg));
@@ -1392,6 +1455,57 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert (Tok.Get_Value (Tok.Element (Result.Tokens, 2)) = Eacute, "S2c short: value octets exact");
    end Test_Location_Short_Flag_Multibyte_Value;
 
+   --  S4-C r1: the declaration-aware path on a multibyte cluster "-a", e-acute, "b" with the three
+   --  names declared as flags: three short options, each one code point wide, the two after the
+   --  two-octet name located by code point, not by octet.
+   procedure Test_Declared_Unicode_Short_Name_Cluster (T : in out Lexer_Test) is
+      --@covers llr_8_parse.22
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Eacute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Args   : Vector := Empty_Vector (2);
+      Defs   : constant Lexer_Option_Def_Array :=
+        [1 => (Short_Name => 'a', Requires_Value => False),
+         2 => (Short_Name => Wide_Wide_Character'Val (16#E9#), Requires_Value => False),
+         3 => (Short_Name => 'b', Requires_Value => False)];
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, Utf8 (Argv ("-a" & Eacute & "b")));
+      Result := Tokenize_Args_With_Options (Args, Defs);
+
+      Assert (Is_Success (Result), "Declared cluster: Tokenize_Args_With_Options should succeed");
+      Assert_Token_Count (Result.Tokens, 3, "Declared cluster: three options");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "a", "Declared cluster: first option");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, Eacute, "Declared cluster: second option, two octets wide");
+      Assert_Token (Result.Tokens, 3, Tok.Short_Option, "b", "Declared cluster: third option");
+      Assert_Loc (Result.Tokens, 1, 1, 2, 2, "Declared cluster: a");
+      Assert_Loc (Result.Tokens, 2, 1, 3, 3, "Declared cluster: e-acute at code point 3");
+      Assert_Loc (Result.Tokens, 3, 1, 4, 4, "Declared cluster: b at code point 4 (octet 5)");
+   end Test_Declared_Unicode_Short_Name_Cluster;
+
+   --  S4-C r1: a declared multibyte option that takes a value, the value attached with no '=':
+   --  "-", e-acute, "val".  The value starts at code point 3, after the two-octet name.
+   procedure Test_Declared_Unicode_Short_Name_Attached_Value (T : in out Lexer_Test) is
+      --@covers llr_8_parse.22
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Eacute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Args   : Vector := Empty_Vector (2);
+      Defs   : constant Lexer_Option_Def_Array :=
+        [1 => (Short_Name => Wide_Wide_Character'Val (16#E9#), Requires_Value => True)];
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, Utf8 (Argv ("-" & Eacute & "val")));
+      Result := Tokenize_Args_With_Options (Args, Defs);
+
+      Assert (Is_Success (Result), "Attached value: Tokenize_Args_With_Options should succeed");
+      Assert_Token_Count (Result.Tokens, 2, "Attached value: option and value");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, Eacute, "Attached value: the declared e-acute option");
+      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "val", "Attached value: the rest of the cluster");
+      Assert_Loc (Result.Tokens, 1, 1, 2, 2, "Attached value: option");
+      Assert_Loc (Result.Tokens, 2, 1, 3, 5, "Attached value: val at code points 3 .. 5");
+   end Test_Declared_Unicode_Short_Name_Attached_Value;
+
    --  S2c: a multibyte long name and a multibyte value: the name spans code
    --  points 1 .. 6 of "--café=x", and the value 値 sits at code point 8.
    procedure Test_Location_Long_Multibyte_Name_And_Value (T : in out Lexer_Test) is
@@ -1467,9 +1581,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    begin
       --  Positional argument tests
       Result.Add_Test (Caller.Create ("Test_Single_Positional_Argument", Test_Single_Positional_Argument'Access));
-      Result.Add_Test
-        (Caller.Create
-           ("Test_Short_Option_Octet_Above_127_Is_U_FFFD", Test_Short_Option_Octet_Above_127_Is_U_FFFD'Access));
+      Result.Add_Test (Caller.Create ("Test_Short_Option_Non_ASCII_Text", Test_Short_Option_Non_ASCII_Text'Access));
       Result.Add_Test (Caller.Create ("Test_Multiple_Positional_Arguments", Test_Multiple_Positional_Arguments'Access));
       Result.Add_Test (Caller.Create ("Test_Positional_With_Special_Chars", Test_Positional_With_Special_Chars'Access));
 
@@ -1560,6 +1672,15 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test (Caller.Create ("Test_Equals_Option", Test_Equals_Option'Access));
       Result.Add_Test (Caller.Create ("Test_Combined_Special_Chars", Test_Combined_Special_Chars'Access));
       Result.Add_Test (Caller.Create ("Test_Special_Char_With_Value", Test_Special_Char_With_Value'Access));
+      Result.Add_Test (Caller.Create ("Test_Unicode_Short_Name", Test_Unicode_Short_Name'Access));
+      Result.Add_Test
+        (Caller.Create ("Test_Unicode_Short_Name_Attached_Value", Test_Unicode_Short_Name_Attached_Value'Access));
+      Result.Add_Test (Caller.Create ("Test_Unicode_Short_Name_Cluster", Test_Unicode_Short_Name_Cluster'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("Test_Non_ASCII_Decimal_Digit_Is_Short_Name", Test_Non_ASCII_Decimal_Digit_Is_Short_Name'Access));
+      Result.Add_Test
+        (Caller.Create ("Test_Combining_Mark_Is_Not_Short_Name", Test_Combining_Mark_Is_Not_Short_Name'Access));
 
       --  Regression tests for alphanumeric options
       Result.Add_Test (Caller.Create ("Test_Regression_Lowercase_Option", Test_Regression_Lowercase_Option'Access));
@@ -1580,7 +1701,8 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
       --  Declared '=' and quoted fragments (W1-RB B6/B7/T4)
       Result.Add_Test
-        (Caller.Create ("022: a declared '=' short option tokenizes", Test_Leveled_Equals_Is_Option'Access));
+        (Caller.Create
+           ("022: '=' is no short option, the separator role is kept", Test_Leveled_Equals_Is_Option'Access));
       Result.Add_Test
         (Caller.Create ("030: an explicit empty quoted word is kept", Test_Quoted_Empty_Word_Is_Argument'Access));
       Result.Add_Test (Caller.Create ("001: quote transitions inside a word", Test_Quoted_Fragment_In_Word'Access));
@@ -1594,6 +1716,14 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
         (Caller.Create
            ("S2c: short flag with multibyte value after '=' location",
             Test_Location_Short_Flag_Multibyte_Value'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("S4-C: declared Unicode short-name cluster and locations",
+            Test_Declared_Unicode_Short_Name_Cluster'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("S4-C: declared Unicode short name with attached value",
+            Test_Declared_Unicode_Short_Name_Attached_Value'Access));
       Result.Add_Test
         (Caller.Create
            ("S2c: long multibyte name and value locations", Test_Location_Long_Multibyte_Name_And_Value'Access));

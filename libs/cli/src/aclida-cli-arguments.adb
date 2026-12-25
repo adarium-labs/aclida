@@ -19,6 +19,7 @@
 --    @relation(FUNC-HELP-009)
 
 with Aclida.UTF_8.Case_Mapping;
+with Aclida.UTF_8.Simple_Case;
 
 package body Aclida.CLI.Arguments is
 
@@ -274,10 +275,10 @@ package body Aclida.CLI.Arguments is
    end Is_Declarable_Name;
 
    function Is_Declarable_Option_Name
-     (Long_Name : Aclida.UTF_8.UTF_8_String; Short_Name : Character_Type) return Boolean is
+     (Long_Name : Aclida.UTF_8.UTF_8_String; Short_Name : Aclida.CLI.Short_Names.Optional_Short_Name) return Boolean is
    begin
       if Long_Name'Length = 0 then
-         return Short_Name /= Character_Type'Val (0);
+         return Short_Name /= Aclida.CLI.Short_Names.No_Short;
       end if;
       return Is_Declarable_Name (Long_Name);
    end Is_Declarable_Option_Name;
@@ -870,7 +871,7 @@ package body Aclida.CLI.Arguments is
 
    function New_Flag
      (Long_Name           : Aclida.UTF_8.UTF_8_String := "";
-      Short_Name          : Character_Type := Character_Type'Val (0);
+      Short_Name          : Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       Description         : Aclida.UTF_8.UTF_8_String := "";
       Default_Value       : Boolean := False;
       Is_Deprecated       : Boolean := False;
@@ -1089,23 +1090,24 @@ package body Aclida.CLI.Arguments is
       return Aclida.UTF_8_Storage.Value (Argument_Instance.Name);
    end Get_Long_Name;
 
-   function Get_Short_Name (Argument_Instance : Argument_Access) return Character_Type is
+   function Get_Short_Name (Argument_Instance : Argument_Access) return Aclida.CLI.Short_Names.Optional_Short_Name is
    begin
       if Argument_Instance.all in Option'Class then
          return Option'Class (Argument_Instance.all).Short_Name;
       elsif Argument_Instance.all in Flag'Class then
          return Flag'Class (Argument_Instance.all).Short_Name;
       else
-         return Character_Type'Val (0);
+         return Aclida.CLI.Short_Names.No_Short;
       end if;
    end Get_Short_Name;
 
-   function Get_Short_Name (Flag_Instance : Flag_Access) return Character_Type is
+   function Get_Short_Name (Flag_Instance : Flag_Access) return Aclida.CLI.Short_Names.Optional_Short_Name is
    begin
       return Flag_Instance.Short_Name;
    end Get_Short_Name;
 
-   procedure Set_Short_Name (Argument_Instance : in out Option'Class; Short_Name : Character_Type) is
+   procedure Set_Short_Name
+     (Argument_Instance : in out Option'Class; Short_Name : Aclida.CLI.Short_Names.Optional_Short_Name) is
    begin
       Argument_Instance.Short_Name := Short_Name;
    end Set_Short_Name;
@@ -1143,7 +1145,7 @@ package body Aclida.CLI.Arguments is
       elsif Name'Length > 0 then
          return "--" & Name;
       else
-         return "-" & String'[1 => Get_Short_Name (Argument_Instance)];
+         return "-" & Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Get_Short_Name (Argument_Instance)));
       end if;
    end Get_Display_Name;
 

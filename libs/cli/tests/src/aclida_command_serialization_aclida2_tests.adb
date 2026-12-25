@@ -1705,7 +1705,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Cmd.Add_Option (Root_C, Sup.Def_Option (Short => 'v', Long => +"verbose", Requires_Value => True));
       Cmd.Add_Option (Root_C, Sup.Def_Option (Short => 'x', Long => +"xray", Requires_Value => True));
       Cmd.Add_Option
-        (Root_C, Sup.Def_Option (Short => Character_Type'Val (0), Long => +"longonly", Requires_Value => True));
+        (Root_C, Sup.Def_Option (Short => Wide_Wide_Character'Val (0), Long => +"longonly", Requires_Value => True));
       Cmd.Add_Option (Root_C, Sup.Def_Flag (Short => 'z', Long => +"zed"));
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Input := Ser.Make_Dump_Input (Reg, Root_Id);

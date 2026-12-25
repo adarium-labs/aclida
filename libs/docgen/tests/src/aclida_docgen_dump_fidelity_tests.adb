@@ -219,6 +219,16 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
      & " ] } }"
      & NL;
 
+   --  One option whose short alias is outside ASCII: the dump writes U+00E9 as
+   --  the JSON escape é, which the reader must decode to the UTF-8 octets.
+   Short_Alias_Document : constant String :=
+     "{ ""opencli"": ""0.1"", ""schema"": ""aclida-2"", ""info"": { ""title"": ""app"", ""version"": """" },"
+     & NL
+     & " ""command"": { ""name"": ""app"", ""description"": ""App"", ""options"": ["
+     & NL
+     & "   { ""name"": ""--color"", ""aliases"": [ ""-é"" ], ""description"": ""Colour the output"" } ] } }"
+     & NL;
+
    --  The same envelope with an exit-code entry that has no "code".
    Codeless_Exit_Document : constant String :=
      "{ ""opencli"": ""0.1"", ""schema"": ""aclida-2"", ""info"": { ""title"": ""app"", ""version"": """" },"
@@ -348,6 +358,9 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    --  @relation(FUNC-MKDN-008) @relation(REQ-MAN-009) @relation(REQ-IRJSON-015)
    procedure Test_Negation_Spelling_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(FUNC-MKDN-017) @relation(REQ-MKDN-005)
+   procedure Test_Markdown_Unicode_Short_Alias (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    --  @relation(REQ-MAN-001) @relation(REQ-IRJSON-019) @relation(REQ-IRJSON-020) @relation(REQ-IRJSON-003)
    procedure Test_Reader_Aclida2_Facets (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -385,6 +398,10 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
         (T, Test_Markdown_Scoped_Environments'Access, "Markdown: Environment lists the standalone entities in scope");
       Register_Routine
         (T, Test_Negation_Spelling_Parity'Access, "man and Markdown: --[no-]name for negatable flags only");
+      Register_Routine
+        (T,
+         Test_Markdown_Unicode_Short_Alias'Access,
+         "Markdown: a short alias decoded from a é escape keeps its UTF-8 octets");
       Register_Routine
         (T, Test_Reader_Aclida2_Facets'Access, "aclida-2: typed values, defaults, arity, builtin, metadata, commands");
       Register_Routine
@@ -666,6 +683,27 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
          Assert (not Has (Md, "[no-]level") and then Has (Md, "`--level LEVEL`"), "a valued option is not wrapped");
       end;
    end Test_Negation_Spelling_Parity;
+
+   procedure Test_Markdown_Unicode_Short_Alias (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, the cited LLR llr_23_markdown_docs.33 is review-verified (no test verification)
+      pragma Unreferenced (T);
+      --  U+00E9 as UTF-8 octets (C3 A9), kept out of the source as text.
+      E_Acute : constant String := [Character'Val (16#C3#), Character'Val (16#A9#)];
+      D       : constant Model.Document := Read_Ok (Short_Alias_Document);
+      Color   : constant Model.Option_Node := D.Root.all.Options.First_Element;
+      R       : constant Renderer.Render_Results.Result :=
+        Aclida_Docgen.Markdown_Renderer.Render_Markdown_Tree (D, Tool_Options (Aclida_Docgen.Options.Format_Markdown));
+   begin
+      Assert (Renderer.Render_Results.Is_Success (R), "the Markdown pages render");
+      declare
+         Md : constant String := Page (Renderer.Render_Results.Get_Value (R), "app.md");
+      begin
+         Assert
+           (To_String (Color.Aliases.First_Element) = "-" & E_Acute,
+            "the é escape decodes to the two UTF-8 octets of U+00E9");
+         Assert (Has (Md, ", -" & E_Acute & "`"), "Markdown: the non-ASCII short alias keeps its UTF-8 octets: " & Md);
+      end;
+   end Test_Markdown_Unicode_Short_Alias;
 
    procedure Test_Reader_Aclida2_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test

@@ -26,7 +26,6 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 
 package Hook_Points_Handlers is
 

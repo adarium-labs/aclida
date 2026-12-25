@@ -4820,7 +4820,7 @@ package body Aclida_Captured_Run_Tests is
          Sub,
          Args.New_Flag
            (Long_Name          => "quiet",
-            Short_Name         => Character_Type'Val (Character'Pos ('q')),
+            Short_Name         => Wide_Wide_Character'Val (Character'Pos ('q')),
             Description        => "Quiet",
             No_Negation        => True,
             Hide_Default_Value => True));

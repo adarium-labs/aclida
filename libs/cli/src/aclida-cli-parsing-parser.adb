@@ -12,6 +12,7 @@
 --    @relation(FUNC-PARSE-027)
 
 with Aclida.CLI.Arity;
+with String_Types; use String_Types;
 with Aclida.CLI.Diagnostic_Token_Cuts;
 
 package body Aclida.CLI.Parsing.Parser
@@ -85,7 +86,7 @@ is
 
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Option
-     (Short          : Character_Type;
+     (Short          : Aclida.CLI.Short_Names.Optional_Short_Name;
       Long           : Aclida.UTF_8.UTF_8_String;
       Requires_Value : Boolean := True;
       Description    : Aclida.UTF_8.UTF_8_String := "";
@@ -130,7 +131,7 @@ is
 
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Short_Option
-     (Short          : Character_Type;
+     (Short          : Aclida.CLI.Short_Names.Optional_Short_Name;
       Requires_Value : Boolean := True;
       Description    : Aclida.UTF_8.UTF_8_String := "";
       Is_Variadic    : Boolean := False;
@@ -152,8 +153,9 @@ is
 
    --  @relation(FUNC-PARSE-024)
    function Def_Flag
-     (Short : Character_Type; Long : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "")
-      return Option_Def is
+     (Short       : Aclida.CLI.Short_Names.Optional_Short_Name;
+      Long        : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String := "") return Option_Def is
    begin
       return
         (Short_Name       => Short,
@@ -219,7 +221,9 @@ is
    begin
       case Token.Kind is
          when Tok.Short_Option =>
-            return Token_Value'Length = 1 and then Token_Value (Token_Value'First) = Opt.Short_Name;
+            return
+              Opt.Short_Name /= Aclida.CLI.Short_Names.No_Short
+              and then Token_Value = Tok.Short_Option_Text (Opt.Short_Name);
 
          when Tok.Long_Option  =>
             return

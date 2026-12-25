@@ -59,7 +59,7 @@ package body Aclida_Occurrence_Policy_Tests is
       return Args.Argument_Access
    is (String_Args.Create_Option
          (Long_Name   => Long,
-          Short_Name  => Character_Type'Val (Character'Pos (Short)),
+          Short_Name  => Wide_Wide_Character'Val (Character'Pos (Short)),
           Description => "A name",
           Occurrences => Policy));
 

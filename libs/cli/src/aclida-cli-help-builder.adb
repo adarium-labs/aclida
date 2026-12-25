@@ -17,6 +17,8 @@
 --    @relation(FUNC-HELP-015)
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Short_Names;
+with Aclida.UTF_8.Simple_Case;
 with Aclida.CLI.Environment;
 with Aclida.Containers.String_Vectors;
 with Aclida.CLI.I18n.Call_Sites;
@@ -398,12 +400,11 @@ is
    function Build_Left_Column
      (Arg : Args.Argument_Access; Default_Policy : Occ.Occurrence_Policy := Occ.Single) return String_Type
    is
-      Long_Name  : constant String_Type := To_String_Type (Args.Get_Name (Arg));
-      Short_CT   : constant Character_Type := Args.Get_Short_Name (Arg);
-      Short_Null : constant Character_Type := Character_Type'Val (0);
-      Has_Short  : constant Boolean := Short_CT /= Short_Null;
-      Is_Flg     : constant Boolean := Args.Is_Flag (Arg);
-      Long_Pfx   : constant String_Type :=
+      Long_Name : constant String_Type := To_String_Type (Args.Get_Name (Arg));
+      Short_CT  : constant Aclida.CLI.Short_Names.Optional_Short_Name := Args.Get_Short_Name (Arg);
+      Has_Short : constant Boolean := Short_CT /= Aclida.CLI.Short_Names.No_Short;
+      Is_Flg    : constant Boolean := Args.Is_Flag (Arg);
+      Long_Pfx  : constant String_Type :=
         (if Is_Flg and then not Args.Has_Negation_Suppressed (Arg)
          then To_String_Type ("--[no-]")
          else To_String_Type ("--"));
@@ -440,7 +441,11 @@ is
          then Variadic_Ellipsis
          else Empty_String);
 
-      Short_ST : constant String_Type := (if Has_Short then From_Character (Short_CT) else Empty_String);
+      --  The short name's text is its UTF-8 bytes, never a Character'Val of the code point.
+      Short_ST : constant String_Type :=
+        (if Has_Short
+         then To_String_Type (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Short_CT)))
+         else Empty_String);
 
       --  Optional-value option (FUNC-HELP-021 AC1/AC2): the placeholder is
       --  bracketed and glued with '=': --color[=<COLOR>], --tags[=<TAGS…>].
@@ -720,9 +725,10 @@ is
 
       --  Conflict-resolved short names, as the parser accepts them
       --  (FUNC-HELP-017, FUNC-PARSE-027).
-      Help_Short    : constant Character_Type := Root.Builtin_Help_Short_Name (Root_Cmd, Target);
-      Version_Short : constant Character_Type := Root.Builtin_Version_Short_Name (Root_Cmd);
-      No_Short      : constant Character_Type := Character_Type'Val (0);
+      Help_Short    : constant Aclida.CLI.Short_Names.Optional_Short_Name :=
+        Root.Builtin_Help_Short_Name (Root_Cmd, Target);
+      Version_Short : constant Aclida.CLI.Short_Names.Optional_Short_Name := Root.Builtin_Version_Short_Name (Root_Cmd);
+      No_Short      : constant Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
 
       N : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Target);
 
@@ -775,7 +781,13 @@ is
          Version_E : Definition_Entry;
       begin
          Help_E.Left_Column :=
-           To_String_Type ("-") & From_Character (Help_Short) & To_String_Type (", --") & Builtin_Help_Long;
+           (if Help_Short = No_Short
+            then To_String_Type ("--") & Builtin_Help_Long
+            else
+              To_String_Type ("-")
+              & To_String_Type (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Help_Short)))
+              & To_String_Type (", --")
+              & Builtin_Help_Long);
          Help_E.Right_Column := Builtin_Help_Desc;
          Help_E.Is_Hidden := False;
          Help_E.Is_Deprecated := False;
@@ -787,7 +799,7 @@ is
                then To_String_Type ("--") & Builtin_Version_Long
                else
                  To_String_Type ("-")
-                 & From_Character (Version_Short)
+                 & To_String_Type (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Version_Short)))
                  & To_String_Type (", --")
                  & Builtin_Version_Long);
             Version_E.Right_Column := Builtin_Version_Desc;
