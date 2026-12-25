@@ -7,6 +7,7 @@
 
 with Aclida.UTF_8;
 with Ada.Strings.Fixed;
+with String_Types; use String_Types;
 with Ada.Text_IO;
 
 with Aclida.CLI.Types;

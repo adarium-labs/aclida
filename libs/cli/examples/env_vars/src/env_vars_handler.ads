@@ -5,7 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Integers;

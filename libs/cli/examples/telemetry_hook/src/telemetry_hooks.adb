@@ -10,6 +10,7 @@ with Ada.Text_IO;
 
 with Aclida.CLI.Arguments;
 with Aclida.UTF_8;
+with String_Types; use String_Types;
 
 with Telemetry_Config;
 with Telemetry_Handlers;

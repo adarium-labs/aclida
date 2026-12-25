@@ -141,12 +141,12 @@ package body Aclida_Diagnostics_Rendering_Tests is
       pragma Unreferenced (T);
       TAB : constant Character := Ada.Characters.Latin_1.HT;
    begin
-      Assert_Text (To_UTF_8 (Render.Quote_Token (+"--port=8080")), "--port=8080", "safe token");
-      Assert_Text (To_UTF_8 (Render.Quote_Token (+"a b")), "'a b'", "space");
-      Assert_Text (To_UTF_8 (Render.Quote_Token (+"it's")), "'it'\''s'", "single quote");
-      Assert_Text (To_UTF_8 (Render.Quote_Token (+"")), "''", "empty");
-      Assert_Text (To_UTF_8 (Render.Quote_Token (+("a" & TAB & "b"))), "'a\x09b'", "control");
-      Assert_Text (To_UTF_8 (Render.Quote_Token (+"$HOME")), "'$HOME'", "shell metacharacter");
+      Assert_Text (Render.Quote_Token ("--port=8080"), "--port=8080", "safe token");
+      Assert_Text (Render.Quote_Token ("a b"), "'a b'", "space");
+      Assert_Text (Render.Quote_Token ("it's"), "'it'\''s'", "single quote");
+      Assert_Text (Render.Quote_Token (""), "''", "empty");
+      Assert_Text (Render.Quote_Token (("a" & TAB & "b")), "'a\x09b'", "control");
+      Assert_Text (Render.Quote_Token ("$HOME"), "'$HOME'", "shell metacharacter");
    end Test_Quote_Token;
 
    --  FUNC-DIAG-002 AC1
@@ -663,6 +663,61 @@ package body Aclida_Diagnostics_Rendering_Tests is
       end;
    end Test_Window_Clamp_At_End;
 
+   --  A89: a wide character (CJK_TOKEN) takes two cells and a combining mark none;
+   --  the carets are drawn under the cells of the token, not under its code points.
+   procedure Test_Wide_And_Combining_Cells (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: display-width carets (A89) and the redacted excerpt (A86) are in llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      --  U+65E5 U+672C (two wide characters, two cells each)
+      CJK_TOKEN       : constant String :=
+        Character'Val (16#E6#)
+        & Character'Val (16#97#)
+        & Character'Val (16#A5#)
+        & Character'Val (16#E6#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#AC#);
+      --  e, U+0301 (combining acute, no cell), x
+      COMBINING_TOKEN : constant String := "e" & Character'Val (16#CC#) & Character'Val (16#81#) & "x";
+      Wide            : Diag.Diagnostic := Diag.Error ("unexpected-value", Text ("value rejected"));
+      Combined        : Diag.Diagnostic := Diag.Error ("unexpected-value", Text ("value rejected"));
+      Redacted        : Diag.Diagnostic := Diag.Error ("unexpected-value", Text ("value rejected"));
+      Wide_Argv       : Diag.String_List;
+      Combined_Argv   : Diag.String_List;
+      Redacted_Argv   : Diag.String_List;
+   begin
+      Wide_Argv.Append ("app");
+      Wide_Argv.Append (CJK_TOKEN);
+      Wide_Argv.Append ("-x");
+      Diag.Set_Argv (Wide, Wide_Argv);
+      Diag.Add_Span (Wide, Diag.Token_Span (1, Diag.Primary, Text ("bad")));
+      Assert_Text
+        (Plain_Text (Render.Render (Wide)),
+         "error: value rejected" & LF & "  |" & LF & "  | app " & CJK_TOKEN & " -x" & LF & "  |     ^^ bad" & LF,
+         "wide characters take two cells");
+
+      Combined_Argv.Append ("app");
+      Combined_Argv.Append (COMBINING_TOKEN);
+      Combined_Argv.Append ("-y");
+      Diag.Set_Argv (Combined, Combined_Argv);
+      Diag.Add_Span (Combined, Diag.Token_Span (1, Diag.Primary, Text ("bad")));
+      Assert_Text
+        (Plain_Text (Render.Render (Combined)),
+         "error: value rejected" & LF & "  |" & LF & "  | app " & COMBINING_TOKEN & " -y" & LF & "  |     ^^^ bad" & LF,
+         "a combining mark takes no cell");
+
+      --  A secret token shows the fixed marker, and the carets follow the marker.
+      Redacted_Argv.Append ("app");
+      Redacted_Argv.Append ("hunter2");
+      Redacted_Argv.Append ("-y");
+      Diag.Set_Argv (Redacted, Redacted_Argv);
+      Diag.Add_Redacted_Token (Redacted, 1);
+      Diag.Add_Span (Redacted, Diag.Token_Span (1, Diag.Primary, Text ("bad")));
+      Assert_Text
+        (Plain_Text (Render.Render (Redacted)),
+         "error: value rejected" & LF & "  |" & LF & "  | app *** -y" & LF & "  |     ^^^ bad" & LF,
+         "redacted token shows the marker");
+   end Test_Wide_And_Combining_Cells;
+
    overriding
    procedure Register_Tests (T : in out Rendering_Test) is
       use AUnit.Test_Cases.Registration;
@@ -684,6 +739,8 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Register_Routine (T, Test_Quoted_Range_Span'Access, "A89/A86: quoted character-range span geometry");
       Register_Routine (T, Test_Window_Partial_Primary'Access, "A89/A91: partial primary span clipped to the window");
       Register_Routine (T, Test_Window_Clamp_At_End'Access, "A89/A91: window clamp at the end of a long line");
+      Register_Routine
+        (T, Test_Wide_And_Combining_Cells'Access, "A89: wide and combining cells, redacted token (byte output)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

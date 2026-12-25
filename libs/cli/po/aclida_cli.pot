@@ -1034,7 +1034,7 @@ msgctxt "label"
 msgid "for the argument '{0}'"
 msgstr ""
 
-#: src/aclida-cli-diagnostics-rendering.adb:825
+#: src/aclida-cli-diagnostics-rendering.adb:856
 msgctxt "label"
 msgid "related token"
 msgstr ""
@@ -1108,7 +1108,7 @@ msgctxt "note"
 msgid "the value of '{0}' comes from the configuration provider '{1}'"
 msgstr ""
 
-#: src/aclida-cli-diagnostics-rendering.adb:828
+#: src/aclida-cli-diagnostics-rendering.adb:859
 msgctxt "note"
 msgid "{0}: {1}"
 msgstr ""
@@ -1153,22 +1153,22 @@ msgctxt "section-title"
 msgid "Topics:"
 msgstr ""
 
-#: src/aclida-cli-diagnostics-rendering.adb:853 src/aclida-cli-errors.adb:244
+#: src/aclida-cli-diagnostics-rendering.adb:878 src/aclida-cli-errors.adb:244
 msgctxt "severity"
 msgid "error"
 msgstr ""
 
-#: src/aclida-cli-diagnostics-rendering.adb:868
+#: src/aclida-cli-diagnostics-rendering.adb:893
 msgctxt "severity"
 msgid "help"
 msgstr ""
 
-#: src/aclida-cli-diagnostics-rendering.adb:871 src/aclida-cli-diagnostics-rendering.adb:874
+#: src/aclida-cli-diagnostics-rendering.adb:896 src/aclida-cli-diagnostics-rendering.adb:899
 msgctxt "severity"
 msgid "note"
 msgstr ""
 
-#: src/aclida-cli-diagnostics-rendering.adb:854
+#: src/aclida-cli-diagnostics-rendering.adb:879
 msgctxt "severity"
 msgid "warning"
 msgstr ""

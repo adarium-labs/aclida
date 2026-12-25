@@ -33,6 +33,19 @@
 --    * Columns are code points (Aclida.Terminal v1 width).
 --    * The severity words (error, warning, help, note) are translated here
 --      (msgctxt "severity"); the value keeps the untranslated severity.
+--    * Text in, text out: the argv tokens, the labels and the highlighted
+--      texts are UTF-8 and are decoded to code points (one Wide_Wide_Character
+--      per scalar value, Aclida.UTF_8.Case_Mapping.Decode_Run); the rendered
+--      block is a Terminal_Buffer.
+--    * Geometry (A86, A89), mixed and kept byte for byte:
+--        - the column where a kept token starts, the gaps, and the columns of
+--          a span inside a token (its First .. Last) are terminal cells
+--          (Umwi.Count per code point: a combining mark takes none, a wide
+--          character two, an escape its printed width);
+--        - the whole-token span (First = Last = 0) and the length of the
+--          quoted token (QL) are code points, as are the label lengths;
+--        - a redacted token is shown as the fixed marker in both its raw
+--          and its quoted form, so the carets follow the marker.
 --
 --  External Effects: None beyond the translation seam consultation.
 --  Thread Safety:   Inherits the process-wide seam posture of I18n.
@@ -47,7 +60,7 @@
 --    - ADR-0030 (primary), ADR-0019 (Aclida.Terminal)
 
 with Aclida.Terminal;
-with String_Types;
+with Aclida.UTF_8;
 with Termicap.Dimensions;
 
 package Aclida.CLI.Diagnostics.Rendering
@@ -65,7 +78,7 @@ is
    --  printable characters; '' when empty; otherwise between single
    --  quotes with ' written '\'' and a control character written \xNN.
    --  @relation(FUNC-DIAG-003)
-   function Quote_Token (Token : String_Types.String_Type) return String_Types.String_Type;
+   function Quote_Token (Token : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    --  One diagnostic block, ending with a line feed.
    --  @relation(FUNC-DIAG-002) @relation(FUNC-DIAG-004)

@@ -28,7 +28,6 @@
 
 with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
-with String_Types; use String_Types;
 
 package Telemetry_Hooks is
 

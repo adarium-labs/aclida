@@ -10,10 +10,11 @@
 --    @relation(FUNC-DIAG-003)
 --    @relation(FUNC-DIAG-004)
 
-with Aclida.CLI.Text_Seam;
 with Ada.Containers.Indefinite_Vectors;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.Conversion_Boundary;
+with Aclida.UTF_8.Case_Mapping;
+with Aclida.UTF_8.Simple_Case;
+with String_Types;
 with Aclida.Defaults;
 with Aclida.Style;
 with Umwi;
@@ -36,6 +37,35 @@ package body Aclida.CLI.Diagnostics.Rendering is
    ELLIPSIS : constant WWC := WWC'Val (16#2026#);
 
    function Cat (Left, Right : String_Type) return String_Type renames String_Types."&";
+
+   --  The code points of a UTF-8 text: one Wide_Wide_Character per scalar
+   --  value (the input is well formed, so every sequence is canonical).
+   function Code_Points (S : Aclida.UTF_8.UTF_8_String) return WWS
+   is (Aclida.UTF_8.Case_Mapping.Decode_Run (S));
+
+   --  The UTF-8 text of a sequence of code points: the bytes of each code
+   --  point, in order, with no byte-order mark and no normalisation.
+   function Encode (W : WWS) return Aclida.UTF_8.UTF_8_String is
+      Total : Natural := 0;
+   begin
+      for C of W loop
+         Total := Total + Aclida.UTF_8.Simple_Case.UTF_8_Of (WWC'Pos (C))'Length;
+      end loop;
+      declare
+         Result : String (1 .. Total);
+         Pos    : Natural := 0;
+      begin
+         for C of W loop
+            declare
+               Bytes : constant String := Aclida.UTF_8.Simple_Case.UTF_8_Of (WWC'Pos (C));
+            begin
+               Result (Pos + 1 .. Pos + Bytes'Length) := Bytes;
+               Pos := Pos + Bytes'Length;
+            end;
+         end loop;
+         return Result;
+      end;
+   end Encode;
 
    ---------------------------------------------------------------------------
    --  Styles
@@ -121,8 +151,8 @@ package body Aclida.CLI.Diagnostics.Rendering is
       end;
    end Quote_WW;
 
-   function Quote_Token (Token : String_Type) return String_Type
-   is (From_Wide_Wide_String (Quote_WW (Aclida.CLI.Conversion_Boundary.To_Wide (Token))));
+   function Quote_Token (Token : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Encode (Quote_WW (Code_Points (Token))));
 
    --  A89: terminal display width, via umwi (the project's Unicode width
    --  facility, also used by Aclida.Style / Aclida.Reflow).  A zero-width
@@ -194,11 +224,11 @@ package body Aclida.CLI.Diagnostics.Rendering is
 
    --  The rendered text of a translated text, as the String_Type the renderer works on
    --  (the same octets, A-U5c: the renderer keeps its String_Type helpers).
-   function Label_Text (Item : Translated_Text) return String_Type
-   is (To_String_Type (Aclida.CLI.I18n.Text (Item)));
+   function Label_Text (Item : Translated_Text) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.I18n.Text (Item));
 
-   function WW_Length (S : String_Type) return Natural
-   is (Aclida.CLI.Conversion_Boundary.To_Wide (S)'Length);
+   function WW_Length (S : Aclida.UTF_8.UTF_8_String) return Natural
+   is (Code_Points (S)'Length);
 
    --  The shown line: the kept tokens separated by one space, each run of
    --  dropped tokens replaced by one ELLIPSIS item.  Starts receives the
@@ -382,7 +412,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
          if S.Visible then
             Max_C2 := Natural'Max (Max_C2, S.C2);
             Max_Label := Natural'Max (Max_Label, WW_Length (Label_Text (S.Label)));
-            if Length (Label_Text (S.Label)) > 0 then
+            if Label_Text (S.Label)'Length > 0 then
                --  Insertion sort by C1 (stable)
                declare
                   J : Natural := Count;
@@ -430,7 +460,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
                   Put_Text
                     (Marker,
                      Max_C2 + 2,
-                     Aclida.CLI.Conversion_Boundary.To_Wide (Label_Text (Labeled (Count).Label)),
+                     Code_Points (Label_Text (Labeled (Count).Label)),
                      Cell_Of (Labeled (Count).Kind));
                   Hanging := Count - 1;
                else
@@ -453,10 +483,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
                   Label (Labeled (J).C1) := (C => '|', S => Cell_Of (Labeled (J).Kind));
                end loop;
                Put_Text
-                 (Label,
-                  Labeled (K).C1,
-                  Aclida.CLI.Conversion_Boundary.To_Wide (Label_Text (Labeled (K).Label)),
-                  Cell_Of (Labeled (K).Kind));
+                 (Label, Labeled (K).C1, Code_Points (Label_Text (Labeled (K).Label)), Cell_Of (Labeled (K).Kind));
                Result := Result & Row_Buffer (Bars, Severity) & Row_Buffer (Label, Severity);
             end;
          end loop;
@@ -502,16 +529,17 @@ package body Aclida.CLI.Diagnostics.Rendering is
       Result : Wide_Tokens;
    begin
       for I in 1 .. Natural (Args.Length) loop
-         Result.Append (Aclida.CLI.Conversion_Boundary.To_Wide (To_String_Type (Args.Element (I))));
+         Result.Append (Code_Points (Args.Element (I)));
       end loop;
       return Result;
    end Wide_Argv;
 
    --  Text styled by its highlights; Bold for the message line.
    function Highlighted
-     (D : Diagnostic; Argv_Wide : Wide_Tokens; Text : String_Type; Bold : Boolean) return Term.Terminal_Buffer
+     (D : Diagnostic; Argv_Wide : Wide_Tokens; Text : Aclida.UTF_8.UTF_8_String; Bold : Boolean)
+      return Term.Terminal_Buffer
    is
-      W      : constant WWS := Aclida.CLI.Conversion_Boundary.To_Wide (Text);
+      W      : constant WWS := Code_Points (Text);
       Marks  : array (W'Range) of Mark_Kind := [others => No_Mark];
       Quote  : constant Wide_Wide_Character := ''';
       Result : Term.Terminal_Buffer := Term.Empty_Buffer;
@@ -544,7 +572,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
             H : constant Highlight := Highlight_At (D, K);
          begin
             Mark
-              (Aclida.CLI.Conversion_Boundary.To_Wide (To_String_Type (Get_Text (H))),
+              (Code_Points (Get_Text (H)),
                (case Get_Role (H) is
                   when Highlight_Name    => Name_Mark,
                   when Highlight_Invalid => Invalid_Mark,
@@ -655,7 +683,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
             --  Raw, so span carets and underlines stay aligned with the
             --  redacted excerpt.
             declare
-               Marker : constant WWS := Aclida.CLI.Conversion_Boundary.To_Wide (To_String_Type (Redacted_Marker));
+               Marker : constant WWS := Code_Points (Redacted_Marker);
             begin
                Raw.Append (Marker);
                Q.Append (Marker);
@@ -821,23 +849,17 @@ package body Aclida.CLI.Diagnostics.Rendering is
                      else
                         S.Visible := False;
                         declare
-                           Lbl : constant String_Type :=
-                             (if Length (Label_Text (S.Label)) > 0
+                           Lbl : constant Aclida.UTF_8.UTF_8_String :=
+                             (if Label_Text (S.Label)'Length > 0
                               then Label_Text (S.Label)
-                              else To_String_Type (Calls.Tr ("related token", "label")));
+                              else Calls.Tr ("related token", "label"));
                         begin
                            Dropped.Append
                              (Calls.Tr_Text
                                 (Msgid   => "{0}: {1}",
                                  Ctxt    => "note",
-                                 Params  =>
-                                   [1 => Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Lbl)),
-                                    2 =>
-                                      Calls.To_Param
-                                        (Aclida.CLI.Text_Seam.Message_Text_Of (From_Wide_Wide_String (Q (S.Token))))],
-                                 Default =>
-                                   Aclida.CLI.Text_Seam.Message_Text_Of
-                                     (Cat (Lbl, Cat (To_String_Type (": "), From_Wide_Wide_String (Q (S.Token)))))));
+                                 Params  => [1 => Calls.To_Param (Lbl), 2 => Calls.To_Param (Encode (Q (S.Token)))],
+                                 Default => Lbl & ": " & Encode (Q (S.Token))));
                         end;
                      end if;
                   end loop;
@@ -859,7 +881,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
       Result    : Term.Terminal_Buffer :=
         Term.Append_Newline
           (Term.Styled (Severity_Style (Severity (D)), Word)
-           & Highlighted (D, Argv_Wide, Cat (To_String_Type (": "), Label_Text (Message (D))), Bold => True));
+           & Highlighted (D, Argv_Wide, ": " & Label_Text (Message (D)), Bold => True));
       Dropped   : Text_Vectors.Vector;
    begin
       if Span_Count (D) > 0 and then not Diagnostics.Argv (D).Is_Empty then
