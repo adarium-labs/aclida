@@ -133,7 +133,7 @@ package body Aclida_Validation_Truncation_Tests is
       Chain  : Validator_Chain := Create_Chain;
       Result : Aggregate_Result := Create_Aggregate;
    begin
-      Runs  := 0;
+      Runs := 0;
       Trace := [others => 0];
       Add_String_Validator (Chain, Step_One_Failing'Access);
       Add_String_Validator (Chain, Step_Two_Failing'Access);
