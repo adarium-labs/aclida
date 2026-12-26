@@ -1036,3 +1036,48 @@ Comparaison : concordance sur « preuve complète non triviale » et « limitati
 - Fix A-U5c-16 commité : 994de1f2 (Haiku 827da653, archivé ; build RC 0). gmake format reformate le test validation_truncation de S5b (non formaté → pre-review FORMAT) → commit style par Haiku ad0aaa09-5921-49be-92c4-95ec5976141f. Ensuite Terra du correctif (994de1f2 + style).
 - Style c077ba2e (Haiku ad0aaa09, archivé ; diff -w vide, build RC 0). Terra correctif ccd00e64-3b8b-4ff0-a72d-bf7ce5917970 (aad8904e..c077ba2e). Runner closing diagnostic 2d89ecd3 toujours en vol.
 - Terra correctif (ccd00e64, archivé) : SHIPS, aucun finding. Revue de lot : 1 refus (résidu lexer) → corrigé A-U5c-16 → SHIPS. Candidat final = commit docs ci-dessous ; local gmake test + closing VPS dessus.
+- Candidat final 5391420a. En vol : runner closing diagnostic 2d89ecd3 (aad8904e) ; runner local 2c32a186-3c65-4331-bec1-8be64e961f25 (build, gmake test, e2e, check-client, 3 sondes, pot, ci-local-fast sur 5391420a ; /tmp/u5c-s6-local/rc.txt). Closing VPS sur 5391420a après le diagnostic.
+- Parent : ci-local-fast retiré du runner local (steer 2c32a186) → au VPS DETACH=1 après le closing sur 5391420a.
+- Runner local 2c32a186 (archivé) : sur 5391420a build, gmake test COMPLET (8 suites, 0 échec, 3309 cli), e2e, check-client, 3 sondes, pot : RC 0 (vérifié /tmp/u5c-s6-local/rc.txt). ci-local-fast retiré (VPS). Attente : runner closing diagnostic 2d89ecd3.
+- Closing DIAGNOSTIC (runner 2d89ecd3, archivé) run a142bdd3ed9b4c21abd2b4e9844dfa98 sur aad8904e : state=failed.
+  RC 0 : build ×4, build-all-crates, test-cli, e2e, prove (2522 s), prove-diff ×7 (cli 66/111 NEW 0 FIXED 45 ; common 8/8 ;
+  style 8/8 ; autres 0), flow, reqs, pot, dco. RC 2 : coverage (ratchet : boundary_cuts.ads 0→1, command.ads 3→4,
+  diagnostic_token_cuts.adb 0→1, errors.adb 29→31, parsing-parser.adb 85→86) ; pre-review FORMAT (test validation_truncation,
+  déjà corrigé par c077ba2e). MASKING PASS avec 4 NEEDS-EVIDENCE préexistants (i18n.ads:325/357/426, lexer.adb:777) → rapport.
+  VPS 75 %. → tâche coverage (tests sur les 6 violations nouvelles ; inatteignable = STOP/question).
+- En vol : Sonnet coverage 241a3b9a-82a0-4a5b-9963-64e28117da25 (6 violations nouvelles, tests, VPS coverage). Ensuite closing complet + ci-local-fast au VPS sur le SHA final.
+- Coverage (Sonnet 241a3b9a, archivé) : 41ab2091 + 376b45dc (tests : accesseurs d'erreur, débordement Max_Nodes de
+  Process_Token llr_8_parse.50, Same_Option de command.ads ; 3312 tests 0 échec local). VPS e148c95d…9e0 : coverage encore
+  RC≠0 sur 2 violations classées INATTEIGNABLES : (1) boundary_cuts.ads:28 `Is_Boundary` (expression function des
+  Pre/Post de Cut et des lemmes ; sortie FALSE seulement si Pre violée) ; (2) diagnostic_token_cuts.adb:190 `Decimal_Image`
+  `First < 10 and then …` (appelants : constantes ≥ 10 Max_Tokens/Max_Nodes/MAX_UNKNOWN_PARAMETERS ; paquet privé).
+  Deux tests citent `--@covers none` (accesseurs d'erreur, Same_Option) → à juger.
+## Position orchestrateur (écrite AVANT l'avis Astra) sur les 2 inatteignables (unités PRIVÉES → consensus, règle 16)
+- (1) Is_Boundary : si elle n'est utilisée que dans des contrats et du code fantôme, la déclarer `Ghost` (c'est sa nature) ;
+  sinon (usage exécutable) la question devient humaine. Pas d'exemption (unité SPARK On).
+- (2) Decimal_Image : `Pre => Value >= 10` (tous les appelants réels sont des constantes ≥ 10, paquet privé) et retrait du
+  conjoint `First < 10 and then` devenu prouvablement vrai (SPARK way : contrat au lieu de garde) ; preuve à refaire au VPS.
+- En vol : Astra 255266b5-7489-48b0-b0ee-569c9c83c3a6 (avis aveugle sur les 2 inatteignables de couverture).
+## Avis Astra 255266b5 (lu APRÈS ma position) — archivé
+(1) Is_Boundary : tous les usages sont contrats/invariants/assertions/fantôme (boundary_cuts, lexer, diagnostic_token_cuts,
+i18n) ; FALSE légal (offset de continuation) ; → `Ghost` simple ; précédent mesuré workflow/track2-p7e/study.md:47 (4
+obligations → 0). CONCORDANT → O-U5c-23.
+(2) Decimal_Image : ATTEIGNABLE — Capacity_Text passe Max_Tokens / Max_Nodes, configurables par Alire 1..10000
+(libs/cli/alire.toml:14) ; ma prémisse « constantes ≥ 10 » est FAUSSE, ma Pre Value >= 10 casserait une config légale.
+→ test AUnit (unité enfant de Aclida.CLI) sur Capacity_Text ("tokens", 1). Je me rallie → O-U5c-24 (ralliement, écart
+noté au rapport). Pas d'API publique, pas d'exemption.
+- En vol : Haiku 877e25e0-301b-45ff-98a3-dc0b29bccc0a (Ghost Is_Boundary + test Capacity_Text("tokens",1) + VPS coverage). Puis Terra des commits coverage, closing complet + ci-local-fast, gmake test local, report.
+- 877e25e0 : Ghost sur Is_Boundary REFUSÉ par le compilateur (« incompatible ghost policies » : Ghost Ignore vs Pre/Post
+  Check de Cut/Prefix/Part/Kept_Octets) → O-U5c-23 RÉVISÉ : test direct via seam (TRUE offsets 0 et 2, FALSE offset 1 sur
+  C3 A9 ; FALSE légal selon Astra 255266b5) ; source inchangée. Test O-U5c-24 fait (Test_Capacity_Text_Single_Digit_Limit,
+  llr_8_parse.50, 3313 tests verts). Puis commit + VPS coverage.
+- Parent (2026-12-26) : (1) inatteignable → voie SPARK d'abord (Pre, sous-type, not null, Post prouvée), question humaine
+  seulement si impossible ou API publique non décidée, exemption Xcov en dernier recours (frontière Off). Ici aucun
+  inatteignable restant : les 2 « U » se sont révélées atteignables/testables. (2) DÉVIATION au rapport : check-coverage
+  exigé après S4 et avant S6 (plan.md l. 25, P4) n'a pas tourné → régression découverte au closing (même leçon qu'U5b).
+- Coverage fix 2 (Haiku 877e25e0, archivé) : 17e30982 (seams Boundary_Cuts_Test_Seam + Diagnostic_Token_Cuts ; tests
+  Is_Boundary TRUE/TRUE/FALSE sur C3 A9 --@covers llr_8_parse.67 (llr_8_parse.68 vérifiée par preuve seule, refusée par
+  trace-check) ; Capacity_Text ("tokens", 1) llr_8_parse.50) ; 3316 tests 0 échec ; trace-check 0. VPS run
+  f747c3aacdaf4b14ad2776d4b5fa987e : coverage RC 0 (2112 s) sur 17e30982.
+- Suite S6 : commit docs → closing complet + ci-local-fast au VPS ; Terra des commits de test 5391420a..17e30982 en parallèle ;
+  gmake test local sur le SHA final ; report.md.
