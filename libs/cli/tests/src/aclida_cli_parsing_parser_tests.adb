@@ -1162,6 +1162,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments, Label & ": the kind names the capacity");
       end Check;
    begin
+      Check ("argument", False, Sup.Tok_Argument (To_String_Type ("arg")));
       Check ("short option", False, Tok.Make_Short_Option ('v'));
       Check ("short option with value", False, Tok.Make_Short_Option ('v'), With_Value => True);
       Check ("long option", False, Sup.Tok_Long_Option (To_String_Type ("long")));

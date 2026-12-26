@@ -49,22 +49,25 @@ package body Aclida_Boundary_Cuts_Tests is
          "Is_Boundary: a continuation octet inside a sequence is not a boundary");
    end Register_Tests;
 
+   --  Is_Boundary is a private predicate: no LLR states it. llr_8_parse.67 is about
+   --  the lexer's token localisation, and llr_8_parse.68 (slice between boundaries)
+   --  is proof-verified. Verifies no named clause: covers none.
    procedure Test_Boundary_At_Start (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.67
+      --@covers none:
       pragma Unreferenced (T);
    begin
       Assert (Boundary_Seam.Is_Boundary (E_Acute, 0), "offset 0 of C3 A9 starts the two-octet sequence");
    end Test_Boundary_At_Start;
 
    procedure Test_Boundary_At_Sequence_End (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.67
+      --@covers none:
       pragma Unreferenced (T);
    begin
       Assert (Boundary_Seam.Is_Boundary (E_Acute, 2), "offset 2, the end of C3 A9, is a boundary: the text ends there");
    end Test_Boundary_At_Sequence_End;
 
    procedure Test_Continuation_Octet_Is_Not_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.67
+      --@covers none:
       pragma Unreferenced (T);
    begin
       Assert
