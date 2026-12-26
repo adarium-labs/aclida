@@ -87,6 +87,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   API.
 - Build: the termicap sibling pin moves to `a5401a2` (termicap 1.0.1 plus the
   GNAT 16 commits; not yet published).
+- API: the parsing token type and the AST nodes `Unknown_Parameter`, `Parsed_Option`, `Parsed_Flag` and
+  `Parsed_Argument` keep their text in a private carrier, read as UTF-8 with `Get_Value`. `Option_Def` is private
+  too, with three accessors. The lexer and parser profiles use `UTF_8_String`.
+- API: the i18n functions (`Tr`, `Tr_Template`, `Tr_Plural` and the `Tr_Text*` family), `App_Text` and
+  `Localized_Message` take and return `UTF_8_String`, and so do the locales of `Root_Command.Set_Locale` and
+  `Get_Locale`. `Translation_Request` and `Translated_Text` are private: build a request with `Make_Request`,
+  `Add_Param` and `Set_Param`, and read it through its accessors.
+- API: `Types.Validation_Failure` takes a `UTF_8_String` message, with no new precondition.
+- API: error values are private: `Substitution` (built with `Make_Sub`, read with `Placeholder` and `Value`),
+  `CLI_Error` (read with `Provided_Value`, `Expected`, `Got` and `Custom_Message`) and the suggestion type, whose
+  capacity is 3. The `Format_*` functions return UTF-8.
+- API: diagnostics: `Highlight` is private (read with `Get_Text` and `Get_Role`). `String_List` is UTF-8, and rendering
+  writes the bytes unchanged, without conversion to wide strings.
+- API: `Arguments.Set_Optional_Value` and `Set_Delimiters` have a public precondition. New public overloads
+  `Has_Delimiters (Option'Class)` and `Implicit_Count (Option'Class)` (A-U5c-12, A-U5c-13).
 
 ### Added
 - The former option API keeps the raw value of each value: `Get_Raw_Value (Opt)` and `Get_Raw_Value_At (Opt, Index)`
@@ -145,6 +160,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The typed argument and option families (integers, modular, floats, fixed-point, enumerations, Booleans and strings)
   have `Get_Raw_Value`, `Get_Raw_Value_At` and `Get_Raw_Values`: the octets the value was received as, one element per
   value.
+- API: `Aclida.CLI.Command.Get_Error_Name` returns the unknown command name byte for byte, in UTF-8. It is empty
+  outside `Resolution_Unknown_Cmd`; `Unknown_Command_Name` is private (A-U5b-15).
+- API: `Aclida.CLI.Parsing.AST.Make_Unknown` builds an unknown parameter node. The i18n call sites gain `To_Param`,
+  `Param_Value` and `Param_Array` for translation parameters.
 
 ### Changed
 - The documentation is licensed under the same licence as the code, Apache-2.0 WITH LLVM-exception; only the
