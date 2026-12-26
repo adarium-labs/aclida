@@ -30,6 +30,20 @@ package body Aclida_Unicode_Help_Tests is
    package Args renames Aclida.CLI.Arguments;
    package Builder renames Aclida.CLI.Help.Builder;
    package Renderer renames Aclida.CLI.Help.Renderer;
+   package Help renames Aclida.CLI.Help;
+
+   --  Non-ASCII UTF-8 sequences for the constructor-to-reader tests, encoded
+   --  byte by byte like the ones below:
+   --    U+00E9 e-acute (C3 A9), U+2192 rightwards arrow (E2 86 92),
+   --    U+1F600 grinning face (F0 9F 98 80)
+   function Acute_Bytes return String
+   is (Character'Val (16#C3#) & Character'Val (16#A9#));
+
+   function Arrow_Bytes return String
+   is (Character'Val (16#E2#) & Character'Val (16#86#) & Character'Val (16#92#));
+
+   function Grin_Bytes return String
+   is (Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#));
 
    --  UTF-8 byte sequences used as substrings to look for inside the
    --  rendered output. Encoded byte-by-byte (Character'Val (...)) so the
@@ -106,6 +120,11 @@ package body Aclida_Unicode_Help_Tests is
    procedure Test_Ellipsis_Survives (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Emoji_ZWJ_Survives (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Renderer_Does_Not_Crash (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Annotation_Text_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Env_Annotation_Name_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Definition_Columns_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Example_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Annotation_Equality_By_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Unicode_Help_Test_Case) return AUnit.Message_String is
@@ -125,6 +144,24 @@ package body Aclida_Unicode_Help_Tests is
         (T,
          (Test_Renderer_Does_Not_Crash'Access,
           AUnit.Format ("Renderer.Render returns non-empty output for Unicode input")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Annotation_Text_Utf8_Round_Trip'Access,
+          AUnit.Format ("Annotation text built from UTF-8 reads back byte for byte")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Annotation_Name_Utf8_Round_Trip'Access,
+          AUnit.Format ("Env annotation name built from UTF-8 reads back byte for byte")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Definition_Columns_Utf8_Round_Trip'Access,
+          AUnit.Format ("Definition entry columns built from UTF-8 read back byte for byte")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Example_Utf8_Round_Trip'Access, AUnit.Format ("Example description and command read back as UTF-8")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Annotation_Equality_By_Text'Access,
+          AUnit.Format ("Annotations of one variant are equal exactly when their texts are equal")));
    end Register_Tests;
 
    procedure Test_Ellipsis_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -158,6 +195,61 @@ package body Aclida_Unicode_Help_Tests is
    begin
       Assert (Output'Length > 0, "Renderer must return non-empty output");
    end Test_Renderer_Does_Not_Crash;
+
+   procedure Test_Annotation_Text_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help
+      pragma Unreferenced (T);
+      Text : constant Aclida.UTF_8.UTF_8_String := "caf" & Acute_Bytes & " " & Arrow_Bytes & " " & Grin_Bytes;
+      Item : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Arity, Text);
+   begin
+      Assert (Help.Text_Of (Item) = Text, "Text_Of must return the UTF-8 text given to Make_Annotation unchanged");
+   end Test_Annotation_Text_Utf8_Round_Trip;
+
+   procedure Test_Env_Annotation_Name_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help
+      pragma Unreferenced (T);
+      Name : constant Aclida.UTF_8.UTF_8_String := "CAF" & Acute_Bytes & "_" & Grin_Bytes;
+      Item : constant Help.Annotation :=
+        Help.Make_Env_Annotation (Env_Name => Name, Is_Sensitive => True, Allow_Empty => False);
+   begin
+      Assert
+        (Help.Env_Name_Of (Item) = Name,
+         "Env_Name_Of must return the UTF-8 environment variable name given to Make_Env_Annotation unchanged");
+   end Test_Env_Annotation_Name_Utf8_Round_Trip;
+
+   procedure Test_Definition_Columns_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help
+      pragma Unreferenced (T);
+      Left  : constant Aclida.UTF_8.UTF_8_String := "--caf" & Acute_Bytes & " " & Arrow_Bytes;
+      Right : constant Aclida.UTF_8.UTF_8_String := "description " & Grin_Bytes;
+      Item  : constant Help.Definition_Entry := Help.Make_Definition_Entry (Left, Right);
+   begin
+      Assert (Help.Left_Column_Of (Item) = Left, "Left_Column_Of must return the left column unchanged");
+      Assert (Help.Right_Column_Of (Item) = Right, "Right_Column_Of must return the right column unchanged");
+   end Test_Definition_Columns_Utf8_Round_Trip;
+
+   procedure Test_Example_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help
+      pragma Unreferenced (T);
+      Description : constant Aclida.UTF_8.UTF_8_String := "Run " & Arrow_Bytes & " the server";
+      Command     : constant Aclida.UTF_8.UTF_8_String := "app caf" & Acute_Bytes & " run " & Grin_Bytes;
+      Item        : constant Help.Example_Entry := Help.Make_Example (Description, Command);
+   begin
+      Assert (Help.Description_Of (Item) = Description, "Description_Of must return the description unchanged");
+      Assert (Help.Command_Of (Item) = Command, "Command_Of must return the command unchanged");
+   end Test_Example_Utf8_Round_Trip;
+
+   procedure Test_Annotation_Equality_By_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help
+      pragma Unreferenced (T);
+      First : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Arity, "x" & Acute_Bytes);
+      Same  : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Arity, "x" & Acute_Bytes);
+      Other : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Arity, "x" & Arrow_Bytes);
+   begin
+      Assert (Help.Annotations_Equal (First, Same), "two text annotations of equal UTF-8 text must be equal");
+      Assert
+        (not Help.Annotations_Equal (First, Other), "two text annotations of different UTF-8 text must not be equal");
+   end Test_Annotation_Equality_By_Text;
 
    ---------------------------------------------------------------------------
    --  Suite
