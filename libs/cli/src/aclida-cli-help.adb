@@ -421,15 +421,11 @@ is
    --  Definition entry, annotation constructors and readers (ADR-0045 A9)
    ---------------------------------------------------------------------------
 
-   function Left_Column_Of (Item : Definition_Entry) return Aclida.UTF_8.UTF_8_String is
-   begin
-      return Entry_Texts.Left_Of (Item.Columns);
-   end Left_Column_Of;
+   function Left_Column_Of (Item : Definition_Entry) return Aclida.UTF_8.UTF_8_String
+   is (Entry_Texts.Left_Of (Item.Columns));
 
-   function Right_Column_Of (Item : Definition_Entry) return Aclida.UTF_8.UTF_8_String is
-   begin
-      return Entry_Texts.Right_Of (Item.Columns);
-   end Right_Column_Of;
+   function Right_Column_Of (Item : Definition_Entry) return Aclida.UTF_8.UTF_8_String
+   is (Entry_Texts.Right_Of (Item.Columns));
 
    function Make_Definition_Entry
      (Left_Column : Aclida.UTF_8.UTF_8_String; Right_Column : Aclida.UTF_8.UTF_8_String) return Definition_Entry is
@@ -441,23 +437,42 @@ is
          Is_Hidden     => False);
    end Make_Definition_Entry;
 
-   function Text_Of (Item : Annotation) return Aclida.UTF_8.UTF_8_String is
-   begin
-      return Annotation_Texts.Value_Of (Item.Text);
-   end Text_Of;
+   function Text_Of (Item : Annotation) return Aclida.UTF_8.UTF_8_String
+   is (Annotation_Texts.Value_Of (Item.Text));
 
-   function Env_Name_Of (Item : Annotation) return Aclida.UTF_8.UTF_8_String is
-   begin
-      return Annotation_Texts.Value_Of (Item.Env_Name);
-   end Env_Name_Of;
+   function Env_Name_Of (Item : Annotation) return Aclida.UTF_8.UTF_8_String
+   is (Annotation_Texts.Value_Of (Item.Env_Name));
 
    function Make_Annotation (Kind : Annotation_Kind; Value : Aclida.UTF_8.UTF_8_String) return Annotation is
-      --  Kind is not static: the text variant is selected at run time by the
-      --  discriminant, which the precondition restricts to the text kinds.
-      Result : Annotation (Kind);
+      Text : constant Annotation_Texts.Annotation_Text := Annotation_Texts.Make_Text (Value);
    begin
-      Result.Text := Annotation_Texts.Make_Text (Value);
-      return Result;
+      --  One aggregate per text kind: a variable discriminant would leave the
+      --  components of the other variants uninitialised for flow analysis.
+      case Kind is
+         when Annot_Default_Value                       =>
+            return (Kind => Annot_Default_Value, Text => Text);
+
+         when Annot_Arity                               =>
+            return (Kind => Annot_Arity, Text => Text);
+
+         when Annot_Repeatable                          =>
+            return (Kind => Annot_Repeatable, Text => Text);
+
+         when Annot_Delimiters                          =>
+            return (Kind => Annot_Delimiters, Text => Text);
+
+         when Annot_Allowed_Values                      =>
+            return (Kind => Annot_Allowed_Values, Text => Text);
+
+         when Annot_Deprecated                          =>
+            return (Kind => Annot_Deprecated, Text => Text);
+
+         when Annot_Sensitive                           =>
+            return (Kind => Annot_Sensitive, Text => Text);
+
+         when Annot_Allowed_Values_Detailed | Annot_Env =>
+            raise Program_Error;  --  excluded by the precondition
+      end case;
    end Make_Annotation;
 
    function Make_Env_Annotation

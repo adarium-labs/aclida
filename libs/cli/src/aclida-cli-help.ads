@@ -1013,7 +1013,7 @@ private
    end record;
 
    function Section_Groups_Equal (Left, Right : Section_Group) return Boolean
-   is (Aclida.UTF_8_Storage."=" (Left.Title, Right.Title));
+   is (Aclida.UTF_8_Storage.Value (Left.Title) = Aclida.UTF_8_Storage.Value (Right.Title));
 
    package Group_Vectors is new
      SPARK.Containers.Formal.Vectors
