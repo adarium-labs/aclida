@@ -20,9 +20,11 @@
 --  llr_12_help.4-.7 .14-.16 .20 behaviour is unchanged.
 --
 --  UTF-8 text end-to-end (ADR-0045, utf8-u5d P1b).  The definition-list
---  fields of Aclida.CLI.Help (String_Type, sub-lot D3) are converted at the
---  point of use with Aclida.CLI.Text_Seam.Message_Text_Of; the output is a
---  UTF_8_String.  Annotations accumulate in Aclida.UTF_8_Storage.Stored_String
+--  fields of Aclida.CLI.Help (Entry_Texts columns, Annotation_Texts text) are
+--  private UTF-8 Stored_String values (ADR-0045 A9), written by their
+--  constructors and read through Left_Column_Of, Right_Column_Of, Text_Of and
+--  Env_Name_Of, which return UTF_8_String; no String_Type conversion happens
+--  here.  Annotations accumulate in Aclida.UTF_8_Storage.Stored_String
 --  (a UTF_8_String variable cannot grow: its bounds are fixed by its initial
 --  value).  Cuts happen only at ASCII characters, so every slice is
 --  well-formed UTF-8.
