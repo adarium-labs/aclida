@@ -469,8 +469,7 @@ is
          declare
             Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
             Lbl_Len : constant Natural :=
-              Aclida.Style.Visible_Width
-                (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text"));
+              Aclida.Style.Visible_Width (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text"));
          begin
             if Lbl_Len > Label_Col then
                Label_Col := Lbl_Len;

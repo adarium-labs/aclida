@@ -222,8 +222,7 @@ is
       Append_Annotation_Line
         (Buf,
          Ann_Indent,
-         Aclida.Style.Render
-           (Context.Styles.Allowed_Annotation, I18n_Calls.Tr ("Allowed:", "annotation"), Caps));
+         Aclida.Style.Render (Context.Styles.Allowed_Annotation, I18n_Calls.Tr ("Allowed:", "annotation"), Caps));
 
       --  §4.6.J: labels/descriptions are application-owned text (ctxt
       --  "app-text"); the gutter is measured over the (translated) labels,
@@ -232,8 +231,7 @@ is
          declare
             Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
             Lbl_Len : constant Natural :=
-              Aclida.Style.Visible_Width
-                (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text"));
+              Aclida.Style.Visible_Width (I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text"));
          begin
             if Lbl_Len > Label_Col then
                Label_Col := Lbl_Len;
@@ -244,10 +242,8 @@ is
       for I in 1 .. Count loop
          declare
             Detail    : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
-            Label     : constant UTF8_Text :=
-              I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text");
-            Desc      : constant UTF8_Text :=
-              I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Detail), "app-text");
+            Label     : constant UTF8_Text := I18n_Calls.Tr (Aclida.CLI.Arguments.Label_Of (Detail), "app-text");
+            Desc      : constant UTF8_Text := I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Detail), "app-text");
             Lbl_Len   : constant Natural := Aclida.Style.Visible_Width (Label);
             Desc_Part : constant UTF8_Text :=
               (if Desc'Length > 0
