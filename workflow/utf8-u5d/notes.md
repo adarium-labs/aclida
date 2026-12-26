@@ -591,6 +591,20 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   Doc_Fact_Entry)` (+ égalité prédéfinie) : le type est gelé à la fin de la spec parente, l'enfant peut l'instancier ;
   nom développé identique pour les clients ; Root_Command la réutilise. Aucun retrait d'API, aucune question.
   Si illégal : question humaine (retrait de l'instance publique).
+- (archivé) Terra r2 D4 eff09f97 : SHIPS sur le delta (F2, F3 ACCEPTED ; refus D4 restent 1). Avis F1 : l'enfant public
+  serait ILLÉGAL (gel) — DIVERGE de ma position (le type est gelé en fin de spec parente ; « premature use » ne vaut
+  que dans la même région). Divergence sur un FAIT vérifiable → tranchée par le compilateur : codeur Haiku
+  31835750-c0cd-42f5-8f7c-a831983f600e (enfant public si accepté ; sinon revert + erreur exacte → question humaine
+  « retrait de l'instance publique »). Si le compilateur me donne raison : décision O-U5d-9, à lister au rapport.
+- (archivé) Codeur F1 D4 31835750 : ACCEPTÉ par le compilateur → 444ba6b2 : enfant public de bibliothèque
+  `Aclida.CLI.Command.Serialization.Doc_Fact_Feed_Vectors` (pragma SPARK_Mode (On), Vectors, égalité prédéfinie) ;
+  instance privée du parent renommée Doc_Fact_Store_Vectors (le parent ne peut pas with son enfant) ; Root_Command
+  réutilise l'enfant. Tests 3343 ; docgen OK. → O-U5d-9 (divergence Terra tranchée par le fait ; nom public conservé,
+  aucun retrait d'API). Revue du delta : au round suivant (règle 21). D4 : refus 1.
+- (ancien) Terra r2 D4 eff09f97-bb00-4705-a535-059ddb954b5f (dfef2d8f + d2bebd41 ; avis F1 enfant de bibliothèque) ; runner
+  D2-D4 Haiku c2ced18b-36d0-4d59-95f3-17d0a911c23a (VPS @6f18e274 + reqs), 2026-12-26.
+- A-U5d-D3b-1 = A' (humain, questions.md) ; codeur D3b après le codeur F1 D4 (un seul écrivain). Backlog Track 3 :
+  traduction appelable en SPARK (option B, révision d'ADR-0042), lot dédié, au rapport.
 ## Position D3b (écrite AVANT l'avis Astra)
 - Rendre Tr* appelable depuis SPARK (procédures à Global In_Out World/garde, ou état abstrait) REVIENT sur le choix D
   d'ADR-0042 (amendement, options A-E1 déjà arbitrées) → décision humaine (ADR), hors périmètre migration UTF-8 ;

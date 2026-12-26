@@ -665,3 +665,9 @@ d'une décision d'ADR. Moi : A' pour U5d, B en lot dédié. (Ma variante initial
 fausse : elle changeait les appels.)
 
 **Sans réponse.** D3b attend ; D4 et D5 avancent ; la clôture attend D3b.
+
+**A-U5d-D3b-1 (humain via parent, 2026-12-26) : option A'.** Supprimer `Delimiters_Annotation` et mettre son calcul,
+inchangé (mêmes appels au traducteur, même ordre, même texte), dans la branche déjà Off de `Render_Annotation` ;
+extraire en SPARK On la partie sans traduction (`Quote`, avec précondition) et la prouver au VPS (prove-diff-cli
+NEW = 0) ; pre-review MASKING vert sans waiver ; test de non-régression du texte produit. L'option B (traduction
+appelable en SPARK, revient sur l'option D d'ADR-0042) va au backlog Track 3 comme lot dédié, à lister au rapport.
