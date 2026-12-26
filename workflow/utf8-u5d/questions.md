@@ -560,3 +560,43 @@ le --help imbriqué tient en 1 MiB (échec seulement à 256 KiB), marge ≥ 8 ×
 (max 3,9 Ko). Correction : migrer correctement la sonde (accumulateur `Stored_String` ou Unbounded local) et rendre
 son handler fidèle (`when others`, exception exposée dans l'assertion). Options 1 (pile du binder) et 2 (affaiblir la
 sonde) du codeur : non retenues.
+
+## Q-U5d-D3-2 (2026-12-26, agent D3) — dérogation MASKING pour l'îlot `SPARK_Mode => Off` de `Delimiters_Annotation`
+
+**Projet et lot.** Aclida (framework CLI Ada/SPARK), lot U5d (migration de l'aide vers `UTF_8_String`, ADR-0045),
+sous-lot D3. Branche `feat/utf8-u5d-help-completion`, tête après les commits `11a6bf92` (sonde 8 MiB corrigée),
+`94bce66c` (avertissements de build retirés) et `09a212e7` (format). Les suites `gmake test` sont vertes (8 suites,
+3334 tests pour libs/cli, 0 échec) et les cinq builds d'exemples et de sonde passent.
+
+**Ce qui se passe.** `gmake pre-review BASE=main` affiche `PRE-REVIEW MASKING FAIL` :
+`libs/cli/src/aclida-cli-help-list_layout.adb:267` porte `with SPARK_Mode => Off is` sur la fonction
+`Delimiters_Annotation` (lignes 266-268). Cet îlot existe déjà sur `main` : même fonction, même aspect, avec
+`String_Type`. Il est justifié : le corps appelle `I18n_Calls.Tr_Template` (catalogue de traduction, hors SPARK).
+Le sous-lot D3 (commit `96f3f4ed`) a changé les types de la signature (`String_Type` → `UTF_8_String`) ; la ligne de
+l'aspect figure donc dans le diff, et `tools/pre_review.sh` la compte comme un ajout de texte masquant (FAIL) au lieu
+de NEEDS-EVIDENCE. Aucun nouvel îlot n'a été créé par ce sous-lot.
+
+**Autre point du même gate.** `PRE-REVIEW TREE FAIL` : deux fichiers non commités, `.serena/project.yml` (déjà modifié
+au départ, hors périmètre) et `workflow/utf8-u5d/notes.md` (modifié par l'orchestrateur, non par moi). Je ne les ai ni
+commités ni revertés.
+
+**Décision à prendre.**
+1. Accorder la dérogation MASKING (`gmake pre-review BASE=main PRE_REVIEW_ALLOW=MASKING`, ou la forme `remote-gate`
+   avec `pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING`) : l'îlot est accepté tel qu'il est sur `main`.
+   Coût : aucun changement de code ; réversible.
+2. Refuser : le gate reste en FAIL. Pour le passer sans dérogation, il faudrait sortir `Delimiters_Annotation` du corps
+   SPARK (ou retirer l'appel `Tr_Template`), donc un refactoring de comportement à concevoir ; je ne le ferai pas sans
+   accord.
+
+**Recommandation.** Option 1 : l'îlot est antérieur à D3, justifié par le catalogue de traduction, et il est couvert
+par la règle KI-039. Le contrôle ne fait que voir la ligne changer de types.
+
+**Sans réponse.** Le lot reste en FAIL MASKING : pas de fusion possible. Les commits D3 restent sur la branche locale,
+sans push. Le reste (sonde, build, suites, exemples, format) est vérifié.
+
+**Factorisation (U5c a) : écart constaté, pas de question.** Les copies nommées `Short_Text` et `Is_Prefix` n'existent
+plus dans les sources. Les conversions code point → texte des fichiers `help-builder.adb` et `completion-engine.adb`
+passent déjà par `Aclida.UTF_8.Simple_Case.UTF_8_Of`, qui est le sous-programme partagé existant : je n'ai pas ajouté
+de wrapper. Restent deux boucles identiques dans `completion-engine.adb` (décodage du code point puis validation du nom
+court, lignes 183-188 et 756-762). Les factoriser demanderait une unité privée SPARK et un verdict de preuve VPS ;
+non fait ici.
