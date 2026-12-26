@@ -503,6 +503,22 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   UTF_8_String := ""` → Constraint_Error, avalé par `when Storage_Error`) ; --help imbriqué < 1 MiB ; trames
   inchangées. → A-U5d-D3-1 (question close, fait démenti). Ma position « corriger dans le code de production »
   reposait sur le fait faux : la correction est dans la SONDE (migration incorrecte), pas un masquage.
+- (archivé) Codeur D3 fin e7c2d28f : 11a6bf92 (sonde : Unbounded local au test, handlers `others` +
+  Exception_Information), 94bce66c (96f3f4ed ne compilait pas en -gnatwe : imports morts, agrégats `[…]`,
+  commentaires Frontière U5c retirés, commentaire renderer.ads → Render_To_Text), 09a212e7 (format help_demo),
+  322503d9 (Q-U5d-D3-2) ; tests 3334/3334 ; gmake -j2 test 0 (8 suites) ; 5 builds OK ; pre-review : MASKING FAIL
+  list_layout.adb:267 (îlot Off préexistant de Delimiters_Annotation, signature retypée) + TREE. Factorisation (a) :
+  Short_Text/Is_Prefix n'existent plus ; conversions via Aclida.UTF_8.Simple_Case.UTF_8_Of ; restent 2 boucles
+  identiques engine.adb:183-188 et 756-762 (non factorisées). Spec.Separator : champ String_Type public de
+  Root_Command (root_command.ads:2079) → U5e.
+## Position Q-U5d-D3-2 (écrite AVANT l'avis Terra)
+- Avant une dérogation, vérifier si l'îlot Off est encore NÉCESSAIRE : il existait parce que Tr_Template était hors
+  SPARK ; si U5c l'a rendu appelable depuis SPARK, retirer l'îlot vaut mieux qu'un waiver. Sinon waiver MASKING limité
+  à cette ligne = décision humaine (précédent A-U5b-52). Factorisation des 2 boucles restantes : petite, privée, à
+  faire en D4 ou D5 si le relecteur la juge utile.
+- (ancien) Codeur D3 fin Haiku e7c2d28f-3820-4a9b-ae59-e39364841323 (sonde + handler fidèle ; factorisation (a) ;
+  Render_To_String_Type ; commentaires ; Spec.Separator ; gmake test ; pre-review), depuis 37150cd4, 2026-12-26.
+  Ensuite : Terra r1 D3 (96f3f4ed..fin, + vérif. des P2 de D2) + runner VPS D2-fix + D3 ; puis D4.
 - (ancien) Terra r1 D2 2456cfa8-feb0-40c7-9387-b7e36e67449e (8c7cca82..a9e46797 ; avis P-a Same_Completion_Item, P-b
   Raw_Install_Path, P-c Message_Text, P-d restes) ; runner D2 Haiku 43498a07-885c-4b95-a74e-1f74a36bc366 (VPS
   @8857fc5f), 2026-12-26. D3 après le verdict D2 (le worktree reste libre pendant la revue, mais une correction D2
