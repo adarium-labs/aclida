@@ -601,6 +601,11 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   instance privée du parent renommée Doc_Fact_Store_Vectors (le parent ne peut pas with son enfant) ; Root_Command
   réutilise l'enfant. Tests 3343 ; docgen OK. → O-U5d-9 (divergence Terra tranchée par le fait ; nom public conservé,
   aucun retrait d'API). Revue du delta : au round suivant (règle 21). D4 : refus 1.
+- (archivé) Codeur D3b d59d656f : 4117c1f0 (Delimiters_Annotation supprimée, calcul mot pour mot dans la branche Off de
+  Render_Annotation ; Quote en SPARK On, Global null, Pre Pos <= 16#10_FFFF#, Post longueur et apostrophes), ece56501
+  (tests llr_12_help.20 : 1/2/3 délimiteurs, texte exact ; traducteur compteur : max(1, n) appels) ; îlots Off de
+  list_layout 6 → 5 ; tests 3345 ; gmake -j2 test 0 ; pre-review MASKING PASS sans dérogation (7 NEEDS-EVIDENCE sur
+  îlots préexistants) ; TREE seul en FAIL (mes notes). Cas 0 délimiteur non testé (le builder ne l'émet pas).
 - (ancien) Terra r2 D4 eff09f97-bb00-4705-a535-059ddb954b5f (dfef2d8f + d2bebd41 ; avis F1 enfant de bibliothèque) ; runner
   D2-D4 Haiku c2ced18b-36d0-4d59-95f3-17d0a911c23a (VPS @6f18e274 + reqs), 2026-12-26.
 - A-U5d-D3b-1 = A' (humain, questions.md) ; codeur D3b après le codeur F1 D4 (un seul écrivain). Backlog Track 3 :
