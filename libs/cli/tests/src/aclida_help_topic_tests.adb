@@ -30,6 +30,7 @@ with Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Engine;
 
 package body Aclida_Help_Topic_Tests is
+   function To_Latin_1 (Text : String) return String is (Text);
 
    function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
       Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
@@ -52,8 +53,6 @@ package body Aclida_Help_Topic_Tests is
    use type Help.Section_Kind;
    use type Help.Section_Content_Kind;
    use type Root.Exit_Code;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    --  Helper: check if a plain string contains a substring
    function Contains (Source, Pattern : String) return Boolean is
@@ -1112,7 +1111,7 @@ package body Aclida_Help_Topic_Tests is
          declare
             Candidate : constant Comp.Completion_Item := Comp.Completion_Item_Vectors.Element (Result.Items, I);
          begin
-            if To_Latin_1 (Candidate.Value) = Value then
+            if To_Latin_1 (Comp.Value_Of (Candidate)) = Value then
                Item := Candidate;
                Found := True;
                return;
@@ -1121,7 +1120,7 @@ package body Aclida_Help_Topic_Tests is
       end loop;
       --  Placeholder assignment (Found = False flags it): keeps Item always
       --  well-defined for callers that ignore Found.
-      Item := Comp.Completion_Item'(Value => +Value, Description => To_String_Type (""));
+      Item := Comp.Make_Item (Value, "");
    end Find_Item;
 
    overriding
@@ -1174,12 +1173,12 @@ package body Aclida_Help_Topic_Tests is
       Find_Item (Result, "serve", Item, Found);
       Assert (Found, "Regular subcommands remain completion targets");
       Assert
-        (not Contains (To_Latin_1 (Item.Description), "(topic)"),
+        (not Contains (To_Latin_1 (Comp.Description_Of (Item)), "(topic)"),
          "Regular subcommands must NOT carry the '(topic)' annotation");
       Find_Item (Result, "tutorial", Item, Found);
       Assert (Found, "Topics must be valid TAB completion targets (not filtered out by mode)");
       Assert
-        (Contains (To_Latin_1 (Item.Description), "(topic)"),
+        (Contains (To_Latin_1 (Comp.Description_Of (Item)), "(topic)"),
          "A topic's completion description must carry the '(topic)' marker");
    end Test_Completions_Include_Topic_With_Annotation;
 
@@ -1237,10 +1236,10 @@ package body Aclida_Help_Topic_Tests is
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2);
       Find_Item (Result, "serve", Item, Found);
       Assert (Found, "Existing completion behaviour unchanged for apps without topics");
-      Assert (not Contains (To_Latin_1 (Item.Description), "(topic)"), "No annotation without topics");
+      Assert (not Contains (To_Latin_1 (Comp.Description_Of (Item)), "(topic)"), "No annotation without topics");
       Find_Item (Result, "build", Item, Found);
       Assert (Found, "Both regular subcommands are returned");
-      Assert (not Contains (To_Latin_1 (Item.Description), "(topic)"), "No annotation without topics");
+      Assert (not Contains (To_Latin_1 (Comp.Description_Of (Item)), "(topic)"), "No annotation without topics");
    end Test_Completions_Without_Topics_Unannotated;
 
    ---------------------------------------------------------------------------

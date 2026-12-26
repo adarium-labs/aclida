@@ -8,7 +8,6 @@
 with Ada.Text_IO;
 
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
-with String_Types;          use String_Types;
 
 package body Completion_Demo_Handler is
 
@@ -36,9 +35,9 @@ package body Completion_Demo_Handler is
       pragma Unreferenced (Incomplete);
       Result : Completion_Result := Empty_Result;
    begin
-      Append (Result, To_String_Type ("json"), To_String_Type ("Structured JSON output"));
-      Append (Result, To_String_Type ("yaml"), To_String_Type ("Readable YAML output"));
-      Append (Result, To_String_Type ("text"), To_String_Type ("Plain text output"));
+      Append (Result, "json", "Structured JSON output");
+      Append (Result, "yaml", "Readable YAML output");
+      Append (Result, "text", "Plain text output");
       Result.Directive := Directive_Keep_Order;
       return Result;
    end Provide_Format_Completions;

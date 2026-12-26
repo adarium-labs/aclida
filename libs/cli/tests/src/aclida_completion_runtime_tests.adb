@@ -49,8 +49,6 @@ package body Aclida_Completion_Runtime_Tests is
 
    package Color_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Color_Choice);
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    --  app
    --    project           --project-dir <PROJECT_DIR> (inheritable)
    --      build           -t/--tag (Repeatable; quick, slow, debug)
@@ -188,7 +186,7 @@ package body Aclida_Completion_Runtime_Tests is
       procedure Add (S : String) is
       begin
          if S'Length > 0 then
-            Comp.Append (Result, +S);
+            Comp.Append (Result, S);
          end if;
       end Add;
    begin

@@ -16,7 +16,6 @@ with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Value_Source;
 with Aclida.Errors;
-with String_Types;          use String_Types;
 
 with Aclida_Value_Support;
 

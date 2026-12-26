@@ -63,7 +63,7 @@ package body Aclida_Unified_Defaults_Tests is
       Result : Comp.Completion_Result := Comp.Empty_Result;
    begin
       for I in 1 .. 300 loop
-         Comp.Append (Result, To_String_Type ("item" & Natural'Image (I)));
+         Comp.Append (Result, "item" & Natural'Image (I));
       end loop;
       return Result;
    end Many_Candidates;

@@ -44,6 +44,7 @@
 --  Thread Safety: Thread-safe (no mutable state)
 --  SPARK Status: Not SPARK (uses access types from Arguments)
 
+with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Occurrences;

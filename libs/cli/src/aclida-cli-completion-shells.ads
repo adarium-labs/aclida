@@ -57,6 +57,7 @@
 --  Thread Safety: Thread-safe (no mutable state)
 --  SPARK Status: Non-SPARK (complex string operations)
 
+with String_Types; use String_Types;
 with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
 

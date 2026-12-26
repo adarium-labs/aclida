@@ -9,11 +9,9 @@
 --
 --  Script and install text is UTF-8 (ADR-0045).  Completion values and
 --  descriptions are converted at the Format_Output boundary (Completion_Item
---  is still String_Type).  Escape_Colon works on octets: the colon (0x3A)
+--  is UTF-8 now).  Escape_Colon works on octets: the colon (0x3A)
 --  never occurs inside a UTF-8 multi-octet sequence, so every code point
 --  other than the colon passes through unchanged.
-
-with Aclida.CLI.Text_Seam;
 
 with Aclida.UTF_8_Storage;
 
@@ -114,14 +112,14 @@ package body Aclida.CLI.Completion.Shells.Zsh_Backend is
       Storage.Append (Buf, Natural (Result.Directive)'Image & LF_S);
 
       --  Lines 2+: value:description per line (colons in values escaped).
-      --  Both are String_Type (Completion_Item is not migrated): converted here.
+      --  Both are UTF-8 (Value_Of, Description_Of).
       for I in 1 .. Count loop
          declare
             Item : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, I);
          begin
-            Storage.Append (Buf, Escape_Colon (Aclida.CLI.Text_Seam.Message_Text_Of (Item.Value)));
+            Storage.Append (Buf, Escape_Colon (Value_Of (Item)));
             Storage.Append (Buf, ":");
-            Storage.Append (Buf, Aclida.CLI.Text_Seam.Message_Text_Of (Item.Description));
+            Storage.Append (Buf, Description_Of (Item));
             Storage.Append (Buf, LF_S);
          end;
       end loop;

@@ -323,7 +323,7 @@ package body Aclida.CLI.Completion.Engine is
       function Contains_Result_Value (Value : String_Type) return Boolean is
       begin
          for I in 1 .. Item_Count (Result) loop
-            if Completion_Item_Vectors.Element (Result.Items, I).Value = Value then
+            if To_String_Type (Value_Of (Completion_Item_Vectors.Element (Result.Items, I))) = Value then
                return True;
             end if;
          end loop;
@@ -375,7 +375,7 @@ package body Aclida.CLI.Completion.Engine is
       procedure Append_If_New (Value : String_Type; Description : String_Type) is
       begin
          if not Contains_Result_Value (Value) and then String_Types.Starts_With (Value, Prefix) then
-            Append (Result, Value, Description);
+            Append (Result, String_Types.To_UTF_8 (Value), String_Types.To_UTF_8 (Description));
          end if;
       end Append_If_New;
 
@@ -519,7 +519,7 @@ package body Aclida.CLI.Completion.Engine is
               and then not Cmd.Is_Hidden (Sub_Cmd)
               and then String_Types.Starts_With (To_String_Type (Name), Prefix)
             then
-               Append (Result, To_String_Type (Name), To_String_Type (Desc));
+               Append (Result, Name, Desc);
             end if;
          end;
       end loop;
@@ -544,7 +544,7 @@ package body Aclida.CLI.Completion.Engine is
          declare
             Item : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, I);
          begin
-            if Starts_With (Item.Value, Prefix) then
+            if Starts_With (To_String_Type (Value_Of (Item)), Prefix) then
                Completion_Item_Vectors.Append (Filtered.Items, Item);
             end if;
          end;
@@ -579,7 +579,7 @@ package body Aclida.CLI.Completion.Engine is
             return Apply_Value_Hint (Hint);
          end if;
          for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Values)) loop
-            Append (Result, To_String_Type (Aclida.Containers.String_Vectors.Element (Values, I)));
+            Append (Result, Aclida.Containers.String_Vectors.Element (Values, I));
          end loop;
          if Item_Count (Result) > 0 then
             Result.Directive := Directive_No_File_Completion or Directive_Keep_Order;
@@ -621,7 +621,7 @@ package body Aclida.CLI.Completion.Engine is
             declare
                Item : Completion_Item := Completion_Item_Vectors.Element (Source.Items, I);
             begin
-               Item.Value := Lead & Kept & Item.Value;
+               Item := Make_Item (String_Types.To_UTF_8 (Lead & Kept) & Value_Of (Item), Description_Of (Item));
                Completion_Item_Vectors.Append (Result.Items, Item);
             end;
          end loop;
@@ -827,12 +827,17 @@ package body Aclida.CLI.Completion.Engine is
                      for I in 1 .. Item_Count (Whole_R) loop
                         declare
                            Item : Completion_Item := Completion_Item_Vectors.Element (Whole_R.Items, I);
-                           Tail : constant String_Type :=
-                             (if Length (Item.Value) > Eq
-                              then Slice (Item.Value, Eq + 1, Length (Item.Value))
+                           Item_Value : constant String_Type := To_String_Type (Value_Of (Item));
+                           Tail       : constant String_Type :=
+                             (if Length (Item_Value) > Eq
+                              then Slice (Item_Value, Eq + 1, Length (Item_Value))
                               else Empty_String);
                         begin
-                           Item.Value := (if Shape = Equals_Only then To_String_Type ("=") & Tail else Tail);
+                           Item :=
+                             Make_Item
+                               (String_Types.To_UTF_8
+                                  (if Shape = Equals_Only then To_String_Type ("=") & Tail else Tail),
+                                Description_Of (Item));
                            Completion_Item_Vectors.Append (Result.Items, Item);
                         end;
                      end loop;

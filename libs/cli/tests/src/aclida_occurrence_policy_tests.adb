@@ -27,6 +27,8 @@ with Aclida_Parse_Support;
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 
 package body Aclida_Occurrence_Policy_Tests is
+   function To_Latin_1 (Text : String) return String is (Text);
+
    package Sup renames Aclida_Parse_Support;
 
    function Words_Of (A1, A2, A3, A4 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
@@ -99,7 +101,7 @@ package body Aclida_Occurrence_Policy_Tests is
    function Has_Item (Result : Comp.Completion_Result; Value : String) return Boolean is
    begin
       for I in 1 .. Comp.Item_Count (Result) loop
-         if To_Latin_1 (Comp.Completion_Item_Vectors.Element (Result.Items, I).Value) = Value then
+         if To_Latin_1 (Comp.Value_Of (Comp.Completion_Item_Vectors.Element (Result.Items, I))) = Value then
             return True;
          end if;
       end loop;

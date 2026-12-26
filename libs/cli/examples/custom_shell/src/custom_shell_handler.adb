@@ -99,9 +99,9 @@ package body Custom_Shell_Handler is
             Item : constant Completion.Completion_Item :=
               Completion.Completion_Item_Vectors.Element (Result.Items, Index);
          begin
-            Output := Output & Item.Value;
-            if not Is_Empty (Item.Description) then
-               Output := Output & Tab & Item.Description;
+            Output := Output & Completion.Value_Of (Item);
+            if Completion.Description_Of (Item)'Length > 0 then
+               Output := Output & Tab & Completion.Description_Of (Item);
             end if;
             Output := Output & New_Line;
          end;

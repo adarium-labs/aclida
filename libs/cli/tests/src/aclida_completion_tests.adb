@@ -43,6 +43,8 @@ with Aclida.CLI.Arity;
 with Aclida_Value_Support;
 
 package body Aclida_Completion_Tests is
+   function To_Latin_1 (Text : String) return String is (Text);
+
    package Sup renames Aclida_Parse_Support;
 
    function Words_Of (A1 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
@@ -164,7 +166,7 @@ package body Aclida_Completion_Tests is
    function Has_Item (Result : Completion_Result; Value : String) return Boolean is
    begin
       for I in 1 .. Item_Count (Result) loop
-         if To_Latin_1 (Completion_Item_Vectors.Element (Result.Items, I).Value) = Value then
+         if To_Latin_1 (Value_Of (Completion_Item_Vectors.Element (Result.Items, I))) = Value then
             return True;
          end if;
       end loop;
@@ -223,15 +225,15 @@ package body Aclida_Completion_Tests is
    function Static_Completion_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result is
       pragma Unreferenced (Incomplete);
    begin
-      return Single_Result (+"json", +"JSON output");
+      return Single_Result ("json", "JSON output");
    end Static_Completion_Provider;
 
    function Sample_Result (Directive : Completion_Directive := Directive_Default) return Completion_Result is
       Result : Completion_Result := Empty_Result;
    begin
       Result.Directive := Directive;
-      Append (Result, +"alpha", +"Alpha item");
-      Append (Result, +"beta", +"Beta item");
+      Append (Result, "alpha", "Alpha item");
+      Append (Result, "beta", "Beta item");
       return Result;
    end Sample_Result;
 
@@ -344,12 +346,12 @@ package body Aclida_Completion_Tests is
    procedure Test_Completion_Item_Creation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: candidate value/description shape governed by the review-verified llr_20_shell.38
       pragma Unreferenced (T);
-      Item : constant Completion_Item :=
-        (Value => To_String_Type ("yaml"), Description => To_String_Type ("YAML output"));
+      Item : constant Completion_Item := Make_Item ("yaml", "YAML output");
    begin
-      Assert (To_Latin_1 (Item.Value) = "yaml", "Completion item value should match constructor value");
+      Assert (To_Latin_1 (Value_Of (Item)) = "yaml", "Completion item value should match constructor value");
       Assert
-        (To_Latin_1 (Item.Description) = "YAML output", "Completion item description should match constructor value");
+        (To_Latin_1 (Description_Of (Item)) = "YAML output",
+         "Completion item description should match constructor value");
    end Test_Completion_Item_Creation;
 
    procedure Test_Empty_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -364,12 +366,12 @@ package body Aclida_Completion_Tests is
    procedure Test_Single_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: completion-result container shape governed by the review-verified llr_20_shell.38
       pragma Unreferenced (T);
-      Result : constant Completion_Result := Single_Result (+"json", +"JSON output");
+      Result : constant Completion_Result := Single_Result ("json", "JSON output");
       Item   : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, 1);
    begin
       Assert (Item_Count (Result) = 1, "Single_Result should return one item");
-      Assert (To_Latin_1 (Item.Value) = "json", "Single_Result item should preserve value");
-      Assert (To_Latin_1 (Item.Description) = "JSON output", "Single_Result item should preserve description");
+      Assert (To_Latin_1 (Value_Of (Item)) = "json", "Single_Result item should preserve value");
+      Assert (To_Latin_1 (Description_Of (Item)) = "JSON output", "Single_Result item should preserve description");
    end Test_Single_Result;
 
    procedure Test_Append_And_Item_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -377,12 +379,12 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Result : Completion_Result := Empty_Result;
    begin
-      Append (Result, +"json", +"JSON output");
-      Append (Result, +"yaml", +"YAML output");
+      Append (Result, "json", "JSON output");
+      Append (Result, "yaml", "YAML output");
 
       Assert (Item_Count (Result) = 2, "Append should add items to a completion result");
       Assert
-        (To_Latin_1 (Completion_Item_Vectors.Element (Result.Items, 2).Value) = "yaml",
+        (To_Latin_1 (Value_Of (Completion_Item_Vectors.Element (Result.Items, 2))) = "yaml",
          "Second appended item should preserve order");
    end Test_Append_And_Item_Count;
 
@@ -1463,8 +1465,8 @@ package body Aclida_Completion_Tests is
       Result : Completion_Result := Empty_Result;
       Output : String_Type;
    begin
-      Append (Result, +"value1");
-      Append (Result, +"value2");
+      Append (Result, "value1");
+      Append (Result, "value2");
 
       Output := To_String_Type (Bash_Backend.Format_Output (Result));
 
@@ -2493,7 +2495,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Fish_No_Description_No_Trailing_Tab (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
       pragma Unreferenced (T);
-      Output : constant String := (Fish_Backend.Format_Output (Single_Result (+"json")));
+      Output : constant String := (Fish_Backend.Format_Output (Single_Result ("json")));
    begin
       Assert
         (Output = String'(" 0") & ASCII.LF & String'("json") & ASCII.LF,
@@ -2786,7 +2788,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Is_Empty_False_For_Candidate (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.27
       pragma Unreferenced (T);
-      Result : constant Completion_Result := Single_Result (+"json", +"JSON output");
+      Result : constant Completion_Result := Single_Result ("json", "JSON output");
    begin
       Assert (not Is_Empty (Result), "Is_Empty must be False when a result carries a candidate");
    end Test_Is_Empty_False_For_Candidate;
@@ -3647,7 +3649,7 @@ package body Aclida_Completion_Tests is
    begin
       Label_Provider_Input := To_String_Type (Incomplete);
       Label_Provider_Calls := Label_Provider_Calls + 1;
-      return Single_Result (+"abc", +"");
+      return Single_Result ("abc", "");
    end Label_Provider;
 
    function Surface_Lookup (Long_Name : String_Type) return Args.Nullable_Argument_Access is
@@ -3769,7 +3771,7 @@ package body Aclida_Completion_Tests is
          if I > 1 then
             Acc := Acc & To_String_Type ("|");
          end if;
-         Acc := Acc & Completion_Item_Vectors.Element (Result.Items, I).Value;
+         Acc := Acc & Value_Of (Completion_Item_Vectors.Element (Result.Items, I));
       end loop;
       return To_Latin_1 (Acc);
    end Items_Image;

@@ -19,7 +19,6 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Value_Source;
 with Aclida.Errors;
 with Aclida_UTF8_Test_Text; use Aclida_UTF8_Test_Text;
-with String_Types;          use String_Types;
 
 with Aclida_Value_Support;
 

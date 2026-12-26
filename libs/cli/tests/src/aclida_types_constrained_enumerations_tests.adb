@@ -71,7 +71,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    function Static_Completion_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result is
       pragma Unreferenced (Incomplete);
    begin
-      return Single_Result (To_String_Type ("info"), To_String_Type ("Informational logging"));
+      return Single_Result ("info", "Informational logging");
    end Static_Completion_Provider;
 
    function Make_Log_Vector (A, B : Log_Level) return Log_Args.Value_Vector is

@@ -7,9 +7,7 @@
 --    @relation(FUNC-SHELL-001)
 --
 --  Script and install text is UTF-8 (ADR-0045).  Completion values are
---  converted at the Format_Output boundary (Item.Value is still String_Type).
-
-with Aclida.CLI.Text_Seam;
+--  converted at the Format_Output boundary (Value_Of is UTF-8).
 
 with Aclida.UTF_8_Storage;
 
@@ -102,12 +100,12 @@ package body Aclida.CLI.Completion.Shells.Bash_Backend is
       Storage.Append (Buf, LF_S);
 
       --  Lines 2+: one value per line (no descriptions for Bash).  The value
-      --  is String_Type (Completion_Item is not migrated): converted here.
+      --  is UTF-8 (Value_Of, Description_Of).
       for I in 1 .. Count loop
          declare
             Item : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, I);
          begin
-            Storage.Append (Buf, Aclida.CLI.Text_Seam.Message_Text_Of (Item.Value) & LF_S);
+            Storage.Append (Buf, Value_Of (Item) & LF_S);
          end;
       end loop;
 

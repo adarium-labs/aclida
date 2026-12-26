@@ -10,9 +10,7 @@
 --
 --  Script and install text is UTF-8 (ADR-0045).  Completion values and
 --  descriptions are converted at the Format_Output boundary (Completion_Item
---  is still String_Type).
-
-with Aclida.CLI.Text_Seam;
+--  is UTF-8 now).
 
 with Aclida.UTF_8_Storage;
 
@@ -80,13 +78,13 @@ package body Aclida.CLI.Completion.Shells.Powershell_Backend is
       --  Line 1: directive as decimal integer
       Storage.Append (Buf, Natural (Result.Directive)'Image & LF_S);
 
-      --  Lines 2+: value<TAB>description per line.  Both are String_Type
-      --  (Completion_Item is not migrated): converted here.
+      --  Lines 2+: value<TAB>description per line.  Both are UTF-8
+      --  (Value_Of, Description_Of).
       for I in 1 .. Count loop
          declare
             Item        : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, I);
-            Value       : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Text_Seam.Message_Text_Of (Item.Value);
-            Description : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Text_Seam.Message_Text_Of (Item.Description);
+            Value       : constant Aclida.UTF_8.UTF_8_String := Value_Of (Item);
+            Description : constant Aclida.UTF_8.UTF_8_String := Description_Of (Item);
          begin
             Storage.Append (Buf, Value);
             if Description'Length > 0 then

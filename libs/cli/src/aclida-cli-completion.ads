@@ -41,8 +41,8 @@
 
 with Ada.Containers;
 with Aclida.UTF_8;
+private with Aclida.UTF_8_Storage;
 with SPARK.Containers.Formal.Unbounded_Vectors;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Completion is
 
@@ -102,14 +102,49 @@ package Aclida.CLI.Completion is
    --  Shells that support descriptions (Zsh, Fish) display them alongside
    --  the completion value. Others (Bash) ignore the description.
    --  @relation(FUNC-SHELL-010)
-   type Completion_Item is record
-      Value       : String_Type;  --  The completion text inserted on TAB
-      Description : String_Type;  --  Optional description (for Zsh/Fish)
-   end record;
+   --  The texts are private UTF-8 (ADR-0045 A9), in the nested package
+   --  Item_Texts (as Allowed_Value_Detail): the vector instance below needs
+   --  the complete type.
+   package Item_Texts is
 
-   --  Equality for Completion_Item (for vector instantiation)
-   function Items_Equal (Left, Right : Completion_Item) return Boolean
-   is (Left.Value = Right.Value and then Left.Description = Right.Description);
+      type Completion_Item is private;
+
+      function Value_Of (Item : Completion_Item) return Aclida.UTF_8.UTF_8_String;
+
+      function Description_Of (Item : Completion_Item) return Aclida.UTF_8.UTF_8_String;
+
+      --  Value: the completion text inserted on TAB.
+      --  Description: optional description ("" = none; Zsh/Fish display it).
+      function Make_Item
+        (Value : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "")
+         return Completion_Item
+      with
+        Post =>
+          Value_Of (Make_Item'Result) = Value and then Description_Of (Make_Item'Result) = Description;
+
+      --  Equality of both texts (the element equality of the vector instance)
+      function Same_Completion_Item (Left, Right : Completion_Item) return Boolean;
+
+   private
+
+      type Completion_Item is record
+         Value       : Aclida.UTF_8_Storage.Stored_String;
+         Description : Aclida.UTF_8_Storage.Stored_String;
+      end record;
+
+   end Item_Texts;
+
+   subtype Completion_Item is Item_Texts.Completion_Item;
+
+   function Make_Item
+     (Value : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Completion_Item
+   is (Item_Texts.Make_Item (Value, Description));
+
+   function Value_Of (Item : Completion_Item) return Aclida.UTF_8.UTF_8_String
+   is (Item_Texts.Value_Of (Item));
+
+   function Description_Of (Item : Completion_Item) return Aclida.UTF_8.UTF_8_String
+   is (Item_Texts.Description_Of (Item));
 
    ---------------------------------------------------------------------------
    --  Completion Item Vector
@@ -123,7 +158,7 @@ package Aclida.CLI.Completion is
      SPARK.Containers.Formal.Unbounded_Vectors
        (Index_Type   => Positive,
         Element_Type => Completion_Item,
-        "="          => Items_Equal);
+        "="          => Item_Texts.Same_Completion_Item);
 
    ---------------------------------------------------------------------------
    --  Completion Result
@@ -141,12 +176,15 @@ package Aclida.CLI.Completion is
 
    --  Create a completion result with a single item
    function Single_Result
-     (Value       : String_Type;
-      Description : String_Type := Empty_String;
+     (Value       : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String := "";
       Directive   : Completion_Directive := Directive_Default) return Completion_Result;
 
    --  Append an item to a completion result
-   procedure Append (Result : in out Completion_Result; Value : String_Type; Description : String_Type := Empty_String);
+   procedure Append
+     (Result      : in out Completion_Result;
+      Value       : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String := "");
 
    --  Get number of items in a completion result
    function Item_Count (Result : Completion_Result) return Natural

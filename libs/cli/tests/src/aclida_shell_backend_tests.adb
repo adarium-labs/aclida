@@ -1704,7 +1704,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Builtin_Format_Output_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.41
       pragma Unreferenced (T);
-      Result : constant Completion.Completion_Result := Completion.Single_Result (+"alpha", +"Alpha item");
+      Result : constant Completion.Completion_Result := Completion.Single_Result ("alpha", "Alpha item");
    begin
       for K in Shells.Shell_Kind loop
          Assert
@@ -2016,7 +2016,7 @@ package body Aclida_Shell_Backend_Tests is
       App    : constant Aclida.UTF_8.UTF_8_String := "app" & Acute;
       Result : Completion.Completion_Result := Completion.Empty_Result;
    begin
-      Completion.Append (Result, To_String_Type ("v" & Acute & ":x"), To_String_Type ("d" & Acute));
+      Completion.Append (Result, "v" & Acute & ":x", "d" & Acute);
       for K in Shells.Shell_Kind loop
          declare
             Script  : constant String := Shells.Generate_Script (K, App);
