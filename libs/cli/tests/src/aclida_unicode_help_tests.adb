@@ -229,7 +229,8 @@ package body Aclida_Unicode_Help_Tests is
    end Test_Definition_Columns_Utf8_Round_Trip;
 
    procedure Test_Example_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.18
+      --@covers none: asserts only that Description_Of and Command_Of return the Make_Example texts unchanged; no
+      --  clause states the constructor contract
       pragma Unreferenced (T);
       Description : constant Aclida.UTF_8.UTF_8_String := "Run " & Arrow_Bytes & " the server";
       Command     : constant Aclida.UTF_8.UTF_8_String := "app caf" & Acute_Bytes & " run " & Grin_Bytes;
