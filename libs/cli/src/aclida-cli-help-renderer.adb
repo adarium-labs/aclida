@@ -1163,17 +1163,15 @@ is
               Deprecated_Annotation_Text (Def_Entry.Annotations, Context);
             Joined_Annotations : constant Aclida.UTF_8.UTF_8_String :=
               Join_Non_Deprecated_Annotations (Def_Entry.Annotations, Context);
-            Right_Text         : Aclida.UTF_8.UTF_8_String := Right_Column_Of (Def_Entry);
+            Right_Plain        : constant Aclida.UTF_8.UTF_8_String := Right_Column_Of (Def_Entry);
+            Right_Text         : constant Aclida.UTF_8.UTF_8_String :=
+              (if Deprecated_Text'Length = 0
+               then Right_Plain
+               elsif Right_Plain'Length = 0
+               then Deprecated_Text
+               else Deprecated_Text & ("  ") & Right_Plain);
          begin
             if not Def_Entry.Is_Hidden then
-               if Deprecated_Text'Length > 0 then
-                  if Right_Text'Length = 0 then
-                     Right_Text := Deprecated_Text;
-                  else
-                     Right_Text := Deprecated_Text & ("  ") & Right_Text;
-                  end if;
-               end if;
-
                Append_Row
                  (Result, Indent, Styled_Name, Left_W, Left_Width, Width, Right_Text, Joined_Annotations, Context);
 
@@ -1214,17 +1212,15 @@ is
               Deprecated_Annotation_Text (Def_Entry.Annotations, Context);
             Joined_Annotations : constant Aclida.UTF_8.UTF_8_String :=
               Join_Non_Deprecated_Annotations (Def_Entry.Annotations, Context);
-            Right_Text         : Aclida.UTF_8.UTF_8_String := Right_Column_Of (Def_Entry);
+            Right_Plain        : constant Aclida.UTF_8.UTF_8_String := Right_Column_Of (Def_Entry);
+            Right_Text         : constant Aclida.UTF_8.UTF_8_String :=
+              (if Deprecated_Text'Length = 0
+               then Right_Plain
+               elsif Right_Plain'Length = 0
+               then Deprecated_Text
+               else Deprecated_Text & ("  ") & Right_Plain);
          begin
             if not Def_Entry.Is_Hidden then
-               if Deprecated_Text'Length > 0 then
-                  if Right_Text'Length = 0 then
-                     Right_Text := Deprecated_Text;
-                  else
-                     Right_Text := Deprecated_Text & ("  ") & Right_Text;
-                  end if;
-               end if;
-
                Append_Row
                  (Result, Indent, Left_Styled, Left_W, Left_Width, Width, Right_Text, Joined_Annotations, Context);
 
