@@ -547,6 +547,19 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   change le texte/les appels (ÉCARTÉE) ; options : 1 inliner dans la branche Off (sans API, sans risque, mais rien de
   nouveau prouvé), 1' + extraire Quote en On, 2 procédure de traduction SPARK (ADR-0042, coûteux). Divergence partielle
   levée en me ralliant ; question d'intention (A déplace du code Off) → Q-U5d-D3b-1 (humain).
+- (archivé) Runner D3 dc0c5570 : VPS run cd5ad031 @11c5a18f, state=failed gate_rc=1 (vérifié : final.rc 1) ;
+  build-dev 0, test-cli 0 (3334), reqs 0 ; e2e 1 : CONSTRAINT_ERROR length check failed help-renderer.adb:1224
+  (doc_producer_demo, tests/doc_producer_demo.md:204) et :1173 (git_like_app, git_like_app.md:255) ; prove 1 /
+  prove-diff-cli 1 : 71 vs 66, 5 NEW, toutes help.adb : E0018 « call to a function with side effects in declarative
+  part » + « violation of aspect SPARK_Mode ». RÉGRESSIONS D3 (production) non vues par test-cli ni par la revue Terra.
+  → correctif D3 par Sonnet 5.5 d'emblée (annoncé), APRÈS le codeur D4 (un seul écrivain) ; leçon : e2e + prove VPS
+  après chaque sous-lot avant de le dire fini (déjà la règle ; la revue Terra ne remplace pas e2e).
+- (archivé) Codeur D4 363413ab : 96845e17 (sérialisation UTF-8 ; root_command adapté) ; tests 3341 ; gmake test 0 ;
+  docgen OK ; pre-review MASKING (îlot D3b connu) + TREE. Publics : Dump_Document + Value ; 4 types privés de textes ;
+  40 X/Set_X ; signatures Serialize_To_JSON ×2, Add_Dump_Example/Metadata, Add_Excluded_Command. Écarts à juger :
+  `Doc_Fact_Feed_Vectors` n'est PLUS public (instance interdite en partie visible sur type à composant privé) →
+  Root_Command a sa propre instance privée ; commentaires « ancien modèle String_Type » restants ; accumulateurs
+  `UTF_8_String := ""` remplacés par Stored_String (même défaut que D3) ; delimiteurs par Decode().Step.
 ## Position D3b (écrite AVANT l'avis Astra)
 - Rendre Tr* appelable depuis SPARK (procédures à Global In_Out World/garde, ou état abstrait) REVIENT sur le choix D
   d'ADR-0042 (amendement, options A-E1 déjà arbitrées) → décision humaine (ADR), hors périmètre migration UTF-8 ;
