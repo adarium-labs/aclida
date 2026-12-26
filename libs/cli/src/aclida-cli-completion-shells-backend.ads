@@ -79,7 +79,7 @@
 --      Abstract Interface and a Per-Root Registry
 --    - ADR-0020: Provider Pattern Conventions
 --    - ADR-0015: Captured Handles / non-owning access values
---    - ADR-0006: anystrings - String_Type interface
+--    - ADR-0045: UTF-8 string representation (UTF_8_String)
 --
 --  External Effects: None (pure interface; concrete implementations may
 --    perform I/O in their generation bodies)

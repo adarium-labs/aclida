@@ -42,7 +42,7 @@
 --
 --  ADR References:
 --    ADR-0003: SPARK Gold target for core
---    ADR-0006: Generic string abstraction (String_Type mandate)
+--    ADR-0045: UTF-8 string representation (UTF_8_String)
 --    ADR-0036: Help extension contract as a pull facade over the owning handle
 
 with Aclida.Terminal;
@@ -75,7 +75,7 @@ is
    --  characters.  Lines that exceed Width are broken at word boundaries.
    --  Each continuation line is indented by Indent spaces.
    --
-   --  @param Text    The text to wrap (String_Type per ADR-0006)
+   --  @param Text    The text to wrap (UTF_8_String per ADR-0045)
    --  @param Width   Maximum line length
    --  @param Indent  Continuation-line indent (default 0)
    --  @return        Wrapped text as String_Type

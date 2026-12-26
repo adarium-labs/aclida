@@ -92,7 +92,7 @@
 --
 --  ADR References:
 --    ADR-0003: SPARK Gold target for core
---    ADR-0006: Generic string abstraction (String_Type mandate)
+--    ADR-0045: UTF-8 string representation (UTF_8_String)
 --    ADR-0036: Help extension contract as a pull facade over the owning handle
 
 with Ada.Containers;

@@ -68,7 +68,7 @@
 --
 --  ADR References:
 --    ADR-0003: SPARK Gold target for core
---    ADR-0006: Generic string abstraction (String_Type mandate)
+--    ADR-0045: UTF-8 string representation (UTF_8_String)
 
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.Terminal;
