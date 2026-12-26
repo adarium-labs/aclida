@@ -8,6 +8,7 @@
 with Ada.Text_IO;
 
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
+with String_Types; use String_Types;
 
 package body Completion_Demo_Handler is
 

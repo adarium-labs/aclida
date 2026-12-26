@@ -11,7 +11,6 @@ with Aclida.CLI.Completion;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 
 package Completion_Demo_Handler is
 
