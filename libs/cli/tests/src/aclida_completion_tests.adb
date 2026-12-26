@@ -46,7 +46,8 @@ package body Aclida_Completion_Tests is
 
    function Raw (Path : Aclida.CLI.Completion.Shells.Backend.Raw_Install_Path) return String
    is (Aclida.CLI.Completion.Shells.Backend.Raw_Path (Path));
-   function To_Latin_1 (Text : String) return String is (Text);
+   function To_Latin_1 (Text : String) return String
+   is (Text);
 
    package Sup renames Aclida_Parse_Support;
 
@@ -892,7 +893,7 @@ package body Aclida_Completion_Tests is
    Hidden_Filter_Arg     : Args.Nullable_Argument_Access := null;
    Deprecated_Filter_Arg : Args.Nullable_Argument_Access := null;
 
-   function Test_Lookup (Long_Name : String_Type) return Args.Nullable_Argument_Access is
+   function Test_Lookup (Long_Name : Aclida.UTF_8.UTF_8_String) return Args.Nullable_Argument_Access is
       Name_Str : constant String := To_Latin_1 (Long_Name);
    begin
       if Name_Str = "format" and then Format_Arg /= null then
@@ -903,7 +904,7 @@ package body Aclida_Completion_Tests is
       return null;
    end Test_Lookup;
 
-   function Visibility_Lookup (Long_Name : String_Type) return Args.Nullable_Argument_Access is
+   function Visibility_Lookup (Long_Name : Aclida.UTF_8.UTF_8_String) return Args.Nullable_Argument_Access is
       Name_Str : constant String := To_Latin_1 (Long_Name);
    begin
       if Name_Str = "visible" and then Visible_Filter_Arg /= null then
@@ -2563,7 +2564,7 @@ package body Aclida_Completion_Tests is
    --  (Set by the test before the completion call.)
    Repeatable_Tag_Handle : Args.Nullable_Argument_Access := null;
 
-   function Repeatable_Tag_Lookup (Long_Name : String_Type) return Args.Nullable_Argument_Access is
+   function Repeatable_Tag_Lookup (Long_Name : Aclida.UTF_8.UTF_8_String) return Args.Nullable_Argument_Access is
    begin
       if To_Latin_1 (Long_Name) = "tag" then
          return Repeatable_Tag_Handle;
@@ -2944,8 +2945,7 @@ package body Aclida_Completion_Tests is
    begin
       Assert (Resolved.Status = Shell_Backend.Supported, "fish must fall back to HOME");
       Assert
-        (Raw (Resolved.Path) = "/home/u/.config/fish/completions/myapp.fish",
-         "fish fallback must use $HOME/.config");
+        (Raw (Resolved.Path) = "/home/u/.config/fish/completions/myapp.fish", "fish fallback must use $HOME/.config");
    end Test_Fish_Resolve_Fallback_To_Home;
 
    --  @relation(FUNC-SHELL-016)
@@ -3655,7 +3655,7 @@ package body Aclida_Completion_Tests is
       return Single_Result ("abc", "");
    end Label_Provider;
 
-   function Surface_Lookup (Long_Name : String_Type) return Args.Nullable_Argument_Access is
+   function Surface_Lookup (Long_Name : Aclida.UTF_8.UTF_8_String) return Args.Nullable_Argument_Access is
       Name_Str : constant String := To_Latin_1 (Long_Name);
    begin
       if Name_Str = "tag" then
@@ -3943,7 +3943,7 @@ package body Aclida_Completion_Tests is
    --  A string option with no implicit value (ADR-0043 D16a) and its values.
    Surface_Mode : Args.Nullable_Argument_Access := null;
 
-   function Mode_Lookup (Long_Name : String_Type) return Args.Nullable_Argument_Access is
+   function Mode_Lookup (Long_Name : Aclida.UTF_8.UTF_8_String) return Args.Nullable_Argument_Access is
    begin
       if To_Latin_1 (Long_Name) = "mode" then
          return Surface_Mode;

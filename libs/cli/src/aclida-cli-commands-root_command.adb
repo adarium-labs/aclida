@@ -1495,7 +1495,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Lookup function for completion engine — resolves an option long name
    --  to its Argument_Access from the current root's Custom_Args.
    --  Package-level to satisfy Ada accessibility rules for access types.
-   function Lookup_Argument_By_Long_Name (Long_Name : String_Type) return Args.Nullable_Argument_Access
+   function Lookup_Argument_By_Long_Name (Long_Name : Aclida.UTF_8.UTF_8_String) return Args.Nullable_Argument_Access
    with Pre => Current_Root /= null
    is
    begin
@@ -1503,9 +1503,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (I).Arg;
          begin
-            if not Args.Is_Argument (Arg)
-              and then String_Types."=" (To_String_Type (Args.Get_Long_Name (Arg)), Long_Name)
-            then
+            if not Args.Is_Argument (Arg) and then Args.Get_Long_Name (Arg) = Long_Name then
                return Arg;
             end if;
          end;
@@ -10578,8 +10576,7 @@ package body Aclida.CLI.Commands.Root_Command is
                  Inst.Resolve_Install_Path_From_Environment
                    (Selected.all, Aclida.CLI.Text_Seam.Message_Text_Of (App_Name));
             begin
-               if Resolved.Status = Shell_Backend.Undeterminable
-                 or else Shell_Backend.Raw_Path (Resolved.Path) = ""
+               if Resolved.Status = Shell_Backend.Undeterminable or else Shell_Backend.Raw_Path (Resolved.Path) = ""
                then
                   declare
                      D : Diag.Diagnostic :=

@@ -15,8 +15,7 @@ package body Aclida.CLI.Completion is
    package body Item_Texts is
 
       function Make_Item
-        (Value : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Completion_Item
-      is
+        (Value : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Completion_Item is
       begin
          return
            (Value       => Aclida.UTF_8_Storage.To_Stored (Value),
@@ -61,8 +60,7 @@ package body Aclida.CLI.Completion is
    procedure Append
      (Result      : in out Completion_Result;
       Value       : Aclida.UTF_8.UTF_8_String;
-      Description : Aclida.UTF_8.UTF_8_String := "")
-   is
+      Description : Aclida.UTF_8.UTF_8_String := "") is
    begin
       Completion_Item_Vectors.Append (Result.Items, Make_Item (Value, Description));
    end Append;

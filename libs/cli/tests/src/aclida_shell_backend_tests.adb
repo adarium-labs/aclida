@@ -124,8 +124,8 @@ package body Aclida_Shell_Backend_Tests is
    function Resolve_Install_Path
      (Self            : Toy_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home : String;
-      XDG_Data_Home : String;
+      Home            : String;
+      XDG_Data_Home   : String;
       XDG_Config_Home : String) return Backend.Resolved_Install_Path;
 
    ---------------------------------------------------------------------------
@@ -236,8 +236,8 @@ package body Aclida_Shell_Backend_Tests is
    function Resolve_Install_Path
      (Self            : Toy_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home : String;
-      XDG_Data_Home : String;
+      Home            : String;
+      XDG_Data_Home   : String;
       XDG_Config_Home : String) return Backend.Resolved_Install_Path
    is
       pragma Unreferenced (Self, Home, XDG_Data_Home, XDG_Config_Home);
@@ -435,8 +435,8 @@ package body Aclida_Shell_Backend_Tests is
    function Resolve_Install_Path
      (Self            : Naked_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home : String;
-      XDG_Data_Home : String;
+      Home            : String;
+      XDG_Data_Home   : String;
       XDG_Config_Home : String) return Backend.Resolved_Install_Path;
 
    overriding
@@ -538,8 +538,8 @@ package body Aclida_Shell_Backend_Tests is
    function Resolve_Install_Path
      (Self            : Naked_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home : String;
-      XDG_Data_Home : String;
+      Home            : String;
+      XDG_Data_Home   : String;
       XDG_Config_Home : String) return Backend.Resolved_Install_Path
    is
       pragma Unreferenced (Self, App_Name, Home, XDG_Data_Home, XDG_Config_Home);
@@ -620,8 +620,8 @@ package body Aclida_Shell_Backend_Tests is
    function Resolve_Install_Path
      (Self            : Defaults_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home : String;
-      XDG_Data_Home : String;
+      Home            : String;
+      XDG_Data_Home   : String;
       XDG_Config_Home : String) return Backend.Resolved_Install_Path;
 
    overriding
@@ -674,8 +674,8 @@ package body Aclida_Shell_Backend_Tests is
    function Resolve_Install_Path
      (Self            : Defaults_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home : String;
-      XDG_Data_Home : String;
+      Home            : String;
+      XDG_Data_Home   : String;
       XDG_Config_Home : String) return Backend.Resolved_Install_Path
    is
       pragma Unreferenced (Self, App_Name, Home, XDG_Data_Home, XDG_Config_Home);

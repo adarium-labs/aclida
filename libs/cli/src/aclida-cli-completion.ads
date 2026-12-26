@@ -116,11 +116,8 @@ package Aclida.CLI.Completion is
       --  Value: the completion text inserted on TAB.
       --  Description: optional description ("" = none; Zsh/Fish display it).
       function Make_Item
-        (Value : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "")
-         return Completion_Item
-      with
-        Post =>
-          Value_Of (Make_Item'Result) = Value and then Description_Of (Make_Item'Result) = Description;
+        (Value : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Completion_Item
+      with Post => Value_Of (Make_Item'Result) = Value and then Description_Of (Make_Item'Result) = Description;
 
       --  Equality of both texts (the element equality of the vector instance)
       function Same_Completion_Item (Left, Right : Completion_Item) return Boolean;

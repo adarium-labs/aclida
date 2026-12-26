@@ -27,7 +27,8 @@ with Aclida_Parse_Support;
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 
 package body Aclida_Occurrence_Policy_Tests is
-   function To_Latin_1 (Text : String) return String is (Text);
+   function To_Latin_1 (Text : String) return String
+   is (Text);
 
    package Sup renames Aclida_Parse_Support;
 
@@ -827,7 +828,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  Handle resolved by Policy_Lookup (set by each test).
    Lookup_Name_Handle : Args.Nullable_Argument_Access := null;
 
-   function Policy_Lookup (Long_Name : String_Type) return Args.Nullable_Argument_Access is
+   function Policy_Lookup (Long_Name : Aclida.UTF_8.UTF_8_String) return Args.Nullable_Argument_Access is
    begin
       if To_Latin_1 (Long_Name) = "name" then
          return Lookup_Name_Handle;

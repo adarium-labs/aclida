@@ -44,7 +44,6 @@
 --  Thread Safety: Thread-safe (no mutable state)
 --  SPARK Status: Not SPARK (uses access types from Arguments)
 
-with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Occurrences;
@@ -63,7 +62,7 @@ package Aclida.CLI.Completion.Engine is
    --  @param Long_Name The option's long name (without "--" prefix)
    --  @return The Argument_Access for the option, or null if not found
    type Argument_Lookup_Access is
-     access function (Long_Name : String_Type) return Aclida.CLI.Arguments.Nullable_Argument_Access;
+     access function (Long_Name : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Arguments.Nullable_Argument_Access;
 
    --  Callback type for resolving the positional argument that receives the
    --  Index-th positional word (1-based) of a command: the Index-th declared
@@ -185,7 +184,7 @@ private
    function Get_Option_Completions
      (Registry          : Aclida.CLI.Command.Command_Registry;
       Target_Command_Id : Aclida.CLI.Command.Command_Id;
-      Prefix            : String_Type;
+      Prefix            : Aclida.UTF_8.UTF_8_String;
       Argument_Lookup   : Argument_Lookup_Access := null;
       Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
       return Completion_Result;
@@ -221,7 +220,7 @@ private
    function Get_Option_Completions
      (Registry          : Aclida.CLI.Command.Command_Registry;
       Target_Command_Id : Aclida.CLI.Command.Command_Id;
-      Prefix            : String_Type;
+      Prefix            : Aclida.UTF_8.UTF_8_String;
       Already_Used      : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (0);
       Argument_Lookup   : Argument_Lookup_Access := null;
       Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
@@ -244,13 +243,13 @@ private
    function Get_Subcommand_Completions
      (Registry          : Aclida.CLI.Command.Command_Registry;
       Target_Command_Id : Aclida.CLI.Command.Command_Id;
-      Prefix            : String_Type) return Completion_Result;
+      Prefix            : Aclida.UTF_8.UTF_8_String) return Completion_Result;
 
    --  Filter completion candidates by prefix match.
    --  Removes items from Result whose Value does not start with Prefix.
    --
    --  @param Result The candidates to filter (modified in place)
    --  @param Prefix The prefix to match against
-   procedure Filter_By_Prefix (Result : in out Completion_Result; Prefix : String_Type);
+   procedure Filter_By_Prefix (Result : in out Completion_Result; Prefix : Aclida.UTF_8.UTF_8_String);
 
 end Aclida.CLI.Completion.Engine;

@@ -30,7 +30,8 @@ with Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Engine;
 
 package body Aclida_Help_Topic_Tests is
-   function To_Latin_1 (Text : String) return String is (Text);
+   function To_Latin_1 (Text : String) return String
+   is (Text);
 
    function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
       Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);

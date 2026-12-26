@@ -170,11 +170,7 @@ package body Custom_Shell_Handler is
    is
       pragma Unreferenced (Self, XDG_Data_Home);
       Base : constant String :=
-        (if XDG_Config_Home'Length > 0
-         then XDG_Config_Home
-         elsif Home'Length > 0
-         then Home & "/.config"
-         else "");
+        (if XDG_Config_Home'Length > 0 then XDG_Config_Home elsif Home'Length > 0 then Home & "/.config" else "");
    begin
       if Base'Length = 0 then
          return (Status => Backend.Undeterminable, Path => Backend.Make_Raw_Install_Path (""));
