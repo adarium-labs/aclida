@@ -416,7 +416,7 @@ is
    --  @relation(REQ-IRJSON-022)
    procedure Add_Doc_Fact (Input : in out Dump_Input; Fact : Doc_Fact_Entry) is
    begin
-      Doc_Fact_Feed_Vectors.Append (Input.Doc_Facts, Fact);
+      Doc_Fact_Store_Vectors.Append (Input.Doc_Facts, Fact);
    end Add_Doc_Fact;
 
    --  @relation(REQ-IRJSON-008)

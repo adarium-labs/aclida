@@ -900,7 +900,10 @@ private
 
    package Builtin_Role_Feed_Vectors is new Ada.Containers.Vectors (Positive, Builtin_Role_Entry);
 
-   package Doc_Fact_Feed_Vectors is new Ada.Containers.Vectors (Positive, Doc_Fact_Entry);
+   --  Private store of the dump's facts.  The public instance of the same
+   --  element type is the child unit Doc_Fact_Feed_Vectors (a parent cannot
+   --  with its child, so the dump keeps its own).
+   package Doc_Fact_Store_Vectors is new Ada.Containers.Vectors (Positive, Doc_Fact_Entry);
 
    --  The request record (see the declaration above).  Every field is written
    --  by Make_Dump_Input or an Add_* builder of this package.
@@ -998,7 +1001,7 @@ private
 
       --  ADR-0035: documentation facts (REQ-IRJSON-022).
       Info_Docs : Info_Doc_Facts;
-      Doc_Facts : Doc_Fact_Feed_Vectors.Vector;
+      Doc_Facts : Doc_Fact_Store_Vectors.Vector;
    end record;
 
 end Aclida.CLI.Command.Serialization;

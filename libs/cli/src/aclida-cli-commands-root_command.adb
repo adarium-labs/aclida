@@ -2889,18 +2889,18 @@ package body Aclida.CLI.Commands.Root_Command is
       use type Ser.Doc_Fact_Kind;
    begin
       if Fact.Kind = Ser.Fact_Bugs or else Fact.Kind = Ser.Fact_History then
-         for I in 1 .. Natural (Doc_Fact_Vectors.Length (Root.Doc_Facts)) loop
+         for I in 1 .. Natural (Ser.Doc_Fact_Feed_Vectors.Length (Root.Doc_Facts)) loop
             declare
-               Stored : constant Ser.Doc_Fact_Entry := Doc_Fact_Vectors.Element (Root.Doc_Facts, I);
+               Stored : constant Ser.Doc_Fact_Entry := Ser.Doc_Fact_Feed_Vectors.Element (Root.Doc_Facts, I);
             begin
                if Stored.Command_Id = Fact.Command_Id and then Stored.Kind = Fact.Kind then
-                  Doc_Fact_Vectors.Replace_Element (Root.Doc_Facts, I, Fact);
+                  Ser.Doc_Fact_Feed_Vectors.Replace_Element (Root.Doc_Facts, I, Fact);
                   return;
                end if;
             end;
          end loop;
       end if;
-      Doc_Fact_Vectors.Append (Root.Doc_Facts, Fact);
+      Ser.Doc_Fact_Feed_Vectors.Append (Root.Doc_Facts, Fact);
    end Store_Doc_Fact;
 
    procedure Add_See_Also
