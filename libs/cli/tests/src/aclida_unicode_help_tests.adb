@@ -197,7 +197,7 @@ package body Aclida_Unicode_Help_Tests is
    end Test_Renderer_Does_Not_Crash;
 
    procedure Test_Annotation_Text_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help
+      --@covers none: asserts only that Text_Of returns the UTF-8 annotation text unchanged; no clause states it
       pragma Unreferenced (T);
       Text : constant Aclida.UTF_8.UTF_8_String := "caf" & Acute_Bytes & " " & Arrow_Bytes & " " & Grin_Bytes;
       Item : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Arity, Text);
@@ -206,7 +206,7 @@ package body Aclida_Unicode_Help_Tests is
    end Test_Annotation_Text_Utf8_Round_Trip;
 
    procedure Test_Env_Annotation_Name_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help
+      --@covers none: asserts only that Env_Name_Of returns the UTF-8 variable name unchanged; no clause states it
       pragma Unreferenced (T);
       Name : constant Aclida.UTF_8.UTF_8_String := "CAF" & Acute_Bytes & "_" & Grin_Bytes;
       Item : constant Help.Annotation :=
@@ -218,7 +218,7 @@ package body Aclida_Unicode_Help_Tests is
    end Test_Env_Annotation_Name_Utf8_Round_Trip;
 
    procedure Test_Definition_Columns_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help
+      --@covers none: asserts only that the column accessors return UTF-8 text unchanged; no layout is measured
       pragma Unreferenced (T);
       Left  : constant Aclida.UTF_8.UTF_8_String := "--caf" & Acute_Bytes & " " & Arrow_Bytes;
       Right : constant Aclida.UTF_8.UTF_8_String := "description " & Grin_Bytes;
@@ -229,7 +229,7 @@ package body Aclida_Unicode_Help_Tests is
    end Test_Definition_Columns_Utf8_Round_Trip;
 
    procedure Test_Example_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help
+      --@covers llr_12_help.18
       pragma Unreferenced (T);
       Description : constant Aclida.UTF_8.UTF_8_String := "Run " & Arrow_Bytes & " the server";
       Command     : constant Aclida.UTF_8.UTF_8_String := "app caf" & Acute_Bytes & " run " & Grin_Bytes;
@@ -240,7 +240,7 @@ package body Aclida_Unicode_Help_Tests is
    end Test_Example_Utf8_Round_Trip;
 
    procedure Test_Annotation_Equality_By_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help
+      --@covers none: asserts only that Annotations_Equal compares UTF-8 texts; no clause states the equality rule
       pragma Unreferenced (T);
       First : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Arity, "x" & Acute_Bytes);
       Same  : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Arity, "x" & Acute_Bytes);
