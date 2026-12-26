@@ -107,6 +107,10 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
 27. (parent 2026-12-26) check-coverage au VPS dès la fin de D4, AVANT la clôture ; ci-local-fast toujours au VPS,
     jamais en local ; aucune branche-repère avec worktree VPS sans la signaler au parent ; disque VPS > 85 % → le
     prévenir.
+28. (parent 2026-12-27, précédent U5c O-U5c-7 : llr_1_cmd.66) Ajouter une LLR ou une clause SOUS une HLR existante
+    pour tracer des lecteurs/constructeurs publics UTF-8 se décide par consensus moi + Codex aveugle, sans question
+    humaine (pas de signature formelle pour une LLR rattachée à un parent). Question humaine seulement si une HLR
+    nouvelle, une HLR `derived: true` ou la CONOPS doivent changer. LLR ajoutées listées au rapport.
 22. (leçon P2 fix r1) Chaque packet codeur exige build/test au PREMIER PLAN dans le tour, jamais de fin de tour
     pendant qu'une commande tourne (un codeur a fini sur un test en arrière-plan au log vide).
 
@@ -624,6 +628,17 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   spark-containers-parameter_checks.ads ×3 « postcondition might fail, in instantiation at
   spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-help.ads:N ». reqs 2 : 5 tags (en cours).
   → réparation de preuve Sonnet 5.5 d'emblée (comme P3), APRÈS le codeur tags ; NEW = 0 sans baseline.
+- (archivé) Terra D5 030f57f9 : pot vérifié (SHA-256 hors commentaires identique, 242 msgid) ; 4 tags `none` corrects ;
+  P2 : Test_Example_Utf8_Round_Trip ne relève pas de llr_12_help.18 (Add_Example/rendu) → `none` aussi ; pas de LLR
+  dérivée : `none` conforme aux précédents U5b/U5c (Extended_Option) → O-U5d-10 (consensus ; ÉCART : pas de position
+  écrite avant l'avis sur ce point). Correctif d'une ligne confié par steer au codeur Sonnet en cours.
+- (archivé) Codeur Sonnet D3 proof 6d969452 : a5a8f36c (Make_Annotation par agrégat par genre ; `raise Program_Error`
+  pour Annot_Env/Annot_Allowed_Values_Detailed exclus par la Pre, déchargé par GNATprove ; lecteurs Text_Of,
+  Env_Name_Of, Left/Right_Column_Of en expression functions ; Section_Groups_Equal compare Value (Title) au lieu de
+  Stored_String."=" sans contrat) ; da2d40a0 (tag none du test Make_Example) ; gnatprove --mode=prove -u help.adb local :
+  0 finding ; tests 3345 ; gmake -j2 test 0 ; trace-check 0. À juger en revue : le raise Program_Error (défensif ?).
+- (ancien) Codeur Sonnet D3 proof 6d969452-e2f5-4498-b98b-5cafb2621a55 (8 NEW Help), depuis 7c200bf9 ; Terra D5
+  030f57f9-c4e0-4293-ae18-2fd6a304db76 (classification des tags 4ee903cc + pot 17e4e9c7 ; LLR dérivée ?), 2026-12-27.
 - (ancien) Terra r2 D4 eff09f97-bb00-4705-a535-059ddb954b5f (dfef2d8f + d2bebd41 ; avis F1 enfant de bibliothèque) ; runner
   D2-D4 Haiku c2ced18b-36d0-4d59-95f3-17d0a911c23a (VPS @6f18e274 + reqs), 2026-12-26.
 - A-U5d-D3b-1 = A' (humain, questions.md) ; codeur D3b après le codeur F1 D4 (un seul écrivain). Backlog Track 3 :
