@@ -516,6 +516,23 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   SPARK ; si U5c l'a rendu appelable depuis SPARK, retirer l'îlot vaut mieux qu'un waiver. Sinon waiver MASKING limité
   à cette ligne = décision humaine (précédent A-U5b-52). Factorisation des 2 boucles restantes : petite, privée, à
   faire en D4 ou D5 si le relecteur la juge utile.
+- Parent 2026-12-26 : 11a6bf92 utilise un Unbounded_String de test : interdit (CLAUDE.md, ada-style-guide) sauf
+  exception écrite → P-3 ajouté à la revue Terra D3 (steer) ; sauf exception documentée, le remplacer (accumulateur de
+  longueur seule si la sonde ne fait que consommer la sortie, ou type projet). MASKING : démarche validée.
+- (archivé) Terra r1 D3 a62ff949 : OBJET 2 (correctifs D2) SHIPS → D2 revue CLOSE. OBJET 1 (D3) DO NOT SHIP, 4 P2
+  (refus D3 : 0) : commentaire list_layout.adb:22-25 périmé ; en-têtes ADR-0006 « String_Type mandate » (help.ads:95,
+  builder.ads:72, renderer.ads:71) ; tests directs non ASCII des 3 types migrés manquants ; Unbounded_String dans la
+  sonde (ada-style-guide.md:18). Publics D3 conformes. P-1 : îlot Off de Delimiters_Annotation DOIT rester (Tr_Template
+  SPARK_Mode Off) = ma position de repli → Q-U5d-D3-2 bis (waiver MASKING limité, humain) envoyée. P-2 : factorisation
+  sans objet (conversion centralisée Simple_Case.UTF_8_Of ; les 2 boucles font l'inverse) → O-U5d-8. P-3 : remplacer
+  par tests de longueur + Exception_Id. Codeur fix r1 D3 Haiku 4fa6de60-fa4e-451a-8b5d-4a52863c90aa.
+- (archivé) Codeur fix r1 D3 4fa6de60 : F1 1b6d5bb5, F2 4bac8099 (+ backend.ads:82, layout.ads:78), F3 6ed5a8d8 (5 tests
+  UTF-8 aller-retour + égalité Annotation, llr_12_help), F4 46e92595 (sonde : longueurs + Exception_Id, aucun stockage
+  Unbounded) ; tests 3339/3339. Vérification des P2 : à la revue suivante (règle 21). Écart : un build lancé avec `&`
+  puis attendu au premier plan.
+- A-U5d-D3-2 = B (humain) : waiver REFUSÉ → sous-lot D3b (plan.md) ; plan envoyé au parent.
+- (ancien) Terra r1 D3 a62ff949-32df-4dfc-be43-0d94a269773b (1ec630a0..09a212e7 + vérif. P2 de D2 ; P-1 îlot Off, P-2
+  factorisation) ; runner D3 Haiku dc0c5570-c154-4f60-80cf-a06c82918ee4 (VPS @11c5a18f + reqs), 2026-12-26.
 - (ancien) Codeur D3 fin Haiku e7c2d28f-3820-4a9b-ae59-e39364841323 (sonde + handler fidèle ; factorisation (a) ;
   Render_To_String_Type ; commentaires ; Spec.Separator ; gmake test ; pre-review), depuis 37150cd4, 2026-12-26.
   Ensuite : Terra r1 D3 (96f3f4ed..fin, + vérif. des P2 de D2) + runner VPS D2-fix + D3 ; puis D4.

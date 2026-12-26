@@ -600,3 +600,33 @@ passent déjà par `Aclida.UTF_8.Simple_Case.UTF_8_Of`, qui est le sous-programm
 de wrapper. Restent deux boucles identiques dans `completion-engine.adb` (décodage du code point puis validation du nom
 court, lignes 183-188 et 756-762). Les factoriser demanderait une unité privée SPARK et un verdict de preuve VPS ;
 non fait ici.
+
+## Q-U5d-D3-2 bis (2026-12-26, orchestrateur) — dérogation MASKING limitée à l'îlot de `Delimiters_Annotation`
+
+Remplace la recommandation du codeur ci-dessus. **Projet et lot** : Aclida (framework CLI Ada/SPARK), lot U5d (passage
+de l'aide, de la complétion, de la sérialisation et des raccourcis de libs/cli de `String_Type` à `UTF_8_String`,
+ADR-0045), sous-lot D3 (racine de l'aide).
+
+**Fait.** Le contrôle `tools/pre_review.sh` MASKING échoue sur `libs/cli/src/aclida-cli-help-list_layout.adb:267`
+(`function Delimiters_Annotation (…) … with SPARK_Mode => Off`). Cet îlot EXISTE sur main (4bb38d09) ; D3 n'a fait
+que retyper la signature (`String_Type` → `UTF_8_String`), ce qui fait entrer la ligne de l'aspect dans le diff ; le
+contrôle la compte alors comme un ajout. Avis Terra aveugle (a62ff949) : l'îlot DOIT rester, car le corps appelle
+`I18n.Call_Sites.Tr_Template`, API explicitement `SPARK_Mode => Off` ; le retirer demanderait de restructurer la
+frontière i18n (hors lot). Aucun nouvel îlot n'est créé.
+
+**Options.**
+- **A (recommandée ; Terra et moi concordants).** Accorder `PRE_REVIEW_ALLOW=MASKING` au gate de clôture de U5d,
+  limité à cette ligne (motif consigné au rapport : îlot préexistant, retypé seulement). Coût nul. Réversible.
+- **B.** Refuser : sortir `Delimiters_Annotation` de son unité SPARK ou restructurer l'appel i18n (conception hors
+  lot, nouveau sous-lot) ; retarde la clôture.
+
+**Sans réponse.** Les sous-lots continuent ; seul le `pre-review` de clôture attend cette décision.
+
+**A-U5d-D3-2 (humain via parent, 2026-12-26) : option B — waiver REFUSÉ.** Restructurer la frontière i18n pour retirer
+l'îlot `SPARK_Mode => Off` de `Delimiters_Annotation` (help-list_layout.adb:267), dans un sous-lot dédié D3b :
+(1) faits d'abord (lecture seule) : pourquoi `I18n.Call_Sites.Tr_Template` et frères sont Off, quels appelants SPARK
+en dépendent, liste exacte des autres îlots Off qui n'existent que pour appeler Tr_* ; (2) position écrite puis avis
+Astra aveugle sur la forme (frontière SPARK : spec On avec Global/Always_Terminates, corps Off isolé au seul appel du
+callback, patron Shortcuts.Handle.Callbacks) ; (3) tout changement d'API publique non décidé → question avant commit ;
+pas d'Assertion_Policy nouvelle, pas d'Assume ; (4) gate : prove-diff-cli NEW = 0 au VPS, pre-review MASKING vert
+sans waiver. D4 en parallèle si les fichiers ne se recouvrent pas (un seul écrivain : séquencer).
