@@ -1094,3 +1094,23 @@ noté au rapport). Pas d'API publique, pas d'exemption.
 - Fix traçabilité (Haiku 1da1b20b, archivé) : 0e01df71 (3 --@covers none: justifiés ; Check argument ajouté) ; tests cli 3316/0 échec ; trace-check 0. Terra r2 1ff4cf44-cee1-4d2c-a37a-bbc10e745bf8 en vol ; runner closing e6f716ca en vol.
 - Terra r2 traçabilité (1ff4cf44, archivé) : SHIPS ; P2 raison absente sur la ligne des 3 tags --@covers none: (convention) → Haiku e9994b7b-7667-4667-ab1d-70b5a69da0ff (commentaires seuls). Ensuite docs → SHA final F.
 - Tags (Haiku e9994b7b, archivé) : 3ae6bbd5 (raisons sur les 3 tags none ; trace-check 0 ; build tests 0). SHA final F = commit docs suivant.
+- Runner local 1731106a (archivé) : sur F = 9321e9af build, gmake test COMPLET (8 suites, 4199 tests, 0 échec, 3316 cli), e2e, check-client, 3 sondes, pot : RC 0 (vérifié /tmp/u5c-s6-final/rc.txt). git diff --stat d2461449..9321e9af -- libs/*/src : VIDE (vérifié). Attente : closing d2461449 (e6f716ca).
+- Closing COMPLET (runner e6f716ca, archivé) run 6ba6f5b5ea77413f9ffd5e37b8f72733 sur d2461449 : state=ok, 21 étapes RC 0
+  (prove 2539 s ; prove-diff : cli 66/111 NEW 0 FIXED 45, common 8/8, style 8/8, autres 0 ; coverage PASS 90,92 % > 87,34 %,
+  aucune régression ; pre-review PASS, 4 NEEDS-EVIDENCE préexistants i18n.ads:325/357/426, lexer.adb:784). VPS 75 %.
+- En vol : runner 5b070dc8-7908-4e4b-a5a0-bb4d18b0328a (F 9321e9af : build-all-crates test-cli coverage reqs pot
+  pre-review:BASE=main dco ci-local-fast) ; Sonnet de05185e-b2a3-4ca1-a5a7-301f24537788 rédige report.md (non commité).
+- report.md rédigé (Sonnet de05185e, archivé), 481 l., non commité ; 9 marqueurs À COMPLÉTER (8 run VPS F, 1 liste des 45 FIXED) ; CHANGELOG Unreleased ne couvre pas les changements publics S2/S3 → entrées à ajouter (commit docs) puis pre-review + dco rejoués sur le nouveau SHA.
+- Runner 5b070dc8 (archivé) run 0d8b59533f5f498896117b81990c2edd sur F 9321e9af : build-all-crates 0, test-cli 0, coverage 0
+  (90,92 %), reqs 0, pot 0, pre-review 0 (FORMAT PASS 199 fichiers ; 4 NEEDS-EVIDENCE préexistants), dco 0 (79 commits) ;
+  ci-local-fast LOST (« Terminated », 2 timeouts SSH, pas de .rc). VPS 81 %.
+- Plan : (1) commit CHANGELOG (changements publics S2/S3) → F2 ; (2) au VPS sur F2 : pre-review:BASE=main, dco, ci-local-fast
+  (nouveau run) + extraction des 45 FIXED ; (3) report.md complété, commit workflow/ seul → SHA de merge (docs workflow).
+- CHANGELOG S1-S3 (Haiku ecd3b6be, archivé) : F2 = 0b9d6c67 (CHANGELOG seul). Runner c9f57687-aec7-49d7-9f27-7d0885d5874a : pre-review:BASE=main, dco, ci-local-fast sur F2 + extraction des 45 FIXED (/tmp/u5c-fixed-45.txt).
+- Runner c9f57687 (archivé) run 695849890b6942ddbe27be18c2c16371 sur F2 0b9d6c67 : pre-review 0 (4 NEEDS-EVIDENCE préexistants), dco 0, ci-local-fast 0 (2972 s, 6 jobs act OK). VPS pic 86 % (05:21 CET) puis 75 %. 45 FIXED → /tmp/u5c-fixed-45.txt (log prove-diff-cli de d2461449).
+- report.md complété (Haiku 061954b7, archivé) : 0 marqueur ; 4 MASKING NEEDS-EVIDENCE = `SPARK_Mode => Off` préexistants
+  (i18n.ads:325 Activate, :357 Translate, :426 Detect_Locale ; lexer.adb:784 corps d'Assign_Locations) « à confirmer au merge ».
+## S6 CLOS (2026-12-26) — lot prêt à merger sous réserve des décisions humaines (report.md § h)
+- Code et gates : 0b9d6c67. Commit suivant (workflow/ seul) = SHA de merge. Rien poussé vers origin, rien mergé.
+- En attente humaine : merge ; signature llr_1_cmd.66 et llr_9_val.39 ; baseline cli 111 → 66 (45 FIXED, commit dédié) ;
+  confirmation des 4 NEEDS-EVIDENCE. Branche locale wip/u5c-short-names à supprimer après le merge.

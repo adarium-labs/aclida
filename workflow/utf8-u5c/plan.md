@@ -19,7 +19,7 @@ Découpage arrêté après avis Astra aveugle eb73e16f (notes.md § Avis Astra ;
 | S5b | LLR dérivée de la troncature `Validate_All` (crate validation_truncation) | requirements/llr, tests validation_truncation | — | validate-reqs, trace-check | oracle-passed |
 | S5c | Conversions totales aux tests completion (`To_UTF_8 (From_Env.Path)`, 4148/4158 à 14a155d4, O-U5b-19) | aclida_completion_tests.adb | S4 | test-cli | oracle-passed (sans objet, O-U5c-22) |
 | S5d | Q-U5c-2/3 tranchées par consensus (O-U5c-3, O-U5c-4) : aucun travail, statu quo | — | — | — | oracle-passed |
-| S6 | Clôture (créneau VPS demandé au parent) : rebase main ; `prove` + `prove-diff-cli` NEW = 0 (mesure 2, HEAD final) ; check-coverage, check-client, sondes CI (check_help_surface, check_framework_only, check_execution_context), test-cli, e2e, flow, reqs, pot, pre-review BASE=main, dco, ci-local-fast ; revue Terra fraîche du diff complet ; rapport | — | tout | RC vérifiés sur SHA final | todo |
+| S6 | Clôture (créneau VPS demandé au parent) : rebase main ; `prove` + `prove-diff-cli` NEW = 0 (mesure 2, HEAD final) ; check-coverage, check-client, sondes CI (check_help_surface, check_framework_only, check_execution_context), test-cli, e2e, flow, reqs, pot, pre-review BASE=main, dco, ci-local-fast ; revue Terra fraîche du diff complet ; rapport | — | tout | RC vérifiés sur SHA final | oracle-passed (merge = décision humaine) |
 
 Preuve : deux mesures complètes de la crate cli au VPS (après S1, au HEAD final) ; prove-unit diagnostic entre les
 deux ; check-coverage/check-client/sondes passées AVANT S6 (après S4 au plus tard).
