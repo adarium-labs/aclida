@@ -1081,3 +1081,16 @@ noté au rapport). Pas d'API publique, pas d'exemption.
   f747c3aacdaf4b14ad2776d4b5fa987e : coverage RC 0 (2112 s) sur 17e30982.
 - Suite S6 : commit docs → closing complet + ci-local-fast au VPS ; Terra des commits de test 5391420a..17e30982 en parallèle ;
   gmake test local sur le SHA final ; report.md.
+- Terra tests de couverture (c0c3dfcd, archivé) : DO NOT SHIP. P1 tests Is_Boundary citent llr_8_parse.67 (hors sujet) →
+  `--@covers none` justifié ; P2 test Max_Nodes n'exerce pas Tok.Argument en mode normal → Check ajouté. 2 `none`
+  (accesseurs, Same_Option) jugés justifiés. Fix Haiku 1da1b20b-5ae9-4116-8dc2-d3fe5269f780 (tests seuls).
+- Plan de gate final (planification) : closing complet en cours sur d2461449 (runner e6f716ca, ci-local-fast retiré) ; le
+  fix ne touche que des tests → sur le SHA final F : vérifier `git diff --stat d2461449 F -- libs/*/src` vide, puis rejouer
+  au VPS les étapes dépendant des tests : test-cli, coverage, reqs, pre-review, dco, ci-local-fast ; + gmake test local.
+  prove/prove-diff/flow/builds/e2e de d2461449 valent pour F (sources identiques) — à expliciter au rapport.
+- Parent : plan accepté + `build-all-crates` et `pot` ajoutés. Étapes rejouées sur le SHA final F : build-all-crates, test-cli,
+  coverage, reqs, pot, pre-review:BASE=main, dco, ci-local-fast + gmake test local complet. Rapport : deux SHA explicites
+  (closing complet d2461449 ; étapes rejouées F ; preuve `git diff --stat d2461449..F -- libs/*/src` vide).
+- Fix traçabilité (Haiku 1da1b20b, archivé) : 0e01df71 (3 --@covers none: justifiés ; Check argument ajouté) ; tests cli 3316/0 échec ; trace-check 0. Terra r2 1ff4cf44-cee1-4d2c-a37a-bbc10e745bf8 en vol ; runner closing e6f716ca en vol.
+- Terra r2 traçabilité (1ff4cf44, archivé) : SHIPS ; P2 raison absente sur la ligne des 3 tags --@covers none: (convention) → Haiku e9994b7b-7667-4667-ab1d-70b5a69da0ff (commentaires seuls). Ensuite docs → SHA final F.
+- Tags (Haiku e9994b7b, archivé) : 3ae6bbd5 (raisons sur les 3 tags none ; trace-check 0 ; build tests 0). SHA final F = commit docs suivant.
