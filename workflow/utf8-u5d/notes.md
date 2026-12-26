@@ -415,7 +415,9 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   `To_String_Type (Tr (...))` d'U5c dans help-renderer 257-487, help.adb (unités encore String_Type → D3). Tests
   3333/3333, gmake test 0, 5 exemples OK, pre-review TREE seul (.serena). Vérifié par moi : sur main, 57 sign-off
   uniques, 0 co-author, workflow/ identique à la sauvegarde (ma modification pendant le rebase n'a pas fui).
-- Runner post-rebase Haiku 0de3aab1-363c-414a-8fc2-6d2177bc83f8 (VPS @346a1e33 + reqs) ; Terra revue du rebase
+- (archivé) Runner post-rebase 0de3aab1 : VPS run fc8ec8b3 @346a1e33, state=ok gate_rc=0 (vérifié) ; build-dev 0,
+  test-cli 0 (3333), e2e 0, prove 0, prove-diff-cli 0 (66 = 66 : baseline cli abaissée par U5c), reqs 0 ; aucun push
+  forcé nécessaire. Rebase + D1 = oracle-passed. Terra revue du rebase
   488ff49d-0dd2-4c44-be4b-0ef7df1ba7b0 (range-diff vs backup), 2026-12-26. Ensuite : D2 (completion racine + engine
   + install + Path + tests) avec le backlog U5c (factoriser 4 conversions code point → texte ; classer la troncature
   Message_Text MAX_INPUT_LENGTH de la complétion).
@@ -454,6 +456,20 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
 - `Dump_Options` (record public, textes ~ads:349-381) : textes dans un composant privé + constructeur/lecteurs
   (patron O-U5b-10) ; `Dump_Input` (privé) : `Stored_String` ; `Add_Dump_*` en UTF_8_String ; helpers imbriqués
   Emit_* en UTF-8 internes (sans API).
+- (archivé) Astra D4 1a20d258 (lu APRÈS ma position) : Document → porteur privé Dump_Document + Value (procédures
+  conservées : effets des fournisseurs) ; mon option « fonction » était conditionnée à l'absence d'effets → je me
+  rallie ; records mixtes Dump_Options + Environment_Entry, Doc_Fact_Entry, Info_Doc_Facts : composant privé + X/Set_X
+  (40 + Value = 41 publics) ; Add_* en UTF-8 ; interne : Dump_Input, helpers, To_Wide ~adb:1334 par Decode().Step ;
+  docgen lit le JSON (pas d'appel Ada). → Q-U5d-D4-1 (humain, règle 25) envoyée.
+- A-U5d-D4-1 = (1) A, (2) A (humain). Ordre d'écriture : D2 (en cours) → D3 → D4 (un seul codeur à la fois).
+- (archivé) Codeur D2 v2 38fa0925 : bdb18d9e (Completion_Item privé, nested Item_Texts), 91a78e95 (octets bruts
+  install : Raw_Install_Path + Raw_Path + Make_Raw_Install_Path ; Home/XDG_* en String), a9e46797 (moteur UTF-8) ;
+  tests 3333 ; gmake test 0 ; exemples OK ; pre-review TREE seul. Écarts à trancher : (1) Raw_Install_Path stocké en
+  Native_Vectors (le record à discriminant levait Storage_Error) — interne ; (2) `Same_Completion_Item` PUBLIC non
+  prévu (égalité du vecteur instancié) — règle 25 si évitable ; (b) Message_Text ne tronque PAS (contrat
+  text_seam.ads:95-111 : bien formé inchangé, mal formé > borne → placeholder) ; sites engine.adb:175, :706, :748 ;
+  non atteignable par argv selon le codeur. Restes : engine.adb:91 To_String_Type vers Command_Lookup (hors
+  périmètre) ; String_Type restant dans shells.ads, detect, registry (à recenser).
 - Parent 2026-12-26 : si le bare VPS refuse le push non fast-forward, `git push --force-with-lease` de CETTE branche
   de lot (feat/utf8-u5d-help-completion) vers le bare VPS est permis ; jamais de force sur main ni sur une autre
   branche.

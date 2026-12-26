@@ -475,3 +475,45 @@ commit). **B** garder ces records publics en String_Type jusqu'à U5e : contrair
 Example_Entry privés avec constructeurs et lecteurs UTF-8 ; Make_Example migré ; 2 surcharges Renderer.Render en
 UTF_8_String). Liste exacte des nouveaux publics au rapport. D2 et D3 débloqués ; D4 en parallèle si un seul codeur
 écrit à la fois.
+
+## Q-U5d-D4-1 (2026-12-26, orchestrateur) — formes publiques du reste de la sérialisation (sous-lot D4)
+
+**Projet et lot.** Aclida (framework CLI Ada/SPARK), lot U5d : passage de l'aide, de la complétion, de la
+sérialisation et des raccourcis de libs/cli de `String_Type` à `UTF_8_String` (ADR-0045). Sous-lot D4 : fin de
+`Aclida.CLI.Command.Serialization` (dump IR JSON ; `To_Json_String` est déjà migré). Rappels : un `UTF_8_String` ne
+peut pas être un composant de record, et un `out UTF_8_String` garde les bornes de la variable de l'appelant ; A9 :
+pas de texte stocké visible ; pré-1.0, rupture de source admise.
+
+**1. `Serialize_To_JSON (… ; Document : out String_Type)`** (2 surcharges ; la sérialisation appelle les fournisseurs
+de l'utilisateur, donc elle a des effets). **A (recommandée ; Astra aveugle 1a20d258 et moi concordants)** :
+procédures conservées, `Document : out Dump_Document`, type PRIVÉ (Stored_String) avec UN lecteur public
+`function Value (Document : Dump_Document) return UTF_8_String` (pas de constructeur : seule la sérialisation le
+produit ; même patron que Callback_Text, A-U5d-1). Comportement conservé (premier échec du fournisseur, document vide
+sur échec, tampon propre à chaque appel). **B** : fonction rendant un résultat privé `{document, issue}` : réécrit les
+deux formes d'appel, sans gain.
+
+**2. Records PUBLICS mixtes porteurs de texte** (`Dump_Options` et trois autres trouvés par l'avis :
+`Environment_Entry`, `Doc_Fact_Entry`, `Info_Doc_Facts`). **A (recommandée ; Astra et moi concordants)** : records
+publics conservés (leurs autres composants — ex. `Captured_Args`, `Hooks` de Dump_Options, utilisés dans une Pre
+publique — restent sélectionnables), textes regroupés dans un composant de type privé (patron O-U5b-10/18/20), et
+pour chaque texte X un lecteur `function X (Item : R) return UTF_8_String` et un écrivain
+`procedure Set_X (Item : in out R; Value : UTF_8_String)` (texte initial vide) : Dump_Options (App_Version,
+Env_Prefix, Help_Long_Name, Epilogue : 8), Environment_Entry (Name, Description, Default, Allowed, Default_Hint : 10),
+Doc_Fact_Entry (Text, Detail : 4), Info_Doc_Facts (License_Name, License_Identifier, License_Url, Contact_Name,
+Contact_Url, Contact_Email, Man_Title, Man_Source, Man_Manual : 18) → 40 sous-programmes, 41 avec `Value`.
+`Add_Dump_Example`, `Add_Dump_Metadata`, `Add_Excluded_Command` changent seulement de profil (UTF_8_String).
+**A'** : un constructeur groupé par record + lecteurs (moins de sous-programmes ; mutations séparées plus lourdes,
+notamment les métadonnées man construites champ par champ par root_command). **C** : garder String_Type jusqu'à
+U5e (contraire au lot).
+
+**3. Interne (sans API nouvelle)** : stockage privé de Dump_Input et des entrées privées, helpers imbriqués en UTF-8,
+site `To_Wide` (délimiteurs, ~adb:1334) parcouru par tranches UTF-8 (`Decode(...).Step`), sans tableau large.
+
+**Sans réponse.** D4 attend (aucun code) ; D2 (en cours) et D3 avancent.
+
+**A-U5d-D4-1 (humain via parent, 2026-12-26) : (1) A, (2) A, (3) noté.** (1) `Serialize_To_JSON` (2 surcharges) :
+procédures conservées, `Document : out Dump_Document` privé, seul lecteur public `Value (Document) return
+UTF_8_String`, pas de constructeur. (2) Records publics conservés, textes en composant privé, lecteur `X (Item)` +
+écrivain `Set_X (Item : in out; Value)` par texte (Dump_Options 4, Environment_Entry 5, Doc_Fact_Entry 2,
+Info_Doc_Facts 9 ; 41 publics avec Value) ; `Add_Dump_Example` / `Add_Dump_Metadata` / `Add_Excluded_Command` en UTF-8.
+(3) Interne noté. D4 débloqué (un seul codeur écrit à la fois). Liste exacte des nouveaux publics au rapport.
