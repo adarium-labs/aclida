@@ -445,6 +445,15 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   Render_Section rendent déjà Terminal_Buffer (mon fait était faux) ; Definition_Entry composant privé, Annotation
   textes privés, Example_Entry privé ; Render en UTF_8_String. Comparaison : divergences sur (1) (forme) et (2) (je
   laissais String_Type) → je me rallie ; nouveaux publics → Q-U5d-D2-1 bis (humain, règle 25) envoyée au parent.
+- A-U5d-D2-1 = (1) A, (2) A, (3) A (humain, questions.md). Codeur D2 dès qu'une place se libère (2 agents vivants :
+  runner post-rebase 0de3aab1 + Astra D4 1a20d258). Puis D3 ; D4 après l'avis Astra et la question humaine.
+## Position D4 (formes publiques de la sérialisation, écrite AVANT l'avis Astra)
+- `Serialize_To_JSON (… ; Document : out String_Type)` : `out UTF_8_String` impossible (bornes de l'appelant) →
+  soit fonction `return UTF_8_String` (si rien ne s'y oppose en SPARK : corps Off, pas de dispatch), soit porteur
+  privé (patron Callback_Text). Préférence : fonction si elle n'a pas d'effet de bord, sinon porteur.
+- `Dump_Options` (record public, textes ~ads:349-381) : textes dans un composant privé + constructeur/lecteurs
+  (patron O-U5b-10) ; `Dump_Input` (privé) : `Stored_String` ; `Add_Dump_*` en UTF_8_String ; helpers imbriqués
+  Emit_* en UTF-8 internes (sans API).
 - Parent 2026-12-26 : si le bare VPS refuse le push non fast-forward, `git push --force-with-lease` de CETTE branche
   de lot (feat/utf8-u5d-help-completion) vers le bare VPS est permis ; jamais de force sur main ni sur une autre
   branche.

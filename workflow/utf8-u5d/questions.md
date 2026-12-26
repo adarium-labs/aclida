@@ -466,3 +466,12 @@ l'exemple help_demo). Nouveaux sous-programmes publics : constructeurs/lecteurs 
 commit). **B** garder ces records publics en String_Type jusqu'à U5e : contraire au lot.
 
 **Sans réponse.** D2 et D3 restent bloqués (aucun code commité) ; D4 (reste de la sérialisation) et D5 peuvent avancer.
+
+**A-U5d-D2-1 (humain via parent, 2026-12-26) : (1) A, (2) A, (3) A.** (1) `Completion_Item` type PRIVÉ, `Make_Item
+(Value, Description := "")`, `Value_Of` / `Description_Of`, `Append` / `Single_Result` en UTF-8. (2) `App_Name` en
+`UTF_8_String` ; `Home` / `XDG_Data_Home` / `XDG_Config_Home` en `String` (primitive des backends comprise) ;
+`Resolved_Install_Path` : `Status` public, `Path` dans un type privé + constructeur public depuis `String` + lecteur
+`Raw_Path`. (3) Migration complète de la racine Help (Stored_String privés ; Definition_Entry / Annotation /
+Example_Entry privés avec constructeurs et lecteurs UTF-8 ; Make_Example migré ; 2 surcharges Renderer.Render en
+UTF_8_String). Liste exacte des nouveaux publics au rapport. D2 et D3 débloqués ; D4 en parallèle si un seul codeur
+écrit à la fois.
