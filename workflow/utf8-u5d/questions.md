@@ -385,3 +385,46 @@ backlog attend.
 `Serialize_To_JSON` et la LLR llr_21.12 documentent que la totalité vaut pour un document représentable
 (`meta.decision`) ; défaut de capacité du dump au backlog, destinataire KI-045 / Track 3 ; exception AoRTE explicite et
 tracée au rapport de merge.
+
+## Q-U5d-D2-1 (2026-12-26) — forme publique de `Completion_Item` (record à textes visibles)
+
+**Lot et but.** Lot U5d (ADR-0045 : migration `String_Type` → `UTF_8_String` dans `libs/cli`), sous-lot D2 : racine de
+la complétion (`Aclida.CLI.Completion`) et moteur (`Aclida.CLI.Completion.Engine`). Le but : les candidats de complétion
+sont en UTF-8 de bout en bout, sans conversion de frontière.
+
+**Comportement actuel.** `libs/cli/src/aclida-cli-completion.ads` (vers l. 105-108) :
+
+```ada
+type Completion_Item is record
+   Value       : String_Type;
+   Description : String_Type;
+end record;
+```
+
+Les composants sont visibles. `Append` (vers l. 148) et `Single_Result` prennent des `String_Type`. Les appelants lisent
+`Item.Value` et `Item.Description` directement : environ 150 sites dans le moteur, les quatre backends de shells,
+les tests, l'exemple `custom_shell` et les tests de `Completion_Result`.
+
+**Ce qui est déjà décidé.** ADR-0045 A9 : un texte stocké dans un record public n'expose pas de composant
+`String_Type`. Le précédent du lot U5b garde le record PUBLIC et place les textes dans un composant de type PRIVÉ,
+avec accesseurs en `UTF_8_String` : O-U5b-10 (`Extended_Option`) et O-U5b-18 (`Category_Description`). Ce précédent ne
+fixe ni les noms ni les signatures exacts pour `Completion_Item`, et il change l'accès aux champs partout.
+
+**Options.**
+
+- **A. Précédent U5b.** Record public conservé. Textes dans un composant privé (`Stored_String`). Constructeur public
+  nouveau `Make (Value, Description : UTF_8_String)`. Accesseurs publics nouveaux `Value_Of` et `Description_Of`
+  (`UTF_8_String`). `Items_Equal` inchangé. `Append` et `Single_Result` passent en `UTF_8_String`. Coût : environ 150
+  sites adaptés de façon mécanique, trois sous-programmes publics nouveaux. Réversible avant le merge.
+- **B. Composants visibles en `UTF_8_String`.** Coût minimal. Mais le texte reste stocké dans un composant visible, ce
+  qui contredit A9 et les précédents U5b. Je ne le recommande pas.
+- **C. Report.** `Completion_Item` garde `String_Type` jusqu'à U5e ; le moteur migre ses signatures avec des conversions
+  aux frontières. Coût : conversions de frontière conservées dans D2, contraires à la cible « un seul type de texte » du
+  lot.
+
+**Recommandation.** Option A, cohérente avec O-U5b-10 et O-U5b-18, sous réserve de votre accord sur les noms `Make`,
+`Value_Of` et `Description_Of`.
+
+**Effet sans réponse.** Aucun code de D2 n'est committé. Le worktree reste propre. Les autres parties de D2 (moteur,
+`To_Wide` de l'engine vers l. 574, factorisation des conversions) dépendent de cette forme et ne peuvent pas être
+committées proprement.
