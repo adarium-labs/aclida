@@ -257,6 +257,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Completion_Directive_Constants (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Directive_Combination (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Completion_Item_Creation (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_UTF_8_Candidate_Bytes (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Result (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Single_Result (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Append_And_Item_Count (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -279,6 +280,8 @@ package body Aclida_Completion_Tests is
         (T, (Test_Directive_Combination'Access, AUnit.Format ("Completion directives combine with or")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Completion_Item_Creation'Access, AUnit.Format ("Completion_Item record can be created")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_UTF_8_Candidate_Bytes'Access, AUnit.Format ("UTF-8 candidate bytes match each shell")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Empty_Result'Access, AUnit.Format ("Empty_Result returns zero items")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Single_Result'Access, AUnit.Format ("Single_Result returns one item")));
       AUnit.Test_Cases.Add_Routine
@@ -357,6 +360,40 @@ package body Aclida_Completion_Tests is
         (To_Latin_1 (Description_Of (Item)) = "YAML output",
          "Completion item description should match constructor value");
    end Test_Completion_Item_Creation;
+
+   procedure Test_UTF_8_Candidate_Bytes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: candidate value/description shape governed by the review-verified llr_20_shell.38
+      pragma Unreferenced (T);
+      --  Value "café" (C3 A9); description "→ sortie" (E2 86 92).
+      Value       : constant Aclida.UTF_8.UTF_8_String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Description : constant Aclida.UTF_8.UTF_8_String :=
+        Character'Val (16#E2#) & Character'Val (16#86#) & Character'Val (16#92#) & " sortie";
+      Item        : constant Completion_Item := Make_Item (Value, Description);
+      Result      : constant Completion_Result := Single_Result (Value, Description);
+   begin
+      Assert (Value_Of (Item) = Value, "Make_Item should keep the UTF-8 value bytes");
+      Assert (Description_Of (Item) = Description, "Make_Item should keep the UTF-8 description bytes");
+
+      --  Bash: directive without leading space, then the value only.
+      Assert
+        (Bash_Backend.Format_Output (Result) = "0" & ASCII.LF & Value & ASCII.LF,
+         "Bash output should be the directive line then the UTF-8 value");
+
+      --  Zsh: directive with the Natural'Image leading space, then value:description.
+      Assert
+        (Zsh_Backend.Format_Output (Result) = " 0" & ASCII.LF & Value & ":" & Description & ASCII.LF,
+         "Zsh output should be value:description in UTF-8 bytes");
+
+      --  Fish: value TAB description.
+      Assert
+        (Fish_Backend.Format_Output (Result) = " 0" & ASCII.LF & Value & ASCII.HT & Description & ASCII.LF,
+         "Fish output should be value TAB description in UTF-8 bytes");
+
+      --  PowerShell: value TAB description.
+      Assert
+        (Powershell_Backend.Format_Output (Result) = " 0" & ASCII.LF & Value & ASCII.HT & Description & ASCII.LF,
+         "PowerShell output should be value TAB description in UTF-8 bytes");
+   end Test_UTF_8_Candidate_Bytes;
 
    procedure Test_Empty_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: completion-result container shape governed by the review-verified llr_20_shell.38
