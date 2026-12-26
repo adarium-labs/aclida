@@ -71,6 +71,18 @@ is
       return [1 .. Count => ' '];
    end Spaces;
 
+   --  The code point C quoted between apostrophes: ' & its UTF-8 & '.
+   --  Pure (no translation), so it stays in the SPARK On part of the body.
+   function Quote (C : Wide_Wide_Character) return Aclida.UTF_8.UTF_8_String
+   is ("'" & Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (C)) & "'")
+   with
+     Global => null,
+     Pre    => Wide_Wide_Character'Pos (C) <= 16#10_FFFF#,
+     Post   =>
+       Quote'Result'Length = Aclida.UTF_8.Simple_Case.UTF_8_Size (Wide_Wide_Character'Pos (C)) + 2
+       and then Quote'Result (Quote'Result'First) = '''
+       and then Quote'Result (Quote'Result'Last) = ''';
+
    --  Append an annotation line to Buf, indented by Indent spaces and
    --  terminated by an LF code point.
    procedure Append_Annotation_Line (Buf : in out Store.Stored_String; Indent : Natural; Text : UTF8_Text)
@@ -258,57 +270,6 @@ is
       end loop;
    end Render_Allowed_Detailed;
 
-   --  "(values separated by ',', ';' or ':')": each declared delimiter
-   --  quoted, joined through the "{0}, {1}" / "{0} or {1}" msgids, wrapped
-   --  in the translated "values separated by {0}" (ctxt
-   --  "annotation"); the parentheses stay outside the catalogue
-   --  (FUNC-HELP-021, tech spec §4.13).  Code-point based: the code points
-   --  are the Decode_Run of the UTF-8 delimiters.
-   --  @relation(FUNC-HELP-021)
-   function Delimiters_Annotation (Delimiters : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
-   with SPARK_Mode => Off
-   is
-      Wide   : constant Wide_Wide_String := Aclida.UTF_8.Case_Mapping.Decode_Run (Delimiters);
-      Joined : Aclida.UTF_8_Storage.Stored_String;
-
-      function Quote (C : Wide_Wide_Character) return Aclida.UTF_8.UTF_8_String
-      is ("'" & Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (C)) & "'");
-   begin
-      for K in Wide'Range loop
-         if K = Wide'First then
-            Joined := Aclida.UTF_8_Storage.To_Stored (Quote (Wide (K)));
-         elsif K < Wide'Last then
-            Joined :=
-              Aclida.UTF_8_Storage.To_Stored
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "{0}, {1}",
-                    Ctxt    => "annotation",
-                    Params  =>
-                      [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Joined)),
-                       2 => I18n_Calls.To_Param (Quote (Wide (K)))],
-                    Default => Aclida.UTF_8_Storage.Value (Joined) & ", " & Quote (Wide (K))));
-         else
-            Joined :=
-              Aclida.UTF_8_Storage.To_Stored
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "{0} or {1}",
-                    Ctxt    => "annotation",
-                    Params  =>
-                      [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Joined)),
-                       2 => I18n_Calls.To_Param (Quote (Wide (K)))],
-                    Default => Aclida.UTF_8_Storage.Value (Joined) & " or " & Quote (Wide (K))));
-         end if;
-      end loop;
-      return
-        "("
-        & I18n_Calls.Tr_Template
-            (Msgid   => "values separated by {0}",
-             Ctxt    => "annotation",
-             Params  => [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Joined))],
-             Default => "values separated by " & Aclida.UTF_8_Storage.Value (Joined))
-        & ")";
-   end Delimiters_Annotation;
-
    --  Dispatch on Annotation_Kind. Field values of the Help types are
    --  converted to UTF-8 at the point of use; capability-aware styling
    --  delegates to Aclida.Style.Render.
@@ -332,8 +293,53 @@ is
             Append_Annotation_Line (Buf, Ann_Indent, I18n_Calls.Tr (Text_Of (Ann), "annotation"));
 
          when Aclida.CLI.Help.Annot_Delimiters              =>
+            --  "(values separated by ',', ';' or ':')": each declared
+            --  delimiter quoted, joined through the "{0}, {1}" / "{0} or {1}"
+            --  msgids, wrapped in the translated "values separated by {0}"
+            --  (ctxt "annotation"); the parentheses stay outside the catalogue
+            --  (FUNC-HELP-021, tech spec §4.13).  Code-point based: the code
+            --  points are the Decode_Run of the UTF-8 delimiters.
             --  @relation(FUNC-HELP-021)
-            Append_Annotation_Line (Buf, Ann_Indent, Delimiters_Annotation (Text_Of (Ann)));
+            declare
+               Wide   : constant Wide_Wide_String := Aclida.UTF_8.Case_Mapping.Decode_Run (Text_Of (Ann));
+               Joined : Aclida.UTF_8_Storage.Stored_String;
+            begin
+               for K in Wide'Range loop
+                  if K = Wide'First then
+                     Joined := Aclida.UTF_8_Storage.To_Stored (Quote (Wide (K)));
+                  elsif K < Wide'Last then
+                     Joined :=
+                       Aclida.UTF_8_Storage.To_Stored
+                         (I18n_Calls.Tr_Template
+                            (Msgid   => "{0}, {1}",
+                             Ctxt    => "annotation",
+                             Params  =>
+                               [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Joined)),
+                                2 => I18n_Calls.To_Param (Quote (Wide (K)))],
+                             Default => Aclida.UTF_8_Storage.Value (Joined) & ", " & Quote (Wide (K))));
+                  else
+                     Joined :=
+                       Aclida.UTF_8_Storage.To_Stored
+                         (I18n_Calls.Tr_Template
+                            (Msgid   => "{0} or {1}",
+                             Ctxt    => "annotation",
+                             Params  =>
+                               [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Joined)),
+                                2 => I18n_Calls.To_Param (Quote (Wide (K)))],
+                             Default => Aclida.UTF_8_Storage.Value (Joined) & " or " & Quote (Wide (K))));
+                  end if;
+               end loop;
+               Append_Annotation_Line
+                 (Buf,
+                  Ann_Indent,
+                  "("
+                  & I18n_Calls.Tr_Template
+                      (Msgid   => "values separated by {0}",
+                       Ctxt    => "annotation",
+                       Params  => [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Joined))],
+                       Default => "values separated by " & Aclida.UTF_8_Storage.Value (Joined))
+                  & ")");
+            end;
 
          when Aclida.CLI.Help.Annot_Allowed_Values          =>
             Render_Allowed_Values (Buf, Ann_Indent, Text_Of (Ann), Context);
