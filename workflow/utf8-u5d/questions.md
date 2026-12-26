@@ -671,3 +671,20 @@ inchangé (mêmes appels au traducteur, même ordre, même texte), dans la branc
 extraire en SPARK On la partie sans traduction (`Quote`, avec précondition) et la prouver au VPS (prove-diff-cli
 NEW = 0) ; pre-review MASKING vert sans waiver ; test de non-régression du texte produit. L'option B (traduction
 appelable en SPARK, revient sur l'option D d'ADR-0042) va au backlog Track 3 comme lot dédié, à lister au rapport.
+
+## Q-U5d-D5-1 (2026-12-26, agent D5) — `trace-check` rouge : 5 tests UTF-8 de l'aide citent un conteneur, pas une clause
+
+`gmake trace-check` échoue (RC 2) avec 5 erreurs `E-TRACE-UNTRACED`, toutes dans `libs/cli/tests/src/aclida_unicode_help_tests.adb` (commit `6ed5a8d8`, « cover UTF-8 round trips of the help annotation, entry and example constructors ») : `Test_Annotation_Text_Utf8_Round_Trip` (l.200), `Test_Env_Annotation_Name_Utf8_Round_Trip` (l.209), `Test_Definition_Columns_Utf8_Round_Trip` (l.221), `Test_Example_Utf8_Round_Trip` (l.232), `Test_Annotation_Equality_By_Text` (l.243). Chacun porte `--@covers llr_12_help`, qui désigne le conteneur `llr_12_help.yaml` et non une clause : le moteur n'a aucun nœud LLR à ce nom, donc rien à rattacher.
+
+Ce n'est pas un problème de requirements : `validate-reqs` passe (RC 0), et les tests de réflexion citent bien des identifiants pointés (`llr_38_reflow_tabs.1`). La correction est dans le test (`--@covers llr_12_help` → `--@covers llr_12_help.N`), et l'agent D5 n'a pas le droit de modifier les tests. Ajouter une clause nouvelle ne résout rien : le test doit nommer une clause existante.
+
+**Candidats de `llr_12_help` (fichier `requirements/llr/llr_12_help.yaml`) :**
+- **Clause 16** (annotations et lignes intégrées : texte des contraintes, nom de variable d'environnement, égalité par texte) : candidate pour `Test_Annotation_Text_Utf8_Round_Trip`, `Test_Env_Annotation_Name_Utf8_Round_Trip`, `Test_Annotation_Equality_By_Text`.
+- **Clause 15** (colonnes alignées de l'aide terminal) : candidate pour `Test_Definition_Columns_Utf8_Round_Trip`.
+- **Clause 18** (exemples par commande, `Add_Example`, `Example_Entry`) : candidate pour `Test_Example_Utf8_Round_Trip`.
+
+**Options.**
+- **A (recommandée).** Le ou les auteurs des tests remplacent `--@covers llr_12_help` par le bon `llr_12_help.N` (16, 15, 18 ci-dessus), cinq lignes dans un commit de test séparé, puis `gmake trace-check` repasse. Coût : faible, mais touche `libs/cli/tests/src` (interdit à l'agent D5).
+- **B.** Garder `--@covers none: …` (la convention des autres tests de ce fichier, l.168-192) : les tests ne vérifient alors aucune exigence. Coût : nul, mais la couverture UTF-8 de ces constructeurs n'est plus tracée.
+
+**Sans réponse.** `trace-check` reste rouge sur la branche ; le reste (`validate-reqs`, pot) est fait. Le commit pot `17e4e9c7` est indépendant.

@@ -606,6 +606,12 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   (tests llr_12_help.20 : 1/2/3 délimiteurs, texte exact ; traducteur compteur : max(1, n) appels) ; îlots Off de
   list_layout 6 → 5 ; tests 3345 ; gmake -j2 test 0 ; pre-review MASKING PASS sans dérogation (7 NEEDS-EVIDENCE sur
   îlots préexistants) ; TREE seul en FAIL (mes notes). Cas 0 délimiteur non testé (le builder ne l'émet pas).
+- (archivé) Terra f1ed9bde : D3b SHIPS, D4 F1 (444ba6b2) SHIPS, aucun finding → revues D3b et D4 CLOSES (refus D4 : 1).
+- (archivé) Codeur D5 601f5525 : 17e4e9c7 (pot : 242 entrées, 0 msgid ajouté/retiré/modifié, références seules) ;
+  validate-reqs 0 (19 W-RS3 préexistants) ; aucun implemented_by à corriger ; trace-check RC 2 : 5 E-TRACE-UNTRACED
+  (aclida_unicode_help_tests.adb l. 200, 209, 221, 232, 243 : `--@covers llr_12_help` = conteneur, pas une clause ;
+  tests de 6ed5a8d8) → Q-U5d-D5-1 (écrite par le codeur) : correctif de tags par un codeur tests (clause exacte
+  assertée par chaque test, règle --@covers partielle), vérifié par Terra (classification, règle 18).
 - (ancien) Terra r2 D4 eff09f97-bb00-4705-a535-059ddb954b5f (dfef2d8f + d2bebd41 ; avis F1 enfant de bibliothèque) ; runner
   D2-D4 Haiku c2ced18b-36d0-4d59-95f3-17d0a911c23a (VPS @6f18e274 + reqs), 2026-12-26.
 - A-U5d-D3b-1 = A' (humain, questions.md) ; codeur D3b après le codeur F1 D4 (un seul écrivain). Backlog Track 3 :
