@@ -481,6 +481,24 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   refusé « not directly visible » ; Same_Completion_Item retirée), 39f2cb67 (F2 : café / « → sortie », octets
   exacts Bash/Zsh/Fish/PowerShell), 6e932885 (F3) ; tests 3334. Vérification des P2 : à la revue de D3 (règle 21).
   Backlog : lignes directives Zsh/Fish/PowerShell avec espace initial (Natural'Image), Bash sans : préexistant.
+- (archivé) Runner D2 43498a07 : VPS run 491959a7 @8857fc5f, state=ok gate_rc=0 (vérifié) ; build-dev 0, test-cli 0
+  (3333), e2e 0, prove 0, prove-diff-cli 0 (66 = 66). Delta des correctifs r1 (1e96f3bd..39f2cb67) couvert au gate D3.
+- (archivé) Codeur D3 21fa0d72 : 96f3f4ed (racine Help + Builder + Renderer UTF-8), 074ab61d (Q-U5d-D3-1) ; tests
+  3333/3334 : ÉCHEC « Help pipeline: production --help on an 8 MiB stack (A20) : v2 » (aclida_help_stack_probe_tests,
+  tâche 8 MiB, Generate_Help imbriqué → Storage_Error) ; gmake test / e2e / pre-review NON lancés. Nouveaux publics
+  help.ads : Annotation_Texts (Annotation_Text privé, Make_Text, Value_Of), Text_Of/Env_Name_Of (Annotation),
+  Make_Annotation (inutilisé), Make_Env_Annotation, Entry_Texts (Entry_Columns privé, Make_Columns, Left_Of,
+  Right_Of), Left_Column_Of/Right_Column_Of, Make_Definition_Entry, Example_Entry privé + Description_Of/Command_Of,
+  Make_Example UTF-8 ; retypés UTF-8 (Application_Name, Title_Of, …, Renderer.Render ×2). NON FAIT : factorisation
+  (a) ; Render_To_String_Type (renderer.ads:33) et commentaires « Frontière U5c » ; Message_Text_Of (Spec.Separator)
+  renderer.adb:701,705. Changement visible : help_demo affiche « … » au lieu de « ? » (ancienne conversion Latin-1).
+## Position Q-U5d-D3-1 (écrite AVANT tout avis)
+- Options 1 (agrandir la pile du binder des TESTS, .gpr interdit) et 2 (changer la sonde) MASQUENT une régression de
+  production (la sonde mesure le --help de production sous 8 MiB ; débordement de pile = erreur d'exécution, AoRTE).
+  Refusées. D'abord diagnostiquer (quelles trames, pile primaire ou secondaire, combien par niveau d'imbrication),
+  puis corriger dans le code sans changer l'API décidée (Render reste UTF_8_String au sommet) : par ex. accumuler
+  dans un Stored_String passé in out le long de la récursion au lieu de retours par valeur à chaque niveau. Décision
+  de forme interne → avis Codex aveugle après diagnostic.
 - (ancien) Terra r1 D2 2456cfa8-feb0-40c7-9387-b7e36e67449e (8c7cca82..a9e46797 ; avis P-a Same_Completion_Item, P-b
   Raw_Install_Path, P-c Message_Text, P-d restes) ; runner D2 Haiku 43498a07-885c-4b95-a74e-1f74a36bc366 (VPS
   @8857fc5f), 2026-12-26. D3 après le verdict D2 (le worktree reste libre pendant la revue, mais une correction D2
