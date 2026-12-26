@@ -14,7 +14,7 @@ with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+
 with Aclida.CLI.Command;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
@@ -288,7 +288,7 @@ package body Aclida_Exit_Code_Tests is
       Assert (Cmd.Get_Exit_Code_Count (C) = 1, "Redeclaring the same code must not append a second entry");
       Entry1 := Cmd.Get_Exit_Code_Entry (C, 1);
       Assert
-        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Entry1))) = "Custom warning (WARN)",
+        (((Cmd.Entry_Description (Entry1))) = "Custom warning (WARN)",
          "Redeclaration must replace the description (last-write-wins)");
       Assert (not Cmd.Entry_From_Style (Entry1), "Explicit redeclaration must clear the From_Style flag");
    end Test_Redeclare_Replaces_Description;
@@ -312,9 +312,7 @@ package body Aclida_Exit_Code_Tests is
       Cmd.Add_Exit_Code (C, 5, "Warning");
       Entry1 := Cmd.Get_Exit_Code_Entry (C, 1);
       Assert (Cmd.Entry_Code (Entry1) = 5, "Index access must return the declared code");
-      Assert
-        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Entry1))) = "Warning",
-         "Index access must return the declared description");
+      Assert (((Cmd.Entry_Description (Entry1))) = "Warning", "Index access must return the declared description");
    end Test_Get_Exit_Code_Entry_By_Index;
 
    procedure Test_Reuse_Default_Constants (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -383,10 +381,10 @@ package body Aclida_Exit_Code_Tests is
          and then Cmd.Has_Exit_Code (C, 4),
          "Style_Plain must install 0, 1, 2, 3, 4");
       Assert
-        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Cmd.Get_Exit_Code_Entry (C, 5)))) = "Rejected by a hook",
+        (((Cmd.Entry_Description (Cmd.Get_Exit_Code_Entry (C, 5)))) = "Rejected by a hook",
          "Style_Plain entry 4 must carry the hook-rejection description");
       Assert
-        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Cmd.Get_Exit_Code_Entry (C, 1)))) = "Success",
+        (((Cmd.Entry_Description (Cmd.Get_Exit_Code_Entry (C, 1)))) = "Success",
          "Style_Plain entry 1 must carry the conventional Success description");
    end Test_Style_Plain_Installs_Five;
 
@@ -426,7 +424,7 @@ package body Aclida_Exit_Code_Tests is
       Entry1 := Cmd.Get_Exit_Code_Entry (C, 1);
       Assert (Cmd.Entry_Code (Entry1) = 0, "The overridden entry keeps its code");
       Assert
-        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Entry1))) = "Custom success description",
+        (((Cmd.Entry_Description (Entry1))) = "Custom success description",
          "Explicit declaration must override the bundle description");
       Assert (not Cmd.Entry_From_Style (Entry1), "Overriding entry must clear the bundle flag");
    end Test_Explicit_After_Bundle_Overrides;
@@ -444,7 +442,7 @@ package body Aclida_Exit_Code_Tests is
       Entry1 := Cmd.Get_Exit_Code_Entry (C, 1);
       Assert (Cmd.Entry_Code (Entry1) = 69, "The explicit 69 entry must remain");
       Assert
-        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Entry1))) = "Custom explicit service code",
+        (((Cmd.Entry_Description (Entry1))) = "Custom explicit service code",
          "Bundle installation must not clobber an explicit description");
       Assert (not Cmd.Entry_From_Style (Entry1), "Explicit entry must still carry From_Style = False");
    end Test_Explicit_Survives_Style_Change;
@@ -501,7 +499,7 @@ package body Aclida_Exit_Code_Tests is
          Assert (Declared'Length = 1, "One root declaration must be retrievable");
          Assert (Cmd.Entry_Code (Declared (Declared'First)) = 0, "Retrieved code must be the declared one");
          Assert
-           (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Declared (Declared'First)))) = "Success",
+           (((Cmd.Entry_Description (Declared (Declared'First)))) = "Success",
             "Retrieved description must match the declaration");
       end;
    end Test_Root_Add_Exit_Code;
@@ -753,7 +751,7 @@ package body Aclida_Exit_Code_Tests is
          Use_Path   => True,
          Width      => 80,
          Document   => Doc);
-      Output := Ada.Strings.Unbounded.To_Unbounded_String (To_Latin_1 (Renderer.Render (Doc)));
+      Output := Ada.Strings.Unbounded.To_Unbounded_String ((Renderer.Render (Doc)));
       Assert
         (Contains (Ada.Strings.Unbounded.To_String (Output), "Exit status:"),
          "Rendered help must contain the 'Exit status:' section heading");
@@ -777,7 +775,7 @@ package body Aclida_Exit_Code_Tests is
          Use_Path   => True,
          Width      => 80,
          Document   => Doc);
-      Text := Ada.Strings.Unbounded.To_Unbounded_String (To_Latin_1 (Renderer.Render (Doc)));
+      Text := Ada.Strings.Unbounded.To_Unbounded_String ((Renderer.Render (Doc)));
       Pos_0 := Ada.Strings.Fixed.Index (Ada.Strings.Unbounded.To_String (Text), "Success");
       Pos_2 := Ada.Strings.Fixed.Index (Ada.Strings.Unbounded.To_String (Text), "Usage error");
       Pos_4 := Ada.Strings.Fixed.Index (Ada.Strings.Unbounded.To_String (Text), "Rejected by a hook");
@@ -823,7 +821,7 @@ package body Aclida_Exit_Code_Tests is
          Width      => 40,
          Document   => Doc);
       declare
-         Got : constant String := To_Latin_1 (Renderer.Render (Doc));
+         Got : constant String := (Renderer.Render (Doc));
       begin
          Assert
            (Contains (Got, Expected_Section),
@@ -992,10 +990,10 @@ package body Aclida_Exit_Code_Tests is
          Assert (Declared'Length = 15, "the sysexits bundle must stay intact");
          Assert (Cmd.Entry_Code (Declared (15)) = 78, "the bundle's 78 entry must remain");
          Assert
-           (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Declared (15)))) = "Configuration error (EX_CONFIG)",
+           (((Cmd.Entry_Description (Declared (15)))) = "Configuration error (EX_CONFIG)",
             "the bundle's 78 description must be unchanged");
          Assert
-           (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Declared (1)))) = "Usage error (EX_USAGE)",
+           (((Cmd.Entry_Description (Declared (1)))) = "Usage error (EX_USAGE)",
             "the bundle's 64 description must be unchanged");
       end;
    end Test_Sysexits_Declaration_Status;
@@ -1047,8 +1045,7 @@ package body Aclida_Exit_Code_Tests is
       Assert
         (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes, "a redeclaration must not change the declaration count");
       Assert
-        (To_Latin_1 (To_String_Type (Cmd.Entry_Description (Cmd.Get_Exit_Code_Entry (C, 1))))
-         = "Redeclared application code",
+        (((Cmd.Entry_Description (Cmd.Get_Exit_Code_Entry (C, 1)))) = "Redeclared application code",
          "a redeclaration must replace the description");
    end Test_Status_Overload_Rejects_Full_Table;
 

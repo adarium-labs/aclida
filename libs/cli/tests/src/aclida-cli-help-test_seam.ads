@@ -26,7 +26,7 @@
 --    by the TEST project (`libs/cli/tests/src`), not shipped in the library.
 --    It is a child of Aclida.CLI.Help, so its BODY can see the package private
 --    part (the private Definition_List); its visible part names only public
---    types (Definition_Entry, String_Type, Max_Entries_Per_Section).
+--    types (Definition_Entry, Aclida.UTF_8.UTF_8_String, Max_Entries_Per_Section).
 --
 --  External Effects: None
 --  Thread Safety: Not applicable (test seam, single-threaded tests)
@@ -93,6 +93,7 @@ is
    function Render_Layout_Fixture
      (Left_Width  : Natural;
       Total_Width : Positive;
-      Layout      : Aclida.CLI.Help.Help_Layout := Aclida.CLI.Help.Default_Help_Layout) return String_Type;
+      Layout      : Aclida.CLI.Help.Help_Layout := Aclida.CLI.Help.Default_Help_Layout)
+      return Aclida.UTF_8.UTF_8_String;
 
 end Aclida.CLI.Help.Test_Seam;

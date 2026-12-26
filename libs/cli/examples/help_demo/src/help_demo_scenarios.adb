@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Unbounded;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with String_Types; use String_Types;
@@ -146,7 +147,7 @@ package body Help_Demo_Scenarios is
    begin
       Print_Banner ("Scenario 1: Default Rendering (Width => 80)");
       Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (To_Latin_1 (Help_Text));
+      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
    end Scenario_1_Default_Rendering;
 
    procedure Scenario_2_Custom_Section_Order is
@@ -174,7 +175,7 @@ package body Help_Demo_Scenarios is
       Print_Banner ("Scenario 2: Custom Section Order (Examples before Options)");
       Root.Set_Section_Order (App, Custom_Order);
       Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (To_Latin_1 (Help_Text));
+      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
    end Scenario_2_Custom_Section_Order;
 
    procedure Scenario_3_Hide_Sections is
@@ -189,11 +190,11 @@ package body Help_Demo_Scenarios is
       Root.Hide_Section (App, Section_Epilogue);
       IO.Put_Line ("--- Hidden rendering (Options, Epilogue) ---");
       Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (To_Latin_1 (Help_Text));
+      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
       Root.Show_Section (App, Section_Epilogue);
       IO.Put_Line ("--- After Show_Section (Epilogue) ---");
       Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (To_Latin_1 (Help_Text));
+      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
       IO.Put_Line ("(Epilogue section restored via Show_Section)");
    end Scenario_3_Hide_Sections;
 
@@ -246,7 +247,7 @@ package body Help_Demo_Scenarios is
            Term.Plain
              (Top_Line
               & ASCII.LF
-              & Wrapped (To_Latin_1 (Hlp.Text_Of (Document, Section)))
+              & Wrapped (Hlp.Text_Of (Document, Section))
               & Bot_Line
               & ASCII.LF
               & ASCII.LF);
@@ -266,11 +267,11 @@ package body Help_Demo_Scenarios is
       Root.Set_Section_Renderer (App, Section_Description, Ascii_Box_Description_Renderer'Access);
       IO.Put_Line ("--- Boxed rendering ---");
       Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (To_Latin_1 (Help_Text));
+      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
       Root.Clear_Section_Renderer (App, Section_Description);
       IO.Put_Line ("--- After Clear_Section_Renderer (default rendering) ---");
       Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (To_Latin_1 (Help_Text));
+      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
       IO.Put_Line ("(Renderer cleared -- default rendering restored)");
    end Scenario_4_Custom_Section_Renderer;
 
@@ -282,7 +283,7 @@ package body Help_Demo_Scenarios is
       Print_Banner ("Scenario 5: Group Display Priority (Output before Connection)");
       Root.Set_Option_Category_Display_Priority (App, To_String_Type ("Output"), -10);
       Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (To_Latin_1 (Help_Text));
+      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
       declare
          Output_Priority     : constant Integer :=
            Root.Get_Option_Category_Display_Priority (App, To_String_Type ("Output"));

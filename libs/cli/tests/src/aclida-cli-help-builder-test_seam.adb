@@ -10,6 +10,7 @@
 --  since ADR-0036) and forwards Route_Entry to the builder's private
 --  Append_Group_Entry.
 
+with Aclida.UTF_8_Storage;
 with Aclida.CLI.Command;
 with Aclida.CLI.Help.Renderer;
 
@@ -31,8 +32,8 @@ is
    end Reset_Routing_Fixture;
 
    procedure Route_Entry
-     (Title       : String_Type;
-      Description : String_Type;
+     (Title       : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String;
       Priority    : Integer;
       Def_Entry   : Aclida.CLI.Help.Definition_Entry;
       Limit       : Positive) is
@@ -52,7 +53,7 @@ is
       Grp : constant not null access constant Section_Group := Group_Vectors.Constant_Reference (Fixture.all, Group);
    begin
       return
-        (Title          => Grp.Title,
+        (Title          => String_Types.To_String_Type (Aclida.UTF_8_Storage.Value (Grp.Title)),
          Entry_Count    => Natural (Definition_Vectors.Length (Grp.Entries)),
          Overflow_Count => Grp.Overflow_Count,
          Is_Overflow    => Grp.Is_Overflow);
@@ -76,10 +77,10 @@ is
    function Generate_Help_With_Capabilities
      (Root_Cmd : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
       Width    : Positive;
-      Caps     : Termicap.Capabilities.Terminal_Capabilities) return String_Type
+      Caps     : Termicap.Capabilities.Terminal_Capabilities) return Aclida.UTF_8.UTF_8_String
    is
       Document : Aclida.CLI.Help.Help_Document;
-      Result   : String_Type;
+      Result   : Aclida.UTF_8_Storage.Stored_String;
    begin
       begin
          Build_Help_Document_With_Capabilities
@@ -89,14 +90,14 @@ is
             Width      => Width,
             Caps       => Caps,
             Document   => Document);
-         Result := Aclida.CLI.Help.Renderer.Render (Document, Root_Cmd);
+         Result := Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Help.Renderer.Render (Document, Root_Cmd));
       exception
          when others =>
             Aclida.CLI.Help.Free (Document);
             raise;
       end;
       Aclida.CLI.Help.Free (Document);
-      return Result;
+      return Aclida.UTF_8_Storage.Value (Result);
    end Generate_Help_With_Capabilities;
 
    procedure Build_With_Capabilities

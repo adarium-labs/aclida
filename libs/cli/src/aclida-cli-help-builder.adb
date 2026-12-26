@@ -17,20 +17,21 @@
 --    @relation(FUNC-HELP-015)
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Text_Seam;
+with String_Types;
+with Aclida.UTF_8;
+with Aclida.UTF_8_Storage;
 with Aclida.CLI.Short_Names;
 with Aclida.UTF_8.Simple_Case;
 with Aclida.CLI.Environment;
 with Aclida.Containers.String_Vectors;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Commands.Root_Command.Internal;
-with Aclida.CLI.Style_Seam;
 with Ada.Finalization;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Unchecked_Deallocation;
-with String_Types;
 
 package body Aclida.CLI.Help.Builder
   with SPARK_Mode => Off
@@ -40,6 +41,9 @@ is
    package Args renames Aclida.CLI.Arguments;
    package Env renames Aclida.CLI.Environment;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Stored_Text renames Aclida.UTF_8_Storage;
+
+   use type Aclida.UTF_8_Storage.Stored_String;
 
    package Occ renames Aclida.CLI.Occurrences;
 
@@ -53,10 +57,8 @@ is
    --  by the selected string backend.
    --  @relation(FUNC-HELP-013)
    --  @relation(FUNC-HELP-014)
-   Variadic_Ellipsis : constant String_Type :=
-     Get_Value_Or
-       (Decode_UTF_8 (Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#)),
-        To_String_Type ("..."));
+   Variadic_Ellipsis : constant Aclida.UTF_8.UTF_8_String :=
+     Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
 
    ---------------------------------------------------------------------------
    --  Builder live-allocation counter (A5, llr_12_help.29)
@@ -83,14 +85,14 @@ is
    --  group is skipped: it is identified by Is_Overflow, never by title
    --  (Q13), so an application category that happens to carry the overflow
    --  title is still found as a normal category.
-   function Find_Group_Index (Groups : aliased Group_List; Title : String_Type) return Natural is
+   function Find_Group_Index (Groups : aliased Group_List; Title : Aclida.UTF_8.UTF_8_String) return Natural is
       Count : constant Natural := Natural (Group_Vectors.Length (Groups));
    begin
       for I in 1 .. Count loop
          declare
             Group : constant not null access constant Section_Group := Group_Vectors.Constant_Reference (Groups, I);
          begin
-            if not Group.Is_Overflow and then Group.Title = Title then
+            if not Group.Is_Overflow and then Aclida.UTF_8_Storage.Value (Group.Title) = Title then
                return I;
             end if;
          end;
@@ -119,7 +121,8 @@ is
       end if;
       return
         Left.Display_Priority < Right.Display_Priority
-        or else (Left.Display_Priority = Right.Display_Priority and then Left.Title < Right.Title);
+        or else (Left.Display_Priority = Right.Display_Priority
+                 and then Aclida.UTF_8_Storage.Value (Left.Title) < Aclida.UTF_8_Storage.Value (Right.Title));
    end Comes_Before;
 
    --  Maximum number of real entries a group may hold: the last slot is
@@ -140,38 +143,48 @@ is
    --  passes 1 or 2 to exercise the boundary branches).
 
    --  Translatable title of the explicit overflow group (ctxt "help").
-   function Overflow_Group_Title return String_Type
-   is (To_String_Type (I18n_Calls.Tr ("Other options", "help")));
+   function Overflow_Group_Title return Aclida.UTF_8.UTF_8_String
+   is ((I18n_Calls.Tr ("Other options", "help")));
 
    --  The final row of a saturated group: "… {0} more" (U+2026, or three
    --  dots on a backend without it).  The count travels as the template
    --  parameter so the row is translatable (RRC-F2); the leading ellipsis
    --  stays the capability-aware symbol used for every other ellipsis.
-   function Overflow_Marker (Count : Positive) return String_Type is
-      Count_Image : constant String_Type :=
-        To_String_Type (Ada.Strings.Fixed.Trim (Positive'Image (Count), Ada.Strings.Both));
+   function Overflow_Marker (Count : Positive) return Aclida.UTF_8.UTF_8_String is
+      Count_Image : constant Aclida.UTF_8.UTF_8_String :=
+        (Ada.Strings.Fixed.Trim (Positive'Image (Count), Ada.Strings.Both));
    begin
       return
         Variadic_Ellipsis
-        & To_String_Type (" ")
-        & String_Types.To_String_Type
-            (I18n_Calls.Tr_Template
-               (Msgid   => "{0} more",
-                Ctxt    => "help",
-                Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Count_Image))],
-                Default => Aclida.CLI.Text_Seam.Message_Text_Of (Count_Image & To_String_Type (" more"))));
+        & (" ")
+        & (I18n_Calls.Tr_Template
+             (Msgid   => "{0} more",
+              Ctxt    => "help",
+              Params  => [1 => I18n_Calls.To_Param ((Count_Image))],
+              Default => (Count_Image & (" more"))));
    end Overflow_Marker;
 
    --  A blank section-group seed appended to a fresh group list slot before
    --  its fields are set in place (no Section_Group stack temporary,
    --  llr_12_help.29).
    Blank_Group : constant Section_Group :=
-     (Title            => Empty_String,
-      Description      => Empty_String,
+     (Title            => Stored_Text.To_Stored (""),
+      Description      => Stored_Text.To_Stored (""),
       Display_Priority => 0,
       Entries          => <>,
       Overflow_Count   => 0,
       Is_Overflow      => False);
+
+   --  Set one column of an entry; the other column keeps its text.
+   procedure Set_Left_Column (Item : in out Definition_Entry; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Columns := Entry_Texts.Make_Columns (Value, Right_Column_Of (Item));
+   end Set_Left_Column;
+
+   procedure Set_Right_Column (Item : in out Definition_Entry; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Columns := Entry_Texts.Make_Columns (Left_Column_Of (Item), Value);
+   end Set_Right_Column;
 
    --  Append Def_Entry to Group, or count it as dropped and keep a visible
    --  marker as the last entry.  Never grows Group.Entries past its capacity.
@@ -184,8 +197,7 @@ is
       end if;
 
       Group.Overflow_Count := Group.Overflow_Count + 1;
-      Marker.Left_Column := Overflow_Marker (Group.Overflow_Count);
-      Marker.Right_Column := Empty_String;
+      Marker := Make_Definition_Entry (Overflow_Marker (Group.Overflow_Count), "");
       Marker.Is_Hidden := False;
       Marker.Is_Deprecated := False;
 
@@ -209,8 +221,8 @@ is
    --  (RRC-F1).
    procedure Append_Group_Entry
      (Groups      : aliased in out Group_List;
-      Title       : String_Type;
-      Description : String_Type;
+      Title       : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String;
       Priority    : Integer;
       Def_Entry   : Definition_Entry;
       Limit       : Positive := Aclida.CLI.Help.Max_Groups_Per_Section)
@@ -233,8 +245,8 @@ is
             Group : constant not null access Section_Group :=
               Group_Vectors.Reference (Groups, Group_Vectors.Last_Index (Groups));
          begin
-            Group.Title := Title;
-            Group.Description := Description;
+            Group.Title := Stored_Text.To_Stored (Title);
+            Group.Description := Stored_Text.To_Stored (Description);
             Group.Display_Priority := Priority;
             Add_Entry (Group.all, Def_Entry);
          end;
@@ -245,7 +257,7 @@ is
       --  overflow group (created once, looked up by its flag), never to an
       --  unrelated category.
       declare
-         Overflow_Title : constant String_Type := Overflow_Group_Title;
+         Overflow_Title : constant Aclida.UTF_8.UTF_8_String := Overflow_Group_Title;
          Overflow_Index : constant Natural := Find_Overflow_Group (Groups);
       begin
          if Overflow_Index /= 0 then
@@ -257,8 +269,8 @@ is
                Group : constant not null access Section_Group :=
                  Group_Vectors.Reference (Groups, Group_Vectors.Last_Index (Groups));
             begin
-               Group.Title := Overflow_Title;
-               Group.Description := Empty_String;
+               Group.Title := Stored_Text.To_Stored (Overflow_Title);
+               Group.Description := Stored_Text.To_Stored ("");
                Group.Display_Priority := 0;
                Group.Is_Overflow := True;
                Add_Entry (Group.all, Def_Entry);
@@ -270,8 +282,8 @@ is
             declare
                Group : constant not null access Section_Group := Group_Vectors.Reference (Groups, 1);
             begin
-               Group.Title := Overflow_Title;
-               Group.Description := Empty_String;
+               Group.Title := Stored_Text.To_Stored (Overflow_Title);
+               Group.Description := Stored_Text.To_Stored ("");
                Group.Display_Priority := 0;
                Group.Is_Overflow := True;
                Add_Entry (Group.all, Def_Entry);
@@ -332,7 +344,7 @@ is
       end Swap_Groups;
    begin
       for I in Base .. Count loop
-         if Length (Group_Vectors.Constant_Reference (Groups, I).Title) = 0 then
+         if Stored_Text.Length (Group_Vectors.Constant_Reference (Groups, I).Title) = 0 then
             Uncategorized := I;
             exit;
          end if;
@@ -383,11 +395,11 @@ is
 
    --  @relation(FUNC-HELP-013)
    --  @relation(FUNC-HELP-014)
-   function Build_Positional_Placeholder (Arg : Args.Argument_Access) return String_Type is
-      Name   : constant String_Type := To_String_Type (Args.Get_Name (Arg));
-      Open   : constant String_Type := (if Args.Is_Required (Arg) then To_String_Type ("<") else To_String_Type ("["));
-      Close  : constant String_Type := (if Args.Is_Required (Arg) then To_String_Type (">") else To_String_Type ("]"));
-      Suffix : constant String_Type := (if Args.Is_Variadic (Arg) then Variadic_Ellipsis else Empty_String);
+   function Build_Positional_Placeholder (Arg : Args.Argument_Access) return Aclida.UTF_8.UTF_8_String is
+      Name   : constant Aclida.UTF_8.UTF_8_String := (Args.Get_Name (Arg));
+      Open   : constant Aclida.UTF_8.UTF_8_String := (if Args.Is_Required (Arg) then ("<") else ("["));
+      Close  : constant Aclida.UTF_8.UTF_8_String := (if Args.Is_Required (Arg) then (">") else ("]"));
+      Suffix : constant Aclida.UTF_8.UTF_8_String := (if Args.Is_Variadic (Arg) then Variadic_Ellipsis else "");
    begin
       return Open & Name & Suffix & Close;
    end Build_Positional_Placeholder;
@@ -398,101 +410,85 @@ is
    --  (FUNC-HELP-015); flags never carry a placeholder.
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-015)
    function Build_Left_Column
-     (Arg : Args.Argument_Access; Default_Policy : Occ.Occurrence_Policy := Occ.Single) return String_Type
+     (Arg : Args.Argument_Access; Default_Policy : Occ.Occurrence_Policy := Occ.Single) return Aclida.UTF_8.UTF_8_String
    is
-      Long_Name : constant String_Type := To_String_Type (Args.Get_Name (Arg));
+      Long_Name : constant Aclida.UTF_8.UTF_8_String := (Args.Get_Name (Arg));
       Short_CT  : constant Aclida.CLI.Short_Names.Optional_Short_Name := Args.Get_Short_Name (Arg);
       Has_Short : constant Boolean := Short_CT /= Aclida.CLI.Short_Names.No_Short;
       Is_Flg    : constant Boolean := Args.Is_Flag (Arg);
-      Long_Pfx  : constant String_Type :=
-        (if Is_Flg and then not Args.Has_Negation_Suppressed (Arg)
-         then To_String_Type ("--[no-]")
-         else To_String_Type ("--"));
+      Long_Pfx  : constant Aclida.UTF_8.UTF_8_String :=
+        (if Is_Flg and then not Args.Has_Negation_Suppressed (Arg) then ("--[no-]") else ("--"));
 
-      --  META is the uppercase variant of Long_Name with '-' → '_'.
-      Dash       : constant Character_Type := Character_Type'Val (Character'Pos ('-'));
-      Underscore : constant Character_Type := Character_Type'Val (Character'Pos ('_'));
-      Upper_Name : constant String_Type := To_Upper (Long_Name);
-
-      function Build_Meta return String_Type is
-         Result : String_Type := Empty_String;
+      --  META is the uppercase variant of Long_Name with '-' -> '_' (ASCII
+      --  letters only: the bytes of a multi-byte sequence are never changed).
+      function Build_Meta return Aclida.UTF_8.UTF_8_String is
+         --  Byte-for-byte mapping: '-' becomes '_' and ASCII lower-case letters
+         --  become upper-case, so no octet of a multi-byte sequence changes and
+         --  the result keeps the length and the well-formedness of Long_Name.
+         Result : String (1 .. Long_Name'Length);
       begin
-         for K in 1 .. Length (Upper_Name) loop
+         for I in Long_Name'Range loop
             declare
-               C : constant Character_Type := Element (Upper_Name, K);
+               C : constant Character := Long_Name (I);
             begin
-               if C = Dash then
-                  Result := Result & From_Character (Underscore);
-               else
-                  Result := Result & From_Character (C);
-               end if;
+               Result (I - Long_Name'First + 1) :=
+                 (if C = '-' then '_' elsif C in 'a' .. 'z' then Character'Val (Character'Pos (C) - 32) else C);
             end;
          end loop;
          return Result;
       end Build_Meta;
 
-      Meta_ST : constant String_Type := Build_Meta;
+      Meta_ST : constant Aclida.UTF_8.UTF_8_String := Build_Meta;
 
-      --  Keep the variadic ellipsis as a String_Type to preserve the U+2026
+      --  Keep the variadic ellipsis as a Aclida.UTF_8.UTF_8_String to preserve the U+2026
       --  code point across non-Latin-1 backends (e.g. VSS).
-      Suffix_ST : constant String_Type :=
+      Suffix_ST : constant Aclida.UTF_8.UTF_8_String :=
         (if not Is_Flg
            and then (Args.Is_Variadic (Arg) or else Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable)
          then Variadic_Ellipsis
-         else Empty_String);
+         else "");
 
       --  The short name's text is its UTF-8 bytes, never a Character'Val of the code point.
-      Short_ST : constant String_Type :=
-        (if Has_Short
-         then To_String_Type (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Short_CT)))
-         else Empty_String);
+      Short_ST : constant Aclida.UTF_8.UTF_8_String :=
+        (if Has_Short then (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Short_CT))) else "");
 
       --  Optional-value option (FUNC-HELP-021 AC1/AC2): the placeholder is
       --  bracketed and glued with '=': --color[=<COLOR>], --tags[=<TAGS…>].
       Optional : constant Boolean := not Is_Flg and then Args.Is_Optional_Value (Arg);
-      Opt_Tail : constant String_Type := To_String_Type ("[=<") & Meta_ST & Suffix_ST & To_String_Type (">]");
+      Opt_Tail : constant Aclida.UTF_8.UTF_8_String := ("[=<") & Meta_ST & Suffix_ST & (">]");
    begin
       if Optional then
-         if Length (Long_Name) = 0 then
+         if Long_Name'Length = 0 then
             --  Short only: the docgen fallback name (tech spec Q5), with the
             --  same repeatable / variadic suffix as the long and non-optional
             --  short-only forms.
-            return To_String_Type ("-") & Short_ST & To_String_Type ("[=<VALUE") & Suffix_ST & To_String_Type (">]");
+            return ("-") & Short_ST & ("[=<VALUE") & Suffix_ST & (">]");
          elsif Has_Short then
-            return To_String_Type ("-") & Short_ST & To_String_Type (", --") & Long_Name & Opt_Tail;
+            return ("-") & Short_ST & (", --") & Long_Name & Opt_Tail;
          else
-            return To_String_Type ("--") & Long_Name & Opt_Tail;
+            return ("--") & Long_Name & Opt_Tail;
          end if;
       end if;
       if Has_Short then
-         if Length (Long_Name) = 0 then
+         if Long_Name'Length = 0 then
             --  Short-only.  A flag is just the switch; a value-taking option
             --  keeps its <VALUE> placeholder (with the variadic / repeatable
             --  suffix), mirroring the optional-value and long-name forms.
             if Is_Flg then
-               return To_String_Type ("-") & Short_ST;
+               return ("-") & Short_ST;
             else
-               return To_String_Type ("-") & Short_ST & To_String_Type (" <VALUE") & Suffix_ST & To_String_Type (">");
+               return ("-") & Short_ST & (" <VALUE") & Suffix_ST & (">");
             end if;
          elsif Is_Flg then
-            return To_String_Type ("-") & Short_ST & To_String_Type (", ") & Long_Pfx & Long_Name;
+            return ("-") & Short_ST & (", ") & Long_Pfx & Long_Name;
          else
-            return
-              To_String_Type ("-")
-              & Short_ST
-              & To_String_Type (", --")
-              & Long_Name
-              & To_String_Type (" <")
-              & Meta_ST
-              & Suffix_ST
-              & To_String_Type (">");
+            return ("-") & Short_ST & (", --") & Long_Name & (" <") & Meta_ST & Suffix_ST & (">");
          end if;
       else
          if Is_Flg then
             return Long_Pfx & Long_Name;
          else
-            return
-              To_String_Type ("--") & Long_Name & To_String_Type (" <") & Meta_ST & Suffix_ST & To_String_Type (">");
+            return ("--") & Long_Name & (" <") & Meta_ST & Suffix_ST & (">");
          end if;
       end if;
    end Build_Left_Column;
@@ -500,27 +496,27 @@ is
    --  The type word of an entity's placeholder for the Environment variables
    --  section: the upper-case image of its Value_Type_Kind, matching the
    --  vocabulary of the registry dump (llr_17_env.21).
-   function Env_Type_Label (Kind : Args.Value_Type_Kind) return String_Type
+   function Env_Type_Label (Kind : Args.Value_Type_Kind) return Aclida.UTF_8.UTF_8_String
    is (case Kind is
-         when Args.Kind_Integer                              => To_String_Type ("INTEGER"),
-         when Args.Kind_Modular                              => To_String_Type ("MODULAR"),
-         when Args.Kind_Float                                => To_String_Type ("FLOAT"),
-         when Args.Kind_Fixed_Point                          => To_String_Type ("FIXED_POINT"),
-         when Args.Kind_Enumeration                          => To_String_Type ("ENUMERATION"),
-         when Args.Kind_Text                                 => To_String_Type ("STRING"),
-         when Args.Kind_Boolean | Args.Kind_Boolean_Presence => To_String_Type ("BOOLEAN"),
-         when Args.Kind_Untyped | Args.Kind_Flag             => To_String_Type ("VALUE"));
+         when Args.Kind_Integer                              => ("INTEGER"),
+         when Args.Kind_Modular                              => ("MODULAR"),
+         when Args.Kind_Float                                => ("FLOAT"),
+         when Args.Kind_Fixed_Point                          => ("FIXED_POINT"),
+         when Args.Kind_Enumeration                          => ("ENUMERATION"),
+         when Args.Kind_Text                                 => ("STRING"),
+         when Args.Kind_Boolean | Args.Kind_Boolean_Presence => ("BOOLEAN"),
+         when Args.Kind_Untyped | Args.Kind_Flag             => ("VALUE"));
 
    --  The Environment variables section's left column: the variable name
    --  followed by its placeholder -- '<NAME>' for a required entity, '[TYPE]'
    --  for an optional one (llr_17_env.21).
-   function Build_Env_Left_Column (Arg : Args.Argument_Access; Name : String_Type) return String_Type is
+   function Build_Env_Left_Column
+     (Arg : Args.Argument_Access; Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       if Args.Is_Required (Arg) then
-         return Name & To_String_Type (" <") & Name & To_String_Type (">");
+         return Name & (" <") & Name & (">");
       else
-         return
-           Name & To_String_Type (" [") & Env_Type_Label (Args.Get_Type_Info (Arg.all).Kind) & To_String_Type ("]");
+         return Name & (" [") & Env_Type_Label (Args.Get_Type_Info (Arg.all).Kind) & ("]");
       end if;
    end Build_Env_Left_Column;
 
@@ -539,7 +535,7 @@ is
      (Arg            : Args.Argument_Access;
       E              : in out Definition_Entry;
       Context        : Rendering_Context;
-      Env_Prefix     : String_Type := Empty_String;
+      Env_Prefix     : Aclida.UTF_8.UTF_8_String := "";
       Hide_Env_Name  : Boolean := False;
       Default_Policy : Occ.Occurrence_Policy := Occ.Single)
    is
@@ -554,24 +550,24 @@ is
       function Identity_Only return Boolean
       is (Args.Is_Sensitive (Arg)
           and then (Arg.all in Args.Environment_Variable'Class
-                    or else Length
+                    or else Aclida.CLI.Text_Seam.Message_Text_Of
                               (Env.Resolve_Effective_Name
-                                 (Long_Name       => To_String_Type (Args.Get_Long_Name (Arg)),
-                                  Prefix          => Env_Prefix,
-                                  Env_Name        => To_String_Type (Args.Get_Env_Name (Arg)),
+                                 (Long_Name       => String_Types.To_String_Type (Args.Get_Long_Name (Arg)),
+                                  Prefix          => String_Types.To_String_Type (Env_Prefix),
+                                  Env_Name        => String_Types.To_String_Type (Args.Get_Env_Name (Arg)),
                                   Env_Is_Explicit => Args.Is_Env_Explicit (Arg)))
-                            > 0));
+                            /= ""));
    begin
       --  1. Arity annotation
       declare
-         Arity_S : constant String_Type :=
+         Arity_S : constant Aclida.UTF_8.UTF_8_String :=
            (if Args.Is_Option (Arg)
             then Get_Option_Arity_Description (Args.Get_Arity (Arg), Args.Is_Required (Arg))
             else Arity_Description (Args.Get_Arity (Arg), Context.Styles.Required_Marker, Context.Caps));
          Ann     : Annotation (Annot_Arity);
       begin
-         if Length (Arity_S) > 0 then
-            Ann.Text := Arity_S;
+         if Arity_S'Length > 0 then
+            Ann.Text := Annotation_Texts.Make_Text (Arity_S);
             if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                Annotation_Vectors.Append (E.Annotations, Ann);
             end if;
@@ -589,7 +585,7 @@ is
          declare
             Ann : Annotation (Annot_Repeatable);
          begin
-            Ann.Text := To_String_Type ("(repeatable)");
+            Ann.Text := Annotation_Texts.Make_Text (("(repeatable)"));
             if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                Annotation_Vectors.Append (E.Annotations, Ann);
             end if;
@@ -601,7 +597,7 @@ is
          declare
             Ann : Annotation (Annot_Delimiters);
          begin
-            Ann.Text := To_String_Type (Args.Get_Delimiters (Arg));
+            Ann.Text := Annotation_Texts.Make_Text ((Args.Get_Delimiters (Arg)));
             if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                Annotation_Vectors.Append (E.Annotations, Ann);
             end if;
@@ -617,11 +613,12 @@ is
         and then not Identity_Only
       then
          declare
-            Def_S : constant String_Type := Args.Get_Default_Display (Arg);
+            Def_S : constant Aclida.UTF_8.UTF_8_String :=
+              Aclida.CLI.Text_Seam.Message_Text_Of (Args.Get_Default_Display (Arg));
             Ann   : Annotation (Annot_Default_Value);
          begin
-            if Length (Def_S) > 0 then
-               Ann.Text := Def_S;
+            if Def_S'Length > 0 then
+               Ann.Text := Annotation_Texts.Make_Text (Def_S);
                if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                   Annotation_Vectors.Append (E.Annotations, Ann);
                end if;
@@ -646,11 +643,11 @@ is
             end;
          elsif not Identity_Only then
             declare
-               Allowed_S : constant String_Type := To_String_Type (Args.Get_Allowed_Values_Description (Arg.all));
+               Allowed_S : constant Aclida.UTF_8.UTF_8_String := (Args.Get_Allowed_Values_Description (Arg.all));
                Ann       : Annotation (Annot_Allowed_Values);
             begin
-               if Length (Allowed_S) > 0 then
-                  Ann.Text := Allowed_S;
+               if Allowed_S'Length > 0 then
+                  Ann.Text := Annotation_Texts.Make_Text (Allowed_S);
                   if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                      Annotation_Vectors.Append (E.Annotations, Ann);
                   end if;
@@ -662,18 +659,19 @@ is
       --     resolution point.  Single source of truth across runtime and
       --     help.  @relation(REQ-ENVPREF-002) @relation(REQ-ENVPREF-001)
       declare
-         Effective : constant String_Type :=
-           Env.Resolve_Effective_Name
-             (Long_Name       => To_String_Type (Args.Get_Long_Name (Arg)),
-              Prefix          => Env_Prefix,
-              Env_Name        => To_String_Type (Args.Get_Env_Name (Arg)),
-              Env_Is_Explicit => Args.Is_Env_Explicit (Arg));
+         Effective : constant Aclida.UTF_8.UTF_8_String :=
+           Aclida.CLI.Text_Seam.Message_Text_Of
+             (Env.Resolve_Effective_Name
+                (Long_Name       => String_Types.To_String_Type (Args.Get_Long_Name (Arg)),
+                 Prefix          => String_Types.To_String_Type (Env_Prefix),
+                 Env_Name        => String_Types.To_String_Type (Args.Get_Env_Name (Arg)),
+                 Env_Is_Explicit => Args.Is_Env_Explicit (Arg)));
       begin
-         if Length (Effective) > 0 then
+         if Effective'Length > 0 then
             declare
                Ann : Annotation (Annot_Env);
             begin
-               Ann.Env_Name := Effective;
+               Ann.Env_Name := Annotation_Texts.Make_Text (Effective);
                Ann.Is_Sensitive := Args.Is_Sensitive (Arg);
                Ann.Allow_Empty := Args.Has_Allow_Empty_Env (Arg);
                Ann.Hide_Name := Hide_Env_Name;
@@ -690,7 +688,7 @@ is
          begin
             --  §4.6.J: deprecation messages are application-owned text
             --  (ctxt "app-text").
-            Ann.Text := To_String_Type (I18n_Calls.Tr (Args.Get_Deprecation_Message (Arg), "app-text"));
+            Ann.Text := Annotation_Texts.Make_Text ((I18n_Calls.Tr (Args.Get_Deprecation_Message (Arg), "app-text")));
             if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                Annotation_Vectors.Append (E.Annotations, Ann);
             end if;
@@ -716,12 +714,14 @@ is
 
       --  Built-in flag descriptions (§4.6.C, ctxt "builtin-description"):
       --  msgid = the fixed published literal.
-      Builtin_Help_Long    : constant String_Type := Root.Builtin_Help_Long_Name (Root_Cmd);
-      Builtin_Help_Desc    : constant String_Type :=
-        To_String_Type (I18n_Calls.Tr ("Display this help message and exit", "builtin-description"));
-      Builtin_Version_Long : constant String_Type := Root.Builtin_Version_Long_Name (Root_Cmd);
-      Builtin_Version_Desc : constant String_Type :=
-        To_String_Type (I18n_Calls.Tr ("Display version information and exit", "builtin-description"));
+      Builtin_Help_Long    : constant Aclida.UTF_8.UTF_8_String :=
+        Aclida.CLI.Text_Seam.Message_Text_Of (Root.Builtin_Help_Long_Name (Root_Cmd));
+      Builtin_Help_Desc    : constant Aclida.UTF_8.UTF_8_String :=
+        (I18n_Calls.Tr ("Display this help message and exit", "builtin-description"));
+      Builtin_Version_Long : constant Aclida.UTF_8.UTF_8_String :=
+        Aclida.CLI.Text_Seam.Message_Text_Of (Root.Builtin_Version_Long_Name (Root_Cmd));
+      Builtin_Version_Desc : constant Aclida.UTF_8.UTF_8_String :=
+        (I18n_Calls.Tr ("Display version information and exit", "builtin-description"));
 
       --  Conflict-resolved short names, as the parser accepts them
       --  (FUNC-HELP-017, FUNC-PARSE-027).
@@ -743,31 +743,31 @@ is
                   Cat_Ref     : constant Args.Category_Access := Args.Get_Category (A);
                   --  Application-owned text copied into the Help IR
                   --  (§4.6.J, ctxt "app-text"): category name/description.
-                  Category    : constant String_Type :=
+                  Category    : constant Aclida.UTF_8.UTF_8_String :=
                     (if Cat_Ref /= null
-                     then To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all), "app-text"))
-                     else Empty_String);
-                  Description : constant String_Type :=
+                     then (I18n_Calls.Tr (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all), "app-text"))
+                     else "");
+                  Description : constant Aclida.UTF_8.UTF_8_String :=
                     (if Cat_Ref /= null
-                     then To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all), "app-text"))
-                     else Empty_String);
+                     then (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all), "app-text"))
+                     else "");
                   Priority    : constant Integer :=
-                    (if Length (Category) > 0
-                     then Root.Get_Option_Category_Display_Priority (Root_Cmd, Category)
+                    (if Category'Length > 0
+                     then Root.Get_Option_Category_Display_Priority (Root_Cmd, String_Types.To_String_Type (Category))
                      else 0);
                   E           : Definition_Entry;
                begin
-                  E.Left_Column := Build_Left_Column (A, Root.Get_Default_Occurrence_Policy (Root_Cmd));
+                  Set_Left_Column (E, Build_Left_Column (A, Root.Get_Default_Occurrence_Policy (Root_Cmd)));
                   --  §4.6.J: option descriptions translate like any
                   --  Right_Column (identifier-like left columns do not).
-                  E.Right_Column := To_String_Type (I18n_Calls.Tr (Args.Get_Description (A), "app-text"));
+                  Set_Right_Column (E, (I18n_Calls.Tr (Args.Get_Description (A), "app-text")));
                   E.Is_Hidden := False;
                   E.Is_Deprecated := Args.Is_Deprecated (A);
                   Build_Annotations
                     (A,
                      E,
                      Context,
-                     Root.Get_Env_Prefix (Root_Cmd),
+                     Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Env_Prefix (Root_Cmd)),
                      Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
                   Append_Group_Entry (Sec.Content.Groups, Category, Description, Priority, E);
                end;
@@ -780,37 +780,39 @@ is
          Help_E    : Definition_Entry;
          Version_E : Definition_Entry;
       begin
-         Help_E.Left_Column :=
-           (if Help_Short = No_Short
-            then To_String_Type ("--") & Builtin_Help_Long
-            else
-              To_String_Type ("-")
-              & To_String_Type (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Help_Short)))
-              & To_String_Type (", --")
-              & Builtin_Help_Long);
-         Help_E.Right_Column := Builtin_Help_Desc;
+         Set_Left_Column
+           (Help_E,
+            (if Help_Short = No_Short
+             then ("--") & Builtin_Help_Long
+             else
+               ("-")
+               & (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Help_Short)))
+               & (", --")
+               & Builtin_Help_Long));
+         Set_Right_Column (Help_E, Builtin_Help_Desc);
          Help_E.Is_Hidden := False;
          Help_E.Is_Deprecated := False;
-         Append_Group_Entry (Sec.Content.Groups, Empty_String, Empty_String, 0, Help_E);
+         Append_Group_Entry (Sec.Content.Groups, "", "", 0, Help_E);
 
          if Is_Root_C then
-            Version_E.Left_Column :=
-              (if Version_Short = No_Short
-               then To_String_Type ("--") & Builtin_Version_Long
-               else
-                 To_String_Type ("-")
-                 & To_String_Type (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Version_Short)))
-                 & To_String_Type (", --")
-                 & Builtin_Version_Long);
-            Version_E.Right_Column := Builtin_Version_Desc;
+            Set_Left_Column
+              (Version_E,
+               (if Version_Short = No_Short
+                then ("--") & Builtin_Version_Long
+                else
+                  ("-")
+                  & (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Version_Short)))
+                  & (", --")
+                  & Builtin_Version_Long));
+            Set_Right_Column (Version_E, Builtin_Version_Desc);
             Version_E.Is_Hidden := False;
             Version_E.Is_Deprecated := False;
-            Append_Group_Entry (Sec.Content.Groups, Empty_String, Empty_String, 0, Version_E);
+            Append_Group_Entry (Sec.Content.Groups, "", "", 0, Version_E);
          end if;
       end;
 
       Sort_Groups_In_Place (Sec.Content.Groups);
-      Sec.Title := To_String_Type (I18n_Calls.Tr ("Options:", "section-title"));
+      Sec.Title := Stored_Text.To_Stored ((I18n_Calls.Tr ("Options:", "section-title")));
    end Fill_Options_Section;
 
    --  Fill the Section_Inherited_Options content: the inheritable options
@@ -834,7 +836,7 @@ is
       is (not Args.Is_Hidden (A) and then not Args.Is_Argument (A));
 
       function Same_Name (A, B : Args.Argument_Access) return Boolean
-      is (if Length (To_String_Type (Args.Get_Long_Name (A))) > 0
+      is (if Args.Get_Long_Name (A)'Length > 0
           then Args.Get_Long_Name (A) = Args.Get_Long_Name (B)
           else Args.Get_Short_Name (A) = Args.Get_Short_Name (B));
 
@@ -891,17 +893,17 @@ is
                   declare
                      E : Definition_Entry;
                   begin
-                     E.Left_Column := Build_Left_Column (A, Root.Get_Default_Occurrence_Policy (Root_Cmd));
-                     E.Right_Column := To_String_Type (I18n_Calls.Tr (Args.Get_Description (A), "app-text"));
+                     Set_Left_Column (E, Build_Left_Column (A, Root.Get_Default_Occurrence_Policy (Root_Cmd)));
+                     Set_Right_Column (E, (I18n_Calls.Tr (Args.Get_Description (A), "app-text")));
                      E.Is_Hidden := False;
                      E.Is_Deprecated := Args.Is_Deprecated (A);
                      Build_Annotations
                        (A,
                         E,
                         Context,
-                        Root.Get_Env_Prefix (Root_Cmd),
+                        Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Env_Prefix (Root_Cmd)),
                         Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
-                     Append_Group_Entry (Sec.Content.Groups, Empty_String, Empty_String, 0, E);
+                     Append_Group_Entry (Sec.Content.Groups, "", "", 0, E);
                      Found := True;
                   end;
                end if;
@@ -916,7 +918,7 @@ is
       end if;
 
       Sort_Groups_In_Place (Sec.Content.Groups);
-      Sec.Title := To_String_Type (I18n_Calls.Tr ("Inherited Options:", "section-title"));
+      Sec.Title := Stored_Text.To_Stored ((I18n_Calls.Tr ("Inherited Options:", "section-title")));
    end Fill_Inherited_Options_Section;
 
    procedure Fill_Positional_Arguments_Section
@@ -935,17 +937,17 @@ is
                declare
                   E : Definition_Entry;
                begin
-                  E.Left_Column := Build_Positional_Placeholder (A);
+                  Set_Left_Column (E, Build_Positional_Placeholder (A));
                   --  §4.6.J: argument descriptions translate like any
                   --  Right_Column.
-                  E.Right_Column := To_String_Type (I18n_Calls.Tr (Args.Get_Description (A), "app-text"));
+                  Set_Right_Column (E, (I18n_Calls.Tr (Args.Get_Description (A), "app-text")));
                   E.Is_Hidden := False;
                   E.Is_Deprecated := Args.Is_Deprecated (A);
                   Build_Annotations
                     (A,
                      E,
                      Context,
-                     Root.Get_Env_Prefix (Root_Cmd),
+                     Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Env_Prefix (Root_Cmd)),
                      Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
 
                   if Natural (Definition_Vectors.Length (Sec.Content.Entries)) < Max_Entries_Per_Section then
@@ -961,7 +963,7 @@ is
          return;
       end if;
 
-      Sec.Title := To_String_Type (I18n_Calls.Tr ("Arguments:", "section-title"));
+      Sec.Title := Stored_Text.To_Stored ((I18n_Calls.Tr ("Arguments:", "section-title")));
    end Fill_Positional_Arguments_Section;
 
    --  The content shape a section kind is built with (the seed Begin_Section
@@ -1008,58 +1010,55 @@ is
                --  Lines after the first are emitted only when their content is
                --  non-empty.  The long description, when present, is rendered
                --  by Section_Description above the usage line.
-               Name_S  : constant String_Type := Root.Get_Name (Root_Cmd);
-               Ver_S   : constant String_Type := Root.Get_Version (Root_Cmd);
+               Name_S  : constant Aclida.UTF_8.UTF_8_String :=
+                 Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Name (Root_Cmd));
+               Ver_S   : constant Aclida.UTF_8.UTF_8_String :=
+                 Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Version (Root_Cmd));
                --  §4.6.J: the short description is application-owned text
                --  (ctxt "app-text").
-               Desc_S  : constant String_Type :=
-                 To_String_Type (I18n_Calls.Tr (Cmd.Get_Description (The_Cmd), "app-text"));
+               Desc_S  : constant Aclida.UTF_8.UTF_8_String :=
+                 (I18n_Calls.Tr (Cmd.Get_Description (The_Cmd), "app-text"));
                Authors : constant Aclida.Containers.String_Vectors.Vector := Root.Get_Authors (Root_Cmd);
                Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
-               LF_S    : constant String_Type := To_String_Type ([1 => ASCII.LF]);
-               Space_S : constant String_Type := To_String_Type (" ");
-               Text    : String_Type := Empty_String;
+               LF_S    : constant Aclida.UTF_8.UTF_8_String := ([1 => ASCII.LF]);
+               Space_S : constant Aclida.UTF_8.UTF_8_String := (" ");
+               Text    : Stored_Text.Stored_String;
             begin
                --  Line 1: <name>[: <short description>]
-               Text := Aclida.CLI.Style_Seam.Render (Context.Styles.Command_Name, Name_S, Caps);
-               if Length (Desc_S) > 0 then
-                  Text := Text & To_String_Type (": ") & Desc_S;
+               Text := Stored_Text.To_Stored (Aclida.Style.Render (Context.Styles.Command_Name, Name_S, Caps));
+               if Desc_S'Length > 0 then
+                  Stored_Text.Append (Text, (": ") & Desc_S);
                end if;
 
                --  Line 2: version: <version>  (§4.6.B, ctxt "header-label")
-               if Length (Ver_S) > 0 then
-                  Text :=
-                    Text
-                    & LF_S
-                    & Aclida.CLI.Style_Seam.Render
-                        (Context.Styles.Section_Header,
-                         To_String_Type (I18n_Calls.Tr ("version:", "header-label")),
-                         Caps)
-                    & Space_S
-                    & Aclida.CLI.Style_Seam.Render (Context.Styles.Number_Value, Ver_S, Caps);
+               if Ver_S'Length > 0 then
+                  Stored_Text.Append
+                    (Text,
+                     LF_S
+                     & Aclida.Style.Render
+                         (Context.Styles.Section_Header, (I18n_Calls.Tr ("version:", "header-label")), Caps)
+                     & Space_S
+                     & Aclida.Style.Render (Context.Styles.Number_Value, Ver_S, Caps));
                end if;
 
                --  Line 3: authors: <A, B, C>
                if not Aclida.Containers.String_Vectors.Is_Empty (Authors) then
                   declare
-                     Authors_List : String_Type := Empty_String;
+                     Authors_List : Stored_Text.Stored_String;
                   begin
                      for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Authors)) loop
                         if I > 1 then
-                           Authors_List := Authors_List & To_String_Type (", ");
+                           Stored_Text.Append (Authors_List, ", ");
                         end if;
-                        Authors_List :=
-                          Authors_List & To_String_Type (Aclida.Containers.String_Vectors.Element (Authors, I));
+                        Stored_Text.Append (Authors_List, Aclida.Containers.String_Vectors.Element (Authors, I));
                      end loop;
-                     Text :=
-                       Text
-                       & LF_S
-                       & Aclida.CLI.Style_Seam.Render
-                           (Context.Styles.Section_Header,
-                            To_String_Type (I18n_Calls.Tr ("authors:", "header-label")),
-                            Caps)
-                       & Space_S
-                       & Authors_List;
+                     Stored_Text.Append
+                       (Text,
+                        LF_S
+                        & Aclida.Style.Render
+                            (Context.Styles.Section_Header, (I18n_Calls.Tr ("authors:", "header-label")), Caps)
+                        & Space_S
+                        & Stored_Text.Value (Authors_List));
                   end;
                end if;
 
@@ -1071,85 +1070,69 @@ is
             declare
                Has_Sub          : constant Boolean := Cmd.Has_Subcommands (The_Cmd);
                Show_Positionals : constant Boolean := Command_Has_Registered_Positionals (Root_Cmd, Cmd_Id);
-               Name_Str         : constant String_Type := Root.Get_Name (Root_Cmd);
+               Name_Str         : constant Aclida.UTF_8.UTF_8_String :=
+                 Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Name (Root_Cmd));
                Caps             : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
-               Path_Or_Name     : constant String_Type :=
-                 (if Path_Str'Length > 0 then To_String_Type (Path_Str) else Name_Str);
+               Path_Or_Name     : constant Aclida.UTF_8.UTF_8_String :=
+                 (if Path_Str'Length > 0 then (Path_Str) else Name_Str);
                --  §4.6.B: usage prefix (ctxt "usage-prefix") and usage tags
                --  (ctxt "usage-tag").  The tags' identity rendering keeps
                --  today's bracket/word style split (brackets are syntax);
                --  a callback translates the whole "[OPTIONS]"/"[COMMAND]"
                --  msgid and the result is rendered verbatim in the tag
                --  style (D4 canonical-template rule).
-               Prefix           : constant String_Type :=
-                 Aclida.CLI.Style_Seam.Render
-                   (Context.Styles.Usage_Prefix, To_String_Type (I18n_Calls.Tr ("Usage:", "usage-prefix")), Caps)
-                 & To_String_Type (" ")
-                 & Aclida.CLI.Style_Seam.Render (Context.Styles.Command_Name, Path_Or_Name, Caps);
-               Open_Br          : constant String_Type :=
-                 Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder_Delimiter, To_String_Type ("["), Caps);
-               Close_Br         : constant String_Type :=
-                 Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder_Delimiter, To_String_Type ("]"), Caps);
-               Opts_Tag         : constant String_Type :=
+               Prefix           : constant Aclida.UTF_8.UTF_8_String :=
+                 Aclida.Style.Render (Context.Styles.Usage_Prefix, (I18n_Calls.Tr ("Usage:", "usage-prefix")), Caps)
+                 & (" ")
+                 & Aclida.Style.Render (Context.Styles.Command_Name, Path_Or_Name, Caps);
+               Open_Br          : constant Aclida.UTF_8.UTF_8_String :=
+                 Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, ("["), Caps);
+               Close_Br         : constant Aclida.UTF_8.UTF_8_String :=
+                 Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, ("]"), Caps);
+               Opts_Tag         : constant Aclida.UTF_8.UTF_8_String :=
                  (if Aclida.CLI.I18n.Active_Translation_Installed
-                  then
-                    Aclida.CLI.Style_Seam.Render
-                      (Context.Styles.Literal, To_String_Type (I18n_Calls.Tr ("[OPTIONS]", "usage-tag")), Caps)
-                  else
-                    Open_Br
-                    & Aclida.CLI.Style_Seam.Render (Context.Styles.Literal, To_String_Type ("OPTIONS"), Caps)
-                    & Close_Br);
-               Cmd_Tag          : constant String_Type :=
+                  then Aclida.Style.Render (Context.Styles.Literal, (I18n_Calls.Tr ("[OPTIONS]", "usage-tag")), Caps)
+                  else Open_Br & Aclida.Style.Render (Context.Styles.Literal, ("OPTIONS"), Caps) & Close_Br);
+               Cmd_Tag          : constant Aclida.UTF_8.UTF_8_String :=
                  (if Aclida.CLI.I18n.Active_Translation_Installed
-                  then
-                    Aclida.CLI.Style_Seam.Render
-                      (Context.Styles.Literal, To_String_Type (I18n_Calls.Tr ("[COMMAND]", "usage-tag")), Caps)
-                  else
-                    Open_Br
-                    & Aclida.CLI.Style_Seam.Render (Context.Styles.Command_Name, To_String_Type ("COMMAND"), Caps)
-                    & Close_Br);
+                  then Aclida.Style.Render (Context.Styles.Literal, (I18n_Calls.Tr ("[COMMAND]", "usage-tag")), Caps)
+                  else Open_Br & Aclida.Style.Render (Context.Styles.Command_Name, ("COMMAND"), Caps) & Close_Br);
                N                : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
-               Usage_Text       : String_Type := Empty_String;
+               Usage_Text       : Stored_Text.Stored_String;
 
-               procedure Append_Text (Text : String_Type) is
+               procedure Append_Text (Text : Aclida.UTF_8.UTF_8_String) is
                begin
-                  Usage_Text := Usage_Text & Text;
+                  Stored_Text.Append (Usage_Text, Text);
                end Append_Text;
 
-               function Style_Positional (S : String_Type) return String_Type is
-                  --  Inspect bracket characters via Element/Slice so the
+               function Style_Positional (S : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+                  --  Inspect the bracket octets directly so the
                   --  Unicode content between delimiters (e.g. the U+2026
                   --  variadic ellipsis) survives non-Latin-1 backends.
-                  Len      : constant Natural := Length (S);
-                  Is_Open  : constant Boolean :=
-                    Len > 0
-                    and then (Character_Type'Pos (Element (S, 1)) = Character'Pos ('<')
-                              or else Character_Type'Pos (Element (S, 1)) = Character'Pos ('['));
-                  Is_Close : constant Boolean :=
-                    Len > 0
-                    and then (Character_Type'Pos (Element (S, Len)) = Character'Pos ('>')
-                              or else Character_Type'Pos (Element (S, Len)) = Character'Pos (']'));
+                  Len      : constant Natural := S'Length;
+                  Is_Open  : constant Boolean := Len > 0 and then (S (S'First) = '<' or else S (S'First) = '[');
+                  Is_Close : constant Boolean := Len > 0 and then (S (S'Last) = '>' or else S (S'Last) = ']');
                begin
                   if Len >= 2 and then Is_Open and then Is_Close then
                      declare
-                        Open    : constant String_Type := Slice (S, 1, 1);
-                        Content : constant String_Type := Slice (S, 2, Len - 1);
-                        Close   : constant String_Type := Slice (S, Len, Len);
+                        Open    : constant Aclida.UTF_8.UTF_8_String := S (S'First .. S'First);
+                        Content : constant Aclida.UTF_8.UTF_8_String := S (S'First + 1 .. S'Last - 1);
+                        Close   : constant Aclida.UTF_8.UTF_8_String := S (S'Last .. S'Last);
                      begin
                         return
-                          Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder_Delimiter, Open, Caps)
-                          & Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder, Content, Caps)
-                          & Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder_Delimiter, Close, Caps);
+                          Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, Open, Caps)
+                          & Aclida.Style.Render (Context.Styles.Placeholder, Content, Caps)
+                          & Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, Close, Caps);
                      end;
                   else
-                     return Aclida.CLI.Style_Seam.Render (Context.Styles.Placeholder, S, Caps);
+                     return Aclida.Style.Render (Context.Styles.Placeholder, S, Caps);
                   end if;
                end Style_Positional;
             begin
                Append_Text (Prefix);
-               Append_Text (To_String_Type (" ") & Opts_Tag);
+               Append_Text ((" ") & Opts_Tag);
                if Has_Sub then
-                  Append_Text (To_String_Type (" ") & Cmd_Tag);
+                  Append_Text ((" ") & Cmd_Tag);
                end if;
 
                if Show_Positionals then
@@ -1158,7 +1141,7 @@ is
                         A : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Cmd_Id, I);
                      begin
                         if Args.Is_Argument (A) and then not Args.Is_Hidden (A) then
-                           Append_Text (To_String_Type (" ") & Style_Positional (Build_Positional_Placeholder (A)));
+                           Append_Text ((" ") & Style_Positional (Build_Positional_Placeholder (A)));
                         end if;
                      end;
                   end loop;
@@ -1170,41 +1153,43 @@ is
 
          when Section_Description           =>
             declare
-               Desc : String_Type;
+               Desc : Stored_Text.Stored_String;
             begin
                if Cmd.Has_Long_Description (The_Cmd) then
                   --  §4.6.J: long descriptions are application-owned text
-                  Desc := To_String_Type (I18n_Calls.Tr (Cmd.Get_Long_Description (The_Cmd), "app-text"));
+                  Desc := Stored_Text.To_Stored ((I18n_Calls.Tr (Cmd.Get_Long_Description (The_Cmd), "app-text")));
                elsif not Is_Root then
                   --  For the root command, the short description already
                   --  appears on the first line of Section_Header.  Sub-commands
                   --  fall back to the short description as before.
-                  Desc := To_String_Type (I18n_Calls.Tr (Cmd.Get_Description (The_Cmd), "app-text"));
+                  Desc := Stored_Text.To_Stored ((I18n_Calls.Tr (Cmd.Get_Description (The_Cmd), "app-text")));
                end if;
                --  A deprecated command says so in its own help, as in the
                --  command lists: "(DEPRECATED: <message>) <description>"
                --  (KI-034).  @relation(FUNC-DIAG-012)
                if Cmd.Is_Deprecated (The_Cmd) then
                   declare
-                     Label   : constant String_Type := To_String_Type (I18n_Calls.Tr ("DEPRECATED", "annotation"));
-                     Message : constant String_Type :=
-                       To_String_Type (I18n_Calls.Tr (Cmd.Get_Deprecation_Message (The_Cmd), "app-text"));
-                     Inner   : constant String_Type :=
-                       (if Length (Message) > 0 then Label & To_String_Type (": ") & Message else Label);
-                     Notice  : constant String_Type :=
-                       String_Types.To_String_Type
-                         (I18n_Calls.Tr_Template
-                            (Msgid   => "({0})",
-                             Ctxt    => "annotation",
-                             Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Inner))],
-                             Default =>
-                               Aclida.CLI.Text_Seam.Message_Text_Of
-                                 (To_String_Type ("(") & Inner & To_String_Type (")"))));
+                     Label   : constant Aclida.UTF_8.UTF_8_String := (I18n_Calls.Tr ("DEPRECATED", "annotation"));
+                     Message : constant Aclida.UTF_8.UTF_8_String :=
+                       (I18n_Calls.Tr (Cmd.Get_Deprecation_Message (The_Cmd), "app-text"));
+                     Inner   : constant Aclida.UTF_8.UTF_8_String :=
+                       (if Message'Length > 0 then Label & (": ") & Message else Label);
+                     Notice  : constant Aclida.UTF_8.UTF_8_String :=
+
+                        (I18n_Calls.Tr_Template
+                           (Msgid   => "({0})",
+                            Ctxt    => "annotation",
+                            Params  => [1 => I18n_Calls.To_Param ((Inner))],
+                            Default =>
+
+                               (("(") & Inner & (")"))));
                   begin
-                     Desc := (if Length (Desc) > 0 then Notice & To_String_Type (" ") & Desc else Notice);
+                     Desc :=
+                       Stored_Text.To_Stored
+                         (if Stored_Text.Length (Desc) > 0 then Notice & (" ") & Stored_Text.Value (Desc) else Notice);
                   end;
                end if;
-               if Length (Desc) = 0 then
+               if Stored_Text.Length (Desc) = 0 then
                   Sec.Visible := False;
                   return;
                end if;
@@ -1241,10 +1226,11 @@ is
                      Ex : constant Example_Entry := Root.Example_At (Root_Cmd, Cmd_Id, I);
                      E  : Definition_Entry;
                   begin
-                     E.Left_Column := Ex.Command;
-                     E.Right_Column :=
-                       To_String_Type
-                         (I18n_Calls.Tr (Aclida.CLI.Text_Seam.Message_Text_Of (Ex.Description), "app-text"));
+                     Set_Left_Column (E, Command_Of (Ex));
+                     Set_Right_Column
+                       (E,
+
+                        (I18n_Calls.Tr ((Description_Of (Ex)), "app-text")));
                      E.Is_Hidden := False;
                      E.Is_Deprecated := False;
                      if Natural (Definition_Vectors.Length (Sec.Content.Entries)) < Max_Entries_Per_Section then
@@ -1252,7 +1238,7 @@ is
                      end if;
                   end;
                end loop;
-               Sec.Title := To_String_Type (I18n_Calls.Tr ("Examples:", "section-title"));
+               Sec.Title := Stored_Text.To_Stored ((I18n_Calls.Tr ("Examples:", "section-title")));
             end;
 
          when Section_Subcommands           =>
@@ -1275,25 +1261,26 @@ is
                         declare
                            Cat_Ref     : constant Args.Category_Access := Cmd.Get_Category (Sc);
                            --  §4.6.J: category names/descriptions (app-text).
-                           Category    : constant String_Type :=
+                           Category    : constant Aclida.UTF_8.UTF_8_String :=
+                             (if Cat_Ref /= null
+                              then (I18n_Calls.Tr (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all), "app-text"))
+                              else "");
+                           Description : constant Aclida.UTF_8.UTF_8_String :=
                              (if Cat_Ref /= null
                               then
-                                To_String_Type (I18n_Calls.Tr (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all), "app-text"))
-                              else Empty_String);
-                           Description : constant String_Type :=
-                             (if Cat_Ref /= null
-                              then
-                                To_String_Type
-                                  (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all), "app-text"))
-                              else Empty_String);
+
+                                 (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all), "app-text"))
+                              else "");
                            Priority    : constant Integer :=
-                             (if Length (Category) > 0
-                              then Root.Get_Command_Category_Display_Priority (Root_Cmd, Category)
+                             (if Category'Length > 0
+                              then
+                                Root.Get_Command_Category_Display_Priority
+                                  (Root_Cmd, String_Types.To_String_Type (Category))
                               else 0);
                            E           : Definition_Entry;
                         begin
-                           E.Left_Column := To_String_Type (Cmd.Get_Name (Sc));
-                           E.Right_Column := To_String_Type (I18n_Calls.Tr (Cmd.Get_Description (Sc), "app-text"));
+                           Set_Left_Column (E, (Cmd.Get_Name (Sc)));
+                           Set_Right_Column (E, (I18n_Calls.Tr (Cmd.Get_Description (Sc), "app-text")));
                            E.Is_Hidden := False;
                            E.Is_Deprecated := Cmd.Is_Deprecated (Sc);
                            if Cmd.Is_Deprecated (Sc) then
@@ -1302,7 +1289,8 @@ is
                               begin
                                  --  §4.6.J: deprecation messages (app-text).
                                  Ann.Text :=
-                                   To_String_Type (I18n_Calls.Tr (Cmd.Get_Deprecation_Message (Sc), "app-text"));
+                                   Annotation_Texts.Make_Text
+                                     ((I18n_Calls.Tr (Cmd.Get_Deprecation_Message (Sc), "app-text")));
                                  if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                                     Annotation_Vectors.Append (E.Annotations, Ann);
                                  end if;
@@ -1315,7 +1303,7 @@ is
                end loop;
 
                Sort_Groups_In_Place (Sec.Content.Groups);
-               Sec.Title := To_String_Type (I18n_Calls.Tr ("Commands:", "section-title"));
+               Sec.Title := Stored_Text.To_Stored ((I18n_Calls.Tr ("Commands:", "section-title")));
             end;
 
          when Section_Epilogue              =>
@@ -1325,15 +1313,15 @@ is
             end if;
             declare
                --  §4.6.J: epilogue is application-owned text (app-text).
-               Epi : constant String_Type :=
-                 To_String_Type
-                   (I18n_Calls.Tr (Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Epilogue (Root_Cmd)), "app-text"));
+               Epi : constant Aclida.UTF_8.UTF_8_String :=
+
+                  (I18n_Calls.Tr ((Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Epilogue (Root_Cmd))), "app-text"));
             begin
-               if Length (Epi) = 0 then
+               if Epi'Length = 0 then
                   Sec.Visible := False;
                   return;
                end if;
-               Sec.Content.Text := Epi;
+               Sec.Content.Text := Stored_Text.To_Stored (Epi);
                --  llr_12_help.15: the epilogue is wrapped to the help width,
                --  like the header and the long description.
                Sec.Content.Wrap_On_Render := True;
@@ -1351,7 +1339,8 @@ is
             declare
                N_Custom     : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
                N_Entities   : constant Natural := Root.Get_Env_Entity_Count (Root_Cmd);
-               Env_Prefix   : constant String_Type := Root.Get_Env_Prefix (Root_Cmd);
+               Env_Prefix   : constant Aclida.UTF_8.UTF_8_String :=
+                 Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Env_Prefix (Root_Cmd));
                --  Whether pass 1 created the reserved option-bound category:
                --  when it exists it is the first group and stays first
                --  (llr_17_env.22).
@@ -1370,29 +1359,30 @@ is
                         --  names the runtime binder reads — explicit mappings
                         --  as-is, derived only when prefix and long name exist.
                         --  @relation(REQ-ENVPREF-002) @relation(REQ-ENVPREF-001)
-                        Effective : constant String_Type :=
-                          Env.Resolve_Effective_Name
-                            (Long_Name       => To_String_Type (Args.Get_Long_Name (A)),
-                             Prefix          => Env_Prefix,
-                             Env_Name        => To_String_Type (Args.Get_Env_Name (A)),
-                             Env_Is_Explicit => Args.Is_Env_Explicit (A));
+                        Effective : constant Aclida.UTF_8.UTF_8_String :=
+                          Aclida.CLI.Text_Seam.Message_Text_Of
+                            (Env.Resolve_Effective_Name
+                               (Long_Name       => String_Types.To_String_Type (Args.Get_Long_Name (A)),
+                                Prefix          => String_Types.To_String_Type (Env_Prefix),
+                                Env_Name        => String_Types.To_String_Type (Args.Get_Env_Name (A)),
+                                Env_Is_Explicit => Args.Is_Env_Explicit (A)));
                      begin
-                        if Length (Effective) > 0 then
+                        if Effective'Length > 0 then
                            declare
                               E : Definition_Entry;
                            begin
-                              E.Left_Column := Build_Env_Left_Column (A, Effective);
+                              Set_Left_Column (E, Build_Env_Left_Column (A, Effective));
                               --  Identifier-like: "--" + flag name is NOT
                               --  translatable (tech-spec §3.2 / §4.6.J).
-                              E.Right_Column := To_String_Type ("--") & Args.Get_Long_Name (A);
+                              Set_Right_Column (E, ("--") & Args.Get_Long_Name (A));
                               E.Is_Hidden := False;
                               E.Is_Deprecated := False;
                               --  Pseudo-category title copied into the group
                               --  (§4.6.J: Section_Group.Title, ctxt "app-text").
                               Append_Group_Entry
                                 (Sec.Content.Groups,
-                                 To_String_Type (I18n_Calls.Tr ("Options", "app-text")),
-                                 Empty_String,
+                                 (I18n_Calls.Tr ("Options", "app-text")),
+                                 "",
                                  Root.Get_Option_Env_Category_Display_Priority (Root_Cmd),
                                  E);
                            end;
@@ -1434,25 +1424,24 @@ is
                               A           : constant Args.Argument_Access := Root.Get_Env_Entity (Root_Cmd, I);
                               Cat_Ref     : constant Args.Category_Access := Args.Get_Category (A);
                               --  §4.6.J: category names/descriptions (app-text).
-                              Category    : constant String_Type :=
+                              Category    : constant Aclida.UTF_8.UTF_8_String :=
                                 (if Cat_Ref /= null
                                  then
-                                   To_String_Type
-                                     (I18n_Calls.Tr (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all), "app-text"))
-                                 else Empty_String);
-                              Description : constant String_Type :=
+
+                                    (I18n_Calls.Tr (Aclida.CLI.Arguments.Name_Of (Cat_Ref.all), "app-text"))
+                                 else "");
+                              Description : constant Aclida.UTF_8.UTF_8_String :=
                                 (if Cat_Ref /= null
                                  then
-                                   To_String_Type
-                                     (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all), "app-text"))
-                                 else Empty_String);
+
+                                    (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all), "app-text"))
+                                 else "");
                               E           : Definition_Entry;
                            begin
                               if not Args.Is_Hidden (A) then
-                                 E.Left_Column := Build_Env_Left_Column (A, To_String_Type (Args.Get_Env_Name (A)));
+                                 Set_Left_Column (E, Build_Env_Left_Column (A, (Args.Get_Env_Name (A))));
                                  --  §4.6.J: env-var descriptions (app-text).
-                                 E.Right_Column :=
-                                   To_String_Type (I18n_Calls.Tr (Args.Get_Description (A), "app-text"));
+                                 Set_Right_Column (E, (I18n_Calls.Tr (Args.Get_Description (A), "app-text")));
                                  E.Is_Hidden := False;
                                  E.Is_Deprecated := False;
                                  Build_Annotations (A, E, Context, Hide_Env_Name => True);
@@ -1472,7 +1461,7 @@ is
                Sort_Groups_In_Place
                  (Sec.Content.Groups,
                   Pin_First => Has_Reserved and then Root.Is_Option_Env_Category_Pinned_First (Root_Cmd));
-               Sec.Title := To_String_Type (I18n_Calls.Tr ("Environment variables:", "section-title"));
+               Sec.Title := Stored_Text.To_Stored ((I18n_Calls.Tr ("Environment variables:", "section-title")));
             end;
 
          when Section_Exit_Codes            =>
@@ -1518,19 +1507,18 @@ is
                        Ada.Strings.Fixed.Trim
                          (Integer'Image (Integer (Cmd.Entry_Code (Sorted (Idx)))), Ada.Strings.Both);
                   begin
-                     E.Left_Column := To_String_Type (Code_Str);
+                     Set_Left_Column (E, (Code_Str));
                      --  §4.6.J: exit-code descriptions (including the
                      --  framework-owned sysexits strings living in the IR)
                      --  translate like any Right_Column (ctxt "app-text").
-                     E.Right_Column :=
-                       To_String_Type (I18n_Calls.Tr (Cmd.Entry_Description (Sorted (Idx)), "app-text"));
+                     Set_Right_Column (E, (I18n_Calls.Tr (Cmd.Entry_Description (Sorted (Idx)), "app-text")));
                      E.Is_Hidden := False;
                      E.Is_Deprecated := False;
                      Definition_Vectors.Append (Sec.Content.Entries, E);
                   end;
                end loop;
 
-               Sec.Title := To_String_Type (I18n_Calls.Tr ("Exit status:", "section-title"));
+               Sec.Title := Stored_Text.To_Stored ((I18n_Calls.Tr ("Exit status:", "section-title")));
             end;
 
          when Section_Topics                =>
@@ -1552,9 +1540,9 @@ is
                      E   : Definition_Entry;
                   begin
                      if Cmd.Is_Topic_Mode (Sc) and then not Cmd.Is_Hidden (Sc) then
-                        E.Left_Column := To_String_Type (Cmd.Get_Name (Sc));
+                        Set_Left_Column (E, (Cmd.Get_Name (Sc)));
                         --  §4.6.J: topic descriptions (app-text).
-                        E.Right_Column := To_String_Type (I18n_Calls.Tr (Cmd.Get_Description (Sc), "app-text"));
+                        Set_Right_Column (E, (I18n_Calls.Tr (Cmd.Get_Description (Sc), "app-text")));
                         E.Is_Hidden := False;
                         E.Is_Deprecated := False;
                         Definition_Vectors.Append (Sec.Content.Entries, E);
@@ -1567,7 +1555,7 @@ is
                   return;
                end if;
 
-               Sec.Title := To_String_Type (I18n_Calls.Tr ("Topics:", "section-title"));
+               Sec.Title := Stored_Text.To_Stored ((I18n_Calls.Tr ("Topics:", "section-title")));
             --  @relation(REQ-TOPIC-006)
             end;
 
@@ -1666,7 +1654,8 @@ is
             Registry : Cmd.Command_Registry renames Copies.Registry;
             The_Cmd  : Cmd.Command renames Copies.Command;
             Is_Root  : constant Boolean := Cmd.Is_Root_Command (The_Cmd);
-            Path_Str : constant String := As_UTF_8 (Root.Get_Path_String (Root_Cmd, Path));
+            Path_Str : constant Aclida.UTF_8.UTF_8_String :=
+              Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Path_String (Root_Cmd, Path));
 
             Use_Custom_Order : constant Boolean := Root.Has_Section_Order (Root_Cmd);
          begin
@@ -1685,8 +1674,8 @@ is
                        Section_Vectors.Reference (IR.Sections, Section_Vectors.Last_Index (IR.Sections));
                   begin
                      S.Kind := Kind;
-                     S.Title := Empty_String;
-                     S.Description := Empty_String;
+                     S.Title := Stored_Text.To_Stored ("");
+                     S.Description := Stored_Text.To_Stored ("");
                      S.Visible := True;
                      case Content is
                         when Content_Definition_List =>
@@ -1738,7 +1727,7 @@ is
             begin
                Section_Vectors.Clear (IR.Sections);
                IR.Width := Width;
-               IR.App_Name := Root.Get_Name (Root_Cmd);
+               IR.App_Name := Stored_Text.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Name (Root_Cmd)));
 
                if Use_Custom_Order then
                   declare

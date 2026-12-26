@@ -15,9 +15,8 @@
 --  @relation(FUNC-HELP-002)
 --  @relation(FUNC-HELP-005)
 
-with Aclida.CLI.Style_Seam;
+with Aclida.UTF_8_Storage;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.Text_Seam;
 with Ada.Unchecked_Deallocation;
 
 package body Aclida.CLI.Help
@@ -93,9 +92,9 @@ is
       return Document.IR.Width;
    end Document_Width;
 
-   function Application_Name (Document : Help_Document) return String_Type is
+   function Application_Name (Document : Help_Document) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Document.IR.App_Name;
+      return Aclida.UTF_8_Storage.Value (Document.IR.App_Name);
    end Application_Name;
 
    function Layout_Of (Document : Help_Document) return Help_Layout is
@@ -131,18 +130,18 @@ is
       return 0;
    end Find_Section;
 
-   function Title_Of (Document : Help_Document; Section : Section_Index) return String_Type is
+   function Title_Of (Document : Help_Document; Section : Section_Index) return Aclida.UTF_8.UTF_8_String is
       Sec : constant not null access constant Help_Section :=
         Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
    begin
-      return Sec.Title;
+      return Aclida.UTF_8_Storage.Value (Sec.Title);
    end Title_Of;
 
-   function Description_Of (Document : Help_Document; Section : Section_Index) return String_Type is
+   function Description_Of (Document : Help_Document; Section : Section_Index) return Aclida.UTF_8.UTF_8_String is
       Sec : constant not null access constant Help_Section :=
         Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
    begin
-      return Sec.Description;
+      return Aclida.UTF_8_Storage.Value (Sec.Description);
    end Description_Of;
 
    function Is_Visible (Document : Help_Document; Section : Section_Index) return Boolean is
@@ -163,11 +162,11 @@ is
       return Sec.Content.Kind;
    end Content_Kind_Of;
 
-   function Text_Of (Document : Help_Document; Section : Section_Index) return String_Type is
+   function Text_Of (Document : Help_Document; Section : Section_Index) return Aclida.UTF_8.UTF_8_String is
       Sec : constant not null access constant Help_Section :=
         Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
    begin
-      return Sec.Content.Text;
+      return Aclida.UTF_8_Storage.Value (Sec.Content.Text);
    end Text_Of;
 
    function Is_Wrapped_On_Render (Document : Help_Document; Section : Section_Index) return Boolean is
@@ -204,40 +203,42 @@ is
       end case;
    end Group_Count;
 
-   function Group_Title (Document : Help_Document; Section : Section_Index; Group : Group_Index) return String_Type is
-      Sec : constant not null access constant Help_Section :=
-        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
-   begin
-      case Sec.Content.Kind is
-         when Content_Free_Text | Content_Definition_List =>
-            return Empty_String;
-
-         when Content_Group_List                          =>
-            declare
-               Grp : constant not null access constant Section_Group :=
-                 Group_Vectors.Constant_Reference (Sec.Content.Groups, Group);
-            begin
-               return Grp.Title;
-            end;
-      end case;
-   end Group_Title;
-
-   function Group_Description
-     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return String_Type
+   function Group_Title
+     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Aclida.UTF_8.UTF_8_String
    is
       Sec : constant not null access constant Help_Section :=
         Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
    begin
       case Sec.Content.Kind is
          when Content_Free_Text | Content_Definition_List =>
-            return Empty_String;
+            return "";
 
          when Content_Group_List                          =>
             declare
                Grp : constant not null access constant Section_Group :=
                  Group_Vectors.Constant_Reference (Sec.Content.Groups, Group);
             begin
-               return Grp.Description;
+               return Aclida.UTF_8_Storage.Value (Grp.Title);
+            end;
+      end case;
+   end Group_Title;
+
+   function Group_Description
+     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Aclida.UTF_8.UTF_8_String
+   is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      case Sec.Content.Kind is
+         when Content_Free_Text | Content_Definition_List =>
+            return "";
+
+         when Content_Group_List                          =>
+            declare
+               Grp : constant not null access constant Section_Group :=
+                 Group_Vectors.Constant_Reference (Sec.Content.Groups, Group);
+            begin
+               return Aclida.UTF_8_Storage.Value (Grp.Description);
             end;
       end case;
    end Group_Description;
@@ -360,12 +361,7 @@ is
             --  Unreachable under the precondition (a free-text section has
             --  Entry_Count = 0, so no Position satisfies it); a fully
             --  initialised value keeps the function total for flow analysis.
-            return
-              (Left_Column   => Empty_String,
-               Right_Column  => Empty_String,
-               Annotations   => Annotation_Vectors.Empty_Vector (Max_Annotations_Per_Entry),
-               Is_Deprecated => False,
-               Is_Hidden     => False);
+            return (Make_Definition_Entry ("", ""));
 
          when Content_Definition_List =>
             return Definition_Vectors.Element (Sec.Content.Entries, Position);
@@ -414,10 +410,68 @@ is
    --  Example Entry Creation
    ---------------------------------------------------------------------------
 
-   function Make_Example (Description : String_Type; Command : String_Type) return Example_Entry is
+   function Make_Example
+     (Description : Aclida.UTF_8.UTF_8_String; Command : Aclida.UTF_8.UTF_8_String) return Example_Entry is
    begin
-      return (Description => Description, Command => Command);
+      return
+        (Description => Aclida.UTF_8_Storage.To_Stored (Description),
+         Command     => Aclida.UTF_8_Storage.To_Stored (Command));
    end Make_Example;
+
+   ---------------------------------------------------------------------------
+   --  Definition entry, annotation constructors and readers (ADR-0045 A9)
+   ---------------------------------------------------------------------------
+
+   function Left_Column_Of (Item : Definition_Entry) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Entry_Texts.Left_Of (Item.Columns);
+   end Left_Column_Of;
+
+   function Right_Column_Of (Item : Definition_Entry) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Entry_Texts.Right_Of (Item.Columns);
+   end Right_Column_Of;
+
+   function Make_Definition_Entry
+     (Left_Column : Aclida.UTF_8.UTF_8_String; Right_Column : Aclida.UTF_8.UTF_8_String) return Definition_Entry is
+   begin
+      return
+        (Columns       => Entry_Texts.Make_Columns (Left_Column, Right_Column),
+         Annotations   => Annotation_Vectors.Empty_Vector (Max_Annotations_Per_Entry),
+         Is_Deprecated => False,
+         Is_Hidden     => False);
+   end Make_Definition_Entry;
+
+   function Text_Of (Item : Annotation) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Annotation_Texts.Value_Of (Item.Text);
+   end Text_Of;
+
+   function Env_Name_Of (Item : Annotation) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Annotation_Texts.Value_Of (Item.Env_Name);
+   end Env_Name_Of;
+
+   function Make_Annotation (Kind : Annotation_Kind; Value : Aclida.UTF_8.UTF_8_String) return Annotation is
+      --  Kind is not static: the text variant is selected at run time by the
+      --  discriminant, which the precondition restricts to the text kinds.
+      Result : Annotation (Kind);
+   begin
+      Result.Text := Annotation_Texts.Make_Text (Value);
+      return Result;
+   end Make_Annotation;
+
+   function Make_Env_Annotation
+     (Env_Name : Aclida.UTF_8.UTF_8_String; Is_Sensitive, Allow_Empty : Boolean; Hide_Name : Boolean := False)
+      return Annotation is
+   begin
+      return
+        (Kind         => Annot_Env,
+         Env_Name     => Annotation_Texts.Make_Text (Env_Name),
+         Is_Sensitive => Is_Sensitive,
+         Allow_Empty  => Allow_Empty,
+         Hide_Name    => Hide_Name);
+   end Make_Env_Annotation;
 
    ---------------------------------------------------------------------------
    --  Default Help Styles
@@ -456,129 +510,117 @@ is
    --  (documented asymmetry, tech-spec section 4.6.D).
    function Get_Arity_Description
      (Arity : Ari.Arity; Required_Marker : Aclida.Style.Style_Type := Default_Help_Styles.Required_Marker)
-      return String_Type
+      return Aclida.UTF_8.UTF_8_String
    is
       --  Both calls below are SPARK-restricted: Termicap.Capabilities.Get
       --  and the Side_Effects function Arity_Description may only be called
       --  as the right-hand side of an assignment (SPARK RM 6.1.11), never as
       --  an actual parameter or in a return expression.
-      Caps   : Termicap.Capabilities.Terminal_Capabilities;
-      Result : String_Type;
+      Caps : Termicap.Capabilities.Terminal_Capabilities;
    begin
       Caps := Termicap.Capabilities.Get;
-      Result := Arity_Description (Arity, Required_Marker, Caps);
-      return Result;
+      declare
+         Result : constant Aclida.UTF_8.UTF_8_String := Arity_Description (Arity, Required_Marker, Caps);
+      begin
+         return Result;
+      end;
    end Get_Arity_Description;
 
    function Arity_Description
      (Arity : Ari.Arity; Required_Marker : Aclida.Style.Style_Type; Caps : Termicap.Capabilities.Terminal_Capabilities)
-      return String_Type
+      return Aclida.UTF_8.UTF_8_String
    with SPARK_Mode => Off
    is
 
       --  Decimal image without the leading space 'Image adds (the callback
       --  path receives trimmed decimals, tech-spec section 4.6.D).
-      function Decimal (N : Natural) return String_Type is
+      function Decimal (N : Natural) return Aclida.UTF_8.UTF_8_String is
          Img : constant String := Natural'Image (N);
       begin
          if Img'Length > 0 and then Img (Img'First) = ' ' then
-            return To_String_Type (Img (Img'First + 1 .. Img'Last));
+            return (Img (Img'First + 1 .. Img'Last));
          end if;
-         return To_String_Type (Img);
+         return (Img);
       end Decimal;
    begin
       case Arity.Kind is
          when Ari.Zero_Or_One  =>
-            return To_String_Type (I18n_Calls.Tr ("(optional)", "annotation"));
+            return (I18n_Calls.Tr ("(optional)", "annotation"));
 
          when Ari.Zero_Or_More =>
-            return To_String_Type (I18n_Calls.Tr ("(optional, multiple values)", "annotation"));
+            return (I18n_Calls.Tr ("(optional, multiple values)", "annotation"));
 
          when Ari.One_Or_More  =>
-            return To_String_Type (I18n_Calls.Tr ("(required, 1 or more values)", "annotation"));
+            return (I18n_Calls.Tr ("(required, 1 or more values)", "annotation"));
 
          when Ari.Exactly_N    =>
             if Arity.Exact_Count = 1 then
-               return
-                 Aclida.CLI.Style_Seam.Render
-                   (Required_Marker, To_String_Type (I18n_Calls.Tr ("(required)", "annotation")), Caps);
+               return Aclida.Style.Render (Required_Marker, (I18n_Calls.Tr ("(required)", "annotation")), Caps);
             else
                return
-                 String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "(required, exactly {0} values)",
-                       Ctxt    => "annotation",
-                       Params  =>
-                         [1 =>
-                            I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (Arity.Exact_Count)))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("(required, exactly")
-                            & To_String_Type (Natural'Image (Arity.Exact_Count))
-                            & To_String_Type (" values)"))));
+
+                 (I18n_Calls.Tr_Template
+                    (Msgid   => "(required, exactly {0} values)",
+                     Ctxt    => "annotation",
+                     Params  => [1 => I18n_Calls.To_Param ((Decimal (Arity.Exact_Count)))],
+                     Default =>
+
+                        (("(required, exactly") & (Natural'Image (Arity.Exact_Count)) & (" values)"))));
             end if;
 
          when Ari.At_Least_N   =>
             if Arity.Min_Count = 1 then
-               return To_String_Type (I18n_Calls.Tr ("(required, 1 or more values)", "annotation"));
+               return (I18n_Calls.Tr ("(required, 1 or more values)", "annotation"));
             else
                return
-                 String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "(required, at least {0} values)",
-                       Ctxt    => "annotation",
-                       Params  =>
-                         [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (Arity.Min_Count)))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("(required, at least")
-                            & To_String_Type (Natural'Image (Arity.Min_Count))
-                            & To_String_Type (" values)"))));
+
+                 (I18n_Calls.Tr_Template
+                    (Msgid   => "(required, at least {0} values)",
+                     Ctxt    => "annotation",
+                     Params  => [1 => I18n_Calls.To_Param ((Decimal (Arity.Min_Count)))],
+                     Default =>
+
+                        (("(required, at least") & (Natural'Image (Arity.Min_Count)) & (" values)"))));
             end if;
 
          when Ari.At_Most_N    =>
             if Arity.Max_Count = 0 then
-               return Empty_String;
+               return "";
             elsif Arity.Max_Count = 1 then
-               return To_String_Type (I18n_Calls.Tr ("(optional)", "annotation"));
+               return (I18n_Calls.Tr ("(optional)", "annotation"));
             else
                return
-                 String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "(optional, up to {0} values)",
-                       Ctxt    => "annotation",
-                       Params  =>
-                         [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (Arity.Max_Count)))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("(optional, up to")
-                            & To_String_Type (Natural'Image (Arity.Max_Count))
-                            & To_String_Type (" values)"))));
+
+                 (I18n_Calls.Tr_Template
+                    (Msgid   => "(optional, up to {0} values)",
+                     Ctxt    => "annotation",
+                     Params  => [1 => I18n_Calls.To_Param ((Decimal (Arity.Max_Count)))],
+                     Default =>
+
+                        (("(optional, up to") & (Natural'Image (Arity.Max_Count)) & (" values)"))));
             end if;
 
          when Ari.Range_N_M    =>
             if Arity.Range_Min = 0 and then Arity.Range_Max = 1 then
-               return To_String_Type (I18n_Calls.Tr ("(optional)", "annotation"));
+               return (I18n_Calls.Tr ("(optional)", "annotation"));
             elsif Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
-               return
-                 Aclida.CLI.Style_Seam.Render
-                   (Required_Marker, To_String_Type (I18n_Calls.Tr ("(required)", "annotation")), Caps);
+               return Aclida.Style.Render (Required_Marker, (I18n_Calls.Tr ("(required)", "annotation")), Caps);
             else
                return
-                 String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "(required, {0} to {1} values)",
-                       Ctxt    => "annotation",
-                       Params  =>
-                         [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (Arity.Range_Min))),
-                          2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (Arity.Range_Max)))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("(required,")
-                            & To_String_Type (Natural'Image (Arity.Range_Min))
-                            & To_String_Type (" to")
-                            & To_String_Type (Natural'Image (Arity.Range_Max))
-                            & To_String_Type (" values)"))));
+
+                 (I18n_Calls.Tr_Template
+                    (Msgid   => "(required, {0} to {1} values)",
+                     Ctxt    => "annotation",
+                     Params  =>
+                       [1 => I18n_Calls.To_Param ((Decimal (Arity.Range_Min))),
+                        2 => I18n_Calls.To_Param ((Decimal (Arity.Range_Max)))],
+                     Default =>
+
+                        (("(required,")
+                         & (Natural'Image (Arity.Range_Min))
+                         & (" to")
+                         & (Natural'Image (Arity.Range_Max))
+                         & (" values)"))));
             end if;
       end case;
    end Arity_Description;
@@ -589,60 +631,49 @@ is
    --  Required cases reuse the positional (required, ...) wordings of
    --  Get_Arity_Description; non-required cases use the per-occurrence
    --  msgids (ctxt "annotation", D4 canonical-template rule).
-   function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type
+   function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return Aclida.UTF_8.UTF_8_String
    with SPARK_Mode => Off
    is
 
       --  Decimal image without the leading space 'Image adds.
-      function Decimal (N : Natural) return String_Type is
+      function Decimal (N : Natural) return Aclida.UTF_8.UTF_8_String is
          Img : constant String := Natural'Image (N);
       begin
          if Img'Length > 0 and then Img (Img'First) = ' ' then
-            return To_String_Type (Img (Img'First + 1 .. Img'Last));
+            return (Img (Img'First + 1 .. Img'Last));
          end if;
-         return To_String_Type (Img);
+         return (Img);
       end Decimal;
 
-      function Exactly_Values (N : Natural) return String_Type
-      is (String_Types.To_String_Type
-            (I18n_Calls.Tr_Template
-               (Msgid   => "(exactly {0} values)",
-                Ctxt    => "annotation",
-                Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (N)))],
-                Default =>
-                  Aclida.CLI.Text_Seam.Message_Text_Of
-                    (To_String_Type ("(exactly") & To_String_Type (Natural'Image (N)) & To_String_Type (" values)")))));
+      function Exactly_Values (N : Natural) return Aclida.UTF_8.UTF_8_String
+      is ((I18n_Calls.Tr_Template
+             (Msgid   => "(exactly {0} values)",
+              Ctxt    => "annotation",
+              Params  => [1 => I18n_Calls.To_Param ((Decimal (N)))],
+              Default =>
 
-      function One_Or_More_Values return String_Type
-      is (To_String_Type (I18n_Calls.Tr ("(1 or more values)", "annotation")));
+                 (("(exactly") & (Natural'Image (N)) & (" values)")))));
 
-      function At_Least_Values (N : Natural) return String_Type
-      is (String_Types.To_String_Type
-            (I18n_Calls.Tr_Template
-               (Msgid   => "(at least {0} values)",
-                Ctxt    => "annotation",
-                Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (N)))],
-                Default =>
-                  Aclida.CLI.Text_Seam.Message_Text_Of
-                    (To_String_Type ("(at least")
-                     & To_String_Type (Natural'Image (N))
-                     & To_String_Type (" values)")))));
+      function One_Or_More_Values return Aclida.UTF_8.UTF_8_String
+      is ((I18n_Calls.Tr ("(1 or more values)", "annotation")));
 
-      function Range_Values (Low, High : Natural) return String_Type
-      is (String_Types.To_String_Type
-            (I18n_Calls.Tr_Template
-               (Msgid   => "({0} to {1} values)",
-                Ctxt    => "annotation",
-                Params  =>
-                  [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (Low))),
-                   2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Decimal (High)))],
-                Default =>
-                  Aclida.CLI.Text_Seam.Message_Text_Of
-                    (To_String_Type ("(")
-                     & Decimal (Low)
-                     & To_String_Type (" to")
-                     & To_String_Type (Natural'Image (High))
-                     & To_String_Type (" values)")))));
+      function At_Least_Values (N : Natural) return Aclida.UTF_8.UTF_8_String
+      is ((I18n_Calls.Tr_Template
+             (Msgid   => "(at least {0} values)",
+              Ctxt    => "annotation",
+              Params  => [1 => I18n_Calls.To_Param ((Decimal (N)))],
+              Default =>
+
+                 (("(at least") & (Natural'Image (N)) & (" values)")))));
+
+      function Range_Values (Low, High : Natural) return Aclida.UTF_8.UTF_8_String
+      is ((I18n_Calls.Tr_Template
+             (Msgid   => "({0} to {1} values)",
+              Ctxt    => "annotation",
+              Params  => [1 => I18n_Calls.To_Param ((Decimal (Low))), 2 => I18n_Calls.To_Param ((Decimal (High)))],
+              Default =>
+
+                 (("(") & Decimal (Low) & (" to") & (Natural'Image (High)) & (" values)")))));
    begin
       --  Minimum-0 arities are unreachable for options (factory
       --  precondition): fall back to the positional wording for totality.
@@ -657,7 +688,7 @@ is
       case Arity.Kind is
          when Ari.Exactly_N                                      =>
             if Arity.Exact_Count = 1 then
-               return Empty_String;
+               return "";
             else
                return Exactly_Values (Arity.Exact_Count);
             end if;
@@ -674,7 +705,7 @@ is
 
          when Ari.Range_N_M                                      =>
             if Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
-               return Empty_String;
+               return "";
             else
                return Range_Values (Arity.Range_Min, Arity.Range_Max);
             end if;

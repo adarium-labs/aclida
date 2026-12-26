@@ -102,8 +102,9 @@ with Aclida.CLI.Arity;
 with Aclida.Defaults;
 with Aclida.Style;
 with Aclida.Terminal;
+with Aclida.UTF_8;
 with Aclida_Cli_Config;
-with String_Types; use String_Types;
+private with Aclida.UTF_8_Storage;
 private with Termicap.Capabilities;
 
 package Aclida.CLI.Help
@@ -165,6 +166,30 @@ is
       Annot_Deprecated,              --  (DEPRECATED: use --new-flag)
       Annot_Sensitive);              --  [sensitive] (value is redacted in help/errors)
 
+   --  The UTF-8 text of an annotation is private (ADR-0045 A9), in a nested
+   --  package as for Allowed_Value_Detail: clients reach it through Text_Of,
+   --  Env_Name_Of and the constructors below.
+   package Annotation_Texts is
+      type Annotation_Text is private;
+
+      function Make_Text (Value : Aclida.UTF_8.UTF_8_String) return Annotation_Text;
+
+      function Value_Of (Item : Annotation_Text) return Aclida.UTF_8.UTF_8_String;
+
+   private
+
+      type Annotation_Text is record
+         Value : Aclida.UTF_8_Storage.Stored_String;
+      end record;
+
+      function Make_Text (Value : Aclida.UTF_8.UTF_8_String) return Annotation_Text
+      is ((Value => Aclida.UTF_8_Storage.To_Stored (Value)));
+
+      function Value_Of (Item : Annotation_Text) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.UTF_8_Storage.Value (Item.Value));
+
+   end Annotation_Texts;
+
    type Annotation (Kind : Annotation_Kind := Annot_Default_Value) is record
       case Kind is
          when Annot_Default_Value
@@ -177,7 +202,7 @@ is
          =>
             --  Annot_Delimiters: the raw declared delimiter set (canonical
             --  first); renderers quote and join it (FUNC-HELP-021)
-            Text : String_Type;
+            Text : Annotation_Texts.Annotation_Text;
 
          when Annot_Allowed_Values_Detailed =>
             --  Structured per-value help text for constrained enumerations that
@@ -188,7 +213,7 @@ is
             Details : Aclida.CLI.Arguments.Allowed_Value_Details;
 
          when Annot_Env =>
-            Env_Name     : String_Type;
+            Env_Name     : Annotation_Texts.Annotation_Text;
             Is_Sensitive : Boolean;
             Allow_Empty  : Boolean;
             --  When True, renderers omit "env: NAME" from the annotation text
@@ -197,6 +222,49 @@ is
             Hide_Name    : Boolean := False;
       end case;
    end record;
+
+   --  The text of a text annotation (every kind but Annot_Env and
+   --  Annot_Allowed_Values_Detailed).
+   --
+   --  @param Item The annotation to read
+   --  @return The UTF-8 text of Item
+   function Text_Of (Item : Annotation) return Aclida.UTF_8.UTF_8_String
+   with Pre => Item.Kind /= Annot_Env and then Item.Kind /= Annot_Allowed_Values_Detailed;
+
+   --  The environment variable name of an Annot_Env annotation.
+   --
+   --  @param Item The annotation to read
+   --  @return The UTF-8 environment variable name of Item
+   function Env_Name_Of (Item : Annotation) return Aclida.UTF_8.UTF_8_String
+   with Pre => Item.Kind = Annot_Env;
+
+   --  A text annotation of Kind (Annot_Default_Value ... Annot_Sensitive).
+   --
+   --  @param Kind  The text annotation kind
+   --  @param Value The UTF-8 text of the annotation
+   --  @return The annotation of Kind carrying Value
+   function Make_Annotation (Kind : Annotation_Kind; Value : Aclida.UTF_8.UTF_8_String) return Annotation
+   with
+     Pre  => Kind /= Annot_Env and then Kind /= Annot_Allowed_Values_Detailed,
+     Post => Make_Annotation'Result.Kind = Kind and then Text_Of (Make_Annotation'Result) = Value;
+
+   --  An Annot_Env annotation for the environment variable Env_Name.
+   --
+   --  @param Env_Name     The UTF-8 environment variable name
+   --  @param Is_Sensitive True when the value is redacted in help and errors
+   --  @param Allow_Empty  True when an empty value is accepted
+   --  @param Hide_Name    True when renderers omit "env: NAME"
+   --  @return The Annot_Env annotation
+   function Make_Env_Annotation
+     (Env_Name : Aclida.UTF_8.UTF_8_String; Is_Sensitive, Allow_Empty : Boolean; Hide_Name : Boolean := False)
+      return Annotation
+   with
+     Post =>
+       Make_Env_Annotation'Result.Kind = Annot_Env
+       and then Env_Name_Of (Make_Env_Annotation'Result) = Env_Name
+       and then Make_Env_Annotation'Result.Is_Sensitive = Is_Sensitive
+       and then Make_Env_Annotation'Result.Allow_Empty = Allow_Empty
+       and then Make_Env_Annotation'Result.Hide_Name = Hide_Name;
 
    --  Element-by-element comparison of two detail vectors (Label + Description).
    --  The Post is the logical characterisation: the formal-vector instance
@@ -222,12 +290,12 @@ is
    is (Left.Kind = Right.Kind
        and then (case Left.Kind is
                    when Annot_Env                     =>
-                     Left.Env_Name = Right.Env_Name
+                     Env_Name_Of (Left) = Env_Name_Of (Right)
                      and then Left.Is_Sensitive = Right.Is_Sensitive
                      and then Left.Allow_Empty = Right.Allow_Empty
                      and then Left.Hide_Name = Right.Hide_Name,
                    when Annot_Allowed_Values_Detailed => Details_Equal (Left.Details, Right.Details),
-                   when others                        => Left.Text = Right.Text));
+                   when others                        => Text_Of (Left) = Text_Of (Right)));
 
    Max_Annotations_Per_Entry : constant := Aclida_Cli_Config.Max_Annotations_Per_Entry;
 
@@ -245,13 +313,69 @@ is
    --  returns it by value.
    ---------------------------------------------------------------------------
 
+   --  The two column texts of a definition entry are private UTF-8 (ADR-0045
+   --  A9), in a nested package as for Allowed_Value_Detail.
+   package Entry_Texts is
+      type Entry_Columns is private;
+
+      function Make_Columns (Left_Column, Right_Column : Aclida.UTF_8.UTF_8_String) return Entry_Columns;
+
+      function Left_Of (Item : Entry_Columns) return Aclida.UTF_8.UTF_8_String;
+
+      function Right_Of (Item : Entry_Columns) return Aclida.UTF_8.UTF_8_String;
+
+   private
+
+      type Entry_Columns is record
+         Left_Column  : Aclida.UTF_8_Storage.Stored_String;
+         Right_Column : Aclida.UTF_8_Storage.Stored_String;
+      end record;
+
+      function Make_Columns (Left_Column, Right_Column : Aclida.UTF_8.UTF_8_String) return Entry_Columns
+      is ((Left_Column  => Aclida.UTF_8_Storage.To_Stored (Left_Column),
+           Right_Column => Aclida.UTF_8_Storage.To_Stored (Right_Column)));
+
+      function Left_Of (Item : Entry_Columns) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.UTF_8_Storage.Value (Item.Left_Column));
+
+      function Right_Of (Item : Entry_Columns) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.UTF_8_Storage.Value (Item.Right_Column));
+
+   end Entry_Texts;
+
    type Definition_Entry is record
-      Left_Column   : String_Type;    --  e.g. "-v, --[no-]verbose <VALUE>"
-      Right_Column  : String_Type;    --  description (raw, unwrapped)
+      Columns       :
+        Entry_Texts.Entry_Columns;  --  Left and Right column texts, read through Left_Column_Of / Right_Column_Of
       Annotations   : Annotation_List (Max_Annotations_Per_Entry);
       Is_Deprecated : Boolean;
       Is_Hidden     : Boolean;        --  filtered by builder; carried for completeness
    end record;
+
+   --  The left column text of Entry (e.g. "-v, --[no-]verbose <VALUE>").
+   --
+   --  @param Entry The entry to read
+   --  @return The UTF-8 left column text
+   function Left_Column_Of (Item : Definition_Entry) return Aclida.UTF_8.UTF_8_String;
+
+   --  The right column text of Entry (the raw, unwrapped description).
+   --
+   --  @param Entry The entry to read
+   --  @return The UTF-8 right column text
+   function Right_Column_Of (Item : Definition_Entry) return Aclida.UTF_8.UTF_8_String;
+
+   --  An entry with the given columns, no annotation, and neither flag set.
+   --
+   --  @param Left_Column  The UTF-8 left column text
+   --  @param Right_Column The UTF-8 right column text
+   --  @return The entry carrying the two columns
+   function Make_Definition_Entry
+     (Left_Column : Aclida.UTF_8.UTF_8_String; Right_Column : Aclida.UTF_8.UTF_8_String) return Definition_Entry
+   with
+     Post =>
+       Left_Column_Of (Make_Definition_Entry'Result) = Left_Column
+       and then Right_Column_Of (Make_Definition_Entry'Result) = Right_Column
+       and then not Make_Definition_Entry'Result.Is_Deprecated
+       and then not Make_Definition_Entry'Result.Is_Hidden;
 
    ---------------------------------------------------------------------------
    --  Help bounds  @relation(FUNC-HELP-001)
@@ -423,7 +547,7 @@ is
    --  @param Document The built handle to read
    --  @return The application name
    --  @relation(FUNC-HELP-004)
-   function Application_Name (Document : Help_Document) return String_Type
+   function Application_Name (Document : Help_Document) return Aclida.UTF_8.UTF_8_String
    with Pre => Is_Built (Document);
 
    --  Layout the document was built with, copied from the root command when
@@ -493,7 +617,7 @@ is
    --  @param Section  A position, 1 .. Section_Count (Document)
    --  @return The section title, or the empty string when none is stored
    --  @relation(FUNC-HELP-004)
-   function Title_Of (Document : Help_Document; Section : Section_Index) return String_Type
+   function Title_Of (Document : Help_Document; Section : Section_Index) return Aclida.UTF_8.UTF_8_String
    with Pre => Is_Built (Document) and then Section <= Section_Count (Document);
 
    --  Optional pre-list explanatory text (empty when none).
@@ -502,7 +626,7 @@ is
    --  @param Section  A position, 1 .. Section_Count (Document)
    --  @return The section description, or the empty string when none
    --  @relation(FUNC-HELP-004)
-   function Description_Of (Document : Help_Document; Section : Section_Index) return String_Type
+   function Description_Of (Document : Help_Document; Section : Section_Index) return Aclida.UTF_8.UTF_8_String
    with Pre => Is_Built (Document) and then Section <= Section_Count (Document);
 
    --  Visibility flag.  The renderer never calls an override for an invisible
@@ -532,7 +656,7 @@ is
    --  @param Section  A free-text position, 1 .. Section_Count (Document)
    --  @return The stored free text
    --  @relation(FUNC-HELP-004)
-   function Text_Of (Document : Help_Document; Section : Section_Index) return String_Type
+   function Text_Of (Document : Help_Document; Section : Section_Index) return Aclida.UTF_8.UTF_8_String
    with
      Pre =>
        Is_Built (Document)
@@ -588,13 +712,14 @@ is
    --  The empty title of a definition-list section is Empty_String itself.
    --  Callers cannot derive Length = 0 from that until anystring gives
    --  Empty_String a Length (Empty_String) = 0 contract (follow-up).
-   function Group_Title (Document : Help_Document; Section : Section_Index; Group : Group_Index) return String_Type
+   function Group_Title
+     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Aclida.UTF_8.UTF_8_String
    with
      Pre  =>
        Is_Built (Document)
        and then Section <= Section_Count (Document)
        and then Group <= Group_Count (Document, Section),
-     Post => (if Content_Kind_Of (Document, Section) = Content_Definition_List then Group_Title'Result = Empty_String);
+     Post => (if Content_Kind_Of (Document, Section) = Content_Definition_List then Group_Title'Result = "");
 
    --  Group description (empty when none).
    --
@@ -604,7 +729,7 @@ is
    --  @return The stored group description
    --  @relation(FUNC-HELP-004)
    function Group_Description
-     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return String_Type
+     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Aclida.UTF_8.UTF_8_String
    with
      Pre =>
        Is_Built (Document)
@@ -728,20 +853,28 @@ is
    --  into Section_Examples.
    ---------------------------------------------------------------------------
 
-   type Example_Entry is record
-      Description : String_Type;
-      Command     : String_Type;
-   end record;
+   --  An example: both texts are private UTF-8 (ADR-0045 A9).
+   type Example_Entry is private;
 
    Max_Examples : constant := Aclida_Cli_Config.Max_Examples;
 
+   --  The description text of an example.
+   --
+   --  @param Item The example to read
+   --  @return The UTF-8 description of Item
+   function Description_Of (Item : Example_Entry) return Aclida.UTF_8.UTF_8_String;
+
+   --  The command text of an example.
+   --
+   --  @param Item The example to read
+   --  @return The UTF-8 command of Item
+   function Command_Of (Item : Example_Entry) return Aclida.UTF_8.UTF_8_String;
+
    --  Create an example entry.
    --  @relation(FUNC-HELP-003)
-   function Make_Example (Description : String_Type; Command : String_Type) return Example_Entry
-   with
-     Post =>
-       To_Latin_1 (Make_Example'Result.Description) = To_Latin_1 (Description)
-       and then To_Latin_1 (Make_Example'Result.Command) = To_Latin_1 (Command);
+   function Make_Example
+     (Description : Aclida.UTF_8.UTF_8_String; Command : Aclida.UTF_8.UTF_8_String) return Example_Entry
+   with Post => Description_Of (Make_Example'Result) = Description and then Command_Of (Make_Example'Result) = Command;
 
    ---------------------------------------------------------------------------
    --  Arity Annotation Composer
@@ -765,7 +898,7 @@ is
    --  @relation(FUNC-HELP-005)
    function Get_Arity_Description
      (Arity : Ari.Arity; Required_Marker : Aclida.Style.Style_Type := Default_Help_Styles.Required_Marker)
-      return String_Type
+      return Aclida.UTF_8.UTF_8_String
    with Side_Effects;
 
    --  Returns the help arity annotation of an OPTION (FUNC-HELP-005).
@@ -789,12 +922,11 @@ is
    --  @param Required The option's Required declaration (Args.Is_Required)
    --  @return The annotation text, or Empty_String when none applies
    --  @relation(FUNC-HELP-005)
-   function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type
+   function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return Aclida.UTF_8.UTF_8_String
    with Side_Effects;
 
 private
 
-   ---------------------------------------------------------------------------
    --  Example vector (private)
    --
    --  Moved out of the visible part by the help extension contract v2 (A8,
@@ -804,8 +936,19 @@ private
    --  Reachable only from this package and the test-project seams.
    ---------------------------------------------------------------------------
 
+   type Example_Entry is record
+      Description : Aclida.UTF_8_Storage.Stored_String;
+      Command     : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   function Description_Of (Item : Example_Entry) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Description));
+
+   function Command_Of (Item : Example_Entry) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Command));
+
    function Examples_Equal (Left, Right : Example_Entry) return Boolean
-   is (Left.Command = Right.Command);
+   is (Command_Of (Left) = Command_Of (Right));
 
    package Example_Vectors is new
      SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Example_Entry, "=" => Examples_Equal);
@@ -826,7 +969,7 @@ private
    ---------------------------------------------------------------------------
 
    function Definition_Entries_Equal (Left, Right : Definition_Entry) return Boolean
-   is (Left.Left_Column = Right.Left_Column
+   is (Left_Column_Of (Left) = Left_Column_Of (Right)
        and then Left.Is_Deprecated = Right.Is_Deprecated
        and then Left.Is_Hidden = Right.Is_Hidden);
 
@@ -853,8 +996,8 @@ private
    ---------------------------------------------------------------------------
 
    type Section_Group is record
-      Title            : String_Type;       --  e.g. "Package Commands:" or "" uncategorised
-      Description      : String_Type;       --  category description (FUNC-HELP-012)
+      Title            : Aclida.UTF_8_Storage.Stored_String;       --  e.g. "Package Commands:" or "" uncategorised
+      Description      : Aclida.UTF_8_Storage.Stored_String;       --  category description (FUNC-HELP-012)
       Display_Priority : Integer := 0;      --  group-ordering hint, lower = earlier
       Entries          : aliased Definition_List (Max_Entries_Per_Section);
       --  Entries dropped once Entries is at capacity.  The builder reserves
@@ -870,7 +1013,7 @@ private
    end record;
 
    function Section_Groups_Equal (Left, Right : Section_Group) return Boolean
-   is (Left.Title = Right.Title);
+   is (Aclida.UTF_8_Storage."=" (Left.Title, Right.Title));
 
    package Group_Vectors is new
      SPARK.Containers.Formal.Vectors
@@ -892,7 +1035,7 @@ private
    type Section_Content (Kind : Section_Content_Kind := Content_Free_Text) is record
       case Kind is
          when Content_Free_Text =>
-            Text           : String_Type;  --  preserved as-is; renderer wraps if Wrap_On_Render
+            Text           : Aclida.UTF_8_Storage.Stored_String;  --  preserved as-is; renderer wraps if Wrap_On_Render
             Wrap_On_Render : Boolean := False;  --  False = epilogue-style preservation
 
          when Content_Definition_List =>
@@ -913,8 +1056,8 @@ private
 
    type Help_Section is record
       Kind        : Section_Kind := Section_Custom;
-      Title       : String_Type;    --  "" -> renderer chooses the implicit title
-      Description : String_Type;    --  optional pre-list explanatory text
+      Title       : Aclida.UTF_8_Storage.Stored_String;    --  "" -> renderer chooses the implicit title
+      Description : Aclida.UTF_8_Storage.Stored_String;    --  optional pre-list explanatory text
       Visible     : Boolean := True;  --  Hide_Section flips this to False
       Content     : Section_Content;
    end record;
@@ -957,7 +1100,7 @@ private
    type Help_Document_IR is record
       Sections     : aliased Section_Vector (Max_Sections);  --  ordered
       Width        : Positive;                               --  target rendering width
-      App_Name     : String_Type;                            --  carried for renderer convenience
+      App_Name     : Aclida.UTF_8_Storage.Stored_String;                            --  carried for renderer convenience
       Layout       : Help_Layout;                            --  snapshot of the root's help layout
       Styles       : Help_Styles;                            --  snapshot of the root's help palette
       Caps         : Termicap.Capabilities.Terminal_Capabilities;  --  terminal capabilities snapshot
@@ -1006,7 +1149,7 @@ private
    --  @return The arity annotation text
    function Arity_Description
      (Arity : Ari.Arity; Required_Marker : Aclida.Style.Style_Type; Caps : Termicap.Capabilities.Terminal_Capabilities)
-      return String_Type
+      return Aclida.UTF_8.UTF_8_String
    with Side_Effects;
 
    --  Completion of the visible Is_Built declaration (ADR-0036, decision P8):

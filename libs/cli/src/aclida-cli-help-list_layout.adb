@@ -40,6 +40,7 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Text_Seam;
 with Aclida.Style;
 with Aclida.UTF_8.Case_Mapping;
+with Aclida.UTF_8.Simple_Case;
 with Aclida.UTF_8_Storage;
 with Termicap.Capabilities;
 
@@ -264,47 +265,48 @@ is
    --  (FUNC-HELP-021, tech spec §4.13).  Code-point based: the code points
    --  are the Decode_Run of the UTF-8 delimiters.
    --  @relation(FUNC-HELP-021)
-   function Delimiters_Annotation (Delimiters : String_Type) return String_Type with SPARK_Mode => Off is
-      Wide   : constant Wide_Wide_String := Aclida.UTF_8.Case_Mapping.Decode_Run (Seam.Message_Text_Of (Delimiters));
-      Joined : String_Type := Empty_String;
+   function Delimiters_Annotation (Delimiters : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   with SPARK_Mode => Off
+   is
+      Wide   : constant Wide_Wide_String := Aclida.UTF_8.Case_Mapping.Decode_Run (Delimiters);
+      Joined : Aclida.UTF_8_Storage.Stored_String;
 
-      function Quote (C : Wide_Wide_Character) return String_Type
-      is (To_String_Type ("'") & From_Wide_Wide_String ([1 => C]) & To_String_Type ("'"));
+      function Quote (C : Wide_Wide_Character) return Aclida.UTF_8.UTF_8_String
+      is ("'" & Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (C)) & "'");
    begin
       for K in Wide'Range loop
          if K = Wide'First then
-            Joined := Quote (Wide (K));
+            Joined := Aclida.UTF_8_Storage.To_Stored (Quote (Wide (K)));
          elsif K < Wide'Last then
             Joined :=
-              To_String_Type
+              Aclida.UTF_8_Storage.To_Stored
                 (I18n_Calls.Tr_Template
                    (Msgid   => "{0}, {1}",
                     Ctxt    => "annotation",
                     Params  =>
-                      [1 => I18n_Calls.To_Param (Seam.Message_Text_Of (Joined)),
-                       2 => I18n_Calls.To_Param (Seam.Message_Text_Of (Quote (Wide (K))))],
-                    Default => Seam.Message_Text_Of (Joined & To_String_Type (", ") & Quote (Wide (K)))));
+                      [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Joined)),
+                       2 => I18n_Calls.To_Param (Quote (Wide (K)))],
+                    Default => Aclida.UTF_8_Storage.Value (Joined) & ", " & Quote (Wide (K))));
          else
             Joined :=
-              To_String_Type
+              Aclida.UTF_8_Storage.To_Stored
                 (I18n_Calls.Tr_Template
                    (Msgid   => "{0} or {1}",
                     Ctxt    => "annotation",
                     Params  =>
-                      [1 => I18n_Calls.To_Param (Seam.Message_Text_Of (Joined)),
-                       2 => I18n_Calls.To_Param (Seam.Message_Text_Of (Quote (Wide (K))))],
-                    Default => Seam.Message_Text_Of (Joined & To_String_Type (" or ") & Quote (Wide (K)))));
+                      [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Joined)),
+                       2 => I18n_Calls.To_Param (Quote (Wide (K)))],
+                    Default => Aclida.UTF_8_Storage.Value (Joined) & " or " & Quote (Wide (K))));
          end if;
       end loop;
       return
-        To_String_Type ("(")
-        & To_String_Type
-            (I18n_Calls.Tr_Template
-               (Msgid   => "values separated by {0}",
-                Ctxt    => "annotation",
-                Params  => [1 => I18n_Calls.To_Param (Seam.Message_Text_Of (Joined))],
-                Default => Seam.Message_Text_Of (To_String_Type ("values separated by ") & Joined)))
-        & To_String_Type (")");
+        "("
+        & I18n_Calls.Tr_Template
+            (Msgid   => "values separated by {0}",
+             Ctxt    => "annotation",
+             Params  => [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Joined))],
+             Default => "values separated by " & Aclida.UTF_8_Storage.Value (Joined))
+        & ")";
    end Delimiters_Annotation;
 
    --  Dispatch on Annotation_Kind. Field values of the Help types are
@@ -320,21 +322,21 @@ is
    begin
       case Ann.Kind is
          when Aclida.CLI.Help.Annot_Default_Value           =>
-            Append_Annotation_Line (Buf, Ann_Indent, "[default: " & Seam.Message_Text_Of (Ann.Text) & "]");
+            Append_Annotation_Line (Buf, Ann_Indent, "[default: " & Text_Of (Ann) & "]");
 
          when Aclida.CLI.Help.Annot_Arity                   =>
-            Append_Annotation_Line (Buf, Ann_Indent, Seam.Message_Text_Of (Ann.Text));
+            Append_Annotation_Line (Buf, Ann_Indent, Text_Of (Ann));
 
          when Aclida.CLI.Help.Annot_Repeatable              =>
             --  msgid "(repeatable)", ctxt "annotation" @relation(FUNC-HELP-015)
-            Append_Annotation_Line (Buf, Ann_Indent, I18n_Calls.Tr (Seam.Message_Text_Of (Ann.Text), "annotation"));
+            Append_Annotation_Line (Buf, Ann_Indent, I18n_Calls.Tr (Text_Of (Ann), "annotation"));
 
          when Aclida.CLI.Help.Annot_Delimiters              =>
             --  @relation(FUNC-HELP-021)
-            Append_Annotation_Line (Buf, Ann_Indent, Seam.Message_Text_Of (Delimiters_Annotation (Ann.Text)));
+            Append_Annotation_Line (Buf, Ann_Indent, Delimiters_Annotation (Text_Of (Ann)));
 
          when Aclida.CLI.Help.Annot_Allowed_Values          =>
-            Render_Allowed_Values (Buf, Ann_Indent, Seam.Message_Text_Of (Ann.Text), Context);
+            Render_Allowed_Values (Buf, Ann_Indent, Text_Of (Ann), Context);
 
          when Aclida.CLI.Help.Annot_Allowed_Values_Detailed =>
             Render_Allowed_Detailed (Buf, Ann_Indent, Ann.Details, Context);
@@ -360,17 +362,14 @@ is
                   Append_Annotation_Line
                     (Buf,
                      Ann_Indent,
-                     "[env: "
-                     & Aclida.Style.Render (Context.Styles.Literal, Seam.Message_Text_Of (Ann.Env_Name), Caps)
-                     & Attrs
-                     & "]");
+                     "[env: " & Aclida.Style.Render (Context.Styles.Literal, Env_Name_Of (Ann), Caps) & Attrs & "]");
                end;
             end if;
 
          when Aclida.CLI.Help.Annot_Deprecated              =>
             declare
                Caps  : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
-               Text  : constant UTF8_Text := Seam.Message_Text_Of (Ann.Text);
+               Text  : constant UTF8_Text := Text_Of (Ann);
                Label : constant UTF8_Text := "DEPRECATED";
                Inner : constant UTF8_Text := (if Text'Length > 0 then Label & ": " & Text else Label);
             begin
@@ -398,7 +397,7 @@ is
       for I in 1 .. Count loop
          declare
             E   : constant Aclida.CLI.Help.Definition_Entry := Aclida.CLI.Help.Definition_Vectors.Element (Entries, I);
-            Len : constant Natural := Aclida.Style.Visible_Width (Seam.Message_Text_Of (E.Left_Column));
+            Len : constant Natural := Aclida.Style.Visible_Width (Left_Column_Of (E));
          begin
             if not E.Is_Hidden and then Len > Max_Left then
                Max_Left := Len;
@@ -442,8 +441,8 @@ is
          declare
             E      : constant Aclida.CLI.Help.Definition_Entry :=
               Aclida.CLI.Help.Definition_Vectors.Element (Entries, I);
-            Left   : constant UTF8_Text := Seam.Message_Text_Of (E.Left_Column);
-            Right  : constant UTF8_Text := Seam.Message_Text_Of (E.Right_Column);
+            Left   : constant UTF8_Text := Left_Column_Of (E);
+            Right  : constant UTF8_Text := Right_Column_Of (E);
             Left_W : constant Natural := Aclida.Style.Visible_Width (Left);
             Desc_S : constant UTF8_Text := Lay.Hanging_Wrap (Right, Total_Width, Right_Start);
          begin

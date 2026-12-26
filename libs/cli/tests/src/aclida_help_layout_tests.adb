@@ -13,14 +13,15 @@
 --  passed explicitly to Generate_Help so the tests do not depend on the
 --  terminal the suite runs in.
 
+with Ada.Strings.Unbounded;
+with Aclida.Style;
+with String_Types;
 with Aclida_Registry_Test_Support;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Aclida.UTF_8;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-
-with String_Types; use String_Types;
 
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Serialization;
@@ -32,12 +33,12 @@ with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.I18n;
 with Aclida_Parse_Support;
 with Aclida.CLI.Types.Constrained.Enumerations;
-with Aclida_Test_Style;
 
 with Aclida_Integration_Support; use Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
 
 package body Aclida_Help_Layout_Tests is
+   type Text_Access is access Aclida.UTF_8.UTF_8_String;
 
    package Args renames Aclida_Occurrence_Test_Support.Args;
    package Cmd renames Aclida_Occurrence_Test_Support.Cmd;
@@ -46,15 +47,15 @@ package body Aclida_Help_Layout_Tests is
    package Ser renames Aclida.CLI.Command.Serialization;
 
    --  The document of a dump that must not report a provider exception.
-   function Dump_Document (Input : Ser.Dump_Input) return String_Type is
-      Doc     : String_Type;
+   function Dump_Document (Input : Ser.Dump_Input) return Aclida.UTF_8.UTF_8_String is
+      Doc     : String_Types.String_Type;
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
       if not Aclida.CLI.Callback_Outcome.Is_Ok (Outcome) then
          raise Program_Error with "the dump reported a provider exception";
       end if;
-      return Doc;
+      return Ada.Strings.Unbounded.To_String (Doc);
    end Dump_Document;
    package Help renames Aclida.CLI.Help;
    package Builder renames Aclida.CLI.Help.Builder;
@@ -64,9 +65,6 @@ package body Aclida_Help_Layout_Tests is
    use type Root.Exit_Code;
    use type Help.Section_Kind;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
-   --  U+2026 HORIZONTAL ELLIPSIS as UTF-8 bytes.
    ELLIPSIS : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
 
    --  U+754C CJK "world", display width 2 (multi-byte in every backend).
@@ -76,8 +74,8 @@ package body Aclida_Help_Layout_Tests is
 
    --  Decode UTF-8 bytes portably; fall back to the raw bytes on a backend
    --  that cannot carry them (the widths exercised below are UTF-8 input).
-   function U8 (Bytes : String) return String_Type
-   is (Get_Value_Or (From_UTF_8 (Bytes), To_String_Type (Bytes)));
+   function U8 (Bytes : String) return Aclida.UTF_8.UTF_8_String
+   is (Bytes);
 
    --  Display column at which Token starts in Text (0 when absent).  Uses
    --  Visible_Width so the assertion itself is independent of byte length.
@@ -92,7 +90,7 @@ package body Aclida_Help_Layout_Tests is
       while Line_First > Text'First and then Text (Line_First - 1) /= ASCII.LF loop
          Line_First := Line_First - 1;
       end loop;
-      return Aclida_Test_Style.Visible_Width (U8 (Text (Line_First .. Position - 1)));
+      return Aclida.Style.Visible_Width (U8 (Text (Line_First .. Position - 1)));
    end Column_Of;
 
    function Has (S : String; Pattern : String) return Boolean
@@ -211,7 +209,7 @@ package body Aclida_Help_Layout_Tests is
    end Section;
 
    function Help_Of (App : Root.Root_Command_Access; Width : Positive) return String
-   is (To_UTF_8 (Root.Generate_Help (App, Width => Width)));
+   is ((Ada.Strings.Unbounded.To_String (Root.Generate_Help (App, Width => Width))));
 
    function New_App return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
@@ -257,8 +255,9 @@ package body Aclida_Help_Layout_Tests is
       end if;
       for G in 1 .. Help.Group_Count (Doc, Pos) loop
          for I in 1 .. Help.Entry_Count (Doc, Pos, G) loop
-            if Ada.Strings.Fixed.Index (To_UTF_8 (Help.Entry_At (Doc, Pos, G, I).Left_Column), Token) > 0 then
-               return To_UTF_8 (Help.Group_Title (Doc, Pos, G));
+            if Ada.Strings.Fixed.Index ((Aclida.CLI.Help.Left_Column_Of (Help.Entry_At (Doc, Pos, G, I))), Token) > 0
+            then
+               return (Help.Group_Title (Doc, Pos, G));
             end if;
          end loop;
       end loop;
@@ -272,7 +271,8 @@ package body Aclida_Help_Layout_Tests is
       for S in 1 .. Help.Section_Count (Doc) loop
          for G in 1 .. Help.Group_Count (Doc, S) loop
             for I in 1 .. Help.Entry_Count (Doc, S, G) loop
-               if Ada.Strings.Fixed.Index (To_UTF_8 (Help.Entry_At (Doc, S, G, I).Left_Column), Token) > 0 then
+               if Ada.Strings.Fixed.Index ((Aclida.CLI.Help.Left_Column_Of (Help.Entry_At (Doc, S, G, I))), Token) > 0
+               then
                   return True;
                end if;
             end loop;
@@ -292,7 +292,8 @@ package body Aclida_Help_Layout_Tests is
       end if;
       for G in 1 .. Help.Group_Count (Doc, Pos) loop
          for I in 1 .. Help.Entry_Count (Doc, Pos, G) loop
-            if Ada.Strings.Fixed.Index (To_UTF_8 (Help.Entry_At (Doc, Pos, G, I).Left_Column), Token) > 0 then
+            if Ada.Strings.Fixed.Index ((Aclida.CLI.Help.Left_Column_Of (Help.Entry_At (Doc, Pos, G, I))), Token) > 0
+            then
                return (Section => Pos, Group => G);
             end if;
          end loop;
@@ -307,7 +308,9 @@ package body Aclida_Help_Layout_Tests is
          return False;
       end if;
       for I in 1 .. Help.Entry_Count (Doc, Pos.Section, Pos.Group) loop
-         if Ada.Strings.Fixed.Index (To_UTF_8 (Help.Entry_At (Doc, Pos.Section, Pos.Group, I).Left_Column), Token) > 0
+         if Ada.Strings.Fixed.Index
+              ((Aclida.CLI.Help.Left_Column_Of (Help.Entry_At (Doc, Pos.Section, Pos.Group, I))), Token)
+           > 0
          then
             return True;
          end if;
@@ -321,10 +324,10 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    type Spy_Record is record
-      Msgid       : String_Type;
-      Msgctxt     : String_Type;
+      Msgid       : Text_Access;
+      Msgctxt     : Text_Access;
       Param_Count : Natural;
-      Param_1     : String_Type;
+      Param_1     : Text_Access;
    end record;
 
    Max_Spy_Records : constant := 4096;
@@ -341,18 +344,17 @@ package body Aclida_Help_Layout_Tests is
    end Replace_First;
 
    function Marker_Spy (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
-      Text : constant String := To_Latin_1 (To_String_Type (I18n.Msgid (Request)));
+      Text : constant String := ((I18n.Msgid (Request)));
    begin
       if Spy_Count < Max_Spy_Records then
          Spy_Count := Spy_Count + 1;
          Spy_Records (Spy_Count) :=
-           (Msgid       => To_String_Type (I18n.Msgid (Request)),
-            Msgctxt     => To_String_Type (I18n.Msgctxt (Request)),
+           (Msgid       => new Aclida.UTF_8.UTF_8_String'(I18n.Msgid (Request)),
+            Msgctxt     => new Aclida.UTF_8.UTF_8_String'(I18n.Msgctxt (Request)),
             Param_Count => Natural (I18n.Param_Count (Request)),
             Param_1     =>
-              (if I18n.Param_Count (Request) >= 1
-               then To_String_Type (I18n.Param (Request, 1))
-               else To_String_Type ("")));
+              new Aclida.UTF_8.UTF_8_String'
+                ((if I18n.Param_Count (Request) >= 1 then (I18n.Param (Request, 1)) else (""))));
       end if;
       if I18n.Param_Count (Request) >= 1 then
          return "T(" & Replace_First (Text, "{0}", I18n.Param (Request, 1)) & ")";
@@ -363,7 +365,7 @@ package body Aclida_Help_Layout_Tests is
    function Spy_Requested (Msgid : String; Ctxt : String) return Boolean is
    begin
       for I in 1 .. Spy_Count loop
-         if To_Latin_1 (Spy_Records (I).Msgid) = Msgid and then To_Latin_1 (Spy_Records (I).Msgctxt) = Ctxt then
+         if (Spy_Records (I).Msgid.all) = Msgid and then (Spy_Records (I).Msgctxt.all) = Ctxt then
             return True;
          end if;
       end loop;
@@ -372,14 +374,17 @@ package body Aclida_Help_Layout_Tests is
 
    --  Parameter of the last recorded "{0} more" request ("" when absent).
    function Spy_Marker_Param return String is
-      Result : String_Type := +"";
+      Found : Text_Access := null;
    begin
       for I in 1 .. Spy_Count loop
-         if To_Latin_1 (Spy_Records (I).Msgid) = "{0} more" and then Spy_Records (I).Param_Count = 1 then
-            Result := Spy_Records (I).Param_1;
+         if Spy_Records (I).Msgid.all = "{0} more" and then Spy_Records (I).Param_Count = 1 then
+            Found := Spy_Records (I).Param_1;
          end if;
       end loop;
-      return To_Latin_1 (Result);
+      if Found = null then
+         return "";
+      end if;
+      return Found.all;
    end Spy_Marker_Param;
 
    --  Translation seam for the Q13 collision test: the application category
@@ -387,9 +392,7 @@ package body Aclida_Help_Layout_Tests is
    --  through unchanged.
    function Collision_Spy (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
-      if To_Latin_1 (To_String_Type (I18n.Msgctxt (Request))) = "app-text"
-        and then To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "Weird"
-      then
+      if ((I18n.Msgctxt (Request))) = "app-text" and then ((I18n.Msgid (Request))) = "Weird" then
          return "Other options";
       end if;
       return I18n.Msgid (Request);
@@ -498,11 +501,12 @@ package body Aclida_Help_Layout_Tests is
    begin
       Root.Set_Epilogue
         (App,
-         +("Examples:"
-           & LF
-           & "  app --all /very/long/path/that/goes/beyond the limit"
-           & LF
-           & "See the manual for more details about every option."));
+         String_Types.To_String_Type
+           ("Examples:"
+            & LF
+            & "  app --all /very/long/path/that/goes/beyond the limit"
+            & LF
+            & "See the manual for more details about every option."));
       declare
          Text     : constant String := Help_Of (App, 40);
          Expected : constant String :=
@@ -570,27 +574,26 @@ package body Aclida_Help_Layout_Tests is
       Details   : Args.Allowed_Value_Details;
       Ann       : Help.Annotation (Help.Annot_Allowed_Values_Detailed);
       Def_Entry : Help.Definition_Entry;
-      Text      : String_Type;
+      Text      : Text_Access;
       Col_1     : Natural;
       Col_2     : Natural;
       Col_3     : Natural;
    begin
-      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (As_UTF_8 (U8 ("a")), "desc-one"));
-      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (As_UTF_8 (U8 (CJK_WIDE)), "desc-two"));
-      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (As_UTF_8 (U8 (COMBINING)), "desc-three"));
+      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (U8 ("a"), "desc-one"));
+      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (U8 (CJK_WIDE), "desc-two"));
+      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (U8 (COMBINING), "desc-three"));
       Ann.Details := Details;
-      Def_Entry.Left_Column := +"-a";
-      Def_Entry.Right_Column := +"Alpha";
+      Def_Entry.Columns := Aclida.CLI.Help.Entry_Texts.Make_Columns ("-a", "Alpha");
       Def_Entry.Is_Deprecated := False;
       Def_Entry.Is_Hidden := False;
       Help.Annotation_Vectors.Append (Def_Entry.Annotations, Ann);
       Doc_Seam.Reset_Layout_Fixture;
       Doc_Seam.Append_Layout_Entry (Def_Entry);
 
-      Text := Doc_Seam.Render_Layout_Fixture (10, 80);
-      Col_1 := Column_Of (To_UTF_8 (Text), "desc-one");
-      Col_2 := Column_Of (To_UTF_8 (Text), "desc-two");
-      Col_3 := Column_Of (To_UTF_8 (Text), "desc-three");
+      Text := new Aclida.UTF_8.UTF_8_String'(Doc_Seam.Render_Layout_Fixture (10, 80));
+      Col_1 := Column_Of ((Text.all), "desc-one");
+      Col_2 := Column_Of ((Text.all), "desc-two");
+      Col_3 := Column_Of ((Text.all), "desc-three");
       Assert
         (Col_1 = Col_2 and then Col_2 = Col_3,
          "layout detailed block: wide/combining labels must align with ASCII, got"
@@ -819,7 +822,7 @@ package body Aclida_Help_Layout_Tests is
          if With_Arg then
             Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, Arg);
          end if;
-         return To_UTF_8 (Dump_Document (Input));
+         return (Dump_Document (Input));
       end;
    end Dump_Root;
 
@@ -834,7 +837,12 @@ package body Aclida_Help_Layout_Tests is
       pragma Unreferenced (T);
       Root_C : Cmd.Command := Cmd.Make_Root_Command ("irapp", "IR fixture");
    begin
-      Cmd.Add_Option (Root_C, Aclida_Parse_Support.Def_Flag ('h', +"help", +"Display this help message and exit"));
+      Cmd.Add_Option
+        (Root_C,
+         Aclida_Parse_Support.Def_Flag
+           ('h',
+            String_Types.To_String_Type ("help"),
+            String_Types.To_String_Type ("Display this help message and exit")));
       declare
          Json : constant String := Dump (Root_C);
       begin
@@ -874,8 +882,7 @@ package body Aclida_Help_Layout_Tests is
       Entry_1  : Help.Definition_Entry;
       Measured : Natural;
    begin
-      Entry_1.Left_Column := +"--verbose";
-      Entry_1.Right_Column := +"Enable verbose output";
+      Entry_1.Columns := Aclida.CLI.Help.Entry_Texts.Make_Columns ("--verbose", "Enable verbose output");
       Entry_1.Is_Deprecated := False;
       Entry_1.Is_Hidden := False;
       Doc_Seam.Reset_Layout_Fixture;
@@ -885,7 +892,8 @@ package body Aclida_Help_Layout_Tests is
       --  Constraint_Error before any assertion runs.
       Measured := Doc_Seam.Measure_Layout_Fixture (Positive'Last);
       Assert
-        (Measured = Length (Entry_1.Left_Column), "measurement at Positive'Last must stay the natural column width");
+        (Measured = Aclida.CLI.Help.Left_Column_Of (Entry_1)'Length,
+         "measurement at Positive'Last must stay the natural column width");
    end Test_Measure_Definition_Width_At_Positive_Last;
 
    procedure Test_Configured_Renderer_At_Positive_Last (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -898,7 +906,10 @@ package body Aclida_Help_Layout_Tests is
       --  A non-default config routes Options rendering through the configured
       --  path (Measure_Configured_Left_Width), the renderer's C5 site.
       Config.Length := 1;
-      Config.Fields (1) := (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => +" ");
+      Config.Fields (1) :=
+        (Field     => Root.Field_Long_Flag,
+         Placement => Root.Placement_Left,
+         Separator => String_Types.To_String_Type (" "));
       Assert
         (Aclida.CLI.Types.Validation_Results.Is_Ok (Root.Set_Options_Format_Config (App, Config)),
          "Set_Options_Format_Config must store a valid configuration");
@@ -1109,7 +1120,7 @@ package body Aclida_Help_Layout_Tests is
         (Help.Is_Overflow_Group (Doc, Overflow_Group.Section, Overflow_Group.Group),
          "the overflowing category is the overflow group");
       Assert_Text
-        (To_UTF_8 (Help.Group_Title (Doc, App_Group.Section, App_Group.Group)),
+        ((Help.Group_Title (Doc, App_Group.Section, App_Group.Group)),
          "Other options",
          "the application category keeps its title");
       Assert
@@ -1121,7 +1132,7 @@ package body Aclida_Help_Layout_Tests is
          "the application category must not receive an overflowing category's entry");
 
       Assert_Text
-        (To_UTF_8 (Help.Group_Title (Doc, Overflow_Group.Section, Overflow_Group.Group)),
+        ((Help.Group_Title (Doc, Overflow_Group.Section, Overflow_Group.Group)),
          "Other options",
          "the overflowing entries sit under the overflow group title");
       Assert
@@ -1166,7 +1177,7 @@ package body Aclida_Help_Layout_Tests is
         (Help.Is_Overflow_Group (Doc, Overflow_Group.Section, Overflow_Group.Group),
          "the overflowing category is the overflow group");
       Assert_Text
-        (To_UTF_8 (Help.Group_Title (Doc, App_Group.Section, App_Group.Group)),
+        ((Help.Group_Title (Doc, App_Group.Section, App_Group.Group)),
          "Other options",
          "the translated application category keeps the overflow title as its own");
       Assert
@@ -1178,7 +1189,7 @@ package body Aclida_Help_Layout_Tests is
          "the translated application category must not receive an overflowing category's entry");
 
       Assert_Text
-        (To_UTF_8 (Help.Group_Title (Doc, Overflow_Group.Section, Overflow_Group.Group)),
+        ((Help.Group_Title (Doc, Overflow_Group.Section, Overflow_Group.Group)),
          "Other options",
          "the overflowing entries sit under the overflow group title");
       Assert
@@ -1243,7 +1254,7 @@ package body Aclida_Help_Layout_Tests is
         (Help.Is_Overflow_Group (Doc, Late_Grp.Section, Late_Grp.Group),
          "a late category literally titled 'Other options' must route into the overflow group");
       Assert_Text
-        (To_UTF_8 (Help.Group_Title (Doc, Late_Grp.Section, Late_Grp.Group)),
+        ((Help.Group_Title (Doc, Late_Grp.Section, Late_Grp.Group)),
          "Other options",
          "the overflow group carries its title");
       Assert
@@ -1268,7 +1279,7 @@ package body Aclida_Help_Layout_Tests is
         (Help.Is_Overflow_Group (Doc, Late_Grp.Section, Late_Grp.Group),
          "a late category translated to 'Other options' must route into the overflow group");
       Assert_Text
-        (To_UTF_8 (Help.Group_Title (Doc, Late_Grp.Section, Late_Grp.Group)),
+        ((Help.Group_Title (Doc, Late_Grp.Section, Late_Grp.Group)),
          "Other options",
          "the overflow group carries the translated overflow title");
       Assert
@@ -1285,14 +1296,13 @@ package body Aclida_Help_Layout_Tests is
    --  Append one entry whose left column is Token at an explicit group
    --  limit, through the builder routing seam (the Group_List type is
    --  private since ADR-0036).
-   procedure Seam_Append (Title : String_Type; Token : String_Type; Limit : Positive) is
+   procedure Seam_Append (Title : Aclida.UTF_8.UTF_8_String; Token : Aclida.UTF_8.UTF_8_String; Limit : Positive) is
       E : Help.Definition_Entry;
    begin
-      E.Left_Column := Token;
-      E.Right_Column := +"";
+      E.Columns := Aclida.CLI.Help.Entry_Texts.Make_Columns (Token, "");
       E.Is_Deprecated := False;
       E.Is_Hidden := False;
-      Seam.Route_Entry (Title, +"", 0, E, Limit);
+      Seam.Route_Entry (Title, "", 0, E, Limit);
    end Seam_Append;
 
    --  True when the routed group at Group has an entry whose left column
@@ -1300,7 +1310,7 @@ package body Aclida_Help_Layout_Tests is
    function Routed_Contains (Group : Positive; Token : String) return Boolean is
    begin
       for J in 1 .. Seam.Routed_Group_At (Group).Entry_Count loop
-         if Ada.Strings.Fixed.Index (To_UTF_8 (Seam.Routed_Entry_At (Group, J).Left_Column), Token) > 0 then
+         if Ada.Strings.Fixed.Index ((Aclida.CLI.Help.Left_Column_Of (Seam.Routed_Entry_At (Group, J))), Token) > 0 then
             return True;
          end if;
       end loop;
@@ -1316,20 +1326,20 @@ package body Aclida_Help_Layout_Tests is
    begin
       --  Limit 2: one real category slot plus the reserved overflow slot.
       Seam.Reset_Routing_Fixture;
-      Seam_Append (+"Category 1:", +"--cat1 ", 2);
-      Seam_Append (+"Category 2:", +"--cat2 ", 2);
-      Seam_Append (+"Category 3:", +"--cat3 ", 2);
+      Seam_Append ("Category 1:", "--cat1 ", 2);
+      Seam_Append ("Category 2:", "--cat2 ", 2);
+      Seam_Append ("Category 3:", "--cat3 ", 2);
       --  A late category whose resolved title (literal or translated) equals
       --  the overflow title; routing keys on Is_Overflow, not the title.
-      Seam_Append (+"Other options", +"--late1 ", 2);
+      Seam_Append ("Other options", "--late1 ", 2);
       I18n.Activate (Collision_Spy'Access, "");
       declare
-         Translated : constant String_Type :=
-           To_String_Type
-             (I18n.Translate
-                (I18n.Make_Request (Kind => I18n.Message_Simple, Msgid_Text => "Weird", Msgctxt_Text => "app-text")));
+         Translated : constant Aclida.UTF_8.UTF_8_String :=
+
+            (I18n.Translate
+               (I18n.Make_Request (Kind => I18n.Message_Simple, Msgid_Text => "Weird", Msgctxt_Text => "app-text")));
       begin
-         Seam_Append (Translated, +"--late2 ", 2);
+         Seam_Append (Translated, "--late2 ", 2);
       end;
       I18n.Deactivate;
 
@@ -1339,12 +1349,13 @@ package body Aclida_Help_Layout_Tests is
       First := Seam.Routed_Group_At (1);
       Overflow := Seam.Routed_Group_At (2);
       Assert (not First.Is_Overflow, "the first group is a normal category");
-      Assert_Text (To_UTF_8 (First.Title), "Category 1:", "the first group keeps its title");
+      Assert_Text ((Ada.Strings.Unbounded.To_String (First.Title)), "Category 1:", "the first group keeps its title");
       Assert (Routed_Contains (1, "--cat1 "), "the first group holds its own entry");
       Assert
         (not Routed_Contains (1, "--cat2 "), "the first group must be untouched when the overflow group is created");
       Assert (Overflow.Is_Overflow, "the second group is the explicit overflow group");
-      Assert_Text (To_UTF_8 (Overflow.Title), "Other options", "the overflow group carries its title");
+      Assert_Text
+        ((Ada.Strings.Unbounded.To_String (Overflow.Title)), "Other options", "the overflow group carries its title");
       Assert
         (Routed_Contains (2, "--cat2 ")
          and then Routed_Contains (2, "--cat3 ")
@@ -1360,8 +1371,8 @@ package body Aclida_Help_Layout_Tests is
       Only : Seam.Routed_Group;
    begin
       Seam.Reset_Routing_Fixture;
-      Seam_Append (+"Category 1:", +"--cat1 ", 1);
-      Seam_Append (+"Category 2:", +"--cat2 ", 1);
+      Seam_Append ("Category 1:", "--cat1 ", 1);
+      Seam_Append ("Category 2:", "--cat2 ", 1);
       --  Accepted behavior at limit 1 (Track 2 A16/A19): the single normal
       --  group is retitled to the overflow title and flagged Is_Overflow,
       --  keeping the entries of both categories under the overflow header.
@@ -1369,13 +1380,16 @@ package body Aclida_Help_Layout_Tests is
         (Seam.Routed_Group_Count = 1, "limit 1 keeps a single group, got" & Natural'Image (Seam.Routed_Group_Count));
       Only := Seam.Routed_Group_At (1);
       Assert (Only.Is_Overflow, "limit 1 retitles and flags the single group as the overflow group");
-      Assert_Text (To_UTF_8 (Only.Title), "Other options", "the retitled group carries the overflow title");
+      Assert_Text
+        ((Ada.Strings.Unbounded.To_String (Only.Title)),
+         "Other options",
+         "the retitled group carries the overflow title");
       Assert
         (Routed_Contains (1, "--cat1 ") and then Routed_Contains (1, "--cat2 "),
          "the retitled group keeps both categories' entries");
 
       --  A late overflow-titled category routes into the retitled group.
-      Seam_Append (+"Other options", +"--late1 ", 1);
+      Seam_Append ("Other options", "--late1 ", 1);
       Only := Seam.Routed_Group_At (1);
       Assert
         (Routed_Contains (1, "--late1 "), "a late overflow-titled category at limit 1 lands in the retitled group");
@@ -1392,8 +1406,8 @@ package body Aclida_Help_Layout_Tests is
       --  overflow group exists is a normal group (Is_Overflow = False),
       --  distinct from the overflow group created later.
       Seam.Reset_Routing_Fixture;
-      Seam_Append (+"Other options", +"--first ", 2);
-      Seam_Append (+"Category 2:", +"--cat2 ", 2);
+      Seam_Append ("Other options", "--first ", 2);
+      Seam_Append ("Category 2:", "--cat2 ", 2);
 
       Assert
         (Seam.Routed_Group_Count = 2,
@@ -1402,7 +1416,8 @@ package body Aclida_Help_Layout_Tests is
       First := Seam.Routed_Group_At (1);
       Overflow := Seam.Routed_Group_At (2);
       Assert (not First.Is_Overflow, "the early overflow-titled category is a normal group");
-      Assert_Text (To_UTF_8 (First.Title), "Other options", "the early category keeps its own title");
+      Assert_Text
+        ((Ada.Strings.Unbounded.To_String (First.Title)), "Other options", "the early category keeps its own title");
       Assert (Routed_Contains (1, "--first "), "the early category holds its own entry");
       Assert (not Routed_Contains (1, "--cat2 "), "the early category must not receive the overflowing entry");
       Assert (Overflow.Is_Overflow, "the later category overflows into the explicit overflow group");
@@ -1420,20 +1435,23 @@ package body Aclida_Help_Layout_Tests is
       Seam.Reset_Routing_Fixture;
       I18n.Activate (Collision_Spy'Access, "");
       declare
-         Translated : constant String_Type :=
-           To_String_Type
-             (I18n.Translate
-                (I18n.Make_Request (Kind => I18n.Message_Simple, Msgid_Text => "Weird", Msgctxt_Text => "app-text")));
+         Translated : constant Aclida.UTF_8.UTF_8_String :=
+
+            (I18n.Translate
+               (I18n.Make_Request (Kind => I18n.Message_Simple, Msgid_Text => "Weird", Msgctxt_Text => "app-text")));
       begin
-         Seam_Append (Translated, +"--first ", 2);
+         Seam_Append (Translated, "--first ", 2);
       end;
-      Seam_Append (+"Category 2:", +"--cat2 ", 2);
+      Seam_Append ("Category 2:", "--cat2 ", 2);
       I18n.Deactivate;
 
       First := Seam.Routed_Group_At (1);
       Overflow := Seam.Routed_Group_At (2);
       Assert (not First.Is_Overflow, "the translated early category is a normal group");
-      Assert_Text (To_UTF_8 (First.Title), "Other options", "the translation resolves to the overflow title");
+      Assert_Text
+        ((Ada.Strings.Unbounded.To_String (First.Title)),
+         "Other options",
+         "the translation resolves to the overflow title");
       Assert (Routed_Contains (1, "--first "), "the translated early category holds its own entry");
       Assert (Overflow.Is_Overflow, "the later category overflows into the explicit overflow group");
       Assert (Routed_Contains (2, "--cat2 "), "the overflow group holds the late entry");

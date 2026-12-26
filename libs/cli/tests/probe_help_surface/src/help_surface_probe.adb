@@ -77,7 +77,7 @@ begin
       Use_Path   => False,
       Width      => 80,
       Document   => Doc);
-   Text := Help.Renderer.Render (Doc);
+   Text := String_Types.To_String_Type (Help.Renderer.Render (Doc));
    Help.Free (Doc);
    Text := Root.Generate_Help (App, Width => 80);
 

@@ -19,7 +19,7 @@ with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+
 with Aclida.CLI.Command;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
@@ -30,8 +30,6 @@ with Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Engine;
 
 package body Aclida_Help_Topic_Tests is
-   function To_Latin_1 (Text : String) return String
-   is (Text);
 
    function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
       Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
@@ -223,13 +221,11 @@ package body Aclida_Help_Topic_Tests is
            Description      => "Everything about accounts",
            Long_Description => "First paragraph of the accounts documentation.");
    begin
-      Assert (To_Latin_1 (To_String_Type (Cmd.Get_Name (Topic))) = "accounts", "Name postcondition");
+      Assert (((Cmd.Get_Name (Topic))) = "accounts", "Name postcondition");
       Assert
-        (To_Latin_1 (To_String_Type (Cmd.Get_Description (Topic))) = "Everything about accounts",
-         "Short (listing) description postcondition");
+        (((Cmd.Get_Description (Topic))) = "Everything about accounts", "Short (listing) description postcondition");
       Assert
-        (To_Latin_1 (To_String_Type (Cmd.Get_Long_Description (Topic)))
-         = "First paragraph of the accounts documentation.",
+        (((Cmd.Get_Long_Description (Topic))) = "First paragraph of the accounts documentation.",
          "Long (dispatch) description postcondition");
       Assert (Cmd.Is_Topic_Mode (Topic), "Mode postcondition");
    end Test_Make_Topic_Carries_Name_Texts_Mode;
@@ -239,13 +235,9 @@ package body Aclida_Help_Topic_Tests is
       pragma Unreferenced (T);
       Topic : constant Cmd.Command := Cmd.Make_Topic (Name => "bare");
    begin
-      Assert (To_Latin_1 (To_String_Type (Cmd.Get_Name (Topic))) = "bare", "Name-only construction keeps the name");
-      Assert
-        (String_Types.Is_Empty (To_String_Type (Cmd.Get_Description (Topic))),
-         "Default short description must be empty");
-      Assert
-        (String_Types.Is_Empty (To_String_Type (Cmd.Get_Long_Description (Topic))),
-         "Default long description must be empty");
+      Assert (((Cmd.Get_Name (Topic))) = "bare", "Name-only construction keeps the name");
+      Assert ((Cmd.Get_Description (Topic) = ""), "Default short description must be empty");
+      Assert ((Cmd.Get_Long_Description (Topic) = ""), "Default long description must be empty");
       Assert (Cmd.Is_Topic_Mode (Topic), "Default construction is still a topic");
    end Test_Make_Topic_Default_Parameters_Empty;
 
@@ -685,10 +677,10 @@ package body Aclida_Help_Topic_Tests is
          Entry1 : constant Help.Definition_Entry := Help.Entry_At (Doc, Pos, 1, 1);
       begin
          Assert
-           (To_Latin_1 (Entry1.Left_Column) = "tutorial",
+           ((Aclida.CLI.Help.Left_Column_Of (Entry1)) = "tutorial",
             "The topic's name must carry in the definition entry's left column");
          Assert
-           (To_Latin_1 (Entry1.Right_Column) = "Guided first steps walkthrough",
+           ((Aclida.CLI.Help.Right_Column_Of (Entry1)) = "Guided first steps walkthrough",
             "The topic's short description must carry in the definition entry's right column");
       end;
    end Test_Builder_Topics_Entries_Carry_Name_And_Description;
@@ -717,10 +709,10 @@ package body Aclida_Help_Topic_Tests is
          Entry1 := Help.Entry_At (Doc, Pos, 1, 1);
          Entry2 := Help.Entry_At (Doc, Pos, 1, 2);
          Assert
-           (To_Latin_1 (Entry1.Left_Column) = "recipes",
+           ((Aclida.CLI.Help.Left_Column_Of (Entry1)) = "recipes",
             "Section_Topics must keep registration order (first registered first, not alphabetical)");
          Assert
-           (To_Latin_1 (Entry2.Left_Column) = "tutorial",
+           ((Aclida.CLI.Help.Left_Column_Of (Entry2)) = "tutorial",
             "Section_Topics must keep registration order (second registered second)");
       end;
    end Test_Builder_Topics_Registration_Order;
@@ -783,7 +775,8 @@ package body Aclida_Help_Topic_Tests is
            (Help.Entry_Count (Doc, Pos, 1) = 1,
             "Hidden topics must be excluded from Section_Topics (matching subcommand behaviour)");
          Entry1 := Help.Entry_At (Doc, Pos, 1, 1);
-         Assert (To_Latin_1 (Entry1.Left_Column) = "tutorial", "The remaining entry must be the visible topic");
+         Assert
+           ((Aclida.CLI.Help.Left_Column_Of (Entry1)) = "tutorial", "The remaining entry must be the visible topic");
       end;
    end Test_Builder_Excludes_Hidden_Topics;
 
@@ -895,7 +888,7 @@ package body Aclida_Help_Topic_Tests is
       R    : constant Root.Root_Command_Access := Make_Topic_App;
       Text : Ada.Strings.Unbounded.Unbounded_String;
    begin
-      Text := Ada.Strings.Unbounded.To_Unbounded_String (To_Latin_1 (Root.Generate_Help (R)));
+      Text := Ada.Strings.Unbounded.To_Unbounded_String ((Ada.Strings.Unbounded.To_String (Root.Generate_Help (R))));
       Assert
         (Contains (Ada.Strings.Unbounded.To_String (Text), "Topics:"),
          "Rendered help must contain the 'Topics:' section heading when topics exist");
@@ -905,7 +898,7 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.6
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Topic_App;
-      Text  : constant String := To_Latin_1 (Root.Generate_Help (R));
+      Text  : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R)));
       Pos_C : Natural;
       Pos_T : Natural;
       Pos_N : Natural;
@@ -931,7 +924,7 @@ package body Aclida_Help_Topic_Tests is
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => "plain_app", Description => "No topics");
-      Text : constant String := To_Latin_1 (Root.Generate_Help (R));
+      Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R)));
    begin
       Assert
         (not Contains (Text, "Topics:"),
@@ -942,7 +935,7 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.6
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Topic_App;
-      Text : constant String := To_Latin_1 (Root.Generate_Help (R));
+      Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R)));
    begin
       Assert (Contains (Text, "Topics:"), "Guard: the Topics section must be rendered before decoration checks");
       Assert (not Contains (Text, "[topic]"), "The terminal renderer must NOT add '(topic)'/'[topic]' markers");
@@ -952,7 +945,7 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.6
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Topic_App;
-      Text : constant String := To_Latin_1 (Root.Generate_Help (R));
+      Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R)));
    begin
       Assert (Contains (Text, "Topics:"), "the rendered help of a root with one topic contains the 'Topics:' heading");
    end Test_Topics_Title_Default;
@@ -1112,7 +1105,7 @@ package body Aclida_Help_Topic_Tests is
          declare
             Candidate : constant Comp.Completion_Item := Comp.Completion_Item_Vectors.Element (Result.Items, I);
          begin
-            if To_Latin_1 (Comp.Value_Of (Candidate)) = Value then
+            if Comp.Value_Of (Candidate) = Value then
                Item := Candidate;
                Found := True;
                return;
@@ -1174,12 +1167,12 @@ package body Aclida_Help_Topic_Tests is
       Find_Item (Result, "serve", Item, Found);
       Assert (Found, "Regular subcommands remain completion targets");
       Assert
-        (not Contains (To_Latin_1 (Comp.Description_Of (Item)), "(topic)"),
+        (not Contains ((Comp.Description_Of (Item)), "(topic)"),
          "Regular subcommands must NOT carry the '(topic)' annotation");
       Find_Item (Result, "tutorial", Item, Found);
       Assert (Found, "Topics must be valid TAB completion targets (not filtered out by mode)");
       Assert
-        (Contains (To_Latin_1 (Comp.Description_Of (Item)), "(topic)"),
+        (Contains ((Comp.Description_Of (Item)), "(topic)"),
          "A topic's completion description must carry the '(topic)' marker");
    end Test_Completions_Include_Topic_With_Annotation;
 
@@ -1237,10 +1230,10 @@ package body Aclida_Help_Topic_Tests is
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2);
       Find_Item (Result, "serve", Item, Found);
       Assert (Found, "Existing completion behaviour unchanged for apps without topics");
-      Assert (not Contains (To_Latin_1 (Comp.Description_Of (Item)), "(topic)"), "No annotation without topics");
+      Assert (not Contains ((Comp.Description_Of (Item)), "(topic)"), "No annotation without topics");
       Find_Item (Result, "build", Item, Found);
       Assert (Found, "Both regular subcommands are returned");
-      Assert (not Contains (To_Latin_1 (Comp.Description_Of (Item)), "(topic)"), "No annotation without topics");
+      Assert (not Contains ((Comp.Description_Of (Item)), "(topic)"), "No annotation without topics");
    end Test_Completions_Without_Topics_Unannotated;
 
    ---------------------------------------------------------------------------

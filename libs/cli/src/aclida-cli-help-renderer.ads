@@ -11,7 +11,7 @@
 --    Default visitor over a built Help_Document, the per-section renderer
 --    override dispatch, and Render_Section (the default rendering of one
 --    section for custom renderers).  Iterates each visible section in
---    document order and produces a single String_Type by delegating layout to
+--    document order and produces a single UTF_8_String by delegating layout to
 --    the Help layout primitives.
 --
 --  Responsibilities:
@@ -72,6 +72,7 @@
 
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.Terminal;
+with Aclida.UTF_8;
 
 package Aclida.CLI.Help.Renderer
   with SPARK_Mode
@@ -80,7 +81,7 @@ is
    ---------------------------------------------------------------------------
    --  Render  @relation(FUNC-HELP-001)
    --
-   --  Convert a Help_Document to a plain-text String_Type.
+   --  Convert a Help_Document to a plain-text UTF_8_String.
    --
    --  Section dispatch behaviour (when section.Title = ""):
    --    Header              → no title, free-text, no wrap
@@ -110,19 +111,19 @@ is
    --
    --  @param Doc   The Help_Document to render
    --  @param Root  Optional root command for per-section override dispatch
-   --  @return      Formatted help text as String_Type
+   --  @return      Formatted help text as UTF_8_String
    ---------------------------------------------------------------------------
 
    function Render
      (Doc : Aclida.CLI.Help.Help_Document; Root : Aclida.CLI.Commands.Root_Command.Root_Command_Access)
-      return String_Type
+      return Aclida.UTF_8.UTF_8_String
    with Pre => Aclida.CLI.Help.Is_Built (Doc), Side_Effects;
    --  @relation(FUNC-HELP-001)
 
    --  Convenience overload: render without section-renderer overrides.
    --  Precondition: Doc must own a built IR (Help.Is_Built).
    --  @relation(FUNC-HELP-001)
-   function Render (Doc : Aclida.CLI.Help.Help_Document) return String_Type
+   function Render (Doc : Aclida.CLI.Help.Help_Document) return Aclida.UTF_8.UTF_8_String
    with Pre => Aclida.CLI.Help.Is_Built (Doc), Side_Effects;
 
    ---------------------------------------------------------------------------

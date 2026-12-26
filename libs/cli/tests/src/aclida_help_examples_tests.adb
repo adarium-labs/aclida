@@ -17,8 +17,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Help;
 
 with Aclida_Integration_Support; use Aclida_Integration_Support;
@@ -28,8 +26,6 @@ package body Aclida_Help_Examples_Tests is
 
    package Cmd renames Aclida_Occurrence_Test_Support.Cmd;
    package Help renames Aclida.CLI.Help;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
@@ -45,9 +41,9 @@ package body Aclida_Help_Examples_Tests is
    begin
       Root.Clear_Translation_Function (App);
       Root.Add_Subcommand (App, Serve, Id);
-      Root.Add_Example (App, Help.Make_Example (+"Start the server", +"app serve"));
-      Root.Add_Example (App, Help.Make_Example (+"Serve on a port", +"app serve --port 9000"));
-      Root.Add_Example (App, Id, Help.Make_Example (+"Serve quietly", +"app serve -q"));
+      Root.Add_Example (App, Help.Make_Example ("Start the server", "app serve"));
+      Root.Add_Example (App, Help.Make_Example ("Serve on a port", "app serve --port 9000"));
+      Root.Add_Example (App, Id, Help.Make_Example ("Serve quietly", "app serve -q"));
       return App;
    end New_App;
 
@@ -122,8 +118,8 @@ package body Aclida_Help_Examples_Tests is
    begin
       Assert (Root.Example_Count (App, Root_Id) = 2, "two root examples");
       Assert
-        (To_UTF_8 (Root.Example_At (App, Root_Id, 1).Command) = "app serve"
-         and then To_UTF_8 (Root.Example_At (App, Root_Id, 2).Command) = "app serve --port 9000",
+        ((Aclida.CLI.Help.Command_Of (Root.Example_At (App, Root_Id, 1))) = "app serve"
+         and then (Aclida.CLI.Help.Command_Of (Root.Example_At (App, Root_Id, 2))) = "app serve --port 9000",
          "declaration order");
    end Test_Get_Examples_In_Order;
 
@@ -138,12 +134,14 @@ package body Aclida_Help_Examples_Tests is
    begin
       Root.Clear_Translation_Function (App);
       Assert (Root.Example_Count (App, Root_Id) = 0, "no example yet");
-      Root.Add_Example (App, Help.Make_Example (+"One", +"app one"));
+      Root.Add_Example (App, Help.Make_Example ("One", "app one"));
       Assert (Root.Example_Count (App, Root_Id) = 1, "one example");
-      Root.Add_Example (App, Help.Make_Example (+"Two", +"app two"));
+      Root.Add_Example (App, Help.Make_Example ("Two", "app two"));
       Assert (Root.Example_Count (App, Root_Id) = 2, "two examples");
-      Assert (To_UTF_8 (Root.Example_At (App, Root_Id, 1).Command) = "app one", "first in declaration order");
-      Assert (To_UTF_8 (Root.Example_At (App, Root_Id, 2).Command) = "app two", "second in declaration order");
+      Assert
+        ((Aclida.CLI.Help.Command_Of (Root.Example_At (App, Root_Id, 1))) = "app one", "first in declaration order");
+      Assert
+        ((Aclida.CLI.Help.Command_Of (Root.Example_At (App, Root_Id, 2))) = "app two", "second in declaration order");
       begin
          declare
             Ignored : constant Help.Example_Entry := Root.Example_At (App, Root_Id, 3);
@@ -168,11 +166,11 @@ package body Aclida_Help_Examples_Tests is
         & "Examples:"
         & LF
         & "  app completion"
-        & (1 .. 17 => ' ')
+        & [1 .. 17 => ' ']
         & "Emit the script for the current shell"
         & LF
         & "  app completion bash"
-        & (1 .. 12 => ' ')
+        & [1 .. 12 => ' ']
         & "Output the Bash completion script"
         & LF;
    begin

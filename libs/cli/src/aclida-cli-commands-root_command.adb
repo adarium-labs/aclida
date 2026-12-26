@@ -3420,7 +3420,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Add_Example
               (Root,
                Child_Id,
-               Aclida.CLI.Help.Make_Example (To_String_Type (Description), App & To_String_Type (Arguments)));
+               Aclida.CLI.Help.Make_Example (Description, Aclida.CLI.Text_Seam.Message_Text_Of (App) & Arguments));
          end Example;
       begin
          Example ("Show the help of the program", " help");
@@ -3528,7 +3528,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Use_Path   => Use_Path,
             Width      => Width,
             Document   => Document);
-         Result := Aclida.CLI.Help.Renderer.Render (Document, Root_Cmd);
+         Result := String_Types.To_String_Type (Aclida.CLI.Help.Renderer.Render (Document, Root_Cmd));
       exception
          when others =>
             Aclida.CLI.Help.Free (Document);
@@ -10234,7 +10234,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
          procedure Example (Description : String; Command : String_Type) is
          begin
-            Add_Example (Root, Child_Id, Aclida.CLI.Help.Make_Example (To_String_Type (Description), Command));
+            Add_Example
+              (Root,
+               Child_Id,
+               Aclida.CLI.Help.Make_Example (Description, Aclida.CLI.Text_Seam.Message_Text_Of (Command)));
          end Example;
       begin
          Example ("Emit the script for the current shell", App & To_String_Type (" completion"));
@@ -10883,7 +10886,11 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             E : constant Command_Example := Command_Example_Vectors.Element (Current_Root.Examples, I);
          begin
-            Ser.Add_Dump_Example (Input, E.Command_Id, E.Example.Command, E.Example.Description);
+            Ser.Add_Dump_Example
+              (Input,
+               E.Command_Id,
+               String_Types.To_String_Type (Aclida.CLI.Help.Command_Of (E.Example)),
+               String_Types.To_String_Type (Aclida.CLI.Help.Description_Of (E.Example)));
          end;
       end loop;
 

@@ -10,12 +10,12 @@
 --    @relation(FUNC-HELP-005) @relation(FUNC-HELP-015) @relation(REQ-IRJSON-014)
 --    @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-024)
 
+with Ada.Strings.Unbounded;
+with String_Types;
 with Aclida_Registry_Test_Support;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-
-with String_Types; use String_Types;
 
 with Aclida.CLI.Arity;
 with Aclida.CLI.Callback_Outcome;
@@ -30,6 +30,7 @@ with Aclida_Parse_Support;
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 
 package body Aclida_Occurrence_Help_IR_Tests is
+   type Text_Access is access Aclida.UTF_8.UTF_8_String;
 
    package Ari renames Aclida.CLI.Arity;
    package Occ renames Aclida.CLI.Occurrences;
@@ -38,18 +39,16 @@ package body Aclida_Occurrence_Help_IR_Tests is
    package Ser renames Aclida.CLI.Command.Serialization;
 
    --  The document of a dump that must not report a provider exception.
-   function Dump_Document (Input : Ser.Dump_Input) return String_Type is
-      Doc     : String_Type;
+   function Dump_Document (Input : Ser.Dump_Input) return Aclida.UTF_8.UTF_8_String is
+      Doc     : String_Types.String_Type;
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
       if not Aclida.CLI.Callback_Outcome.Is_Ok (Outcome) then
          raise Program_Error with "the dump reported a provider exception";
       end if;
-      return Doc;
+      return Ada.Strings.Unbounded.To_String (Doc);
    end Dump_Document;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    LF : constant Character := ASCII.LF;
 
@@ -78,7 +77,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
 
    --  Rendered help of App as UTF-8 bytes (backend independent).
    function Help_Text (App : Root.Root_Command_Access) return String
-   is (To_UTF_8 (Root.Generate_Help (App, Width => 120)));
+   is ((Ada.Strings.Unbounded.To_String (Root.Generate_Help (App, Width => 120))));
 
    --  The options-table entry that starts with Spelling (e.g. "--see-also"):
    --  its first line plus any continuation line (indented, not starting with
@@ -130,11 +129,11 @@ package body Aclida_Occurrence_Help_IR_Tests is
    Max_Records : constant := 32;
 
    type Annotation_Record is record
-      Msgid       : String_Type;
-      Ctxt        : String_Type;
+      Msgid       : Text_Access;
+      Ctxt        : Text_Access;
       Param_Count : Natural;
-      Param_1     : String_Type;
-      Param_2     : String_Type;
+      Param_1     : Text_Access;
+      Param_2     : Text_Access;
    end record;
 
    Records      : array (1 .. Max_Records) of Annotation_Record;
@@ -145,17 +144,15 @@ package body Aclida_Occurrence_Help_IR_Tests is
       if Record_Count < Max_Records then
          Record_Count := Record_Count + 1;
          Records (Record_Count) :=
-           (Msgid       => To_String_Type (I18n.Msgid (Request)),
-            Ctxt        => To_String_Type (I18n.Msgctxt (Request)),
+           (Msgid       => new Aclida.UTF_8.UTF_8_String'(I18n.Msgid (Request)),
+            Ctxt        => new Aclida.UTF_8.UTF_8_String'(I18n.Msgctxt (Request)),
             Param_Count => I18n.Param_Count (Request),
             Param_1     =>
-              (if I18n.Param_Count (Request) >= 1
-               then To_String_Type (I18n.Param (Request, 1))
-               else To_String_Type ("")),
+              new Aclida.UTF_8.UTF_8_String'
+                ((if I18n.Param_Count (Request) >= 1 then (I18n.Param (Request, 1)) else (""))),
             Param_2     =>
-              (if I18n.Param_Count (Request) >= 2
-               then To_String_Type (I18n.Param (Request, 2))
-               else To_String_Type ("")));
+              new Aclida.UTF_8.UTF_8_String'
+                ((if I18n.Param_Count (Request) >= 2 then (I18n.Param (Request, 2)) else (""))));
       end if;
       return I18n.Msgid (Request);
    end Annotation_Spy;
@@ -164,7 +161,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    function Find (Msgid : String) return Natural is
    begin
       for I in reverse 1 .. Record_Count loop
-         if To_Latin_1 (Records (I).Msgid) = Msgid then
+         if Records (I).Msgid.all = Msgid then
             return I;
          end if;
       end loop;
@@ -188,7 +185,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
            Ser.Make_Dump_Input (Reg, Root_Id, (Default_Occurrences => Default_Policy, others => <>));
       begin
          Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, Arg);
-         return To_Latin_1 (Dump_Document (Input));
+         return (Dump_Document (Input));
       end;
    end Dump_One;
 
@@ -248,7 +245,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    ---------------------------------------------------------------------------
 
    function Describe (A : Ari.Arity; Required : Boolean) return String
-   is (To_UTF_8 (Help.Get_Option_Arity_Description (A, Required)));
+   is ((Help.Get_Option_Arity_Description (A, Required)));
 
    --  AC1..AC3: Required options.
    --  @relation(FUNC-HELP-005) @relation(FUNC-PARSE-026)
@@ -308,10 +305,8 @@ package body Aclida_Occurrence_Help_IR_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Has (To_UTF_8 (Help.Get_Arity_Description (Ari.Exactly (1))), "(required)"),
-         "positional exactly 1 keeps (required)");
-      Assert
-        (Has (To_UTF_8 (Help.Get_Arity_Description (Ari.Optional)), "(optional)"), "positional 0..1 keeps (optional)");
+        (Has ((Help.Get_Arity_Description (Ari.Exactly (1))), "(required)"), "positional exactly 1 keeps (required)");
+      Assert (Has ((Help.Get_Arity_Description (Ari.Optional)), "(optional)"), "positional 0..1 keeps (optional)");
    end Test_Positional_Arity_Description_Unchanged;
 
    --  AC7: the new msgids reach the callback with ctxt "annotation" and raw
@@ -320,36 +315,36 @@ package body Aclida_Occurrence_Help_IR_Tests is
    procedure Test_New_Msgids_Routed_Through_Callback (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.4
       pragma Unreferenced (T);
-      Dummy : String_Type;
+      Dummy : Text_Access;
       I     : Natural;
    begin
       I18n.Activate (Annotation_Spy'Access, "");
-      Dummy := Help.Get_Option_Arity_Description (Ari.Exactly (2), False);
-      Dummy := Help.Get_Option_Arity_Description (Ari.One_Plus, False);
-      Dummy := Help.Get_Option_Arity_Description (Ari.At_Least (3), False);
-      Dummy := Help.Get_Option_Arity_Description (Ari.In_Range (2, 4), False);
+      Dummy := new Aclida.UTF_8.UTF_8_String'(Help.Get_Option_Arity_Description (Ari.Exactly (2), False));
+      Dummy := new Aclida.UTF_8.UTF_8_String'(Help.Get_Option_Arity_Description (Ari.One_Plus, False));
+      Dummy := new Aclida.UTF_8.UTF_8_String'(Help.Get_Option_Arity_Description (Ari.At_Least (3), False));
+      Dummy := new Aclida.UTF_8.UTF_8_String'(Help.Get_Option_Arity_Description (Ari.In_Range (2, 4), False));
       I18n.Deactivate;
-      Assert (Length (Dummy) > 0, "the last description is not empty");
+      Assert (Dummy'Length > 0, "the last description is not empty");
 
       I := Find ("(exactly {0} values)");
       Assert (I > 0, "(exactly {0} values) must reach the callback");
-      Assert (Records (I).Ctxt = +"annotation", "(exactly {0} values): ctxt 'annotation'");
-      Assert (Records (I).Param_Count = 1 and then Records (I).Param_1 = +"2", "(exactly {0} values): {0} = 2");
+      Assert (Records (I).Ctxt.all = "annotation", "(exactly {0} values): ctxt 'annotation'");
+      Assert (Records (I).Param_Count = 1 and then Records (I).Param_1.all = "2", "(exactly {0} values): {0} = 2");
 
       I := Find ("(1 or more values)");
       Assert (I > 0, "(1 or more values) must reach the callback");
-      Assert (Records (I).Ctxt = +"annotation", "(1 or more values): ctxt 'annotation'");
+      Assert (Records (I).Ctxt.all = "annotation", "(1 or more values): ctxt 'annotation'");
 
       I := Find ("(at least {0} values)");
       Assert (I > 0, "(at least {0} values) must reach the callback");
-      Assert (Records (I).Ctxt = +"annotation", "(at least {0} values): ctxt 'annotation'");
-      Assert (Records (I).Param_Count = 1 and then Records (I).Param_1 = +"3", "(at least {0} values): {0} = 3");
+      Assert (Records (I).Ctxt.all = "annotation", "(at least {0} values): ctxt 'annotation'");
+      Assert (Records (I).Param_Count = 1 and then Records (I).Param_1.all = "3", "(at least {0} values): {0} = 3");
 
       I := Find ("({0} to {1} values)");
       Assert (I > 0, "({0} to {1} values) must reach the callback");
-      Assert (Records (I).Ctxt = +"annotation", "({0} to {1} values): ctxt 'annotation'");
+      Assert (Records (I).Ctxt.all = "annotation", "({0} to {1} values): ctxt 'annotation'");
       Assert
-        (Records (I).Param_Count = 2 and then Records (I).Param_1 = +"2" and then Records (I).Param_2 = +"4",
+        (Records (I).Param_Count = 2 and then Records (I).Param_1.all = "2" and then Records (I).Param_2.all = "4",
          "({0} to {1} values): parameters (2, 4) in order");
    end Test_New_Msgids_Routed_Through_Callback;
 
@@ -512,7 +507,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
          Assert (not Has (Usage_Line, "see-also"), "the usage line does not list options: " & Usage_Line);
          I := Find ("(repeatable)");
          Assert (I > 0, "(repeatable) must go through the translation seam");
-         Assert (Records (I).Ctxt = +"annotation", "(repeatable): ctxt 'annotation'");
+         Assert (Records (I).Ctxt.all = "annotation", "(repeatable): ctxt 'annotation'");
       end;
    end Test_Help_Root_Default_And_Usage_Line;
 
@@ -568,11 +563,14 @@ package body Aclida_Occurrence_Help_IR_Tests is
          Root_C     : Cmd.Command := Cmd.Make_Root_Command ("irapp", "IR fixture");
          Root_Id    : Cmd.Command_Id;
       begin
-         Cmd.Add_Option (Root_C, Aclida_Parse_Support.Def_Flag ('q', +"quiet", +"Quiet"));
+         Cmd.Add_Option
+           (Root_C,
+            Aclida_Parse_Support.Def_Flag
+              ('q', String_Types.To_String_Type ("quiet"), String_Types.To_String_Type ("Quiet")));
          Cmd.Initialize_Root (Reg, Root_C, Root_Id);
          return
-           To_Latin_1
-             (Dump_Document (Ser.Make_Dump_Input (Reg, Root_Id, (Default_Occurrences => Policy, others => <>))));
+
+           (Dump_Document (Ser.Make_Dump_Input (Reg, Root_Id, (Default_Occurrences => Policy, others => <>))));
       end Dump_Registry;
    begin
       Assert (not Has (Dump_Registry (Occ.Single), OCC_KEY), "registry-only def under Single -> omitted");

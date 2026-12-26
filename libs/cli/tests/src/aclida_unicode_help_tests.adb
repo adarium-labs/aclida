@@ -11,9 +11,10 @@
 --  (U+1F468 U+200D U+1F4BB - "man technologist") flows byte-for-byte
 --  from the Help_Document into the rendered output.
 
+with Ada.Strings.Fixed;
+with Aclida.UTF_8;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
@@ -58,23 +59,19 @@ package body Aclida_Unicode_Help_Tests is
    --  Helper: build a root command whose --truncate flag description
    --  carries the unicode payload. Returns the rendered help text.
    --
-   --  Args.Set_Description / Args.Get_Description keep String_Type intact
+   --  Args.Set_Description / Args.Get_Description keep Aclida.UTF_8.UTF_8_String intact
    --  end-to-end, so the renderer is exercised on a path that preserves
    --  the original bytes; Cmd.Get_Description and Cmd.Get_Long_Description
    --  pre-existing return Standard.String via To_Latin_1 and discard
    --  non-Latin-1 code points, so they are not used here.
-   function Render_Unicode_Help return String_Type is
-      Unicode_Desc : constant String_Type :=
-        To_String_Type ("Truncate output ")
-        & To_String_Type (Ellipsis_Bytes)
-        & To_String_Type (" with persona ")
-        & To_String_Type (Emoji_ZWJ_Bytes);
+   function Render_Unicode_Help return Aclida.UTF_8.UTF_8_String is
+      Unicode_Desc : constant Aclida.UTF_8.UTF_8_String :=
+        ("Truncate output ") & (Ellipsis_Bytes) & (" with persona ") & (Emoji_ZWJ_Bytes);
 
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => "uhelp", Description => "ASCII-safe summary");
 
-      Truncate_Flag : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => "truncate", Description => As_UTF_8 (Unicode_Desc));
+      Truncate_Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => "truncate", Description => Unicode_Desc);
 
       Path : Cmd.Command_Path (Cmd.Max_Path_Depth);
    begin
@@ -134,28 +131,32 @@ package body Aclida_Unicode_Help_Tests is
       --@covers none: asserts only that the U+2026 bytes reach the rendered help; no display-column width, padding or
       --  wrapping is measured (not llr_12_help.15)
       pragma Unreferenced (T);
-      Output  : constant String_Type := Render_Unicode_Help;
-      Pattern : constant String_Type := To_String_Type (Ellipsis_Bytes);
+      Output  : constant Aclida.UTF_8.UTF_8_String := Render_Unicode_Help;
+      Pattern : constant Aclida.UTF_8.UTF_8_String := (Ellipsis_Bytes);
    begin
-      Assert (Index (Output, Pattern) > 0, "Rendered help must contain the U+2026 byte sequence end-to-end");
+      Assert
+        (Ada.Strings.Fixed.Index (Output, Pattern) > 0,
+         "Rendered help must contain the U+2026 byte sequence end-to-end");
    end Test_Ellipsis_Survives;
 
    procedure Test_Emoji_ZWJ_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: asserts only that the emoji-ZWJ bytes reach the rendered help; no display-column width, padding or
       --  wrapping is measured (not llr_12_help.15)
       pragma Unreferenced (T);
-      Output  : constant String_Type := Render_Unicode_Help;
-      Pattern : constant String_Type := To_String_Type (Emoji_ZWJ_Bytes);
+      Output  : constant Aclida.UTF_8.UTF_8_String := Render_Unicode_Help;
+      Pattern : constant Aclida.UTF_8.UTF_8_String := (Emoji_ZWJ_Bytes);
    begin
-      Assert (Index (Output, Pattern) > 0, "Rendered help must contain the emoji-ZWJ byte sequence end-to-end");
+      Assert
+        (Ada.Strings.Fixed.Index (Output, Pattern) > 0,
+         "Rendered help must contain the emoji-ZWJ byte sequence end-to-end");
    end Test_Emoji_ZWJ_Survives;
 
    procedure Test_Renderer_Does_Not_Crash (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: robustness smoke test over Unicode input; no requirement states non-crash
       pragma Unreferenced (T);
-      Output : constant String_Type := Render_Unicode_Help;
+      Output : constant Aclida.UTF_8.UTF_8_String := Render_Unicode_Help;
    begin
-      Assert (Length (Output) > 0, "Renderer must return non-empty output");
+      Assert (Output'Length > 0, "Renderer must return non-empty output");
    end Test_Renderer_Does_Not_Crash;
 
    ---------------------------------------------------------------------------

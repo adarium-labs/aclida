@@ -1,3 +1,5 @@
+with Ada.Strings.Unbounded;
+with String_Types;
 with Aclida.Containers.String_Vectors;
 with Aclida.Terminal;
 with Aclida.UTF_8;
@@ -22,7 +24,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
@@ -42,6 +43,7 @@ with Aclida.CLI.Occurrences;
 with Aclida_Test_Terminal;
 
 package body Aclida_Help_Pipeline_Tests is
+   type Text_Access is access Aclida.UTF_8.UTF_8_String;
 
    function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
       Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
@@ -150,7 +152,7 @@ package body Aclida_Help_Pipeline_Tests is
    is
       pragma Unreferenced (Document, Section);
    begin
-      return Term.Plain (To_String_Type (Custom_Usage_Sentinel & ASCII.LF));
+      return Aclida.Terminal.Plain ((Custom_Usage_Sentinel & ASCII.LF));
    end Custom_Usage_Renderer;
 
    function Custom_Description_Renderer
@@ -158,7 +160,7 @@ package body Aclida_Help_Pipeline_Tests is
    is
       pragma Unreferenced (Document, Section);
    begin
-      return Term.Plain (To_String_Type (Custom_Desc_Sentinel & ASCII.LF));
+      return Aclida.Terminal.Plain ((Custom_Desc_Sentinel & ASCII.LF));
    end Custom_Description_Renderer;
 
    function Cleared_Desc_Renderer
@@ -166,7 +168,7 @@ package body Aclida_Help_Pipeline_Tests is
    is
       pragma Unreferenced (Document, Section);
    begin
-      return Term.Plain (To_String_Type (Cleared_Desc_Sentinel & ASCII.LF));
+      return Aclida.Terminal.Plain ((Cleared_Desc_Sentinel & ASCII.LF));
    end Cleared_Desc_Renderer;
 
    --  W2-RL2 R1: a section renderer that raises, to prove the Generate_Help
@@ -353,7 +355,7 @@ package body Aclida_Help_Pipeline_Tests is
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
       Doc    : Help.Help_Document;
-      Output : String_Type;
+      Output : Text_Access;
    begin
       Builder.Build_Help_Document
         (Root_Cmd   => R,
@@ -362,8 +364,9 @@ package body Aclida_Help_Pipeline_Tests is
          Use_Path   => True,
          Width      => 80,
          Document   => Doc);
-      Output := Renderer.Render (Doc);
-      Assert (Length (Output) > 0, "Render must return non-empty String_Type for a populated Help_Document");
+      Output := new Aclida.UTF_8.UTF_8_String'(Renderer.Render (Doc));
+      Assert
+        (Output.all'Length > 0, "Render must return non-empty Aclida.UTF_8.UTF_8_String for a populated Help_Document");
    end Test_Render_Non_Empty_Output;
 
    --  @relation(FUNC-HELP-001)
@@ -374,7 +377,7 @@ package body Aclida_Help_Pipeline_Tests is
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
       Doc    : Help.Help_Document;
-      Output : String_Type;
+      Output : Text_Access;
    begin
       Builder.Build_Help_Document
         (Root_Cmd   => R,
@@ -383,10 +386,10 @@ package body Aclida_Help_Pipeline_Tests is
          Use_Path   => True,
          Width      => 40,
          Document   => Doc);
-      Output := Renderer.Render (Doc);
+      Output := new Aclida.UTF_8.UTF_8_String'(Renderer.Render (Doc));
       --  Walk lines and check none exceed 40 chars (unless it's a single token).
       declare
-         Text  : constant String := To_Latin_1 (Output);
+         Text  : constant String := (Output.all);
          Start : Positive := Text'First;
          Len   : Natural := 0;
       begin
@@ -422,7 +425,7 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Set_Section_Renderer (R, Help.Section_Usage, Custom_Usage_Renderer'Access);
       declare
          Doc    : Help.Help_Document;
-         Output : String_Type;
+         Output : Text_Access;
       begin
          Builder.Build_Help_Document
            (Root_Cmd   => R,
@@ -431,9 +434,9 @@ package body Aclida_Help_Pipeline_Tests is
             Use_Path   => True,
             Width      => 80,
             Document   => Doc);
-         Output := Renderer.Render (Doc, R);
+         Output := new Aclida.UTF_8.UTF_8_String'(Renderer.Render (Doc, R));
          Assert
-           (Contains (To_Latin_1 (Output), Custom_Usage_Sentinel),
+           (Contains ((Output.all), Custom_Usage_Sentinel),
             "Custom renderer for Section_Usage must be invoked and produce sentinel output");
       end;
    end Test_Render_Custom_Renderer_Invoked;
@@ -448,7 +451,7 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Hide_Section (R, Help.Section_Examples);
       declare
          Doc    : Help.Help_Document;
-         Output : String_Type;
+         Output : Text_Access;
       begin
          Builder.Build_Help_Document
            (Root_Cmd   => R,
@@ -457,10 +460,10 @@ package body Aclida_Help_Pipeline_Tests is
             Use_Path   => True,
             Width      => 80,
             Document   => Doc);
-         Output := Renderer.Render (Doc);
+         Output := new Aclida.UTF_8.UTF_8_String'(Renderer.Render (Doc));
          --  "Examples:" should not appear in the rendered output.
          Assert
-           (not Contains (To_Latin_1 (Output), "Examples:"),
+           (not Contains ((Output.all), "Examples:"),
             "Render must not emit the Examples section header when section is hidden");
       end;
    end Test_Render_Hidden_Section_Absent;
@@ -624,13 +627,11 @@ package body Aclida_Help_Pipeline_Tests is
       Entry_2  : Help.Definition_Entry;
       Measured : Natural;
    begin
-      Entry_1.Left_Column := To_String_Type ("--verbose");
-      Entry_1.Right_Column := To_String_Type ("Enable verbose output");
+      Entry_1.Columns := Aclida.CLI.Help.Entry_Texts.Make_Columns ("--verbose", "Enable verbose output");
       Entry_1.Is_Deprecated := False;
       Entry_1.Is_Hidden := False;
 
-      Entry_2.Left_Column := To_String_Type ("--config-file-path");
-      Entry_2.Right_Column := To_String_Type ("Path to config file");
+      Entry_2.Columns := Aclida.CLI.Help.Entry_Texts.Make_Columns ("--config-file-path", "Path to config file");
       Entry_2.Is_Deprecated := False;
       Entry_2.Is_Hidden := False;
 
@@ -654,8 +655,7 @@ package body Aclida_Help_Pipeline_Tests is
       Measured : Natural;
    begin
       --  "été": 4 visible columns, 5 octets. A byte-based measure would return 5.
-      Entry_1.Left_Column := To_String_Type (E_Acute & "tat");
-      Entry_1.Right_Column := To_String_Type ("Enable verbose output");
+      Entry_1.Columns := Aclida.CLI.Help.Entry_Texts.Make_Columns (E_Acute & "tat", "Enable verbose output");
       Entry_1.Is_Deprecated := False;
       Entry_1.Is_Hidden := False;
 
@@ -675,8 +675,9 @@ package body Aclida_Help_Pipeline_Tests is
       Measured : Natural;
    begin
       --  Create an entry with a left column wider than 40% of Width=80 (32 chars cap).
-      Entry_1.Left_Column := To_String_Type ("--this-is-a-very-long-option-name-that-exceeds-forty-percent");
-      Entry_1.Right_Column := To_String_Type ("Description");
+      Entry_1.Columns :=
+        Aclida.CLI.Help.Entry_Texts.Make_Columns
+          ("--this-is-a-very-long-option-name-that-exceeds-forty-percent", "Description");
       Entry_1.Is_Deprecated := False;
       Entry_1.Is_Hidden := False;
 
@@ -694,15 +695,13 @@ package body Aclida_Help_Pipeline_Tests is
       Entry_1    : Help.Definition_Entry;
       Entry_2    : Help.Definition_Entry;
       Left_Width : Natural;
-      Output     : String_Type;
+      Output     : Text_Access;
    begin
-      Entry_1.Left_Column := To_String_Type ("-v, --verbose");
-      Entry_1.Right_Column := To_String_Type ("Enable verbose output");
+      Entry_1.Columns := Aclida.CLI.Help.Entry_Texts.Make_Columns ("-v, --verbose", "Enable verbose output");
       Entry_1.Is_Deprecated := False;
       Entry_1.Is_Hidden := False;
 
-      Entry_2.Left_Column := To_String_Type ("-h, --help");
-      Entry_2.Right_Column := To_String_Type ("Show help text");
+      Entry_2.Columns := Aclida.CLI.Help.Entry_Texts.Make_Columns ("-h, --help", "Show help text");
       Entry_2.Is_Deprecated := False;
       Entry_2.Is_Hidden := False;
 
@@ -711,14 +710,12 @@ package body Aclida_Help_Pipeline_Tests is
       Doc_Seam.Append_Layout_Entry (Entry_2);
 
       Left_Width := Doc_Seam.Measure_Layout_Fixture (80);
-      Output := Doc_Seam.Render_Layout_Fixture (Left_Width, 80);
+      Output := new Aclida.UTF_8.UTF_8_String'(Doc_Seam.Render_Layout_Fixture (Left_Width, 80));
 
-      Assert (Length (Output) > 0, "Render_Definition_List must produce non-empty output for non-empty list");
+      Assert (Output.all'Length > 0, "Render_Definition_List must produce non-empty output for non-empty list");
+      Assert (Contains ((Output.all), "--verbose"), "Render_Definition_List output must include the option long name");
       Assert
-        (Contains (To_Latin_1 (Output), "--verbose"),
-         "Render_Definition_List output must include the option long name");
-      Assert
-        (Contains (To_Latin_1 (Output), "Enable verbose output"),
+        (Contains ((Output.all), "Enable verbose output"),
          "Render_Definition_List output must include the option description");
    end Test_Render_Definition_List_Aligned;
 
@@ -734,7 +731,7 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Hide_Section (R, Help.Section_Description);
       declare
-         Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
       begin
          Assert
            (not Contains (Output, "Extended help pipeline test description"),
@@ -751,7 +748,7 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Hide_Section (R, Help.Section_Description);
       Root.Show_Section (R, Help.Section_Description);
       declare
-         Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
       begin
          Assert
            (Contains (Output, "Extended help pipeline test description"),
@@ -767,7 +764,7 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Hide_Section (R, Help.Section_Usage);
       declare
-         Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
       begin
          Assert
            (Contains (Output, "Usage: testapp"),
@@ -784,7 +781,7 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Set_Authors (R, Words_Of ("Alice", "Bob"));
       Root.Hide_Section (R, Help.Section_Header);
       declare
-         Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
       begin
          Assert
            (Contains (Output, "authors: Alice, Bob"),
@@ -813,7 +810,7 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Set_Section_Order (R, Order);
       declare
-         Output          : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Output          : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
          Pos_Usage       : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Usage:"));
          Pos_Description : constant Natural :=
            Ada.Strings.Fixed.Index (Output, String'("Extended help pipeline test description"));
@@ -838,7 +835,7 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Set_Section_Renderer (R, Help.Section_Description, Custom_Description_Renderer'Access);
       declare
-         Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
       begin
          Assert
            (Contains (Output, Custom_Desc_Sentinel),
@@ -856,7 +853,7 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Set_Section_Renderer (R, Help.Section_Description, Cleared_Desc_Renderer'Access);
       Root.Clear_Section_Renderer (R, Help.Section_Description);
       declare
-         Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
       begin
          Assert
            (not Contains (Output, Cleared_Desc_Sentinel),
@@ -871,9 +868,10 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
-      Root.Set_Command_Category_Display_Priority (Root => R, Category => To_String_Type ("network"), Priority => 10);
+      Root.Set_Command_Category_Display_Priority
+        (Root => R, Category => (String_Types.To_String_Type ("network")), Priority => 10);
       Assert
-        (Root.Get_Command_Category_Display_Priority (R, To_String_Type ("network")) = 10,
+        (Root.Get_Command_Category_Display_Priority (R, (String_Types.To_String_Type ("network"))) = 10,
          "Get_Command_Category_Display_Priority must return the value set by Set_Command_Category_Display_Priority");
    end Test_Set_Command_Category_Display_Priority;
 
@@ -883,9 +881,10 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
-      Root.Set_Option_Category_Display_Priority (Root => R, Category => To_String_Type ("output"), Priority => 5);
+      Root.Set_Option_Category_Display_Priority
+        (Root => R, Category => (String_Types.To_String_Type ("output")), Priority => 5);
       Assert
-        (Root.Get_Option_Category_Display_Priority (R, To_String_Type ("output")) = 5,
+        (Root.Get_Option_Category_Display_Priority (R, (String_Types.To_String_Type ("output"))) = 5,
          "Get_Option_Category_Display_Priority must return the value set by Set_Option_Category_Display_Priority");
    end Test_Set_Option_Category_Display_Priority;
 
@@ -898,9 +897,10 @@ package body Aclida_Help_Pipeline_Tests is
       --@covers none: rendering non-empty help is a smoke check; no stated behaviour is asserted
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
-      Output : constant String_Type := Root.Generate_Help (R, Width => 80);
+      Output : constant Aclida.UTF_8.UTF_8_String :=
+        Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80));
    begin
-      Assert (Length (Output) > 0, "Generate_Help must return non-empty String_Type for a root command");
+      Assert (Output'Length > 0, "Generate_Help must return non-empty Aclida.UTF_8.UTF_8_String for a root command");
    end Test_Generate_Help_Returns_Non_Empty;
 
    --  @relation(FUNC-HELP-001)
@@ -909,7 +909,7 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       --  Build with a narrow width and verify the output respects it.
       R      : constant Root.Root_Command_Access := Make_Test_Root;
-      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 40));
+      Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 40)));
       Start  : Positive := Output'First;
       Len    : Natural := 0;
    begin
@@ -951,7 +951,7 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Set_Section_Order (R, Order);
       declare
-         Output          : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Output          : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
          Pos_Usage       : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Usage: testapp"));
          Pos_Header      : constant Natural :=
            Ada.Strings.Fixed.Index (Output, String'("A test application for help pipeline tests"));
@@ -975,7 +975,7 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Hide_Section (R, Help.Section_Examples);
       declare
-         Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
       begin
          Assert
            (not Contains (Output, "Examples:"),
@@ -993,7 +993,8 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Add_Subcommand (Root => R, Cmd => Sub, Child_Id => Sub_Id);
       declare
-         Output : constant String := To_Latin_1 (Root.Generate_Help (Root_Cmd => R, Command_Id => Sub_Id, Width => 80));
+         Output : constant String :=
+           (Ada.Strings.Unbounded.To_String (Root.Generate_Help (Root_Cmd => R, Command_Id => Sub_Id, Width => 80)));
       begin
          Assert (Output'Length > 0, "Generate_Help for subcommand must return non-empty output");
          Assert (Contains (Output, "serve"), "Generate_Help for subcommand must include the subcommand name");
@@ -1099,7 +1100,7 @@ package body Aclida_Help_Pipeline_Tests is
    end Make_Variadic_Option_Root;
 
    ---------------------------------------------------------------------------
-   --  Helper: build the expected variadic-token String_Type for a given name
+   --  Helper: build the expected variadic-token Aclida.UTF_8.UTF_8_String for a given name
    --  and bracket style.  Reproduces the same Get_Value_Or/Decode_UTF_8
    --  recipe that the implementation will use, so the comparison is
    --  backend-safe (works on both UTF-8 and ASCII-fallback backends).
@@ -1107,16 +1108,14 @@ package body Aclida_Help_Pipeline_Tests is
    --  Required => True  → "<name…>"  (or "<name...>" on ASCII backends)
    --  Required => False → "[name…]"  (or "[name...]" on ASCII backends)
    ---------------------------------------------------------------------------
-   function Build_Variadic_Token (Name : String; Required : Boolean) return String_Type is
-      Ellipsis : constant String_Type :=
-        String_Types.Get_Value_Or
-          (String_Types.Decode_UTF_8 (Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#)),
-           To_String_Type ("..."));
+   function Build_Variadic_Token (Name : String; Required : Boolean) return Aclida.UTF_8.UTF_8_String is
+      Ellipsis : constant Aclida.UTF_8.UTF_8_String :=
+        Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
    begin
       if Required then
-         return To_String_Type ("<") & To_String_Type (Name) & Ellipsis & To_String_Type (">");
+         return ("<") & (Name) & Ellipsis & (">");
       else
-         return To_String_Type ("[") & To_String_Type (Name) & Ellipsis & To_String_Type ("]");
+         return ("[") & (Name) & Ellipsis & ("]");
       end if;
    end Build_Variadic_Token;
 
@@ -1129,7 +1128,7 @@ package body Aclida_Help_Pipeline_Tests is
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
       Doc    : Help.Help_Document;
-      Output : String_Type;
+      Output : Text_Access;
    begin
       Builder.Build_Help_Document
         (Root_Cmd   => R,
@@ -1138,9 +1137,9 @@ package body Aclida_Help_Pipeline_Tests is
          Use_Path   => False,
          Width      => 80,
          Document   => Doc);
-      Output := Renderer.Render (Doc);
+      Output := new Aclida.UTF_8.UTF_8_String'(Renderer.Render (Doc));
       Assert
-        (Contains (To_Latin_1 (Output), "Usage: testapp"),
+        (Contains ((Output.all), "Usage: testapp"),
          "Usage line must begin with 'Usage: testapp' when Use_Path=False (no double-space)");
    end Test_Usage_Line_Starts_With_Program_Name;
 
@@ -1153,7 +1152,7 @@ package body Aclida_Help_Pipeline_Tests is
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
       Doc    : Help.Help_Document;
-      Output : String_Type;
+      Output : Text_Access;
    begin
       Builder.Build_Help_Document
         (Root_Cmd   => R,
@@ -1162,10 +1161,9 @@ package body Aclida_Help_Pipeline_Tests is
          Use_Path   => True,
          Width      => 80,
          Document   => Doc);
-      Output := Renderer.Render (Doc);
+      Output := new Aclida.UTF_8.UTF_8_String'(Renderer.Render (Doc));
       Assert
-        (Contains (To_Latin_1 (Output), "Usage: testapp"),
-         "Usage line must begin with 'Usage: testapp' when Use_Path=True");
+        (Contains ((Output.all), "Usage: testapp"), "Usage line must begin with 'Usage: testapp' when Use_Path=True");
    end Test_Usage_Line_With_Path_Starts_With_Program_Name;
 
    --  @relation(FUNC-HELP-001)
@@ -1180,7 +1178,7 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Set_Authors (R, Words_Of ("Alice", "Bob"));
       declare
          Doc    : Help.Help_Document;
-         Output : String_Type;
+         Output : Text_Access;
       begin
          Builder.Build_Help_Document
            (Root_Cmd   => R,
@@ -1189,9 +1187,9 @@ package body Aclida_Help_Pipeline_Tests is
             Use_Path   => True,
             Width      => 80,
             Document   => Doc);
-         Output := Renderer.Render (Doc);
+         Output := new Aclida.UTF_8.UTF_8_String'(Renderer.Render (Doc));
          Assert
-           (Contains (To_Latin_1 (Output), "authors: Alice, Bob"),
+           (Contains ((Output.all), "authors: Alice, Bob"),
             "Two authors must render as a single line 'authors: Alice, Bob'");
       end;
    end Test_Authors_Single_Line_Two_Authors;
@@ -1204,7 +1202,7 @@ package body Aclida_Help_Pipeline_Tests is
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
       Doc    : Help.Help_Document;
-      Output : String_Type;
+      Output : Text_Access;
    begin
       Builder.Build_Help_Document
         (Root_Cmd   => R,
@@ -1213,9 +1211,9 @@ package body Aclida_Help_Pipeline_Tests is
          Use_Path   => True,
          Width      => 80,
          Document   => Doc);
-      Output := Renderer.Render (Doc);
+      Output := new Aclida.UTF_8.UTF_8_String'(Renderer.Render (Doc));
       Assert
-        (not Contains (To_Latin_1 (Output), "authors:"),
+        (not Contains ((Output.all), "authors:"),
          "No authors set -- 'authors:' line must not appear in rendered output");
    end Test_Authors_Empty_No_Authors_Line;
 
@@ -1225,7 +1223,7 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       --  §4.2.1: Annot_Default_Value emitted for options with a default.
       R      : constant Root.Root_Command_Access := Make_Annotated_Root;
-      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+      Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
    begin
       Assert
         (Contains (Output, "[default: 8080]"),
@@ -1238,7 +1236,7 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       --  §4.2.1: Annot_Allowed_Values emitted for typed integer options (range).
       R      : constant Root.Root_Command_Access := Make_Annotated_Root;
-      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+      Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
    begin
       --  The range annotation may appear as "[0 .. 65535]" or "Allowed: [0 .. 65535]".
       Assert
@@ -1252,7 +1250,7 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       --  §4.2.1: Annot_Deprecated emitted for deprecated flags.
       R      : constant Root.Root_Command_Access := Make_Annotated_Root;
-      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+      Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
    begin
       Assert (Contains (Output, "DEPRECATED"), "Deprecated flag must render 'DEPRECATED' annotation in help output");
    end Test_Deprecated_Annotation_In_Output;
@@ -1262,7 +1260,7 @@ package body Aclida_Help_Pipeline_Tests is
       --@covers none: the --[no-]name help spelling is not stated by a test-verified requirement
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Positional_Root;
-      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+      Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120)));
    begin
       Assert (Contains (Output, "--[no-]verbose"), "Negatable flags must render the --[no-]name help syntax");
    end Test_Negatable_Flag_Syntax_In_Output;
@@ -1283,7 +1281,7 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Add_Flag (R, Color_Flag);
       declare
-         Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+         Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120)));
       begin
          Assert (Contains (Output, "--[no-]color"), "Visible default fixture should also preserve negatable syntax");
          Assert (Contains (Output, "[default: true]"), "Visible flag defaults must render in help output");
@@ -1296,21 +1294,22 @@ package body Aclida_Help_Pipeline_Tests is
       --@covers llr_12_help.1 llr_12_help.12
       pragma Unreferenced (T);
       R                   : constant Root.Root_Command_Access := Make_Positional_Root;
-      Full_Output         : constant String_Type := Root.Generate_Help (R, Width => 120);
-      Expected_Src_Token  : constant String_Type := Build_Variadic_Token ("sources", Required => True);
+      Full_Output         : constant Aclida.UTF_8.UTF_8_String :=
+        Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120));
+      Expected_Src_Token  : constant Aclida.UTF_8.UTF_8_String := Build_Variadic_Token ("sources", Required => True);
       --  Non-variadic placeholders are pure ASCII; To_Latin_1 is safe for them.
       Expected_Usage_Head : constant String := "Usage: converter [OPTIONS] <input> <output> <format> [workers] ";
-      Output              : constant String := To_Latin_1 (Full_Output);
+      Output              : constant String := (Full_Output);
    begin
       --  Verify the static ASCII prefix of the usage line is present.
       Assert
         (Contains (Output, Expected_Usage_Head), "Usage line must list positional placeholders in registration order");
-      --  Verify the variadic token using a String_Type comparison so the test
+      --  Verify the variadic token using a Aclida.UTF_8.UTF_8_String comparison so the test
       --  is correct on both UTF-8 and ASCII-fallback anystrings backends.
       Assert
-        (String_Types.Index (Full_Output, Expected_Src_Token) > 0,
+        (Ada.Strings.Fixed.Index (Full_Output, Expected_Src_Token) > 0,
          "Usage line must end with the variadic token <sources"
-         & To_Latin_1 (Build_Variadic_Token ("", Required => True))
+         & (Build_Variadic_Token ("", Required => True))
          & String'(" (U+2026 or ASCII fallback '...') self-contained inside the brackets"));
    end Test_Usage_Line_Lists_Positional_Arguments_In_Order;
 
@@ -1320,24 +1319,24 @@ package body Aclida_Help_Pipeline_Tests is
       --@covers llr_12_help.1 llr_12_help.13
       pragma Unreferenced (T);
       R                  : constant Root.Root_Command_Access := Make_Positional_Root;
-      Full_Output        : constant String_Type := Root.Generate_Help (R, Width => 120);
-      Expected_Src_Token : constant String_Type := Build_Variadic_Token ("sources", Required => True);
+      Full_Output        : constant Aclida.UTF_8.UTF_8_String :=
+        Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120));
+      Expected_Src_Token : constant Aclida.UTF_8.UTF_8_String := Build_Variadic_Token ("sources", Required => True);
       --  Non-variadic tokens are pure ASCII; Latin-1 String ops are safe for them.
-      Output             : constant String := To_Latin_1 (Full_Output);
+      Output             : constant String := (Full_Output);
       Pos_Hdr            : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Arguments:"));
       Args_Block_Str     : constant String := Output (Pos_Hdr .. Output'Last);
-      --  For the variadic token we also search the String_Type slice so the
+      --  For the variadic token we also search the Aclida.UTF_8.UTF_8_String slice so the
       --  comparison is backend-safe (UTF-8 vs ASCII).
-      Hdr_Offset         : constant Natural := String_Types.Index (Full_Output, To_String_Type ("Arguments:"));
-      Args_Block_ST      : constant String_Type :=
-        String_Types.Slice (Full_Output, Hdr_Offset, String_Types.Length (Full_Output));
+      Hdr_Offset         : constant Natural := Ada.Strings.Fixed.Index (Full_Output, ("Arguments:"));
+      Args_Block_ST      : constant Aclida.UTF_8.UTF_8_String := Full_Output (Hdr_Offset .. Full_Output'Last);
       Pos_In             : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, String'("<input>"));
       Pos_Out            : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, String'("<output>"));
       Pos_Fmt            : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, String'("<format>"));
       Pos_Wrk            : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, String'("[workers]"));
-      Pos_Src            : constant Natural := String_Types.Index (Args_Block_ST, Expected_Src_Token);
-      --  Also locate [workers] via String_Type for the ordering check.
-      Pos_Wrk_ST         : constant Natural := String_Types.Index (Args_Block_ST, To_String_Type ("[workers]"));
+      Pos_Src            : constant Natural := Ada.Strings.Fixed.Index (Args_Block_ST, Expected_Src_Token);
+      --  Also locate [workers] via Aclida.UTF_8.UTF_8_String for the ordering check.
+      Pos_Wrk_ST         : constant Natural := Ada.Strings.Fixed.Index (Args_Block_ST, ("[workers]"));
    begin
       Assert (Pos_Hdr > 0, "Positional arguments must render in an Arguments section");
       Assert (Pos_In > 0, "Input argument must render inside the Arguments section");
@@ -1347,7 +1346,7 @@ package body Aclida_Help_Pipeline_Tests is
       Assert
         (Pos_Src > 0,
          "Variadic positional argument must render as self-contained token <sources"
-         & To_Latin_1 (Build_Variadic_Token ("", Required => True))
+         & (Build_Variadic_Token ("", Required => True))
          & String'(" in the Arguments table name column"));
       --  Ordering: both Pos_Src and Pos_Wrk_ST are offsets inside Args_Block_ST,
       --  so they are directly comparable.
@@ -1361,16 +1360,16 @@ package body Aclida_Help_Pipeline_Tests is
       --@covers llr_12_help.1
       pragma Unreferenced (T);
       R                  : constant Root.Root_Command_Access := Make_Positional_Root;
-      Full_Output        : constant String_Type := Root.Generate_Help (R, Width => 120);
-      Expected_Src_Token : constant String_Type := Build_Variadic_Token ("sources", Required => True);
-      Output             : constant String := To_Latin_1 (Full_Output);
+      Full_Output        : constant Aclida.UTF_8.UTF_8_String :=
+        Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120));
+      Expected_Src_Token : constant Aclida.UTF_8.UTF_8_String := Build_Variadic_Token ("sources", Required => True);
+      Output             : constant String := (Full_Output);
       Pos_Options        : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Options:"));
       Pos_Arguments      : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Arguments:"));
       Options_Block_Str  : constant String := Output (Pos_Options .. Output'Last);
-      --  String_Type slice of the Options section for the variadic token check.
-      Options_Offset     : constant Positive := String_Types.Index (Full_Output, To_String_Type ("Options:"));
-      Options_Block_ST   : constant String_Type :=
-        String_Types.Slice (Full_Output, Options_Offset, String_Types.Length (Full_Output));
+      --  Aclida.UTF_8.UTF_8_String slice of the Options section for the variadic token check.
+      Options_Offset     : constant Positive := Ada.Strings.Fixed.Index (Full_Output, ("Options:"));
+      Options_Block_ST   : constant Aclida.UTF_8.UTF_8_String := Full_Output (Options_Offset .. Full_Output'Last);
    begin
       Assert (Pos_Options > 0, "Options section must be present");
       Assert (Pos_Arguments > 0, "Arguments section must be present");
@@ -1385,9 +1384,9 @@ package body Aclida_Help_Pipeline_Tests is
       Assert
         (not Contains (Options_Block_Str, "[workers]"),
          "Optional positional arguments must not appear in the Options section");
-      --  The variadic token check uses String_Type so it is correct on all backends.
+      --  The variadic token check uses Aclida.UTF_8.UTF_8_String so it is correct on all backends.
       Assert
-        (String_Types.Index (Options_Block_ST, Expected_Src_Token) = 0,
+        (Ada.Strings.Fixed.Index (Options_Block_ST, Expected_Src_Token) = 0,
          "Variadic positional arguments must not appear in the Options section");
    end Test_Options_Section_Excludes_Positional_Arguments;
 
@@ -1403,11 +1402,12 @@ package body Aclida_Help_Pipeline_Tests is
       --  line as <sources…> (U+2026) or <sources...> (ASCII fallback).
       --  Build the expected token with the same recipe the implementation uses.
       R              : constant Root.Root_Command_Access := Make_Positional_Root;
-      Full_Output    : constant String_Type := Root.Generate_Help (R, Width => 120);
-      Expected_Token : constant String_Type := Build_Variadic_Token ("sources", Required => True);
+      Full_Output    : constant Aclida.UTF_8.UTF_8_String :=
+        Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120));
+      Expected_Token : constant Aclida.UTF_8.UTF_8_String := Build_Variadic_Token ("sources", Required => True);
    begin
       Assert
-        (String_Types.Index (Full_Output, Expected_Token) > 0,
+        (Ada.Strings.Fixed.Index (Full_Output, Expected_Token) > 0,
          "Usage line must render required-variadic positional as <name"
          & Character'Val (16#E2#)
          & Character'Val (16#80#)
@@ -1421,7 +1421,7 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       --  The old form "<sources>..." (ellipsis outside brackets) must NOT appear.
       R      : constant Root.Root_Command_Access := Make_Positional_Root;
-      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+      Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120)));
    begin
       Assert
         (not Contains (Output, "<sources>..."),
@@ -1435,14 +1435,14 @@ package body Aclida_Help_Pipeline_Tests is
       --  The required-variadic positional "sources" must appear in the
       --  Arguments section left column as <sources…> / <sources...>.
       R              : constant Root.Root_Command_Access := Make_Positional_Root;
-      Full_Output    : constant String_Type := Root.Generate_Help (R, Width => 120);
-      Expected_Token : constant String_Type := Build_Variadic_Token ("sources", Required => True);
-      Hdr_Offset     : constant Positive := String_Types.Index (Full_Output, To_String_Type ("Arguments:"));
-      Args_Block     : constant String_Type :=
-        String_Types.Slice (Full_Output, Hdr_Offset, String_Types.Length (Full_Output));
+      Full_Output    : constant Aclida.UTF_8.UTF_8_String :=
+        Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120));
+      Expected_Token : constant Aclida.UTF_8.UTF_8_String := Build_Variadic_Token ("sources", Required => True);
+      Hdr_Offset     : constant Positive := Ada.Strings.Fixed.Index (Full_Output, ("Arguments:"));
+      Args_Block     : constant Aclida.UTF_8.UTF_8_String := Full_Output (Hdr_Offset .. Full_Output'Last);
    begin
       Assert
-        (String_Types.Index (Args_Block, Expected_Token) > 0,
+        (Ada.Strings.Fixed.Index (Args_Block, Expected_Token) > 0,
          "Arguments table name column must render required-variadic positional as "
          & String'("<name")
          & Character'Val (16#E2#)
@@ -1457,7 +1457,7 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       --  The old form "<sources>..." must NOT appear anywhere in the output.
       R      : constant Root.Root_Command_Access := Make_Positional_Root;
-      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+      Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120)));
    begin
       Assert
         (not Contains (Output, "<sources>..."),
@@ -1474,20 +1474,21 @@ package body Aclida_Help_Pipeline_Tests is
       --  This also covers the requirement that non-required variadics keep
       --  square brackets (not angle brackets).
       R                    : constant Root.Root_Command_Access := Make_Optional_Variadic_Root;
-      Full_Output          : constant String_Type := Root.Generate_Help (R, Width => 120);
-      Expected_Token       : constant String_Type := Build_Variadic_Token ("tags", Required => False);
+      Full_Output          : constant Aclida.UTF_8.UTF_8_String :=
+        Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120));
+      Expected_Token       : constant Aclida.UTF_8.UTF_8_String := Build_Variadic_Token ("tags", Required => False);
       --  The wrong form would be using angle brackets for an optional argument.
-      Wrong_Required_Token : constant String_Type := Build_Variadic_Token ("tags", Required => True);
+      Wrong_Required_Token : constant Aclida.UTF_8.UTF_8_String := Build_Variadic_Token ("tags", Required => True);
    begin
       Assert
-        (String_Types.Index (Full_Output, Expected_Token) > 0,
+        (Ada.Strings.Fixed.Index (Full_Output, Expected_Token) > 0,
          "Optional-variadic positional must render as [name"
          & Character'Val (16#E2#)
          & Character'Val (16#80#)
          & Character'Val (16#A6#)
          & String'("] (square brackets, U+2026 or '...' fallback)"));
       Assert
-        (String_Types.Index (Full_Output, Wrong_Required_Token) = 0,
+        (Ada.Strings.Fixed.Index (Full_Output, Wrong_Required_Token) = 0,
          "Optional-variadic positional must NOT render with angle brackets <name"
          & Character'Val (16#E2#)
          & Character'Val (16#80#)
@@ -1502,7 +1503,7 @@ package body Aclida_Help_Pipeline_Tests is
       --  A non-variadic positional ("input", "output", "format") must NOT
       --  have any ellipsis suffix in the usage line.
       R      : constant Root.Root_Command_Access := Make_Positional_Root;
-      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+      Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120)));
    begin
       Assert
         (not Contains (Output, "<input>...")
@@ -1526,15 +1527,15 @@ package body Aclida_Help_Pipeline_Tests is
       --  A required-variadic option must render its meta placeholder with an
       --  ellipsis inside the angle brackets: --files <FILES…>.
       R              : constant Root.Root_Command_Access := Make_Variadic_Option_Root;
-      Full_Output    : constant String_Type := Root.Generate_Help (R, Width => 120);
-      Expected_Token : constant String_Type := Build_Variadic_Token ("FILES", Required => True);
+      Full_Output    : constant Aclida.UTF_8.UTF_8_String :=
+        Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120));
+      Expected_Token : constant Aclida.UTF_8.UTF_8_String := Build_Variadic_Token ("FILES", Required => True);
       --  Search inside the Options section only.
-      Opts_Offset    : constant Positive := String_Types.Index (Full_Output, To_String_Type ("Options:"));
-      Opts_Block     : constant String_Type :=
-        String_Types.Slice (Full_Output, Opts_Offset, String_Types.Length (Full_Output));
+      Opts_Offset    : constant Positive := Ada.Strings.Fixed.Index (Full_Output, ("Options:"));
+      Opts_Block     : constant Aclida.UTF_8.UTF_8_String := Full_Output (Opts_Offset .. Full_Output'Last);
    begin
       Assert
-        (String_Types.Index (Opts_Block, Expected_Token) > 0,
+        (Ada.Strings.Fixed.Index (Opts_Block, Expected_Token) > 0,
          "Options table left column must render variadic option meta as <name"
          & Character'Val (16#E2#)
          & Character'Val (16#80#)
@@ -1550,7 +1551,7 @@ package body Aclida_Help_Pipeline_Tests is
       --  The old form "<FILES>..." (ellipsis outside brackets) must NOT appear
       --  in the Options section for a variadic option.
       R      : constant Root.Root_Command_Access := Make_Variadic_Option_Root;
-      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+      Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120)));
    begin
       Assert
         (not Contains (Output, "<FILES>..."),
@@ -1562,7 +1563,7 @@ package body Aclida_Help_Pipeline_Tests is
       --@covers llr_12_help.7
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Make_Annotated_Root;
-      Output   : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+      Output   : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120)));
       Line_Pos : constant Natural := Ada.Strings.Fixed.Index (Output, String'("--[no-]legacy-flag"));
       Line_End : Natural := Line_Pos;
    begin
@@ -1592,7 +1593,7 @@ package body Aclida_Help_Pipeline_Tests is
       --@covers llr_12_help.5 llr_12_help.6 llr_12_help.7 llr_20_shell.5
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access := Make_Annotated_Root;
-      Output     : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+      Output     : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120)));
       Expected_A : constant String := "TCP port to listen on  [default: 8080]  Allowed: [0 .. 65535]  [env: APP_PORT]";
       Expected_B : constant String := "TCP port to listen on  [default: 8080]  Allowed: [0 .. 65_535]  [env: APP_PORT]";
       Pos_Depr   : constant Natural := Ada.Strings.Fixed.Index (Output, String'("(DEPRECATED: use --verbose)"));
@@ -1643,7 +1644,9 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Config.Length := 1;
       Config.Fields (1) :=
-        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => To_String_Type (" "));
+        (Field     => Root.Field_Long_Flag,
+         Placement => Root.Placement_Left,
+         Separator => (String_Types.To_String_Type (" ")));
       Assert
         (Root.Is_Valid_Options_Format_Config (Config), "Config with at least one left-column flag field must be valid");
    end Test_Is_Valid_Options_Format_Config_Valid_Config;
@@ -1657,9 +1660,13 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Config.Length := 2;
       Config.Fields (1) :=
-        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => To_String_Type (" "));
+        (Field     => Root.Field_Long_Flag,
+         Placement => Root.Placement_Left,
+         Separator => (String_Types.To_String_Type (" ")));
       Config.Fields (2) :=
-        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Right, Separator => To_String_Type (" "));
+        (Field     => Root.Field_Long_Flag,
+         Placement => Root.Placement_Right,
+         Separator => (String_Types.To_String_Type (" ")));
       Assert
         (not Root.Is_Valid_Options_Format_Config (Config), "Config with duplicate Field_Long_Flag must not be valid");
    end Test_Is_Valid_Options_Format_Config_Duplicate_Field_Invalid;
@@ -1673,20 +1680,30 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Config.Length := 5;
       Config.Fields (1) :=
-        (Field => Root.Field_Short_Flag, Placement => Root.Placement_Left, Separator => To_String_Type (""));
+        (Field     => Root.Field_Short_Flag,
+         Placement => Root.Placement_Left,
+         Separator => (String_Types.To_String_Type ("")));
       Config.Fields (2) :=
-        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => To_String_Type (", "));
+        (Field     => Root.Field_Long_Flag,
+         Placement => Root.Placement_Left,
+         Separator => (String_Types.To_String_Type (", ")));
       Config.Fields (3) :=
-        (Field => Root.Field_Value_Placeholder, Placement => Root.Placement_Left, Separator => To_String_Type (" "));
+        (Field     => Root.Field_Value_Placeholder,
+         Placement => Root.Placement_Left,
+         Separator => (String_Types.To_String_Type (" ")));
       Config.Fields (4) :=
-        (Field => Root.Field_Description, Placement => Root.Placement_New_Line, Separator => To_String_Type ("  "));
+        (Field     => Root.Field_Description,
+         Placement => Root.Placement_New_Line,
+         Separator => (String_Types.To_String_Type ("  ")));
       Config.Fields (5) :=
-        (Field => Root.Field_Default, Placement => Root.Placement_New_Line, Separator => To_String_Type ("  "));
+        (Field     => Root.Field_Default,
+         Placement => Root.Placement_New_Line,
+         Separator => (String_Types.To_String_Type ("  ")));
       Assert
         (Aclida.CLI.Types.Validation_Results.Is_Ok (Root.Set_Options_Format_Config (R, Config)),
          "Set_Options_Format_Config must store a valid configuration");
       declare
-         Output      : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Output      : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
          Pos_Option  : constant Natural := Ada.Strings.Fixed.Index (Output, String'("--port"));
          Pos_Desc    : constant Natural := Ada.Strings.Fixed.Index (Output, String'("TCP port to listen on"));
          Pos_Default : constant Natural := Ada.Strings.Fixed.Index (Output, String'("[default: 8080]"));
@@ -1714,12 +1731,14 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Config.Length := 2;
       Config.Fields (1) :=
-        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => To_String_Type (" "));
+        (Field     => Root.Field_Long_Flag,
+         Placement => Root.Placement_Left,
+         Separator => (String_Types.To_String_Type (" ")));
       Config.Fields (2) :=
         (Field     => Root.Field_Description,
          Placement => Root.Placement_Left,
          --  invalid per §4.7.4 rule 5
-         Separator => To_String_Type (" "));
+         Separator => (String_Types.To_String_Type (" ")));
       Assert
         (not Root.Is_Valid_Options_Format_Config (Config),
          "Config with Field_Description on Placement_Left must not be valid");
@@ -1738,16 +1757,22 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Valid.Length := 1;
       Valid.Fields (1) :=
-        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => To_String_Type (" "));
+        (Field     => Root.Field_Long_Flag,
+         Placement => Root.Placement_Left,
+         Separator => (String_Types.To_String_Type (" ")));
       Assert
         (Aclida.CLI.Types.Validation_Results.Is_Ok (Root.Set_Options_Format_Config (R, Valid)),
          "a valid configuration is stored");
 
       Invalid.Length := 2;
       Invalid.Fields (1) :=
-        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => To_String_Type (" "));
+        (Field     => Root.Field_Long_Flag,
+         Placement => Root.Placement_Left,
+         Separator => (String_Types.To_String_Type (" ")));
       Invalid.Fields (2) :=
-        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Right, Separator => To_String_Type (" "));
+        (Field     => Root.Field_Long_Flag,
+         Placement => Root.Placement_Right,
+         Separator => (String_Types.To_String_Type (" ")));
       Status := Root.Set_Options_Format_Config (R, Invalid);
 
       Assert
@@ -1790,7 +1815,7 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       --  §4.3.1: description appears after the group title and before entries.
       R         : constant Root.Root_Command_Access := Make_Grouped_Root;
-      Output    : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+      Output    : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
       Pos_Title : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Connection:"));
       Pos_Desc  : constant Natural :=
         Ada.Strings.Fixed.Index (Output, String'("Options that control how the tool connects."));
@@ -1810,7 +1835,7 @@ package body Aclida_Help_Pipeline_Tests is
       --  §4.3.1 step 3: when both title and description are emitted, a blank
       --  line (LF) must separate the description from the definition list.
       R         : constant Root.Root_Command_Access := Make_Grouped_Root;
-      Output    : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+      Output    : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
       Pos_Desc  : constant Natural :=
         Ada.Strings.Fixed.Index (Output, String'("Options that control how the tool connects."));
       Pos_Entry : constant Natural := Ada.Strings.Fixed.Index (Output, String'("--host"));
@@ -1833,7 +1858,7 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       --  §4.3.1 step 5: a blank line must appear between consecutive groups.
       R        : constant Root.Root_Command_Access := Make_Grouped_Root;
-      Output   : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+      Output   : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
       Pos_Conn : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Connection:"));
       Pos_Out  : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Output:"));
       --  Between the two group headers there must be a blank line.
@@ -1859,7 +1884,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  Rendered help of App as UTF-8 bytes (backend independent).
    function Help_Bytes (App : Root.Root_Command_Access) return String
-   is (To_UTF_8 (Root.Generate_Help (App, Width => 120)));
+   is ((Ada.Strings.Unbounded.To_String (Root.Generate_Help (App, Width => 120))));
 
    function Pos_Of (Text : String; Pattern : String) return Natural
    is (Ada.Strings.Fixed.Index (Text, Pattern));
@@ -1918,7 +1943,7 @@ package body Aclida_Help_Pipeline_Tests is
 
       procedure Check (E : Help.Definition_Entry) is
       begin
-         if not Result.Found and then Ada.Strings.Fixed.Index (To_UTF_8 (E.Left_Column), Token) > 0 then
+         if not Result.Found and then Ada.Strings.Fixed.Index ((Aclida.CLI.Help.Left_Column_Of (E)), Token) > 0 then
             Result := (Found => True, Item => E);
          end if;
       end Check;
@@ -1961,7 +1986,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  catalogue": records every msgid and returns the host-substituted
    --  template ({0}, {1} replaced by the parameters), as a real host does.
    Max_Spy_Records : constant := 128;
-   Spy_Msgids      : array (1 .. Max_Spy_Records) of String_Type;
+   Spy_Msgids      : array (1 .. Max_Spy_Records) of String_Types.String_Type;
    Spy_Count       : Natural := 0;
 
    function Replace_Token (Source : String; Token : String; By : String) return String is
@@ -1974,20 +1999,20 @@ package body Aclida_Help_Pipeline_Tests is
    end Replace_Token;
 
    function Substituting_Spy (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
-      Text : constant String := To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Msgid (Request)));
+      Text : constant String := ((Aclida.CLI.I18n.Msgid (Request)));
    begin
       if Spy_Count < Max_Spy_Records then
          Spy_Count := Spy_Count + 1;
-         Spy_Msgids (Spy_Count) := To_String_Type (Aclida.CLI.I18n.Msgid (Request));
+         Spy_Msgids (Spy_Count) := String_Types.To_String_Type (Aclida.CLI.I18n.Msgid (Request));
       end if;
       if Aclida.CLI.I18n.Param_Count (Request) >= 2 then
          return
            Replace_Token
-             (Replace_Token (Text, "{0}", To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Param (Request, 1)))),
+             (Replace_Token (Text, "{0}", ((Aclida.CLI.I18n.Param (Request, 1)))),
               "{1}",
-              To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Param (Request, 2))));
+              ((Aclida.CLI.I18n.Param (Request, 2))));
       elsif Aclida.CLI.I18n.Param_Count (Request) = 1 then
-         return Replace_Token (Text, "{0}", To_Latin_1 (To_String_Type (Aclida.CLI.I18n.Param (Request, 1))));
+         return Replace_Token (Text, "{0}", ((Aclida.CLI.I18n.Param (Request, 1))));
       else
          return Aclida.CLI.I18n.Msgid (Request);
       end if;
@@ -2133,8 +2158,9 @@ package body Aclida_Help_Pipeline_Tests is
          Assert (Spy_Count > 0, "020: the help must consult the installed translation callback");
          for I in 1 .. Spy_Count loop
             Assert
-              (Ada.Strings.Fixed.Index (To_Latin_1 (Spy_Msgids (I)), HINT_TITLE_VERSION) = 0,
-               "020: the hint must never be passed as (part of) a msgid, got: " & To_Latin_1 (Spy_Msgids (I)));
+              (Ada.Strings.Fixed.Index ((Ada.Strings.Unbounded.To_String (Spy_Msgids (I))), HINT_TITLE_VERSION) = 0,
+               "020: the hint must never be passed as (part of) a msgid, got: "
+               & Ada.Strings.Unbounded.To_String (Spy_Msgids (I)));
          end loop;
          Assert
            (Contains (Source, "[default: " & HINT_TITLE_VERSION & "]"),
@@ -2199,7 +2225,7 @@ package body Aclida_Help_Pipeline_Tests is
            (Aclida.CLI.Arguments.Get_Default_Hint (Optional) = "the user home",
             "020: an optional env entity keeps its hint verbatim");
          Assert
-           (To_Latin_1 (Aclida.CLI.Arguments.Get_Default_Display (Optional)) = "the user home",
+           ((Ada.Strings.Unbounded.To_String (Aclida.CLI.Arguments.Get_Default_Display (Optional))) = "the user home",
             "020: Get_Default_Display falls back on the hint when no default is declared");
       end;
    end Test_Env_Default_Hint_Precondition;
@@ -2426,17 +2452,17 @@ package body Aclida_Help_Pipeline_Tests is
             Assert (I_Delim > 0, "021: a delimited option carries an Annot_Delimiters annotation");
             if I_Delim > 0 then
                Assert
-                 (To_Latin_1 (Help.Annotation_Vectors.Element (E.Annotations, I_Delim).Text) = ",;",
+                 ((Aclida.CLI.Help.Text_Of (Help.Annotation_Vectors.Element (E.Annotations, I_Delim))) = ",;",
                   "021: Annot_Delimiters.Text holds the raw declared set ',;', got '"
-                  & To_Latin_1 (Help.Annotation_Vectors.Element (E.Annotations, I_Delim).Text)
+                  & (Aclida.CLI.Help.Text_Of (Help.Annotation_Vectors.Element (E.Annotations, I_Delim)))
                   & "'");
             end if;
             Assert (I_Def > 0, "020: the hint yields an Annot_Default_Value annotation");
             if I_Def > 0 then
                Assert
-                 (To_Latin_1 (Help.Annotation_Vectors.Element (E.Annotations, I_Def).Text) = "<auto>",
+                 ((Aclida.CLI.Help.Text_Of (Help.Annotation_Vectors.Element (E.Annotations, I_Def))) = "<auto>",
                   "020: Annot_Default_Value.Text holds the hint verbatim, got '"
-                  & To_Latin_1 (Help.Annotation_Vectors.Element (E.Annotations, I_Def).Text)
+                  & (Aclida.CLI.Help.Text_Of (Help.Annotation_Vectors.Element (E.Annotations, I_Def)))
                   & "'");
             end if;
             Assert
@@ -2504,10 +2530,10 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Before : constant Natural := Doc_Seam.Live_Document_Count;
-      Output : String_Type;
+      Output : Text_Access;
    begin
-      Output := Root.Generate_Help (R, Width => 80);
-      Assert (Length (Output) > 0, "normal Generate_Help must produce output");
+      Output := new Aclida.UTF_8.UTF_8_String'(Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
+      Assert (Output.all'Length > 0, "normal Generate_Help must produce output");
       Assert (Doc_Seam.Live_Document_Count = Before, "Generate_Help must leave no live help document (normal path)");
    end Test_Generate_Help_Releases_On_Normal_Path;
 
@@ -2522,7 +2548,8 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Set_Section_Renderer (R, Help.Section_Usage, Raising_Renderer'Access);
       begin
          declare
-            Output : constant String_Type := Root.Generate_Help (R, Width => 80);
+            Output : constant Aclida.UTF_8.UTF_8_String :=
+              Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80));
             pragma Unreferenced (Output);
          begin
             null;
@@ -2546,11 +2573,11 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Before : constant Natural := Doc_Seam.Live_Merged_List_Count;
-      Output : String_Type;
+      Output : Text_Access;
    begin
-      Root.Add_Example (R, Help.Make_Example (To_String_Type ("Run it"), To_String_Type ("testapp run")));
-      Output := Root.Generate_Help (R, Width => 80);
-      Assert (Length (Output) > 0, "normal Generate_Help must produce output");
+      Root.Add_Example (R, Help.Make_Example (("Run it"), ("testapp run")));
+      Output := new Aclida.UTF_8.UTF_8_String'(Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
+      Assert (Output.all'Length > 0, "normal Generate_Help must produce output");
       Assert
         (Doc_Seam.Live_Merged_List_Count = Before,
          "Generate_Help must release the merged definition list (normal path)");
@@ -2567,12 +2594,13 @@ package body Aclida_Help_Pipeline_Tests is
       Before : constant Natural := Doc_Seam.Live_Merged_List_Count;
       Raised : Boolean := False;
    begin
-      Root.Add_Example (R, Help.Make_Example (To_String_Type ("Run it"), To_String_Type ("testapp run")));
-      Root.Set_Epilogue (R, To_String_Type ("epilogue text"));
+      Root.Add_Example (R, Help.Make_Example (("Run it"), ("testapp run")));
+      Root.Set_Epilogue (R, (String_Types.To_String_Type ("epilogue text")));
       Root.Set_Section_Renderer (R, Help.Section_Epilogue, Raising_Renderer'Access);
       begin
          declare
-            Output : constant String_Type := Root.Generate_Help (R, Width => 80);
+            Output : constant Aclida.UTF_8.UTF_8_String :=
+              Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80));
             pragma Unreferenced (Output);
          begin
             null;
@@ -2599,7 +2627,7 @@ package body Aclida_Help_Pipeline_Tests is
       Assert (not Help.Is_Built (Doc), "a default handle must not be built");
       begin
          declare
-            Output : constant String_Type := Renderer.Render (Doc);
+            Output : constant Aclida.UTF_8.UTF_8_String := Renderer.Render (Doc);
             pragma Unreferenced (Output);
          begin
             null;
@@ -2633,7 +2661,7 @@ package body Aclida_Help_Pipeline_Tests is
       Assert (not Help.Is_Built (Doc), "Free must clear Is_Built");
       begin
          declare
-            Output : constant String_Type := Renderer.Render (Doc);
+            Output : constant Aclida.UTF_8.UTF_8_String := Renderer.Render (Doc);
             pragma Unreferenced (Output);
          begin
             null;

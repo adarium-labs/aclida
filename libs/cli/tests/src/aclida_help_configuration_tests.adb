@@ -5,13 +5,14 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.Terminal;
+with String_Types;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
 
 with Ada.Containers.Indefinite_Vectors;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
-with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
@@ -24,7 +25,6 @@ with Aclida.CLI.I18n;
 with Aclida.UTF_8;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Style;
-with Aclida_Test_Style;
 
 with Aclida_Integration_Support;
 with Termicap.Capabilities;
@@ -39,6 +39,7 @@ with Termicap.Unicode;
 with Aclida_Test_Terminal;
 
 package body Aclida_Help_Configuration_Tests is
+   type Text_Access is access Aclida.UTF_8.UTF_8_String;
 
    package Arg renames Aclida.CLI.Arguments;
    package Ari renames Aclida.CLI.Arity;
@@ -60,8 +61,6 @@ package body Aclida_Help_Configuration_Tests is
    use type Help.Help_Layout;
    use type Help.Help_Styles;
    use type Root.Exit_Code;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
@@ -147,7 +146,7 @@ package body Aclida_Help_Configuration_Tests is
       Sub_Id  : Cmd.Command_Id;
       Values  : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
    begin
-      Root.Set_Version (R, +"1.0.0");
+      Root.Set_Version (R, String_Types.To_String_Type ("1.0.0"));
       Root.Set_Long_Description (R, "Probe application with a long description");
       String_Args.Value_Vectors.Append (Values, "always");
       String_Args.Value_Vectors.Append (Values, "never");
@@ -162,7 +161,7 @@ package body Aclida_Help_Configuration_Tests is
       Root.Set_Env_Section_In_Help (R, True);
       Root.Set_Show_Option_Env_In_Env_Section (R, True);
       Root.Add_Subcommand (Root => R, Cmd => Sub, Child_Id => Sub_Id);
-      Root.Add_Example (R, Help.Make_Example (+"Run the probe", +"probe run"));
+      Root.Add_Example (R, Help.Make_Example ("Run the probe", "probe run"));
       return R;
    end New_Probe_Root;
 
@@ -215,11 +214,11 @@ package body Aclida_Help_Configuration_Tests is
    --  Render the root with explicit capabilities (builder seam).
    function Render_Caps
      (R : Root.Root_Command_Access; Width : Positive; Caps : Termicap.Capabilities.Terminal_Capabilities)
-      return String_Type
+      return Aclida.UTF_8.UTF_8_String
    is (Builder_Seam.Generate_Help_With_Capabilities (R, Width, Caps));
 
-   function Has_Prefix (Output : String_Type; Style : Sty.Style_Type) return Boolean
-   is (Index (Output, String_Types.To_String_Type (Sty.Prefix_For (Style, Colour_Caps))) > 0);
+   function Has_Prefix (Output : Aclida.UTF_8.UTF_8_String; Style : Sty.Style_Type) return Boolean
+   is (Ada.Strings.Fixed.Index (Output, (Sty.Prefix_For (Style, Colour_Caps))) > 0);
 
    --  Section-renderer probes recording the document's snapshot.
    function Record_Layout_Renderer
@@ -229,7 +228,7 @@ package body Aclida_Help_Configuration_Tests is
    begin
       Seen_Layout := Help.Layout_Of (Document);
       Seen_Layout_Called := True;
-      return Term.Plain (To_String_Type ("REC" & String'(1 => ASCII.LF)));
+      return Aclida.Terminal.Plain (("REC" & String'(1 => ASCII.LF)));
    end Record_Layout_Renderer;
 
    function Record_Styles_Renderer
@@ -239,14 +238,14 @@ package body Aclida_Help_Configuration_Tests is
    begin
       Seen_Styles := Help.Styles_Of (Document);
       Seen_Styles_Called := True;
-      return Term.Plain (To_String_Type ("REC" & String'(1 => ASCII.LF)));
+      return Aclida.Terminal.Plain (("REC" & String'(1 => ASCII.LF)));
    end Record_Styles_Renderer;
 
    --  Spy callback for the annotation templates.
    function Template_Spy (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
-      Msgid : constant String := To_Latin_1 (To_String_Type (I18n.Msgid (Request)));
+      Msgid : constant String := (I18n.Msgid (Request));
    begin
-      if To_Latin_1 (To_String_Type (I18n.Msgctxt (Request))) = "annotation" then
+      if I18n.Msgctxt (Request) = "annotation" then
          if Msgid = "[default: {0}]" then
             Saw_Default_Template := True;
          elsif Msgid = "Allowed: {0}" then
@@ -278,15 +277,11 @@ package body Aclida_Help_Configuration_Tests is
    function Rename_Help (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       Modified : I18n.Translation_Request := Request;
    begin
-      if To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "Options:"
-        and then To_Latin_1 (To_String_Type (I18n.Msgctxt (Request))) = "section-title"
-      then
+      if (I18n.Msgid (Request)) = "Options:" and then (I18n.Msgctxt (Request)) = "section-title" then
          Modified := Renamed (Request, "Flags:");
-      elsif To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "Usage:"
-        and then To_Latin_1 (To_String_Type (I18n.Msgctxt (Request))) = "usage-prefix"
-      then
+      elsif (I18n.Msgid (Request)) = "Usage:" and then (I18n.Msgctxt (Request)) = "usage-prefix" then
          Modified := Renamed (Request, "Use:");
-      elsif To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "[default: {0}]" then
+      elsif I18n.Msgid (Request) = "[default: {0}]" then
          Modified := Renamed (Request, "(default {0})");
       end if;
       return I18n.Compose_Identity (Modified);
@@ -303,7 +298,8 @@ package body Aclida_Help_Configuration_Tests is
    begin
       Root.Set_Help_Layout (R, (Indent => 7, others => <>));
       declare
-         Row : constant String := Line_With (To_Latin_1 (Root.Generate_Help (R, Width => 80)), "-f");
+         Row : constant String :=
+           Line_With ((Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80))), "-f");
       begin
          Assert
            (Row'Length >= 9 and then Row (Row'First .. Row'First + 6) = "       ",
@@ -311,7 +307,8 @@ package body Aclida_Help_Configuration_Tests is
       end;
       declare
          R2  : constant Root.Root_Command_Access := New_Probe_Root;
-         Row : constant String := Line_With (To_Latin_1 (Root.Generate_Help (R2, Width => 80)), "-f");
+         Row : constant String :=
+           Line_With ((Ada.Strings.Unbounded.To_String (Root.Generate_Help (R2, Width => 80))), "-f");
       begin
          Assert
            (Row'Length >= 4 and then Row (Row'First .. Row'First + 1) = "  ",
@@ -325,15 +322,15 @@ package body Aclida_Help_Configuration_Tests is
       pragma Unreferenced (T);
       R2 : constant Root.Root_Command_Access := New_Probe_Root;
       R5 : constant Root.Root_Command_Access := New_Probe_Root;
-      T2 : String_Type;
-      T5 : String_Type;
+      T2 : Text_Access;
+      T5 : Text_Access;
    begin
       Root.Set_Help_Layout (R2, (Column_Gap => 2, others => <>));
       Root.Set_Help_Layout (R5, (Column_Gap => 5, others => <>));
-      T2 := Root.Generate_Help (R2, Width => 120);
-      T5 := Root.Generate_Help (R5, Width => 120);
+      T2 := new Aclida.UTF_8.UTF_8_String'(Ada.Strings.Unbounded.To_String (Root.Generate_Help (R2, Width => 120)));
+      T5 := new Aclida.UTF_8.UTF_8_String'(Ada.Strings.Unbounded.To_String (Root.Generate_Help (R5, Width => 120)));
       Assert
-        (Column_Of (To_Latin_1 (T5), "ZDESCRIPTION") = Column_Of (To_Latin_1 (T2), "ZDESCRIPTION") + 3,
+        (Column_Of ((T5.all), "ZDESCRIPTION") = Column_Of ((T2.all), "ZDESCRIPTION") + 3,
          "raising the column gap by 3 moves the description column right by 3");
    end Test_Help_Layout_Gap_Reaches_Help;
 
@@ -342,18 +339,18 @@ package body Aclida_Help_Configuration_Tests is
       pragma Unreferenced (T);
       R60 : constant Root.Root_Command_Access := New_Probe_Root;
       R20 : constant Root.Root_Command_Access := New_Probe_Root;
-      T60 : String_Type;
-      T20 : String_Type;
+      T60 : Text_Access;
+      T20 : Text_Access;
    begin
       Root.Set_Help_Layout (R60, (Left_Column_Cap_Percent => 60, others => <>));
       Root.Set_Help_Layout (R20, (Left_Column_Cap_Percent => 20, others => <>));
-      T60 := Root.Generate_Help (R60, Width => 80);
-      T20 := Root.Generate_Help (R20, Width => 80);
+      T60 := new Aclida.UTF_8.UTF_8_String'(Ada.Strings.Unbounded.To_String (Root.Generate_Help (R60, Width => 80)));
+      T20 := new Aclida.UTF_8.UTF_8_String'(Ada.Strings.Unbounded.To_String (Root.Generate_Help (R20, Width => 80)));
       Assert
-        (Has (Line_With (To_Latin_1 (T60), "the-thirty"), "ZDESCRIPTION"),
+        (Has (Line_With ((T60.all), "the-thirty"), "ZDESCRIPTION"),
          "at a 60 % cap the description stays on the option line");
       Assert
-        (not Has (Line_With (To_Latin_1 (T20), "the-thirty"), "ZDESCRIPTION"),
+        (not Has (Line_With ((T20.all), "the-thirty"), "ZDESCRIPTION"),
          "at a 20 % cap the left column wraps and the description moves to the next line");
    end Test_Help_Layout_Cap_Reaches_Help;
 
@@ -366,7 +363,7 @@ package body Aclida_Help_Configuration_Tests is
       Builder_Seam.Build_With_Capabilities (R, 80, Plain_Caps, Doc);
       Root.Set_Help_Layout (R, (Indent => 7, others => <>));
       declare
-         Output : constant String := To_Latin_1 (Renderer.Render (Doc, R));
+         Output : constant String := (Renderer.Render (Doc, R));
          Row    : constant String := Line_With (Output, "-f");
       begin
          Assert
@@ -394,7 +391,8 @@ package body Aclida_Help_Configuration_Tests is
                      Root.Set_Help_Layout
                        (R, (Indent => Indents (I), Column_Gap => Gaps (G), Left_Column_Cap_Percent => Caps (C)));
                      declare
-                        Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => Widths (W)));
+                        Output : constant String :=
+                          Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => Widths (W)));
                      begin
                         for Line of Output loop
                            null;
@@ -429,8 +427,10 @@ package body Aclida_Help_Configuration_Tests is
       Root.Set_Help_Layout (R7, (Indent => 7, others => <>));
       Root.Set_Help_Layout (R3, (Indent => 3, others => <>));
       declare
-         Row7 : constant String := Line_With (To_Latin_1 (Root.Generate_Help (R7, Width => 80)), "-f");
-         Row3 : constant String := Line_With (To_Latin_1 (Root.Generate_Help (R3, Width => 80)), "-f");
+         Row7 : constant String :=
+           Line_With ((Ada.Strings.Unbounded.To_String (Root.Generate_Help (R7, Width => 80))), "-f");
+         Row3 : constant String :=
+           Line_With ((Ada.Strings.Unbounded.To_String (Root.Generate_Help (R3, Width => 80))), "-f");
       begin
          Assert (Row7 (Row7'First .. Row7'First + 6) = "       ", "the first root keeps indent 7, got '" & Row7 & "'");
          Assert (Row3 (Row3'First .. Row3'First + 2) = "   ", "the second root keeps indent 3, got '" & Row3 & "'");
@@ -458,7 +458,8 @@ package body Aclida_Help_Configuration_Tests is
       Root.Set_Help_Layout (R, (Indent => 6, others => <>));
       Root.Set_Section_Renderer (R, Help.Section_Description, Record_Layout_Renderer'Access);
       declare
-         Ignored : constant String_Type := Root.Generate_Help (R, Width => 80);
+         Ignored : constant Aclida.UTF_8.UTF_8_String :=
+           Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80));
       begin
          Assert (Seen_Layout_Called, "the section renderer must be called");
          Assert (Seen_Layout.Indent = 6, "Styles/Layout seen by the renderer is the root's snapshot");
@@ -588,16 +589,16 @@ package body Aclida_Help_Configuration_Tests is
       S.Placeholder := Type_Marker;
       Root.Set_Help_Styles (R, S);
       declare
-         Output   : constant String_Type := Render_Caps (R, 80, Colour_Caps);
-         Expected : constant String_Type :=
-           Aclida_Test_Style.Render (Name_Marker, +"APP_SECRET", Colour_Caps)
-           & To_String_Type (" ")
-           & Aclida_Test_Style.Render (Br_Marker, +"[", Colour_Caps)
-           & Aclida_Test_Style.Render (Type_Marker, +"STRING", Colour_Caps)
-           & Aclida_Test_Style.Render (Br_Marker, +"]", Colour_Caps);
+         Output   : constant Aclida.UTF_8.UTF_8_String := Render_Caps (R, 80, Colour_Caps);
+         Expected : constant Aclida.UTF_8.UTF_8_String :=
+           Aclida.Style.Render (Name_Marker, "APP_SECRET", Colour_Caps)
+           & (" ")
+           & Aclida.Style.Render (Br_Marker, "[", Colour_Caps)
+           & Aclida.Style.Render (Type_Marker, "STRING", Colour_Caps)
+           & Aclida.Style.Render (Br_Marker, "]", Colour_Caps);
       begin
          Assert
-           (Index (Output, Expected) > 0,
+           (Ada.Strings.Fixed.Index (Output, Expected) > 0,
             "llr_17_env.21: the env left column SHALL keep Command_Name on the name and use "
             & "Placeholder_Delimiter/Placeholder for the [TYPE] marker");
       end;
@@ -628,16 +629,16 @@ package body Aclida_Help_Configuration_Tests is
       S.Placeholder := Type_Marker;
       Root.Set_Help_Styles (R, S);
       declare
-         Output   : constant String_Type := Render_Caps (R, 80, Colour_Caps);
-         Expected : constant String_Type :=
-           Aclida_Test_Style.Render (Name_Marker, +"APP_TOKEN", Colour_Caps)
-           & To_String_Type (" ")
-           & Aclida_Test_Style.Render (Br_Marker, +"<", Colour_Caps)
-           & Aclida_Test_Style.Render (Type_Marker, +"APP_TOKEN", Colour_Caps)
-           & Aclida_Test_Style.Render (Br_Marker, +">", Colour_Caps);
+         Output   : constant Aclida.UTF_8.UTF_8_String := Render_Caps (R, 80, Colour_Caps);
+         Expected : constant Aclida.UTF_8.UTF_8_String :=
+           Aclida.Style.Render (Name_Marker, "APP_TOKEN", Colour_Caps)
+           & (" ")
+           & Aclida.Style.Render (Br_Marker, "<", Colour_Caps)
+           & Aclida.Style.Render (Type_Marker, "APP_TOKEN", Colour_Caps)
+           & Aclida.Style.Render (Br_Marker, ">", Colour_Caps);
       begin
          Assert
-           (Index (Output, Expected) > 0,
+           (Ada.Strings.Fixed.Index (Output, Expected) > 0,
             "llr_17_env.21: a required env entity SHALL render NAME <NAME>, keeping "
             & "Command_Name on the name and Placeholder_Delimiter/Placeholder on the placeholder");
       end;
@@ -667,7 +668,7 @@ package body Aclida_Help_Configuration_Tests is
       S.Deprecated_Annotation := Sentinel (204);
       Root.Set_Help_Styles (R, S);
       declare
-         Output : constant String_Type := Render_Caps (R, 80, Colour_Caps);
+         Output : constant Aclida.UTF_8.UTF_8_String := Render_Caps (R, 80, Colour_Caps);
       begin
          Assert (Has_Prefix (Output, S.Default_Annotation), "Default_Annotation reaches the help");
          Assert (Has_Prefix (Output, S.Allowed_Annotation), "Allowed_Annotation reaches the help");
@@ -686,7 +687,7 @@ package body Aclida_Help_Configuration_Tests is
       S.String_Value := Sentinel (202);
       Root.Set_Help_Styles (R, S);
       declare
-         Output : constant String_Type := Render_Caps (R, 80, Colour_Caps);
+         Output : constant Aclida.UTF_8.UTF_8_String := Render_Caps (R, 80, Colour_Caps);
       begin
          Assert (Has_Prefix (Output, S.Number_Value), "Number_Value reaches the help");
          Assert (Has_Prefix (Output, S.String_Value), "String_Value reaches the help");
@@ -721,8 +722,8 @@ package body Aclida_Help_Configuration_Tests is
    begin
       Root.Set_Help_Styles (R, S);
       declare
-         Colour_Out : constant String_Type := Render_Caps (R, 80, Colour_Caps);
-         Plain_Out  : constant String_Type := Render_Caps (R, 80, Plain_Caps);
+         Colour_Out : constant Aclida.UTF_8.UTF_8_String := Render_Caps (R, 80, Colour_Caps);
+         Plain_Out  : constant Aclida.UTF_8.UTF_8_String := Render_Caps (R, 80, Plain_Caps);
       begin
          Assert (Colour_Out = Plain_Out, "a plain palette renders the same bytes with and without colour");
       end;
@@ -747,8 +748,8 @@ package body Aclida_Help_Configuration_Tests is
          Root.Set_Help_Styles (R2, S);
       end;
       declare
-         O1 : constant String_Type := Render_Caps (R1, 80, Colour_Caps);
-         O2 : constant String_Type := Render_Caps (R2, 80, Colour_Caps);
+         O1 : constant Aclida.UTF_8.UTF_8_String := Render_Caps (R1, 80, Colour_Caps);
+         O2 : constant Aclida.UTF_8.UTF_8_String := Render_Caps (R2, 80, Colour_Caps);
       begin
          Assert
            (Has_Prefix (O1, Sentinel (201)) and then not Has_Prefix (O1, Sentinel (202)),
@@ -784,7 +785,8 @@ package body Aclida_Help_Configuration_Tests is
       Root.Set_Help_Styles (R, S);
       Root.Set_Section_Renderer (R, Help.Section_Description, Record_Styles_Renderer'Access);
       declare
-         Ignored : constant String_Type := Root.Generate_Help (R, Width => 80);
+         Ignored : constant Aclida.UTF_8.UTF_8_String :=
+           Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80));
       begin
          Assert (Seen_Styles_Called, "the section renderer must be called");
          Assert (Seen_Styles.Command_Name = S.Command_Name, "Styles_Of seen by the renderer is the root's snapshot");
@@ -794,11 +796,11 @@ package body Aclida_Help_Configuration_Tests is
    procedure Test_Arity_Description_Required_Marker_Parameter (T : in out Help_Configuration_Test) is
       --@covers llr_19_config.13
       pragma Unreferenced (T);
-      Plain        : constant String_Type :=
+      Plain        : constant Aclida.UTF_8.UTF_8_String :=
         Help.Get_Arity_Description (Ari.Exactly (1), Required_Marker => Sty.Default_Style);
-      With_Default : constant String_Type := Help.Get_Arity_Description (Ari.Exactly (1));
+      With_Default : constant Aclida.UTF_8.UTF_8_String := Help.Get_Arity_Description (Ari.Exactly (1));
    begin
-      Assert (Aclida_Test_Style.Strip_Ansi (Plain) = Plain, "the default style renders the marker unstyled");
+      Assert (Aclida.Style.Strip_Ansi (Plain) = Plain, "the default style renders the marker unstyled");
       Assert
         (With_Default = Help.Get_Arity_Description (Ari.Exactly (1), Help.Default_Help_Styles.Required_Marker),
          "the default Required_Marker parameter is the default palette's role");
@@ -815,7 +817,7 @@ package body Aclida_Help_Configuration_Tests is
    begin
       Root.Clear_Translation_Function (R);
       declare
-         Text : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 100));
+         Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 100)));
       begin
          Assert (Has (Text, "Usage:"), "Usage: is a fixed literal");
          Assert (Has (Text, "[OPTIONS]"), "[OPTIONS] is a fixed literal");
@@ -841,7 +843,7 @@ package body Aclida_Help_Configuration_Tests is
       Saw_Env_Template := False;
       Root.Set_Translation_Function (R, Template_Spy'Access);
       declare
-         Text : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+         Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120)));
       begin
          Assert (Saw_Default_Template, "the [default: {0}] template is consulted with ctxt annotation");
          Assert (Saw_Allowed_Template, "the Allowed: {0} template is consulted with ctxt annotation");
@@ -869,8 +871,8 @@ package body Aclida_Help_Configuration_Tests is
       Root.Clear_Translation_Function (R_Plain);
       Root.Set_Translation_Function (R_Cb, Rename_Help'Access);
       declare
-         Plain_Text : constant String := To_Latin_1 (Root.Generate_Help (R_Plain, Width => 100));
-         Cb_Text    : constant String := To_Latin_1 (Root.Generate_Help (R_Cb, Width => 100));
+         Plain_Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R_Plain, Width => 100)));
+         Cb_Text    : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R_Cb, Width => 100)));
       begin
          Assert (Has (Cb_Text, "Flags:"), "Options: is renamed to Flags:");
          Assert (Has (Cb_Text, "Use:"), "Usage: is renamed to Use:");
@@ -929,7 +931,7 @@ package body Aclida_Help_Configuration_Tests is
       declare
          Help_Name    : constant String := Arg.Get_Long_Name (Root.Get_Help_Flag (R));
          Version_Name : constant String := Arg.Get_Long_Name (Root.Get_Version_Flag (R));
-         Text         : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 100));
+         Text         : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 100)));
       begin
          Assert (Has (Text, "--" & Help_Name), "the help shows the parser's help long name");
          Assert (Has (Text, "--" & Version_Name), "the help shows the parser's version long name");
@@ -948,25 +950,25 @@ package body Aclida_Help_Configuration_Tests is
       R2 : constant Root.Root_Command_Access := New_Probe_Root;
    begin
       declare
-         Text : constant String := To_Latin_1 (Root.Generate_Help (R1, Width => 100));
+         Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R1, Width => 100)));
       begin
          Assert
-           (Has (Text, "--" & To_Latin_1 (Root.Builtin_Help_Long_Name (R1))),
+           (Has (Text, "--" & (Ada.Strings.Unbounded.To_String (Root.Builtin_Help_Long_Name (R1)))),
             "before Run the help shows the future help long name");
          Assert
-           (Has (Text, "--" & To_Latin_1 (Root.Builtin_Version_Long_Name (R1))),
+           (Has (Text, "--" & (Ada.Strings.Unbounded.To_String (Root.Builtin_Version_Long_Name (R1)))),
             "before Run the help shows the future version long name");
       end;
       declare
          Ignored : constant Integ.Captured_Run := Integ.Run_Captured (R2, "--help");
       begin
          Assert
-           (Root.Builtin_Help_Long_Name (R2)
-            = String_Types.To_String_Type (Arg.Get_Long_Name (Root.Get_Help_Flag (R2))),
+           (Ada.Strings.Unbounded.To_String (Root.Builtin_Help_Long_Name (R2))
+            = Aclida.CLI.Arguments.Get_Long_Name (Root.Get_Help_Flag (R2)),
             "after Run the pre-Run name equals the flag object's long name");
          Assert
-           (Root.Builtin_Version_Long_Name (R2)
-            = String_Types.To_String_Type (Arg.Get_Long_Name (Root.Get_Version_Flag (R2))),
+           (Ada.Strings.Unbounded.To_String (Root.Builtin_Version_Long_Name (R2))
+            = Aclida.CLI.Arguments.Get_Long_Name (Root.Get_Version_Flag (R2)),
             "after Run the pre-Run version name equals the flag object's long name");
       end;
    end Test_Builtin_Long_Names_Before_Run;

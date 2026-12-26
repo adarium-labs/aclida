@@ -2057,7 +2057,7 @@ package body Aclida_Command_Serialization_Tests is
          Use_Path   => True,
          Width      => 80,
          Document   => Doc);
-      Text := Renderer.Render (Doc);
+      Text := String_Types.To_String_Type (Renderer.Render (Doc));
       Assert
         (not Doc_Contains (Text, Ser.Dump_Command_Name),
          "The hidden builtin must stay out of the rendered help sections");

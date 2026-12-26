@@ -9,11 +9,11 @@
 --  Requirements Verification:
 --    @relation(FUNC-HELP-001)
 
+with Ada.Strings.Unbounded;
+with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-
-with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Help;
@@ -27,6 +27,7 @@ with Aclida_Occurrence_Test_Support;
 with Aclida_Test_Terminal;
 
 package body Aclida_Help_Stack_Probe_Tests is
+   type Text_Access is access Aclida.UTF_8.UTF_8_String;
 
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida_Occurrence_Test_Support.Cmd;
@@ -35,10 +36,8 @@ package body Aclida_Help_Stack_Probe_Tests is
    package Term renames Aclida_Test_Terminal;
    package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
-   use type Root.Exit_Code;
    use type Root.Root_Command_Access;
+   use type Root.Exit_Code;
 
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
@@ -89,7 +88,7 @@ package body Aclida_Help_Stack_Probe_Tests is
    function Custom_Options_Renderer
      (Document : Help.Help_Document; Section : Help.Section_Index) return Term.Terminal_Buffer
    is
-      Ignored : String_Type := +"";
+      Ignored : Aclida.UTF_8.UTF_8_String := "";
       Desc    : constant Natural := Help.Find_Section (Document, Help.Section_Description);
       Scratch : Term.Terminal_Buffer;
       --  The two Scratch assignments render a section only to exercise nested
@@ -98,7 +97,7 @@ package body Aclida_Help_Stack_Probe_Tests is
    begin
       for G in 1 .. Help.Group_Count (Document, Section) loop
          for I in 1 .. Help.Entry_Count (Document, Section, G) loop
-            Ignored := Help.Entry_At (Document, Section, G, I).Left_Column;
+            Ignored := Aclida.CLI.Help.Left_Column_Of (Help.Entry_At (Document, Section, G, I));
          end loop;
       end loop;
       Scratch := Help.Renderer.Render_Section (Document, Section);
@@ -107,7 +106,7 @@ package body Aclida_Help_Stack_Probe_Tests is
       end if;
       if Depth = 0 and then Probe_Root /= null then
          Depth := 1;
-         Ignored := Root.Generate_Help (Root_Cmd => Probe_Root, Command_Id => Sub_Id);
+         Ignored := Ada.Strings.Unbounded.To_String (Root.Generate_Help (Root_Cmd => Probe_Root, Command_Id => Sub_Id));
          Depth := 0;
       end if;
       return Help.Renderer.Render_Section (Document, Section);
@@ -201,7 +200,7 @@ package body Aclida_Help_Stack_Probe_Tests is
            with Storage_Size => 8 * 1024 * 1024;
          task body Probe is
             Document : Aclida.CLI.Help.Help_Document;
-            Text     : String_Type;
+            Text     : Text_Access;
          begin
             Aclida.CLI.Help.Builder.Build_Help_Document
               (Root_Cmd   => App,
@@ -210,8 +209,8 @@ package body Aclida_Help_Stack_Probe_Tests is
                Use_Path   => False,
                Width      => 80,
                Document   => Document);
-            Text := Aclida.CLI.Help.Renderer.Render (Document);
-            Non_Empty := Length (Text) > 0;
+            Text := new Aclida.UTF_8.UTF_8_String'(Aclida.CLI.Help.Renderer.Render (Document));
+            Non_Empty := Text.all'Length > 0;
             Aclida.CLI.Help.Free (Document);
             Ok := True;
          exception
@@ -247,10 +246,11 @@ package body Aclida_Help_Stack_Probe_Tests is
          task Probe
            with Storage_Size => 8 * 1024 * 1024;
          task body Probe is
-            Text : String_Type;
+            Text : Text_Access;
          begin
-            Text := Root.Generate_Help (App, Width => 80);
-            Non_Empty := Length (Text) > 0;
+            Text :=
+              new Aclida.UTF_8.UTF_8_String'(Ada.Strings.Unbounded.To_String (Root.Generate_Help (App, Width => 80)));
+            Non_Empty := Text.all'Length > 0;
             Ok := True;
          exception
             when Storage_Error =>

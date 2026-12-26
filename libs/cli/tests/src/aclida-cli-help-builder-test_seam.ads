@@ -39,6 +39,7 @@
 --  Thread Safety: Not applicable
 --  SPARK Status: Not applicable (test seam, SPARK_Mode => Off)
 
+with String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Termicap.Capabilities;
 
@@ -63,8 +64,8 @@ is
    --  @param Def_Entry   The definition entry to append
    --  @param Limit       Group limit, 1 .. Max_Groups_Per_Section
    procedure Route_Entry
-     (Title       : String_Type;
-      Description : String_Type;
+     (Title       : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String;
       Priority    : Integer;
       Def_Entry   : Aclida.CLI.Help.Definition_Entry;
       Limit       : Positive)
@@ -76,7 +77,7 @@ is
    --  A small summary of a routed group, never the group itself (its
    --  Definition_List is private).
    type Routed_Group is record
-      Title          : String_Type;
+      Title          : String_Types.String_Type;
       Entry_Count    : Natural;
       Overflow_Count : Natural;
       Is_Overflow    : Boolean;
@@ -122,7 +123,7 @@ is
    function Generate_Help_With_Capabilities
      (Root_Cmd : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
       Width    : Positive;
-      Caps     : Termicap.Capabilities.Terminal_Capabilities) return String_Type;
+      Caps     : Termicap.Capabilities.Terminal_Capabilities) return Aclida.UTF_8.UTF_8_String;
 
    --  Build a help document for the root command with explicit terminal
    --  capabilities.

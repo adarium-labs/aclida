@@ -33,6 +33,9 @@
 --  FUNC-HELP-001 .. FUNC-HELP-013).
 --  -------------------------------------------------------------------------
 
+with Ada.Strings.Unbounded;
+with Aclida.UTF_8;
+with String_Types;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Strings.Fixed;
@@ -42,7 +45,6 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types;     use String_Types;
 
 package body Aclida_Help_Tests is
 
@@ -108,7 +110,7 @@ package body Aclida_Help_Tests is
       --@covers llr_12_help.4
       pragma Unreferenced (T);
       Optional_Arity : constant Ari.Arity := (Kind => Ari.Zero_Or_One);
-      Desc           : constant String := As_UTF_8 (Get_Arity_Description (Optional_Arity));
+      Desc           : constant String := Get_Arity_Description (Optional_Arity);
    begin
       Assert (Contains (Desc, "optional"), "Optional arity should contain 'optional'");
    end Test_Arity_Description_Optional;
@@ -117,7 +119,7 @@ package body Aclida_Help_Tests is
       --@covers llr_12_help.4
       pragma Unreferenced (T);
       Required_Arity : constant Ari.Arity := Ari.Exactly (1);
-      Desc           : constant String := As_UTF_8 (Get_Arity_Description (Required_Arity));
+      Desc           : constant String := Get_Arity_Description (Required_Arity);
    begin
       Assert (Contains (Desc, "required"), "Required arity should contain 'required'");
    end Test_Arity_Description_Required;
@@ -126,7 +128,7 @@ package body Aclida_Help_Tests is
       --@covers llr_12_help.4
       pragma Unreferenced (T);
       Variadic_Arity : constant Ari.Arity := (Kind => Ari.One_Or_More);
-      Desc           : constant String := As_UTF_8 (Get_Arity_Description (Variadic_Arity));
+      Desc           : constant String := Get_Arity_Description (Variadic_Arity);
    begin
       Assert (Contains (Desc, "required"), "One_Or_More arity should contain 'required'");
       Assert (Contains (Desc, "more"), "One_Or_More arity should contain 'more'");
@@ -346,7 +348,7 @@ package body Aclida_Help_Tests is
       Root.Add_Option (App, Token_Opt);
 
       declare
-         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (App));
+         Help_Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (App)));
       begin
          Assert
            (Contains (Help_Text, "[env:"), "Help for option with explicit env name must contain '[env:' annotation");
@@ -365,11 +367,11 @@ package body Aclida_Help_Tests is
       Output_Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "output-dir", Description => "Output directory");
    begin
-      Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));
+      Root.Set_Env_Prefix (App, (String_Types.To_String_Type ("MYAPP")));
       Root.Add_Option (App, Output_Opt);
 
       declare
-         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (App));
+         Help_Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (App)));
       begin
          Assert
            (Contains (Help_Text, "[env:"), "Help for option with derived env name must contain '[env:' annotation");
@@ -397,7 +399,7 @@ package body Aclida_Help_Tests is
       Ada.Environment_Variables.Set (Env_Var_Name, Env_Var_Value);
 
       declare
-         Formatted : constant String := To_Latin_1 (Root.Generate_Help (App));
+         Formatted : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (App)));
       begin
          Assert (Contains (Formatted, "[env:"), "Help for sensitive option must still show '[env:' annotation");
          Assert
@@ -425,7 +427,7 @@ package body Aclida_Help_Tests is
       Root.Add_Option (App, Token_Opt);
 
       declare
-         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (App));
+         Help_Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (App)));
       begin
          Assert
            (not Contains (Help_Text, "Environment variables:"),
@@ -448,7 +450,7 @@ package body Aclida_Help_Tests is
       Root.Set_Show_Option_Env_In_Env_Section (App, True);
 
       declare
-         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (App));
+         Help_Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (App)));
       begin
          Assert
            (Contains (Help_Text, "Environment variables:"),
@@ -474,7 +476,7 @@ package body Aclida_Help_Tests is
    --  Character_Type'Val (16#E9#) (representable on every backend). The
    --  non-Latin-1 character U+2026 is constructed via From_UTF_8 so the
    --  test compiles on every backend; backends whose Character_Type is
-   --  Latin-1-only (standard) cannot carry U+2026 in a String_Type at
+   --  Latin-1-only (standard) cannot carry U+2026 in a Aclida.UTF_8.UTF_8_String at
    --  all, so the Bucket D corruption is not reachable there and the
    --  assertion is skipped gracefully (test PASSES trivially) -- the
    --  meaningful evidence is collected on vss / wide / uxstring.
@@ -519,25 +521,13 @@ package body Aclida_Help_Tests is
       --  expected value the same representation as the description on every
       --  backend: one code point where Character_Type carries it, the C3 A9
       --  bytes on the byte-oriented standard backend.
-      E_Acute_UTF8 : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
-      E_Acute_R    : constant UTF_8_Decode_Result := From_UTF_8 (E_Acute_UTF8);
-
-      --  U+2026 HORIZONTAL ELLIPSIS encoded as UTF-8 bytes E2 80 A6.
-      Ellipsis_UTF8 : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
-      Ellipsis_R    : constant UTF_8_Decode_Result := From_UTF_8 (Ellipsis_UTF8);
+      E_Acute_S : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Ellipsis  : constant Aclida.UTF_8.UTF_8_String :=
+        Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
    begin
-      if not Is_Ok (E_Acute_R) or else not Is_Ok (Ellipsis_R) then
-         --  Backend rejected the UTF-8 sequence; nothing to preserve.
-         return;
-      end if;
-
       declare
-         E_Acute_S : constant String_Type := Get_Value (E_Acute_R);
-         Ellipsis  : constant String_Type := Get_Value (Ellipsis_R);
-         --  Build "Démarche…" from one validated UTF-8 byte string, so the
-         --  representation reaching the command is well-formed on every
-         --  backend (never a per-character rebuild the uxstring backend
-         --  cannot re-validate at Length time).
+         --  Build "Démarche…" from one UTF-8 byte string, so the representation
+         --  reaching the command is well-formed.
          Desc_UTF8 : constant String :=
            "D"
            & Character'Val (16#C3#)
@@ -546,37 +536,33 @@ package body Aclida_Help_Tests is
            & Character'Val (16#E2#)
            & Character'Val (16#80#)
            & Character'Val (16#A6#);  --  U+2026
-         Desc_R    : constant UTF_8_Decode_Result := From_UTF_8 (Desc_UTF8);
       begin
-         if not Is_Ok (Desc_R) then
-            --  Backend rejected the full UTF-8 sequence; nothing to preserve.
-            return;
-         end if;
          declare
-            Desc : constant String := As_UTF_8 (Get_Value (Desc_R));
+            Desc : constant String := Desc_UTF8;
             App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "demo", Description => Desc);
          begin
             declare
-               Help : constant String_Type := Root.Generate_Help (App, Width => 40);
+               Help : constant Aclida.UTF_8.UTF_8_String :=
+                 Ada.Strings.Unbounded.To_String (Root.Generate_Help (App, Width => 40));
             begin
-               --  Search the rendered String_Type DIRECTLY -- never via
+               --  Search the rendered Aclida.UTF_8.UTF_8_String DIRECTLY -- never via
                --  To_Latin_1. The lossy round-trip through Latin-1 is
                --  precisely the regression this test guards against;
                --  converting back at the assertion would mask it.
                Assert
-                 (Index (Help, E_Acute_S) > 0,
+                 (Ada.Strings.Fixed.Index (Help, E_Acute_S) > 0,
                   "U+00E9 from command description must survive help wrapping at"
                   & String'(" width 40 (T7 / ADR-0019)"));
                Assert
-                 (Index (Help, Ellipsis) > 0,
+                 (Ada.Strings.Fixed.Index (Help, Ellipsis) > 0,
                   "U+2026 from command description must survive help wrapping at"
                   & String'(" width 40 (T7 / ADR-0019)"));
                Assert
-                 (Index (Help, Desc) > 0,
+                 (Ada.Strings.Fixed.Index (Help, Desc) > 0,
                   "the full non-Latin-1 description must appear verbatim in the"
                   & String'(" help output (T7 / ADR-0019)"));
                Assert
-                 (Index (Help, To_String_Type ("?")) = 0,
+                 (Ada.Strings.Fixed.Index (Help, ("?")) = 0,
                   "the description path must not substitute '?' for a non-Latin-1"
                   & String'(" codepoint (T7 / ADR-0019)"));
             end;
@@ -592,46 +578,32 @@ package body Aclida_Help_Tests is
       --  U+2026 HORIZONTAL ELLIPSIS, the canonical non-Latin-1 codepoint
       --  whose loss the T7 prompt explicitly calls out.
       Ellipsis_UTF8 : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
-      Ellipsis_R    : constant UTF_8_Decode_Result := From_UTF_8 (Ellipsis_UTF8);
    begin
-      if not Is_Ok (Ellipsis_R) then
-         return;
-      end if;
 
       declare
-         Ellipsis : constant String_Type := Get_Value (Ellipsis_R);
-      begin
-         if Length (Ellipsis) /= 1 then
-            --  See Test_Description_Preserves_Non_Latin1 for the
-            --  one-codepoint rationale.
-            return;
-         end if;
-      end;
-
-      declare
-         Ellipsis : constant String_Type := Get_Value (Ellipsis_R);
+         Ellipsis : constant Aclida.UTF_8.UTF_8_String := Ellipsis_UTF8;
          --  Default value of the form "trailing…" so the [default: ...]
          --  annotation in the rendered help carries U+2026 verbatim.
-         Default  : constant String_Type := To_String_Type ("trailing") & Ellipsis;
+         Default  : constant Aclida.UTF_8.UTF_8_String := ("trailing") & Ellipsis;
          App      : constant Root.Root_Command_Access :=
            Root.New_Root_Command (Name => "demo", Description => "Defaults preservation");
          Opt      : constant Arg.Argument_Access :=
-           String_Args.Create_Option
-             (Long_Name => "suffix", Description => "Trailing suffix", Default => String_Types.To_UTF_8 (Default));
+           String_Args.Create_Option (Long_Name => "suffix", Description => "Trailing suffix", Default => Default);
       begin
          Root.Add_Option (App, Opt);
          declare
-            Help_With_Opt : constant String_Type := Root.Generate_Help (App, Width => 80);
+            Help_With_Opt : constant Aclida.UTF_8.UTF_8_String :=
+              Ada.Strings.Unbounded.To_String (Root.Generate_Help (App, Width => 80));
          begin
             Assert
-              (Index (Help_With_Opt, Ellipsis) > 0,
+              (Ada.Strings.Fixed.Index (Help_With_Opt, Ellipsis) > 0,
                "U+2026 default value must survive in the [default: ...]" & String'(" annotation (T7 / ADR-0019)"));
             Assert
-              (Index (Help_With_Opt, Default) > 0,
+              (Ada.Strings.Fixed.Index (Help_With_Opt, Default) > 0,
                "Full default value 'trailing' & U+2026 must appear"
                & String'(" verbatim in the help output (T7 / ADR-0019)"));
             Assert
-              (Index (Help_With_Opt, To_String_Type ("?")) = 0,
+              (Ada.Strings.Fixed.Index (Help_With_Opt, ("?")) = 0,
                "[default: ...] annotation for a non-Latin-1 value must"
                & String'(" not contain any '?' substitution (T7 / ADR-0019)"));
          end;

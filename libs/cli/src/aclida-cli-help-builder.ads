@@ -72,6 +72,7 @@
 --    ADR-0006: Generic string abstraction (String_Type mandate)
 
 with Aclida.CLI.Command;
+with Aclida.UTF_8;
 with Aclida.Defaults;
 with Aclida.CLI.Commands.Root_Command;
 private with Termicap.Capabilities;
@@ -168,8 +169,8 @@ private
    --  stays that constant).  Production callers use the default Limit.
    procedure Append_Group_Entry
      (Groups      : aliased in out Aclida.CLI.Help.Group_List;
-      Title       : String_Type;
-      Description : String_Type;
+      Title       : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String;
       Priority    : Integer;
       Def_Entry   : Aclida.CLI.Help.Definition_Entry;
       Limit       : Positive := Aclida.CLI.Help.Max_Groups_Per_Section)

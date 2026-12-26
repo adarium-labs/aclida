@@ -81,16 +81,16 @@ is
    function Render_Layout_Fixture
      (Left_Width  : Natural;
       Total_Width : Positive;
-      Layout      : Aclida.CLI.Help.Help_Layout := Aclida.CLI.Help.Default_Help_Layout) return String_Type is
+      Layout      : Aclida.CLI.Help.Help_Layout := Aclida.CLI.Help.Default_Help_Layout) return Aclida.UTF_8.UTF_8_String
+   is
    begin
       return
-        To_String_Type
-          (Aclida.CLI.Help.List_Layout.Render_Definition_List
-             (Fixture.all,
-              Left_Width,
-              Total_Width,
-              (Layout => Layout, Styles => Aclida.CLI.Help.Default_Help_Styles, Caps => Plain_Caps),
-              Layout.Indent));
+        ((Aclida.CLI.Help.List_Layout.Render_Definition_List
+            (Fixture.all,
+             Left_Width,
+             Total_Width,
+             (Layout => Layout, Styles => Aclida.CLI.Help.Default_Help_Styles, Caps => Plain_Caps),
+             Layout.Indent)));
    end Render_Layout_Fixture;
 
 end Aclida.CLI.Help.Test_Seam;
