@@ -86,22 +86,23 @@ package body Aclida_Help_Stack_Probe_Tests is
    --  Renders Section_Options: walks every group and entry through the
    --  facade, renders its own section and the document description through
    --  Render_Section, and (at depth 0) generates a nested sub-command help.
+   --  The probe only consumes what it reads: it sums the lengths of the text
+   --  it is handed and stores no text.
    function Custom_Options_Renderer
      (Document : Help.Help_Document; Section : Help.Section_Index) return Term.Terminal_Buffer
    is
-      --  Accumulator for the text produced by the probe; unbounded, so that
-      --  no subtype length constraint can reject an assignment (A-U5d-D3-1).
-      Ignored : Ada.Strings.Unbounded.Unbounded_String;
-      Desc    : constant Natural := Help.Find_Section (Document, Help.Section_Description);
-      Scratch : Term.Terminal_Buffer;
+      --  Sum of the byte lengths read from the entries and the nested help.
+      Consumed_Bytes : Natural := 0;
+      Desc           : constant Natural := Help.Find_Section (Document, Help.Section_Description);
+      Scratch        : Term.Terminal_Buffer;
       --  The two Scratch assignments render a section only to exercise nested
       --  renderer re-entry; the buffers themselves are intentionally unused.
       pragma Unreferenced (Scratch);
    begin
       for G in 1 .. Help.Group_Count (Document, Section) loop
          for I in 1 .. Help.Entry_Count (Document, Section, G) loop
-            Ada.Strings.Unbounded.Append
-              (Ignored, Aclida.CLI.Help.Left_Column_Of (Help.Entry_At (Document, Section, G, I)));
+            Consumed_Bytes :=
+              Consumed_Bytes + Aclida.CLI.Help.Left_Column_Of (Help.Entry_At (Document, Section, G, I))'Length;
          end loop;
       end loop;
       Scratch := Help.Renderer.Render_Section (Document, Section);
@@ -110,9 +111,10 @@ package body Aclida_Help_Stack_Probe_Tests is
       end if;
       if Depth = 0 and then Probe_Root /= null then
          Depth := 1;
-         Ada.Strings.Unbounded.Append
-           (Ignored,
-            Ada.Strings.Unbounded.To_String (Root.Generate_Help (Root_Cmd => Probe_Root, Command_Id => Sub_Id)));
+         --  Read-only: the length of the nested help, no copy kept.
+         Consumed_Bytes :=
+           Consumed_Bytes
+           + Ada.Strings.Unbounded.Length (Root.Generate_Help (Root_Cmd => Probe_Root, Command_Id => Sub_Id));
          Depth := 0;
       end if;
       return Help.Renderer.Render_Section (Document, Section);
@@ -151,7 +153,7 @@ package body Aclida_Help_Stack_Probe_Tests is
       Sub_Code    : Root.Exit_Code := Root.Exit_Failure;
       Root_Output : Boolean := False;
       Sub_Output  : Boolean := False;
-      Failure     : Ada.Strings.Unbounded.Unbounded_String;
+      Failure     : Ada.Exceptions.Exception_Id := Ada.Exceptions.Exception_Identity (Ada.Exceptions.Null_Occurrence);
    begin
       --  The task's 8 MiB stack is the probe: any by-value Help_Document
       --  (12-31 MB) on this path raises Storage_Error, recorded as Ok =
@@ -177,7 +179,7 @@ package body Aclida_Help_Stack_Probe_Tests is
          exception
             when E : others =>
                Ok := False;
-               Failure := Ada.Strings.Unbounded.To_Unbounded_String (Ada.Exceptions.Exception_Information (E));
+               Failure := Ada.Exceptions.Exception_Identity (E);
          end Probe;
       begin
          null;
@@ -186,7 +188,7 @@ package body Aclida_Help_Stack_Probe_Tests is
       Assert
         (Ok,
          "the production --help path must not overflow an 8 MiB task stack (A20); exception: "
-         & Ada.Strings.Unbounded.To_String (Failure));
+         & (if Ok then "" else Ada.Exceptions.Exception_Name (Failure)));
       Assert
         (Root_Code = Root.Exit_Success and then Root_Output,
          "root --help must succeed on an 8 MiB stack and render Usage + option categories; ok=" & Boolean'Image (Ok));
@@ -202,7 +204,7 @@ package body Aclida_Help_Stack_Probe_Tests is
       App       : constant Root.Root_Command_Access := New_App;
       Ok        : Boolean := False;
       Non_Empty : Boolean := False;
-      Failure   : Ada.Strings.Unbounded.Unbounded_String;
+      Failure   : Ada.Exceptions.Exception_Id := Ada.Exceptions.Exception_Identity (Ada.Exceptions.Null_Occurrence);
    begin
       --  The public Builder / Renderer handle API, driven directly on an
       --  8 MiB task stack.  The handle is small; the 12-31 MB IR lives on
@@ -228,7 +230,7 @@ package body Aclida_Help_Stack_Probe_Tests is
          exception
             when E : others =>
                Ok := False;
-               Failure := Ada.Strings.Unbounded.To_Unbounded_String (Ada.Exceptions.Exception_Information (E));
+               Failure := Ada.Exceptions.Exception_Identity (E);
          end Probe;
       begin
          null;
@@ -237,7 +239,7 @@ package body Aclida_Help_Stack_Probe_Tests is
       Assert
         (Ok,
          "the public Builder/Renderer handle API must not overflow an 8 MiB task stack (A22); exception: "
-         & Ada.Strings.Unbounded.To_String (Failure));
+         & (if Ok then "" else Ada.Exceptions.Exception_Name (Failure)));
       Assert (Non_Empty, "the Builder/Renderer handle probe must render non-empty help");
    end Test_Builder_Renderer_Handle_Fits_8MiB_Stack;
 
@@ -251,7 +253,7 @@ package body Aclida_Help_Stack_Probe_Tests is
       Ok        : Boolean := False;
       Non_Empty : Boolean := False;
       Before    : Natural;
-      Failure   : Ada.Strings.Unbounded.Unbounded_String;
+      Failure   : Ada.Exceptions.Exception_Id := Ada.Exceptions.Exception_Identity (Ada.Exceptions.Null_Occurrence);
    begin
       Root.Add_Subcommand (App, Serve, Id);
       Root.Set_Section_Renderer (App, Help.Section_Options, Custom_Options_Renderer'Access);
@@ -263,16 +265,14 @@ package body Aclida_Help_Stack_Probe_Tests is
          task Probe
            with Storage_Size => 8 * 1024 * 1024;
          task body Probe is
-            Text : Text_Access;
          begin
-            Text :=
-              new Aclida.UTF_8.UTF_8_String'(Ada.Strings.Unbounded.To_String (Root.Generate_Help (App, Width => 80)));
-            Non_Empty := Text.all'Length > 0;
+            --  Read-only: the length of the help, no copy kept.
+            Non_Empty := Ada.Strings.Unbounded.Length (Root.Generate_Help (App, Width => 80)) > 0;
             Ok := True;
          exception
             when E : others =>
                Ok := False;
-               Failure := Ada.Strings.Unbounded.To_Unbounded_String (Ada.Exceptions.Exception_Information (E));
+               Failure := Ada.Exceptions.Exception_Identity (E);
          end Probe;
       begin
          null;
@@ -281,7 +281,7 @@ package body Aclida_Help_Stack_Probe_Tests is
       Assert
         (Ok,
          "a custom renderer walking groups, rendering a section and generating nested help must fit 8 MiB; exception: "
-         & Ada.Strings.Unbounded.To_String (Failure));
+         & (if Ok then "" else Ada.Exceptions.Exception_Name (Failure)));
       Assert (Non_Empty, "the custom-renderer stack probe must produce non-empty help");
       Assert
         (Doc_Seam.Live_Document_Count = Before,
