@@ -470,6 +470,21 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   text_seam.ads:95-111 : bien formé inchangé, mal formé > borne → placeholder) ; sites engine.adb:175, :706, :748 ;
   non atteignable par argv selon le codeur. Restes : engine.adb:91 To_String_Type vers Command_Lookup (hors
   périmètre) ; String_Type restant dans shells.ads, detect, registry (à recenser).
+- (archivé) Terra r1 D2 2456cfa8 : DO NOT SHIP sur P2/P3 seuls (refus D2 : 0) : F1 exemple de fournisseur
+  completion.ads:213 encore String_Type ; F2 tests Completion_Item/backends ASCII seulement ; F3 commentaire de
+  Raw_Install_Path inexact. Avis : P-a Same_Completion_Item évitable (`"=" => Item_Texts."="`) → O-U5d-5 (consensus :
+  le retirer, aucune API nouvelle) ; P-b vecteur validé (Storage_Error du record à discriminant par défaut énorme)
+  → O-U5d-6 ; P-c Message_Text redondant, placeholder inatteignable (argv normalisé), ne rien changer → O-U5d-7 ;
+  P-d restes String_Type justifiés sauf F1. ÉCART DE MÉTHODE : pas de position écrite avant l'avis pour P-b/P-c (au
+  rapport). Codeur fix r1 D2 Haiku 84219f8f-f5c2-4254-a7b4-6b980d93e448.
+- (archivé) Codeur fix r1 D2 84219f8f : 1e96f3bd (F1 exemple UTF-8 + P-a : `"=" => Item_Texts."="`, défaut `is <>`
+  refusé « not directly visible » ; Same_Completion_Item retirée), 39f2cb67 (F2 : café / « → sortie », octets
+  exacts Bash/Zsh/Fish/PowerShell), 6e932885 (F3) ; tests 3334. Vérification des P2 : à la revue de D3 (règle 21).
+  Backlog : lignes directives Zsh/Fish/PowerShell avec espace initial (Natural'Image), Bash sans : préexistant.
+- (ancien) Terra r1 D2 2456cfa8-feb0-40c7-9387-b7e36e67449e (8c7cca82..a9e46797 ; avis P-a Same_Completion_Item, P-b
+  Raw_Install_Path, P-c Message_Text, P-d restes) ; runner D2 Haiku 43498a07-885c-4b95-a74e-1f74a36bc366 (VPS
+  @8857fc5f), 2026-12-26. D3 après le verdict D2 (le worktree reste libre pendant la revue, mais une correction D2
+  éventuelle passe avant).
 - Parent 2026-12-26 : si le bare VPS refuse le push non fast-forward, `git push --force-with-lease` de CETTE branche
   de lot (feat/utf8-u5d-help-completion) vers le bare VPS est permis ; jamais de force sur main ni sur une autre
   branche.
