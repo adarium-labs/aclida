@@ -499,6 +499,10 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   puis corriger dans le code sans changer l'API décidée (Render reste UTF_8_String au sommet) : par ex. accumuler
   dans un Stored_String passé in out le long de la récursion au lieu de retours par valeur à chaque niveau. Décision
   de forme interne → avis Codex aveugle après diagnostic.
+- (archivé) Diagnostic Sonnet 1c9c0fe6 : PAS de problème de pile ; bogue de la sonde migrée (`Ignored :
+  UTF_8_String := ""` → Constraint_Error, avalé par `when Storage_Error`) ; --help imbriqué < 1 MiB ; trames
+  inchangées. → A-U5d-D3-1 (question close, fait démenti). Ma position « corriger dans le code de production »
+  reposait sur le fait faux : la correction est dans la SONDE (migration incorrecte), pas un masquage.
 - (ancien) Terra r1 D2 2456cfa8-feb0-40c7-9387-b7e36e67449e (8c7cca82..a9e46797 ; avis P-a Same_Completion_Item, P-b
   Raw_Install_Path, P-c Message_Text, P-d restes) ; runner D2 Haiku 43498a07-885c-4b95-a74e-1f74a36bc366 (VPS
   @8857fc5f), 2026-12-26. D3 après le verdict D2 (le worktree reste libre pendant la revue, mais une correction D2

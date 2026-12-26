@@ -550,3 +550,13 @@ changement d'API ; sinon option 2 avec justification écrite dans le test.
 
 **Sans réponse.** Le commit `96f3f4ed` reste local, non poussé ; la sonde 8 MiB reste en échec ; `gmake test` complet
 (e2e, autres crates) n'est pas relancé ; la passe de revue et le `pre-review` attendent cette décision.
+
+**A-U5d-D3-1 (orchestrateur, 2026-12-26) : question close par diagnostic, sans décision humaine (fait démenti).**
+Diagnostic Sonnet 1c9c0fe6 : AUCUN dépassement de pile. La sonde migrée déclare `Ignored : UTF_8_String := ""`
+(chaîne de longueur 0, contrainte par son initialisation) ; toute affectation non vide lève `Constraint_Error`, que le
+handler de la tâche (`when Storage_Error` seul) transforme en échec silencieux annoncé comme dépassement de pile.
+Mesures : pile secondaire dynamique (runtime GNAT 16.1.0, `Sec_Stack_Dynamic = True`, hors Storage_Size de la tâche) ;
+le --help imbriqué tient en 1 MiB (échec seulement à 256 KiB), marge ≥ 8 × sous 8 MiB ; aucune trame grossie
+(max 3,9 Ko). Correction : migrer correctement la sonde (accumulateur `Stored_String` ou Unbounded local) et rendre
+son handler fidèle (`when others`, exception exposée dans l'assertion). Options 1 (pile du binder) et 2 (affaiblir la
+sonde) du codeur : non retenues.
