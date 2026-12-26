@@ -1496,18 +1496,22 @@ is
          Emit_Type_Info (H_Level + 2, "x-aclida-type", Info);
          if First_Length > 0 then
             Emit_Str
-              (H_Level + 2, "x-aclida-delimiter", Delimiters (Delimiters'First .. Delimiters'First + First_Length - 1));
+              (H_Level + 2,
+               "x-aclida-delimiter",
+               Delimiters (Delimiters'First .. Delimiters'First + (First_Length - 1)));
             if Delimiters'Length > First_Length then
                Emit_Open (H_Level + 2, "x-aclida-delimiter-alternatives", "[");
                declare
                   Position : Positive := Delimiters'First + First_Length;
                begin
-                  while Position <= Delimiters'Last loop
+                  loop
                      declare
-                        Length : constant Positive := Sequence_Length (Position);
+                        Length     : constant Positive := Sequence_Length (Position);
+                        Last_Octet : constant Positive := Position + (Length - 1);
                      begin
-                        Emit_Element (H_Level + 3, Delimiters (Position .. Position + Length - 1));
-                        Position := Position + Length;
+                        Emit_Element (H_Level + 3, Delimiters (Position .. Last_Octet));
+                        exit when Last_Octet = Delimiters'Last;
+                        Position := Last_Octet + 1;
                      end;
                   end loop;
                end;
