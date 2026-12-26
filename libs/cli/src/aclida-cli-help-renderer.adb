@@ -26,7 +26,6 @@ with Ada.Unchecked_Deallocation;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.Help.List_Layout;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Style_Seam;
 with Aclida.CLI.Text_Seam;
 with Aclida.Style;

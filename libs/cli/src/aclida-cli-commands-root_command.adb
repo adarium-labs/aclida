@@ -10504,7 +10504,10 @@ package body Aclida.CLI.Commands.Root_Command is
                           [1 => I18n_Calls.To_Param (Detection.Backend.Name),
                            2 => I18n_Calls.To_Param (Detection.Backend.Minimum_Version)],
                         Default =>
-                          "the minimum version is " & Detection.Backend.Name & " " & Detection.Backend.Minimum_Version));
+                          "the minimum version is "
+                          & Detection.Backend.Name
+                          & " "
+                          & Detection.Backend.Minimum_Version));
                   Builtin_Failure (Context, D);
                end;
                return;
@@ -10566,7 +10569,7 @@ package body Aclida.CLI.Commands.Root_Command is
                  (Context,
                   Diag.Error
                     ("completion-error",
-                     To_String_Type (Selected.Unsupported_Message (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name)))));
+                     Selected.Unsupported_Message (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name))));
                return;
             end if;
 

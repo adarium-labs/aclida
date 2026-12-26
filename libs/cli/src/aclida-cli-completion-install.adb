@@ -12,7 +12,6 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Text_Seam;
 with Aclida.OS_Ingress;
 with Aclida.CLI.Env_Text;
-with String_Types;
 
 package body Aclida.CLI.Completion.Install is
 

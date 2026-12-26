@@ -12,7 +12,6 @@ with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Types;
 with Aclida.Containers.String_Vectors;
-with String_Types;
 
 with Aclida.UTF_8_Storage;
 
