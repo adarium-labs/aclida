@@ -100,6 +100,13 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
     aveugle, SANS question humaine, à trois conditions : aucun appelant réel touché, un test, cas listé au rapport
     de merge (§ décisions sans l'humain). Tout autre changement de contrat public reste une question humaine.
     (Q-U5d-P4-2 n'en relève pas : c'est une exception à l'AoRTE / un contrat de capacité, pas une Pre locale.)
+25. (parent 2026-12-26) Tout NOUVEAU type ou sous-programme PUBLIC non prévu par le plan/ADR → question humaine
+    AVANT le commit, même avec consensus Codex.
+26. (parent 2026-12-26) `gmake test` complet dans les packets via ctx_shell avec timeout_ms 3600000, au premier
+    plan, sous flock, -j2 (setsid refusé ; RAM locale 16 Go).
+27. (parent 2026-12-26) check-coverage au VPS dès la fin de D4, AVANT la clôture ; ci-local-fast toujours au VPS,
+    jamais en local ; aucune branche-repère avec worktree VPS sans la signaler au parent ; disque VPS > 85 % → le
+    prévenir.
 22. (leçon P2 fix r1) Chaque packet codeur exige build/test au PREMIER PLAN dans le tour, jamais de fin de tour
     pendant qu'une commande tourne (un codeur a fini sur un test en arrière-plan au log vide).
 
@@ -386,6 +393,18 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
 - (archivé) Runner P1 0e36375d : VPS run 8fe5f673 @364276a8, state=ok gate_rc=0 ; build-dev 0, test-cli 0
   (3277/3277), e2e 0, prove 0, prove-diff-cli 0 (111 = 111, NEW 0). Vérifié par moi (final.rc 0, report local).
   P1 = oracle-passed.
+
+## Journal post-U5c (2026-12-26)
+- U5c mergé + poussé : main = origin/main = 4bb38d09. Divergence merge-base c60a125f : 217 fichiers.
+- Nouveaux publics U5c (report U5c § f) : `Aclida.CLI.Short_Names` (Short_Name code point, Is_Valid_Short_Name,
+  Optional_Short_Name) ; i18n en UTF-8 (`Tr`, `Tr_Template` (Tr_Template_ST fusionnée), `Tr_Text*`, `Param_Value`,
+  `To_Param`, `Param_Array`, Message_Param_Array retiré) ; CLI_Error privé + Get_Suggestion ; Parse_Diagnostic_Text ;
+  Highlight privé ; Implicit_Count/Has_Delimiters (Option'Class) ; Create_Help_Flag_Fallback RETIRÉE (`-?` invalide) ;
+  Is_Option_Char retirée. Dump_Options.Version_Short_Name et sites Short_Name help/engine/serialization migrés par U5c.
+- Backlog U5c → U5d (report U5c § j) : (a) 4 copies de la conversion code point → texte (`Short_Text`, `Is_Prefix`,
+  2 en ligne) à factoriser ; (b) `Message_Text (…, MAX_INPUT_LENGTH)` dans la complétion : un mot au-delà de la borne
+  est tronqué — à classer ; (c) 5 `Message_Text_Of` dont la source reste String_Type : `Ann.Text` ×2, `Raw_Label`,
+  `Ex.Description`, `Root.Get_Epilogue` (U5d / U5e).
 
 ## Prochaine action
 Partie pré-U5c finie (P1-P5 oracle-passed, tête 24ecc490 gatée). Attendre l'annonce du merge U5c par le parent ;
