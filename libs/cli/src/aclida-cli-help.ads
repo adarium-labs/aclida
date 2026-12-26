@@ -1146,10 +1146,10 @@ private
    --  @param Arity           The arity to describe
    --  @param Required_Marker The style of the required marker
    --  @param Caps            The terminal capabilities to style with
-   --  @return The arity annotation text
+   --  @return The arity annotation text (a definite value: SPARK takes it by assignment)
    function Arity_Description
      (Arity : Ari.Arity; Required_Marker : Aclida.Style.Style_Type; Caps : Termicap.Capabilities.Terminal_Capabilities)
-      return Aclida.UTF_8.UTF_8_String
+      return Annotation_Texts.Annotation_Text
    with Side_Effects;
 
    --  Completion of the visible Is_Built declaration (ADR-0036, decision P8):

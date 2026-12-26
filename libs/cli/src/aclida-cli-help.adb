@@ -514,114 +514,119 @@ is
       --  Both calls below are SPARK-restricted: Termicap.Capabilities.Get
       --  and the Side_Effects function Arity_Description may only be called
       --  as the right-hand side of an assignment (SPARK RM 6.1.11), never as
-      --  an actual parameter or in a return expression.
+      --  an actual parameter, an object initialisation or a return expression.
       Caps : Termicap.Capabilities.Terminal_Capabilities;
+      Text : Annotation_Texts.Annotation_Text;
    begin
       Caps := Termicap.Capabilities.Get;
-      declare
-         Result : constant Aclida.UTF_8.UTF_8_String := Arity_Description (Arity, Required_Marker, Caps);
-      begin
-         return Result;
-      end;
+      Text := Arity_Description (Arity, Required_Marker, Caps);
+      return Annotation_Texts.Value_Of (Text);
    end Get_Arity_Description;
 
    function Arity_Description
      (Arity : Ari.Arity; Required_Marker : Aclida.Style.Style_Type; Caps : Termicap.Capabilities.Terminal_Capabilities)
-      return Aclida.UTF_8.UTF_8_String
+      return Annotation_Texts.Annotation_Text
    with SPARK_Mode => Off
    is
+      --  The text is composed as UTF-8, then carried in the definite
+      --  Annotation_Text so that SPARK callers can take it with a plain
+      --  assignment (SPARK RM 6.1.11).
+      function Compose return Aclida.UTF_8.UTF_8_String is
 
-      --  Decimal image without the leading space 'Image adds (the callback
-      --  path receives trimmed decimals, tech-spec section 4.6.D).
-      function Decimal (N : Natural) return Aclida.UTF_8.UTF_8_String is
-         Img : constant String := Natural'Image (N);
+         --  Decimal image without the leading space 'Image adds (the callback
+         --  path receives trimmed decimals, tech-spec section 4.6.D).
+         function Decimal (N : Natural) return Aclida.UTF_8.UTF_8_String is
+            Img : constant String := Natural'Image (N);
+         begin
+            if Img'Length > 0 and then Img (Img'First) = ' ' then
+               return (Img (Img'First + 1 .. Img'Last));
+            end if;
+            return (Img);
+         end Decimal;
       begin
-         if Img'Length > 0 and then Img (Img'First) = ' ' then
-            return (Img (Img'First + 1 .. Img'Last));
-         end if;
-         return (Img);
-      end Decimal;
-   begin
-      case Arity.Kind is
-         when Ari.Zero_Or_One  =>
-            return (I18n_Calls.Tr ("(optional)", "annotation"));
+         case Arity.Kind is
+            when Ari.Zero_Or_One  =>
+               return (I18n_Calls.Tr ("(optional)", "annotation"));
 
-         when Ari.Zero_Or_More =>
-            return (I18n_Calls.Tr ("(optional, multiple values)", "annotation"));
+            when Ari.Zero_Or_More =>
+               return (I18n_Calls.Tr ("(optional, multiple values)", "annotation"));
 
-         when Ari.One_Or_More  =>
-            return (I18n_Calls.Tr ("(required, 1 or more values)", "annotation"));
-
-         when Ari.Exactly_N    =>
-            if Arity.Exact_Count = 1 then
-               return Aclida.Style.Render (Required_Marker, (I18n_Calls.Tr ("(required)", "annotation")), Caps);
-            else
-               return
-
-                 (I18n_Calls.Tr_Template
-                    (Msgid   => "(required, exactly {0} values)",
-                     Ctxt    => "annotation",
-                     Params  => [1 => I18n_Calls.To_Param ((Decimal (Arity.Exact_Count)))],
-                     Default =>
-
-                        (("(required, exactly") & (Natural'Image (Arity.Exact_Count)) & (" values)"))));
-            end if;
-
-         when Ari.At_Least_N   =>
-            if Arity.Min_Count = 1 then
+            when Ari.One_Or_More  =>
                return (I18n_Calls.Tr ("(required, 1 or more values)", "annotation"));
-            else
-               return
 
-                 (I18n_Calls.Tr_Template
-                    (Msgid   => "(required, at least {0} values)",
-                     Ctxt    => "annotation",
-                     Params  => [1 => I18n_Calls.To_Param ((Decimal (Arity.Min_Count)))],
-                     Default =>
+            when Ari.Exactly_N    =>
+               if Arity.Exact_Count = 1 then
+                  return Aclida.Style.Render (Required_Marker, (I18n_Calls.Tr ("(required)", "annotation")), Caps);
+               else
+                  return
 
-                        (("(required, at least") & (Natural'Image (Arity.Min_Count)) & (" values)"))));
-            end if;
+                    (I18n_Calls.Tr_Template
+                       (Msgid   => "(required, exactly {0} values)",
+                        Ctxt    => "annotation",
+                        Params  => [1 => I18n_Calls.To_Param ((Decimal (Arity.Exact_Count)))],
+                        Default =>
 
-         when Ari.At_Most_N    =>
-            if Arity.Max_Count = 0 then
-               return "";
-            elsif Arity.Max_Count = 1 then
-               return (I18n_Calls.Tr ("(optional)", "annotation"));
-            else
-               return
+                           (("(required, exactly") & (Natural'Image (Arity.Exact_Count)) & (" values)"))));
+               end if;
 
-                 (I18n_Calls.Tr_Template
-                    (Msgid   => "(optional, up to {0} values)",
-                     Ctxt    => "annotation",
-                     Params  => [1 => I18n_Calls.To_Param ((Decimal (Arity.Max_Count)))],
-                     Default =>
+            when Ari.At_Least_N   =>
+               if Arity.Min_Count = 1 then
+                  return (I18n_Calls.Tr ("(required, 1 or more values)", "annotation"));
+               else
+                  return
 
-                        (("(optional, up to") & (Natural'Image (Arity.Max_Count)) & (" values)"))));
-            end if;
+                    (I18n_Calls.Tr_Template
+                       (Msgid   => "(required, at least {0} values)",
+                        Ctxt    => "annotation",
+                        Params  => [1 => I18n_Calls.To_Param ((Decimal (Arity.Min_Count)))],
+                        Default =>
 
-         when Ari.Range_N_M    =>
-            if Arity.Range_Min = 0 and then Arity.Range_Max = 1 then
-               return (I18n_Calls.Tr ("(optional)", "annotation"));
-            elsif Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
-               return Aclida.Style.Render (Required_Marker, (I18n_Calls.Tr ("(required)", "annotation")), Caps);
-            else
-               return
+                           (("(required, at least") & (Natural'Image (Arity.Min_Count)) & (" values)"))));
+               end if;
 
-                 (I18n_Calls.Tr_Template
-                    (Msgid   => "(required, {0} to {1} values)",
-                     Ctxt    => "annotation",
-                     Params  =>
-                       [1 => I18n_Calls.To_Param ((Decimal (Arity.Range_Min))),
-                        2 => I18n_Calls.To_Param ((Decimal (Arity.Range_Max)))],
-                     Default =>
+            when Ari.At_Most_N    =>
+               if Arity.Max_Count = 0 then
+                  return "";
+               elsif Arity.Max_Count = 1 then
+                  return (I18n_Calls.Tr ("(optional)", "annotation"));
+               else
+                  return
 
-                        (("(required,")
-                         & (Natural'Image (Arity.Range_Min))
-                         & (" to")
-                         & (Natural'Image (Arity.Range_Max))
-                         & (" values)"))));
-            end if;
-      end case;
+                    (I18n_Calls.Tr_Template
+                       (Msgid   => "(optional, up to {0} values)",
+                        Ctxt    => "annotation",
+                        Params  => [1 => I18n_Calls.To_Param ((Decimal (Arity.Max_Count)))],
+                        Default =>
+
+                           (("(optional, up to") & (Natural'Image (Arity.Max_Count)) & (" values)"))));
+               end if;
+
+            when Ari.Range_N_M    =>
+               if Arity.Range_Min = 0 and then Arity.Range_Max = 1 then
+                  return (I18n_Calls.Tr ("(optional)", "annotation"));
+               elsif Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
+                  return Aclida.Style.Render (Required_Marker, (I18n_Calls.Tr ("(required)", "annotation")), Caps);
+               else
+                  return
+
+                    (I18n_Calls.Tr_Template
+                       (Msgid   => "(required, {0} to {1} values)",
+                        Ctxt    => "annotation",
+                        Params  =>
+                          [1 => I18n_Calls.To_Param ((Decimal (Arity.Range_Min))),
+                           2 => I18n_Calls.To_Param ((Decimal (Arity.Range_Max)))],
+                        Default =>
+
+                           (("(required,")
+                            & (Natural'Image (Arity.Range_Min))
+                            & (" to")
+                            & (Natural'Image (Arity.Range_Max))
+                            & (" values)"))));
+               end if;
+         end case;
+      end Compose;
+   begin
+      return Annotation_Texts.Make_Text (Compose);
    end Arity_Description;
 
    --  @relation(FUNC-HELP-005) @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-026)

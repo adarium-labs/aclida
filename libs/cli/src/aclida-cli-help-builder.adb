@@ -560,7 +560,9 @@ is
          Arity_S : constant Aclida.UTF_8.UTF_8_String :=
            (if Args.Is_Option (Arg)
             then Get_Option_Arity_Description (Args.Get_Arity (Arg), Args.Is_Required (Arg))
-            else Arity_Description (Args.Get_Arity (Arg), Context.Styles.Required_Marker, Context.Caps));
+            else
+              Annotation_Texts.Value_Of
+                (Arity_Description (Args.Get_Arity (Arg), Context.Styles.Required_Marker, Context.Caps)));
          Ann     : Annotation (Annot_Arity);
       begin
          if Arity_S'Length > 0 then
