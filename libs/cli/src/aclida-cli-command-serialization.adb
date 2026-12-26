@@ -46,22 +46,19 @@
 --    * D8 (self-exclusion): excluded command Ids are skip-those-ids;
 --      the walker never name-matches — @relation(REQ-IRJSON-008).
 --
---  Backend portability (see .opencode/ada-lessons-learned.md,
---  Backend-Agnostic Code checklist):
---    * Character is opaque — only 'Val/'Pos and character
---      literals are used (no Character'Val, no ASCII.* constants).
---    * Aclida.UTF_8.UTF_8_String is built exclusively with "",
---      "&", Aclida.UTF_8.UTF_8_String and From_Character; no
---      Ada.Strings.Unbounded anywhere.
---    * Latin-1 implementation text stays in String parameters (keys,
---      braces, escape sequences); every String/Aclida.UTF_8.UTF_8_String value flow
---      goes through the disambiguated App_T / App_S pair.
+--  Text model (ADR-0045, single UTF-8 representation):
+--    * Every text value is an Aclida.UTF_8.UTF_8_String; the document is
+--      accumulated in an Aclida.UTF_8_Storage.Stored_String.  No global bound
+--      is promised on the document: its capacity is the backlog item KI-045.
+--    * Character is converted only through 'Val/'Pos and character literals.
+--    * Implementation text (keys, braces, escape sequences) is ASCII; no
+--      Ada.Strings.Unbounded is used anywhere.
 --
---  AoRTE: the document is accumulated in an unbounded Aclida.UTF_8.UTF_8_String; every
---  feed table read here is either bounded by its own Count (checked by the
---  builders' preconditions) or an unbounded container; recursion follows
---  the registry tree (depth-capped) and the described rule trees (finite,
---  children before parents).
+--  AoRTE: the document is accumulated in a Stored_String; every feed table
+--  read here is either bounded by its own Count (checked by the builders'
+--  preconditions) or an unbounded container; recursion follows the registry
+--  tree (depth-capped) and the described rule trees (finite, children before
+--  parents).
 --
 --  SPARK Status: Not Applicable (SPARK_Mode Off — verification level
 --  NONE per REQ-IRJSON-001; no proof obligations).
@@ -751,7 +748,7 @@ is
       ---------------------------------------------------------------------------
 
       --  A UTF-8 text of Count '-' characters ("--" long / "-" short
-      --  spelling), built with backend-agnostic operators only.
+      --  spelling), built with UTF-8 operators only.
       function Dash_Run (Count : Natural) return Aclida.UTF_8.UTF_8_String is
          Result : Aclida.UTF_8_Storage.Stored_String;
       begin
@@ -1036,16 +1033,15 @@ is
       --  Buffer Primitives
       ---------------------------------------------------------------------------
 
-      --  Append Latin-1 implementation text (indentation, keys, braces,
-      --  pre-composed escape sequences).  Named distinctly from App_S so
-      --  call sites never face a String/Aclida.UTF_8.UTF_8_String resolution.
+      --  Append ASCII implementation text (indentation, keys, braces,
+      --  pre-composed escape sequences), converted to UTF-8.  Named apart
+      --  from App_S, which takes UTF-8 values.
       procedure App_T (Text : String) is
       begin
          Aclida.UTF_8_Storage.Append (Doc_Buffer, Aclida.UTF_8.UTF_8_String (Text));
       end App_T;
 
-      --  Append UTF-8 text content.  Prefixed operator call per the
-      --  anystrings portability rules.
+      --  Append UTF-8 text content (ADR-0045).
       procedure App_S (Value : Aclida.UTF_8.UTF_8_String) is
       begin
          Aclida.UTF_8_Storage.Append (Doc_Buffer, Value);

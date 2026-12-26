@@ -54,7 +54,7 @@
 --      no runtime state, no side effects, so the dependency is safe.
 --    * D7 (uniform \uXXXX): To_Json_String escapes ALL non-ASCII code points
 --      as \uXXXX (surrogate pairs above 0xFFFF; scalars only, see item 7) on
---      every backend, so output is pure-ASCII UTF-8 and byte-identical across
+--      so output is pure-ASCII UTF-8 and byte-identical across
 --      platforms.  Never raises for inputs of at most Natural'Last / 6 octets
 --      (its precondition; REQ-IRJSON-009; amendment of the uxstring raw-UTF-8
 --      clause owned by DOC-PIVOT).
@@ -78,12 +78,10 @@
 --      by the Alire build (do not edit).
 --    * SPARK verification level for this slice is NONE (REQ-IRJSON-001); the
 --      package is declared SPARK_Mode (Off), following the house pattern for
---      emitter-style units (cf. Aclida.CLI.Environment).  Backend portability
---      of the String_Type machinery still applies to the text the sub-programs
---      hold as String_Type: opaque Character_Type via 'Val/'Pos only,
---      String_Types operators, qualified literals wherever String/String_Type
---      overloads could ambiguous-resolve. To_Json_String takes and returns
---      Aclida.UTF_8.UTF_8_String (ADR-0045).
+--      emitter-style units (cf. Aclida.CLI.Environment).  The text sub-programs
+--      hold is Aclida.UTF_8.UTF_8_String (ADR-0045); Character is converted
+--      only through 'Val/'Pos.  To_Json_String takes and returns
+--      Aclida.UTF_8.UTF_8_String.
 --
 --  External Effects: None (pure computation; no I/O, no environment access)
 --  Thread Safety:   Read-only over its inputs; safe as long as the captured
@@ -113,7 +111,7 @@
 --      captured Id, never emitted in the document
 --      @relation(REQ-IRJSON-008)
 --    - REQ-IRJSON-009: UTF-8 output and JSON structural escaping, uniform
---      \uXXXX across backends @relation(REQ-IRJSON-009)
+--      \uXXXX @relation(REQ-IRJSON-009)
 --    - REQ-IRJSON-010: structural validity, deterministic registration-order
 --      output (golden-pinnable) @relation(REQ-IRJSON-010)
 --    - REQ-IRJSON-014: "x-aclida-occurrences" member on option/flag objects
@@ -204,10 +202,8 @@ package Aclida.CLI.Command.Serialization is
    --  Version / Registration Markers
    ---------------------------------------------------------------------------
 
-   --  Marker spelling detail: these are plain String constants (not
-   --  String_Type) because a String value cannot be spelled as a static
-   --  spec-level String_Type literal on every backend; the emitter echoes
-   --  them verbatim as UTF-8 text and no API surface carries them
+   --  Marker spelling detail: these are plain ASCII String constants; the
+   --  emitter echoes them verbatim as UTF-8 text and no API surface carries them
    --  beyond byte-exact echo (REQ-IRJSON-002/010 golden pinning).
    Opencli_Version_Marker : constant String := "0.1";
 
@@ -695,7 +691,7 @@ package Aclida.CLI.Command.Serialization is
    --
    --  @param Input Fully Assembled dump request (see Make_Dump_Input,
    --               Add_Dump_Arg, Add_Excluded_Command).
-   --  @param Document JSON document text (pure-ASCII UTF-8 on every backend,
+   --  @param Document JSON document text (pure-ASCII UTF-8,
    --          two-space indented, trailing newline); empty when Outcome is
    --          Callback_Raised.
    --  @param Outcome  Ok, or Callback_Raised with the provider's exception.
@@ -757,7 +753,7 @@ package Aclida.CLI.Command.Serialization is
    --
    --  Value is well-formed UTF-8 by its type (UTF_8_String), so no code point
    --  is a surrogate or above U+10FFFF and no replacement step exists.
-   --  Byte-identical to the former String_Type output for well-formed text.
+   --  The dump bytes of well-formed text are pinned by the goldens.
    --
    --  Precondition: Value'Length <= Natural'Last / 6. Each octet of Value
    --  yields at most six octets (U+0000 becomes \u0000), so the escaped text
@@ -815,7 +811,7 @@ private
    end record;
 
    --  The registry snapshot is held on the heap: a Command_Registry is a
-   --  large bounded record (about 6.7 MB under the vss backend), and copies
+   --  large bounded record (about 6.7 MB), and copies
    --  of it on the stack overflowed the main task (KI-037).
    package Registry_Holders is new Ada.Containers.Indefinite_Holders (Cmd.Command_Registry);
 
