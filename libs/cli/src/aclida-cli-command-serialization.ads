@@ -43,8 +43,8 @@
 --      only: no name- or index-based lookup (ADR-0015).
 --    * D2 (public API shape): Dump_Input is private, so a dump is built only
 --      through Make_Dump_Input and the Add_* builders; Dump_Options is the one
---      public record of settings.  Bounded tables are private; String_Type-only
---      public API (ADR-0006).  Excluded-entry names are pre-captured by the
+--      public record of settings.  Bounded tables are private; UTF-8 text only
+--      public API (ADR-0045).  Excluded-entry names are pre-captured by the
 --      consumer, so the serializer performs no command name lookup at all.
 --    * D3 (merge discipline): registry Option_Def entries and feed entries are
 --      merged per command by normalized long/short name; unmatched entries of
@@ -159,7 +159,8 @@ with Aclida.CLI.Value_Providers;
 with Aclida.Errors;
 with Aclida.Results;
 with Aclida.UTF_8;
-with String_Types; use String_Types;
+
+private with Aclida.UTF_8_Storage;
 --  NOTE: Aclida.CLI.Command is NOT withed: this is a child package of
 --  Aclida.CLI.Command, so the parent's declarations are directly visible
 --  (implicit parent withing).  The explicit with would be flagged as an
@@ -206,7 +207,7 @@ package Aclida.CLI.Command.Serialization is
    --  Marker spelling detail: these are plain String constants (not
    --  String_Type) because a String value cannot be spelled as a static
    --  spec-level String_Type literal on every backend; the emitter echoes
-   --  them verbatim via To_String_Type and no API surface carries them
+   --  them verbatim as UTF-8 text and no API surface carries them
    --  beyond byte-exact echo (REQ-IRJSON-002/010 golden pinning).
    Opencli_Version_Marker : constant String := "0.1";
 
@@ -266,16 +267,31 @@ package Aclida.CLI.Command.Serialization is
    --  Command_Id (FUNC-ENV-014): the declaring command, whose node carries
    --  the entry; No_Command = the root (like Dump_Arg_Entry).  Inheritable
    --  True emits "recursive": true (REQ-IRJSON-017).
+   --  Texts of one environment entry (Name, Description, Default, Allowed,
+   --  Default_Hint), stored as UTF-8 (ADR-0045).  Read with the Environment_
+   --  Entry readers and written with its Set_ procedures; the default is the
+   --  empty text of every field.
+   type Environment_Texts is private;
+
    type Environment_Entry is record
-      Name         : String_Type := Empty_String;
-      Description  : String_Type := Empty_String;
-      Default      : String_Type := Empty_String;
-      Allowed      : String_Type := Empty_String;
-      Default_Hint : String_Type := Empty_String;  --  @relation(REQ-IRJSON-018)
-      Command_Id   : Cmd.Command_Id_Extended := Cmd.No_Command;  --  @relation(FUNC-ENV-014)
-      Inheritable  : Boolean := True;  --  @relation(REQ-IRJSON-017)
-      Handle       : Aclida.CLI.Arguments.Nullable_Argument_Access := null;  --  @relation(REQ-IRJSON-013)
+      Texts       : Environment_Texts;
+      Command_Id  : Cmd.Command_Id_Extended := Cmd.No_Command;  --  @relation(FUNC-ENV-014)
+      Inheritable : Boolean := True;  --  @relation(REQ-IRJSON-017)
+      Handle      : Aclida.CLI.Arguments.Nullable_Argument_Access := null;  --  @relation(REQ-IRJSON-013)
    end record;
+
+   --  Readers and writers of the texts of Environment_Entry (empty by default).
+   --  @relation(REQ-IRJSON-013)
+   function Name (Item : Environment_Entry) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Name (Item : in out Environment_Entry; Value : Aclida.UTF_8.UTF_8_String);
+   function Description (Item : Environment_Entry) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Description (Item : in out Environment_Entry; Value : Aclida.UTF_8.UTF_8_String);
+   function Default (Item : Environment_Entry) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Default (Item : in out Environment_Entry; Value : Aclida.UTF_8.UTF_8_String);
+   function Allowed (Item : Environment_Entry) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Allowed (Item : in out Environment_Entry; Value : Aclida.UTF_8.UTF_8_String);
+   function Default_Hint (Item : Environment_Entry) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Default_Hint (Item : in out Environment_Entry; Value : Aclida.UTF_8.UTF_8_String);
 
    type Environment_Array is array (Natural range <>) of Environment_Entry;
 
@@ -300,30 +316,51 @@ package Aclida.CLI.Command.Serialization is
    --  (0 = none).
    type Doc_Fact_Kind is (Fact_See_Also, Fact_File, Fact_Standard, Fact_Bugs, Fact_History, Fact_Custom_Section);
 
+   --  Texts of one documentation fact (Text, Detail), stored as UTF-8.
+   type Doc_Fact_Texts is private;
+
    type Doc_Fact_Entry is record
       Command_Id : Cmd.Command_Id;
       Kind       : Doc_Fact_Kind := Fact_Standard;
-      Text       : String_Type := Empty_String;
-      Detail     : String_Type := Empty_String;
+      Texts      : Doc_Fact_Texts;
       Section    : Natural range 0 .. 9 := 0;
    end record;
 
-   package Doc_Fact_Feed_Vectors is new Ada.Containers.Vectors (Positive, Doc_Fact_Entry);
+   --  Readers and writers of the texts of Doc_Fact_Entry (empty by default).
+   function Text (Item : Doc_Fact_Entry) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Text (Item : in out Doc_Fact_Entry; Value : Aclida.UTF_8.UTF_8_String);
+   function Detail (Item : Doc_Fact_Entry) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Detail (Item : in out Doc_Fact_Entry; Value : Aclida.UTF_8.UTF_8_String);
 
    --  ADR-0035: the application-wide documentation facts of "info"; empty
    --  strings and Man_Section 0 mean "not declared".
+   --  Texts of the application documentation facts, stored as UTF-8.
+   type Info_Doc_Texts is private;
+
    type Info_Doc_Facts is record
-      License_Name       : String_Type := Empty_String;
-      License_Identifier : String_Type := Empty_String;
-      License_Url        : String_Type := Empty_String;
-      Contact_Name       : String_Type := Empty_String;
-      Contact_Url        : String_Type := Empty_String;
-      Contact_Email      : String_Type := Empty_String;
-      Man_Section        : Natural range 0 .. 9 := 0;
-      Man_Title          : String_Type := Empty_String;
-      Man_Source         : String_Type := Empty_String;
-      Man_Manual         : String_Type := Empty_String;
+      Texts       : Info_Doc_Texts;
+      Man_Section : Natural range 0 .. 9 := 0;
    end record;
+
+   --  Readers and writers of the texts of Info_Doc_Facts (empty by default).
+   function License_Name (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_License_Name (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String);
+   function License_Identifier (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_License_Identifier (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String);
+   function License_Url (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_License_Url (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String);
+   function Contact_Name (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Contact_Name (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String);
+   function Contact_Url (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Contact_Url (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String);
+   function Contact_Email (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Contact_Email (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String);
+   function Man_Title (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Man_Title (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String);
+   function Man_Source (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Man_Source (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String);
+   function Man_Manual (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Man_Manual (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String);
 
    --  Outcome of a feed builder that checks its input against the registry
    --  (Q7, human 2026-11-24): success carries True; failure carries the
@@ -346,16 +383,15 @@ package Aclida.CLI.Command.Serialization is
    --  the Root_Id of the request: Make_Dump_Input states it in its
    --  precondition.  The Add_Dump_Arg and Add_Dump_Hook builders are the
    --  checked forms for an owner added after the request is built.
+   --  Texts of Dump_Options (App_Version, Env_Prefix, Help_Long_Name,
+   --  Epilogue), stored as UTF-8 (ADR-0045).  Empty by default.
+   type Dump_Option_Texts is private;
+
    type Dump_Options is record
       --  Application version string (REQ-IRJSON-002 "info.version" source).
-      --  Always emitted (OpenCLI requires it); Empty_String when the
+      --  Always emitted (OpenCLI requires it); "" when the
       --  application declared none — never fabricated.
-      App_Version : String_Type := Empty_String;
-
-      --  Application-level environment prefix at dump time
-      --  ("x-aclida-env-prefix" / effective env-name derivation, D4).
-      --  Empty_String = no prefix (derived env names are disabled).
-      Env_Prefix : String_Type := Empty_String;
+      Texts : Dump_Option_Texts;
 
       --  Root command default occurrence policy at dump time
       --  (REQ-IRJSON-014): resolves the effective policy of options/flags
@@ -369,7 +405,6 @@ package Aclida.CLI.Command.Serialization is
       --  definition is emitted once, on the root, with "recursive": true and
       --  "x-aclida-builtin": true, and skipped on the other commands (the
       --  runtime accepts it everywhere).
-      Help_Long_Name : String_Type := Empty_String;
 
       --  Effective root-only short spelling of the built-in version flag
       --  (follow-up D review).  The version flag object keeps its stable
@@ -382,7 +417,6 @@ package Aclida.CLI.Command.Serialization is
 
       --  ADR-0033 §7 application-wide settings, emitted on info
       --  (REQ-IRJSON-020).  The defaults are the Root_Command defaults.
-      Epilogue          : String_Type := Empty_String;
       Unknown_Mode      : Par.Unknown_Parameter_Mode := Par.Mode_Strict;
       Collected_Warning : Boolean := True;
       Conflict          : Aclida.CLI.Command.Options.Conflict_Strategy := Aclida.CLI.Command.Options.Local_Priority;
@@ -400,6 +434,23 @@ package Aclida.CLI.Command.Serialization is
       --  The owner of a hook must be a command of the walked tree.
       Hooks : Hook_Feed_Vectors.Vector;
    end record;
+
+   --  Readers and writers of the texts of Dump_Options (empty by default).
+   --
+   --  App_Version: application version string (REQ-IRJSON-002 "info.version"
+   --  source), always emitted; "" when the application declared none.
+   --  Env_Prefix: application-level environment prefix at dump time
+   --  ("x-aclida-env-prefix", effective env-name derivation, D4); "" = none.
+   --  Help_Long_Name: long name of the built-in help flag; "" when none.
+   --  Epilogue: application epilogue (REQ-IRJSON-020).
+   function App_Version (Item : Dump_Options) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_App_Version (Item : in out Dump_Options; Value : Aclida.UTF_8.UTF_8_String);
+   function Env_Prefix (Item : Dump_Options) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Env_Prefix (Item : in out Dump_Options; Value : Aclida.UTF_8.UTF_8_String);
+   function Help_Long_Name (Item : Dump_Options) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Help_Long_Name (Item : in out Dump_Options; Value : Aclida.UTF_8.UTF_8_String);
+   function Epilogue (Item : Dump_Options) return Aclida.UTF_8.UTF_8_String;
+   procedure Set_Epilogue (Item : in out Dump_Options; Value : Aclida.UTF_8.UTF_8_String);
 
    --  Dump request assembled by the "__dump-registry" handler and consumed
    --  by Serialize_To_JSON (REQ-IRJSON-001).  Private: a dump is built only
@@ -493,11 +544,15 @@ package Aclida.CLI.Command.Serialization is
    --  Add one usage example of command Command_Id (declaration order is the
    --  order of the calls).  @relation(REQ-IRJSON-016)
    procedure Add_Dump_Example
-     (Input : in out Dump_Input; Command_Id : Cmd.Command_Id; Command : String_Type; Description : String_Type);
+     (Input       : in out Dump_Input;
+      Command_Id  : Cmd.Command_Id;
+      Command     : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String);
 
    --  Add one application metadata pair (root "metadata", ADR-0033 §3).
    --  @relation(REQ-IRJSON-020)
-   procedure Add_Dump_Metadata (Input : in out Dump_Input; Name : String_Type; Value : String_Type);
+   procedure Add_Dump_Metadata
+     (Input : in out Dump_Input; Name : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String);
 
    --  Add one registered hook (info "x-aclida-hooks", ADR-0033 §7), in
    --  registration order.  Command_Id No_Command = a global hook; otherwise
@@ -563,7 +618,7 @@ package Aclida.CLI.Command.Serialization is
    --    - Excluded_Count (Input) < Max_Excluded_Commands.
    --
    --  @relation(REQ-IRJSON-008)
-   procedure Add_Excluded_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Name : String_Type)
+   procedure Add_Excluded_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Name : Aclida.UTF_8.UTF_8_String)
    with Pre => Excluded_Count (Input) < Max_Excluded_Commands;
 
    --  Set the dump feed's author list (REQ-IRJSON-011): replaces any
@@ -607,6 +662,14 @@ package Aclida.CLI.Command.Serialization is
    ---------------------------------------------------------------------------
    --  JSON Emission
    ---------------------------------------------------------------------------
+
+   --  The JSON document a serialization produced (UTF-8, ADR-0045).  Private:
+   --  the only way to read its text is Value, and no caller builds one.
+   type Dump_Document is private;
+
+   --  The document text: pure-ASCII UTF-8 (see Serialize_To_JSON); empty when
+   --  the serialization failed.
+   function Value (Document : Dump_Document) return Aclida.UTF_8.UTF_8_String;
 
    --  Serialize the registry + supplemental feed to the full JSON document.
    --
@@ -652,7 +715,7 @@ package Aclida.CLI.Command.Serialization is
    --  backlog as KI-045 / Track 3), and the internal call of To_Json_String
    --  from Emit_Quoted does not establish its precondition statically.
    procedure Serialize_To_JSON
-     (Input : Dump_Input; Document : out String_Type; Outcome : out Aclida.CLI.Callback_Outcome.Outcome);
+     (Input : Dump_Input; Document : out Dump_Document; Outcome : out Aclida.CLI.Callback_Outcome.Outcome);
 
    --  Registry-only convenience overload.
    --
@@ -675,7 +738,7 @@ package Aclida.CLI.Command.Serialization is
    procedure Serialize_To_JSON
      (Registry : Cmd.Command_Registry;
       Root_Id  : Cmd.Command_Id;
-      Document : out String_Type;
+      Document : out Dump_Document;
       Outcome  : out Aclida.CLI.Callback_Outcome.Outcome)
    with Pre => Natural (Root_Id) <= Cmd.Command_Count (Registry);
 
@@ -712,6 +775,45 @@ package Aclida.CLI.Command.Serialization is
 
 private
 
+   --  Stored texts of the public records (ADR-0045, A9): the readers and
+   --  writers of the package spec are the only access to them.
+   type Dump_Option_Texts is record
+      App_Version    : Aclida.UTF_8_Storage.Stored_String;
+      Env_Prefix     : Aclida.UTF_8_Storage.Stored_String;
+      Help_Long_Name : Aclida.UTF_8_Storage.Stored_String;
+      Epilogue       : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   type Environment_Texts is record
+      Name         : Aclida.UTF_8_Storage.Stored_String;
+      Description  : Aclida.UTF_8_Storage.Stored_String;
+      Default      : Aclida.UTF_8_Storage.Stored_String;
+      Allowed      : Aclida.UTF_8_Storage.Stored_String;
+      Default_Hint : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   type Doc_Fact_Texts is record
+      Text   : Aclida.UTF_8_Storage.Stored_String;
+      Detail : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   type Info_Doc_Texts is record
+      License_Name       : Aclida.UTF_8_Storage.Stored_String;
+      License_Identifier : Aclida.UTF_8_Storage.Stored_String;
+      License_Url        : Aclida.UTF_8_Storage.Stored_String;
+      Contact_Name       : Aclida.UTF_8_Storage.Stored_String;
+      Contact_Url        : Aclida.UTF_8_Storage.Stored_String;
+      Contact_Email      : Aclida.UTF_8_Storage.Stored_String;
+      Man_Title          : Aclida.UTF_8_Storage.Stored_String;
+      Man_Source         : Aclida.UTF_8_Storage.Stored_String;
+      Man_Manual         : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   --  The serialized document text (Dump_Document).
+   type Dump_Document is record
+      Text : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
    --  The registry snapshot is held on the heap: a Command_Registry is a
    --  large bounded record (about 6.7 MB under the vss backend), and copies
    --  of it on the stack overflowed the main task (KI-037).
@@ -726,7 +828,7 @@ private
    --  name lookup while walking (ADR-0015, captured-handle discipline).
    type Excluded_Entry is record
       Id   : Cmd.Command_Id;
-      Name : String_Type := Empty_String;
+      Name : Aclida.UTF_8_Storage.Stored_String;
    end record;
 
    --  Bounded exclusion table (D8: self-exclusion by Id).
@@ -734,7 +836,7 @@ private
 
    --  Bounded author feed table (REQ-IRJSON-011): one slot per registered
    --  author, registration order preserved.
-   type Author_Array is array (1 .. Max_Authors) of String_Type;
+   type Author_Array is array (1 .. Max_Authors) of Aclida.UTF_8_Storage.Stored_String;
 
    --  Unbounded feed storage: every declared entity reaches the dump, none
    --  is dropped for lack of room (REQ-IRJSON-013, AoRTE).
@@ -744,8 +846,8 @@ private
    --  preserved; strings pre-resolved by the caller.
    type Example_Feed_Entry is record
       Command_Id  : Cmd.Command_Id;
-      Command     : String_Type := Empty_String;
-      Description : String_Type := Empty_String;
+      Command     : Aclida.UTF_8_Storage.Stored_String;
+      Description : Aclida.UTF_8_Storage.Stored_String;
    end record;
 
    package Example_Feed_Vectors is new Ada.Containers.Vectors (Positive, Example_Feed_Entry);
@@ -753,8 +855,8 @@ private
    --  ADR-0033 §3: application metadata (Root.Set_Metadata), emitted as the
    --  base "metadata" array of the root command in the caller's order.
    type Metadata_Feed_Entry is record
-      Name  : String_Type := Empty_String;
-      Value : String_Type := Empty_String;
+      Name  : Aclida.UTF_8_Storage.Stored_String;
+      Value : Aclida.UTF_8_Storage.Stored_String;
    end record;
 
    package Metadata_Feed_Vectors is new Ada.Containers.Vectors (Positive, Metadata_Feed_Entry);
@@ -802,6 +904,8 @@ private
 
    package Builtin_Role_Feed_Vectors is new Ada.Containers.Vectors (Positive, Builtin_Role_Entry);
 
+   package Doc_Fact_Feed_Vectors is new Ada.Containers.Vectors (Positive, Doc_Fact_Entry);
+
    --  The request record (see the declaration above).  Every field is written
    --  by Make_Dump_Input or an Add_* builder of this package.
    type Dump_Input is record
@@ -815,10 +919,10 @@ private
       Root_Id : Cmd.Command_Id;
 
       --  Application version string (REQ-IRJSON-002 "info.version" source).
-      App_Version : String_Type := Empty_String;
+      App_Version : Aclida.UTF_8_Storage.Stored_String;
 
       --  Application-level environment prefix at dump time (D4).
-      Env_Prefix : String_Type := Empty_String;
+      Env_Prefix : Aclida.UTF_8_Storage.Stored_String;
 
       --  Number of valid entries in Args (0 .. Max_Registry_Args), in
       --  registration order (mirrors Custom_Args_Record.Count).
@@ -861,7 +965,6 @@ private
 
       --  ADR-0033 §7 application-wide settings, emitted on info
       --  (REQ-IRJSON-020).  The defaults are the Root_Command defaults.
-      Epilogue          : String_Type := Empty_String;
       Unknown_Mode      : Par.Unknown_Parameter_Mode := Par.Mode_Strict;
       Collected_Warning : Boolean := True;
       Conflict          : Aclida.CLI.Command.Options.Conflict_Strategy := Aclida.CLI.Command.Options.Local_Priority;
@@ -881,7 +984,8 @@ private
       --  with "recursive": true and "x-aclida-builtin": true, and skipped
       --  on the other commands (the runtime accepts it everywhere).
       Builtin_Commands : Command_Id_Feed_Vectors.Vector;
-      Help_Long_Name   : String_Type := Empty_String;
+      Help_Long_Name   : Aclida.UTF_8_Storage.Stored_String;
+      Epilogue         : Aclida.UTF_8_Storage.Stored_String;
 
       --  Effective root-only short spelling of the built-in version flag
       --  (follow-up D review).  The version flag object keeps its stable

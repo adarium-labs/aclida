@@ -48,16 +48,16 @@
 --
 --  Backend portability (see .opencode/ada-lessons-learned.md,
 --  Backend-Agnostic Code checklist):
---    * Character_Type is opaque — only 'Val/'Pos and character
+--    * Character is opaque — only 'Val/'Pos and character
 --      literals are used (no Character'Val, no ASCII.* constants).
---    * String_Type is built exclusively with Empty_String,
---      String_Types."&", To_String_Type and From_Character; no
+--    * Aclida.UTF_8.UTF_8_String is built exclusively with "",
+--      "&", Aclida.UTF_8.UTF_8_String and From_Character; no
 --      Ada.Strings.Unbounded anywhere.
 --    * Latin-1 implementation text stays in String parameters (keys,
---      braces, escape sequences); every String/String_Type value flow
+--      braces, escape sequences); every String/Aclida.UTF_8.UTF_8_String value flow
 --      goes through the disambiguated App_T / App_S pair.
 --
---  AoRTE: the document is accumulated in an unbounded String_Type; every
+--  AoRTE: the document is accumulated in an unbounded Aclida.UTF_8.UTF_8_String; every
 --  feed table read here is either bounded by its own Count (checked by the
 --  builders' preconditions) or an unbounded container; recursion follows
 --  the registry tree (depth-capped) and the described rule trees (finite,
@@ -69,7 +69,6 @@
 with Ada.Characters.Handling;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Text_Seam;
-with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Prerequisites;
@@ -82,7 +81,7 @@ with Aclida.CLI.Value_Providers.Handle.Callbacks;
 with Aclida.CLI.Value_Source;
 with Aclida.UTF_8.Case_Mapping;
 with Aclida.UTF_8.Simple_Case;
-with Aclida.UTF_8_Storage;
+with String_Types;
 
 package body Aclida.CLI.Command.Serialization
   with SPARK_Mode => Off
@@ -109,6 +108,37 @@ is
    use type Aclida.CLI.Occurrences.Occurrence_Policy;
    package Env renames Aclida.CLI.Environment;
    package Prep renames Aclida.CLI.Prerequisites;
+   package Type_Text renames Aclida.CLI.Arguments.Type_Info_Text;
+
+   ---------------------------------------------------------------------------
+   --  UTF-8 Text Helpers (ADR-0045)
+   --
+   --  Lengths and indexes count octets.  Every delimiter, name and separator
+   --  tested here is ASCII, and an ASCII octet never occurs inside a
+   --  multi-octet sequence, so the octet tests are exact.
+   ---------------------------------------------------------------------------
+
+   function Octets (Text : Aclida.UTF_8.UTF_8_String) return Natural
+   is (Text'Length);
+
+   function Is_Empty (Text : Aclida.UTF_8.UTF_8_String) return Boolean
+   is (Text'Length = 0);
+
+   function Text_Of (Item : Aclida.UTF_8_Storage.Stored_String) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item));
+
+   --  ASCII letters upper-cased; every other octet (including the continuation
+   --  octets of multi-octet sequences) is kept.
+   function Upper_Ascii (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+      Result : Aclida.UTF_8.UTF_8_String := Text;
+   begin
+      for I in Result'Range loop
+         if Result (I) in 'a' .. 'z' then
+            Result (I) := Character'Val (Character'Pos (Result (I)) - 32);
+         end if;
+      end loop;
+      return Result;
+   end Upper_Ascii;
 
    ---------------------------------------------------------------------------
    --  One-Pass Emitter State
@@ -223,13 +253,13 @@ is
       Input : Dump_Input :=
         (Registry            => Registry_Holders.To_Holder (Registry),
          Root_Id             => Root_Id,
-         App_Version         => Options.App_Version,
-         Env_Prefix          => Options.Env_Prefix,
+         App_Version         => Options.Texts.App_Version,
+         Env_Prefix          => Options.Texts.Env_Prefix,
          Default_Occurrences => Options.Default_Occurrences,
-         Help_Long_Name      => Options.Help_Long_Name,
+         Help_Long_Name      => Options.Texts.Help_Long_Name,
          Version_Short_Name  => Options.Version_Short_Name,
          Info_Docs           => Options.Info_Docs,
-         Epilogue            => Options.Epilogue,
+         Epilogue            => Options.Texts.Epilogue,
          Unknown_Mode        => Options.Unknown_Mode,
          Collected_Warning   => Options.Collected_Warning,
          Conflict            => Options.Conflict,
@@ -279,7 +309,7 @@ is
       return
         Feed_Results.Err
           (Seam.Make_Error
-             (To_String_Type
+             (Aclida.UTF_8.UTF_8_String
                 ("dump feed: "
                  & Kind
                  & " owner "
@@ -310,16 +340,27 @@ is
 
    --  @relation(REQ-IRJSON-016)
    procedure Add_Dump_Example
-     (Input : in out Dump_Input; Command_Id : Cmd.Command_Id; Command : String_Type; Description : String_Type) is
+     (Input       : in out Dump_Input;
+      Command_Id  : Cmd.Command_Id;
+      Command     : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String) is
    begin
       Example_Feed_Vectors.Append
-        (Input.Examples, Example_Feed_Entry'(Command_Id => Command_Id, Command => Command, Description => Description));
+        (Input.Examples,
+         Example_Feed_Entry'
+           (Command_Id  => Command_Id,
+            Command     => Aclida.UTF_8_Storage.To_Stored (Command),
+            Description => Aclida.UTF_8_Storage.To_Stored (Description)));
    end Add_Dump_Example;
 
    --  @relation(REQ-IRJSON-020)
-   procedure Add_Dump_Metadata (Input : in out Dump_Input; Name : String_Type; Value : String_Type) is
+   procedure Add_Dump_Metadata
+     (Input : in out Dump_Input; Name : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String) is
    begin
-      Metadata_Feed_Vectors.Append (Input.Metadata, Metadata_Feed_Entry'(Name => Name, Value => Value));
+      Metadata_Feed_Vectors.Append
+        (Input.Metadata,
+         Metadata_Feed_Entry'
+           (Name => Aclida.UTF_8_Storage.To_Stored (Name), Value => Aclida.UTF_8_Storage.To_Stored (Value)));
    end Add_Dump_Metadata;
 
    --  @relation(REQ-IRJSON-020)
@@ -382,10 +423,10 @@ is
    end Add_Doc_Fact;
 
    --  @relation(REQ-IRJSON-008)
-   procedure Add_Excluded_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Name : String_Type) is
+   procedure Add_Excluded_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Name : Aclida.UTF_8.UTF_8_String) is
    begin
       Input.Excluded_Count := Input.Excluded_Count + 1;
-      Input.Excluded_Commands (Input.Excluded_Count) := (Id => Id, Name => Name);
+      Input.Excluded_Commands (Input.Excluded_Count) := (Id => Id, Name => Aclida.UTF_8_Storage.To_Stored (Name));
    end Add_Excluded_Command;
 
    --  @relation(REQ-IRJSON-011)
@@ -394,7 +435,8 @@ is
       Input.Authors_Count := 0;
       for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Authors)) loop
          Input.Authors_Count := Input.Authors_Count + 1;
-         Input.Authors (Input.Authors_Count) := To_String_Type (Aclida.Containers.String_Vectors.Element (Authors, I));
+         Input.Authors (Input.Authors_Count) :=
+           Aclida.UTF_8_Storage.To_Stored (Aclida.Containers.String_Vectors.Element (Authors, I));
       end loop;
    end Set_Authors;
 
@@ -413,6 +455,167 @@ is
       Environment_Feed_Vectors.Append (Input.Environments, Env);
    end Add_Environment_Entity;
 
+   --  Readers and writers of the public records' texts (ADR-0045, A9).
+   function App_Version (Item : Dump_Options) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.App_Version));
+
+   procedure Set_App_Version (Item : in out Dump_Options; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.App_Version := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_App_Version;
+
+   function Env_Prefix (Item : Dump_Options) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Env_Prefix));
+
+   procedure Set_Env_Prefix (Item : in out Dump_Options; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Env_Prefix := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Env_Prefix;
+
+   function Help_Long_Name (Item : Dump_Options) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Help_Long_Name));
+
+   procedure Set_Help_Long_Name (Item : in out Dump_Options; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Help_Long_Name := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Help_Long_Name;
+
+   function Epilogue (Item : Dump_Options) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Epilogue));
+
+   procedure Set_Epilogue (Item : in out Dump_Options; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Epilogue := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Epilogue;
+
+   function Name (Item : Environment_Entry) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Name));
+
+   procedure Set_Name (Item : in out Environment_Entry; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Name := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Name;
+
+   function Description (Item : Environment_Entry) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Description));
+
+   procedure Set_Description (Item : in out Environment_Entry; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Description := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Description;
+
+   function Default (Item : Environment_Entry) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Default));
+
+   procedure Set_Default (Item : in out Environment_Entry; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Default := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Default;
+
+   function Allowed (Item : Environment_Entry) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Allowed));
+
+   procedure Set_Allowed (Item : in out Environment_Entry; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Allowed := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Allowed;
+
+   function Default_Hint (Item : Environment_Entry) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Default_Hint));
+
+   procedure Set_Default_Hint (Item : in out Environment_Entry; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Default_Hint := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Default_Hint;
+
+   function Text (Item : Doc_Fact_Entry) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Text));
+
+   procedure Set_Text (Item : in out Doc_Fact_Entry; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Text := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Text;
+
+   function Detail (Item : Doc_Fact_Entry) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Detail));
+
+   procedure Set_Detail (Item : in out Doc_Fact_Entry; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Detail := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Detail;
+
+   function License_Name (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.License_Name));
+
+   procedure Set_License_Name (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.License_Name := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_License_Name;
+
+   function License_Identifier (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.License_Identifier));
+
+   procedure Set_License_Identifier (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.License_Identifier := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_License_Identifier;
+
+   function License_Url (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.License_Url));
+
+   procedure Set_License_Url (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.License_Url := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_License_Url;
+
+   function Contact_Name (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Contact_Name));
+
+   procedure Set_Contact_Name (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Contact_Name := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Contact_Name;
+
+   function Contact_Url (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Contact_Url));
+
+   procedure Set_Contact_Url (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Contact_Url := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Contact_Url;
+
+   function Contact_Email (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Contact_Email));
+
+   procedure Set_Contact_Email (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Contact_Email := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Contact_Email;
+
+   function Man_Title (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Man_Title));
+
+   procedure Set_Man_Title (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Man_Title := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Man_Title;
+
+   function Man_Source (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Man_Source));
+
+   procedure Set_Man_Source (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Man_Source := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Man_Source;
+
+   function Man_Manual (Item : Info_Doc_Facts) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Texts.Man_Manual));
+
+   procedure Set_Man_Manual (Item : in out Info_Doc_Facts; Value : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Item.Texts.Man_Manual := Aclida.UTF_8_Storage.To_Stored (Value);
+   end Set_Man_Manual;
+
    ---------------------------------------------------------------------------
    --  JSON Emission Entry Points (REQ-IRJSON-001, REQ-IRJSON-002)
    ---------------------------------------------------------------------------
@@ -423,12 +626,12 @@ is
    --  @relation(REQ-IRJSON-004) @relation(REQ-IRJSON-005) @relation(REQ-IRJSON-006)
    --  @relation(REQ-IRJSON-007) @relation(REQ-IRJSON-008) @relation(REQ-IRJSON-009)
    --  @relation(REQ-IRJSON-010)
-   procedure Serialize_To_JSON (Input : Dump_Input; Document : out String_Type; Outcome : out CO.Outcome) is
+   procedure Serialize_To_JSON (Input : Dump_Input; Document : out Dump_Document; Outcome : out CO.Outcome) is
       --  Every emitter subprogram and every buffer is declared here, so each call has
       --  its own state: no package-level variable is shared between calls or nested
       --  calls (ADR-0042 P-CB; human decision 2026-11-07).
       --  Characters appended so far (REQ-IRJSON-010: deterministic output).
-      Doc_Buffer : String_Type := Empty_String;
+      Doc_Buffer : Aclida.UTF_8_Storage.Stored_String;
 
       --  True until the enclosing container receives its first line; used
       --  to place the separating comma before members 2..N and elements
@@ -443,32 +646,35 @@ is
       --  layer 7; human decision 2026-11-06). Once set, no further provider is
       --  called and the document is discarded. Reset by Serialize_To_JSON.
       Provider_Raised      : Boolean := False;
-      Provider_Exc_Name    : String_Type := Empty_String;
-      Provider_Exc_Message : String_Type := Empty_String;
+      Provider_Exc_Name    : Aclida.UTF_8_Storage.Stored_String;
+      Provider_Exc_Message : Aclida.UTF_8_Storage.Stored_String;
 
       --  Keep the first raise of the serialization (name and message).
-      procedure Note_Raise (Exception_Name : String_Type; Exception_Message : String_Type) is
+      procedure Note_Raise (Exception_Name : Aclida.UTF_8.UTF_8_String; Exception_Message : Aclida.UTF_8.UTF_8_String)
+      is
       begin
          --  Every caller tests Provider_Raised before its provider call and
          --  returns early after a raise, so no raise is recorded yet here: the
          --  first raise is the only one stored (llr_21.26, r3 of KI-048 P7e).
          Provider_Raised := True;
-         Provider_Exc_Name := Exception_Name;
-         Provider_Exc_Message := Exception_Message;
+         Provider_Exc_Name := Aclida.UTF_8_Storage.To_Stored (Exception_Name);
+         Provider_Exc_Message := Aclida.UTF_8_Storage.To_Stored (Exception_Message);
       end Note_Raise;
 
       --  Name of a value provider, read through the Callbacks dispatch (B-CB-1).
       --  Empty once a provider has raised. The caller checks that Provider is not
       --  null.
-      function Value_Name_Of (Provider : Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access) return String_Type
+      function Value_Name_Of
+        (Provider : Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access) return Aclida.UTF_8.UTF_8_String
       is
-         Name        : String_Type := Empty_String;
+         --  The callback dispatch still carries String_Type (its own migration).
+         Name        : String_Types.String_Type;
          Name_Raised : Boolean;
-         Exc_Name    : String_Type := Empty_String;
-         Exc_Message : String_Type := Empty_String;
+         Exc_Name    : String_Types.String_Type;
+         Exc_Message : String_Types.String_Type;
       begin
          if Provider_Raised then
-            return Empty_String;
+            return "";
          end if;
 
          VPC.Try_Name
@@ -478,16 +684,17 @@ is
             Exc_Name,
             Exc_Message);
          if Name_Raised then
-            Note_Raise (Exc_Name, Exc_Message);
-            return Empty_String;
+            Note_Raise (Seam.To_UTF_8_Text (Exc_Name), Seam.To_UTF_8_Text (Exc_Message));
+            return "";
          end if;
 
-         return Name;
+         return Seam.To_UTF_8_Text (Name);
       end Value_Name_Of;
 
       --  Name of a shortcut provider, through the Callbacks dispatch (B-CB-1).
       --  The caller checks that Provider is not null.
-      function Shortcut_Name_Of (Provider : Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access) return String_Type
+      function Shortcut_Name_Of
+        (Provider : Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access) return Aclida.UTF_8.UTF_8_String
       is
          Name_Text   : SPC.Callback_Text;
          Name_Raised : Boolean;
@@ -495,7 +702,7 @@ is
          Exc_Message : SPC.Callback_Text;
       begin
          if Provider_Raised then
-            return Empty_String;
+            return "";
          end if;
 
          SPC.Try_Name
@@ -505,11 +712,11 @@ is
             Exc_Name,
             Exc_Message);
          if Name_Raised then
-            Note_Raise (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message)));
-            return Empty_String;
+            Note_Raise ((SPC.Value (Exc_Name)), (SPC.Value (Exc_Message)));
+            return "";
          end if;
 
-         return To_String_Type (SPC.Value (Name_Text));
+         return (SPC.Value (Name_Text));
       end Shortcut_Name_Of;
 
       --  Token list of a shortcut provider, through the Callbacks dispatch (B-CB-1).
@@ -532,7 +739,7 @@ is
             Exc_Name,
             Exc_Message);
          if List_Raised then
-            Note_Raise (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message)));
+            Note_Raise ((SPC.Value (Exc_Name)), (SPC.Value (Exc_Message)));
             return Shr.Empty_Entries;
          end if;
 
@@ -543,48 +750,43 @@ is
       --  Option Naming Helpers (tech spec §3.2, §8 risk 6)
       ---------------------------------------------------------------------------
 
-      --  A String_Type of Count '-' characters ("--" long / "-" short
+      --  A UTF-8 text of Count '-' characters ("--" long / "-" short
       --  spelling), built with backend-agnostic operators only.
-      function Dash_Run (Count : Natural) return String_Type is
-         Result : String_Type := Empty_String;
+      function Dash_Run (Count : Natural) return Aclida.UTF_8.UTF_8_String is
+         Result : Aclida.UTF_8_Storage.Stored_String;
       begin
          for I in 1 .. Count loop
-            Result := String_Types."&" (Result, '-');
+            Aclida.UTF_8_Storage.Append (Result, "-");
          end loop;
-         return Result;
+         return Text_Of (Result);
       end Dash_Run;
 
       --  "-" & Short for a short-only option name / alias.
       --  The short name is one code point: its text is the UTF-8 of that
       --  code point, never a Character'Val of it (which would corrupt U+0080 and up).
-      function Short_Spelling (Short : Aclida.CLI.Short_Names.Optional_Short_Name) return String_Type is
+      function Short_Spelling (Short : Aclida.CLI.Short_Names.Optional_Short_Name) return Aclida.UTF_8.UTF_8_String is
       begin
-         return
-           String_Types."&"
-             (Dash_Run (1), To_String_Type (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Short))));
+         return "&" (Dash_Run (1), (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Short))));
       end Short_Spelling;
 
       --  Spelling with leading dashes of the stored name normalized away
       --  (registry Option_Def and captured handles store dashless names;
       --  emitting normalizes defensively both ways).
-      function Strip_Leading_Dashes (Name : String_Type) return String_Type is
-         Stored_Length : constant Natural := String_Types.Length (Name);
-         First         : Positive := 1;
-         Result        : String_Type := Empty_String;
+      --  A dash is one octet and never occurs inside a multi-octet sequence,
+      --  so the slice from the first other octet keeps every sequence whole.
+      function Strip_Leading_Dashes (Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+         First : Natural := Name'First;
       begin
-         while First <= Stored_Length and then String_Types.Element (Name, First) = '-' loop
+         while First <= Name'Last and then Name (First) = '-' loop
             First := First + 1;
          end loop;
-         for I in First .. Stored_Length loop
-            Result := String_Types."&" (Result, String_Types.Element (Name, I));
-         end loop;
-         return Result;
+         return Name (First .. Name'Last);
       end Strip_Leading_Dashes;
 
       --  "--" & Long (dashes added if missing; existing ones normalized).
-      function Dashed_Long_Name (Long_Name : String_Type) return String_Type is
+      function Dashed_Long_Name (Long_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
       begin
-         return String_Types."&" (Dash_Run (2), Strip_Leading_Dashes (Long_Name));
+         return "&" (Dash_Run (2), Strip_Leading_Dashes (Long_Name));
       end Dashed_Long_Name;
 
       --  Value-holder placeholder for a long-named option: the option's
@@ -595,38 +797,35 @@ is
       --  Callers pass a non-empty stored long name. Such a name holds a
       --  character other than '-' (Set_Name takes Declarable_Name), so the
       --  leading-dash scan stops inside the name.
-      function Holder_Placeholder (Long_Name : String_Type) return String_Type is
-         Stored_Length : constant Natural := String_Types.Length (Long_Name);
-         Upper_Name    : constant String_Type := String_Types.To_Upper (Long_Name);
-         First         : Positive := 1;
-         Result        : String_Type := Empty_String;
+      function Holder_Placeholder (Long_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+         Upper_Name : constant Aclida.UTF_8.UTF_8_String := Upper_Ascii (Long_Name);
+         First      : Natural := Upper_Name'First;
       begin
-         while String_Types.Element (Upper_Name, First) = '-' loop
+         while First <= Upper_Name'Last and then Upper_Name (First) = '-' loop
             First := First + 1;
          end loop;
-         for I in First .. Stored_Length loop
-            declare
-               C : constant Character_Type := String_Types.Element (Upper_Name, I);
-            begin
-               if C = '-' then
-                  Result := String_Types."&" (Result, '_');
-               else
-                  Result := String_Types."&" (Result, C);
+         declare
+            --  Inner dashes fold to underscores, one octet each (ADR-0045).
+            Result : Aclida.UTF_8.UTF_8_String := Upper_Name (First .. Upper_Name'Last);
+         begin
+            for I in Result'Range loop
+               if Result (I) = '-' then
+                  Result (I) := '_';
                end if;
-            end;
-         end loop;
-         return Result;
+            end loop;
+            return Result;
+         end;
       end Holder_Placeholder;
 
       --  The spelling the help prints for an argument (ADR-0033 §10.5):
       --  "--long" (or "-s" for a short-only option) for an option or a
       --  flag, the name for a positional.
-      function Display_Name (Handle : Args.Argument_Access) return String_Type is
-         Long : constant String_Type := To_String_Type (Args.Get_Long_Name (Handle));
+      function Display_Name (Handle : Args.Argument_Access) return Aclida.UTF_8.UTF_8_String is
+         Long : constant Aclida.UTF_8.UTF_8_String := (Args.Get_Long_Name (Handle));
       begin
          if Args.Is_Argument (Handle) then
-            return To_String_Type (Args.Get_Name (Handle));
-         elsif String_Types.Length (Long) > 0 then
+            return (Args.Get_Name (Handle));
+         elsif Octets (Long) > 0 then
             return Dashed_Long_Name (Long);
          else
             return Short_Spelling (Args.Get_Short_Name (Handle));
@@ -685,12 +884,12 @@ is
       --  ADR-0033 §10.12: the registry-only definition of the built-in help
       --  flag (Dump_Input.Help_Long_Name; "" = no built-in help).
       function Is_Builtin_Help (Def_Rec : Par.Option_Def) return Boolean is
-         Help : constant String_Type := Strip_Leading_Dashes (Walk_Input.Help_Long_Name);
+         Help : constant Aclida.UTF_8.UTF_8_String := Strip_Leading_Dashes (Text_Of (Walk_Input.Help_Long_Name));
       begin
          return
-           String_Types.Length (Help) > 0
+           Octets (Help) > 0
            and then not Def_Rec.Requires_Value
-           and then Strip_Leading_Dashes (To_String_Type (Par.Long_Name (Def_Rec))) = Help;
+           and then Strip_Leading_Dashes ((Par.Long_Name (Def_Rec))) = Help;
       end Is_Builtin_Help;
 
       --  D3: a registry Option_Def and a captured handle name the same
@@ -698,10 +897,10 @@ is
       --  when the short characters match.
       function Same_Option_Key (Def_Rec : Par.Option_Def; Handle : Args.Argument_Access) return Boolean is
          None     : constant Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
-         Def_Long : constant String_Type := Strip_Leading_Dashes (To_String_Type (Par.Long_Name (Def_Rec)));
-         Arg_Long : constant String_Type := Strip_Leading_Dashes (To_String_Type (Args.Get_Long_Name (Handle)));
+         Def_Long : constant Aclida.UTF_8.UTF_8_String := Strip_Leading_Dashes ((Par.Long_Name (Def_Rec)));
+         Arg_Long : constant Aclida.UTF_8.UTF_8_String := Strip_Leading_Dashes ((Args.Get_Long_Name (Handle)));
       begin
-         if String_Types.Length (Def_Long) > 0 and then String_Types.Length (Arg_Long) > 0 then
+         if Octets (Def_Long) > 0 and then Octets (Arg_Long) > 0 then
             return Def_Long = Arg_Long;
          end if;
          return Def_Rec.Short_Name /= None and then Def_Rec.Short_Name = Args.Get_Short_Name (Handle);
@@ -710,17 +909,19 @@ is
       --  D4: the effective (explicit or derived) env name of a feed entry;
       --  "" for a handle the runtime never reads from the environment.
       --  @relation(REQ-IRJSON-006)
-      function Feed_Env_Name (Handle : Args.Argument_Access; Env_Bound : Boolean) return String_Type is
+      function Feed_Env_Name (Handle : Args.Argument_Access; Env_Bound : Boolean) return Aclida.UTF_8.UTF_8_String is
       begin
          if not Env_Bound then
-            return Empty_String;
+            return "";
          end if;
+         --  Environment resolution still takes String_Type (its own migration).
          return
-           Env.Resolve_Effective_Name
-             (Long_Name       => To_String_Type (Args.Get_Long_Name (Handle)),
-              Prefix          => Walk_Input.Env_Prefix,
-              Env_Name        => To_String_Type (Args.Get_Env_Name (Handle)),
-              Env_Is_Explicit => Args.Is_Env_Explicit (Handle));
+           Seam.To_UTF_8_Text
+             (Env.Resolve_Effective_Name
+                (Long_Name       => String_Types.To_String_Type (Args.Get_Long_Name (Handle)),
+                 Prefix          => String_Types.To_String_Type (Text_Of (Walk_Input.Env_Prefix)),
+                 Env_Name        => String_Types.To_String_Type (Args.Get_Env_Name (Handle)),
+                 Env_Is_Explicit => Args.Is_Env_Explicit (Handle)));
       end Feed_Env_Name;
 
       --  The space-separated path of command Id below the dump's root
@@ -730,23 +931,24 @@ is
       --  (Is_Dump_Owner), and the precondition of Make_Dump_Input checks the
       --  owners of the request it is given (llr_21.29), so the climb meets
       --  Root_Id and never leaves the registry.
-      function Command_Path (Id : Cmd.Command_Id) return String_Type is
-         Path    : String_Type := Empty_String;
+      function Command_Path (Id : Cmd.Command_Id) return Aclida.UTF_8.UTF_8_String is
+         Path    : Aclida.UTF_8_Storage.Stored_String;
          Current : Cmd.Command_Id := Id;
       begin
          while Current /= Walk_Input.Root_Id loop
             declare
-               C : constant Cmd.Command := Cmd.Get_Command (Walk_Input.Registry.Constant_Reference, Current);
+               C      : constant Cmd.Command := Cmd.Get_Command (Walk_Input.Registry.Constant_Reference, Current);
+               Joined : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored (Cmd.Get_Name (C));
             begin
-               if String_Types.Length (Path) = 0 then
-                  Path := To_String_Type (Cmd.Get_Name (C));
-               else
-                  Path := String_Types."&" (String_Types."&" (To_String_Type (Cmd.Get_Name (C)), ' '), Path);
+               if not Is_Empty (Text_Of (Path)) then
+                  Aclida.UTF_8_Storage.Append (Joined, " ");
+                  Aclida.UTF_8_Storage.Append (Joined, Text_Of (Path));
                end if;
+               Path := Joined;
                Current := Cmd.Command_Id (Cmd.Get_Parent_Command (Walk_Input.Registry.Constant_Reference, Current));
             end;
          end loop;
-         return Path;
+         return Text_Of (Path);
       end Command_Path;
 
       ---------------------------------------------------------------------------
@@ -755,20 +957,20 @@ is
 
       --  Command_Mode -> x-aclida-parsing-mode image ("direct"|"hybrid"|
       --  "topic"; "normal" is never emitted), mapped explicitly.
-      function Parsing_Mode_Image (Mode : Cmd.Command_Mode) return String_Type
+      function Parsing_Mode_Image (Mode : Cmd.Command_Mode) return Aclida.UTF_8.UTF_8_String
       is (case Mode is
-            when Mode_Normal => To_String_Type ("normal"),
-            when Mode_Direct => To_String_Type ("direct"),
-            when Mode_Hybrid => To_String_Type ("hybrid"),
-            when Mode_Topic  => To_String_Type ("topic"));
+            when Mode_Normal => ("normal"),
+            when Mode_Direct => ("direct"),
+            when Mode_Hybrid => ("hybrid"),
+            when Mode_Topic  => ("topic"));
 
       --  Unknown_Parameter_Mode -> image ("strict"|"permissive"|
       --  "collector").
-      function Unknown_Params_Image (Mode : Par.Unknown_Parameter_Mode) return String_Type
+      function Unknown_Params_Image (Mode : Par.Unknown_Parameter_Mode) return Aclida.UTF_8.UTF_8_String
       is (case Mode is
-            when Par.Mode_Strict     => To_String_Type ("strict"),
-            when Par.Mode_Permissive => To_String_Type ("permissive"),
-            when Par.Mode_Collector  => To_String_Type ("collector"));
+            when Par.Mode_Strict     => ("strict"),
+            when Par.Mode_Permissive => ("permissive"),
+            when Par.Mode_Collector  => ("collector"));
 
       --  Lowercased identifier image (prerequisite kinds, value hints) —
       --  ASCII text handled on the local Latin-1 image only.
@@ -836,17 +1038,17 @@ is
 
       --  Append Latin-1 implementation text (indentation, keys, braces,
       --  pre-composed escape sequences).  Named distinctly from App_S so
-      --  call sites never face a String/String_Type resolution.
+      --  call sites never face a String/Aclida.UTF_8.UTF_8_String resolution.
       procedure App_T (Text : String) is
       begin
-         Doc_Buffer := Doc_Buffer & Text;
+         Aclida.UTF_8_Storage.Append (Doc_Buffer, Aclida.UTF_8.UTF_8_String (Text));
       end App_T;
 
-      --  Append String_Type content.  Prefixed operator call per the
+      --  Append UTF-8 text content.  Prefixed operator call per the
       --  anystrings portability rules.
-      procedure App_S (Value : String_Type) is
+      procedure App_S (Value : Aclida.UTF_8.UTF_8_String) is
       begin
-         Doc_Buffer := String_Types."&" (Doc_Buffer, Value);
+         Aclida.UTF_8_Storage.Append (Doc_Buffer, Value);
       end App_S;
 
       --  Append a non-negative decimal number with minimal digits — no
@@ -934,14 +1136,14 @@ is
       end Emit_Key;
 
       --  One escaped, double-quoted string body (D7 normalization applies).
-      procedure Emit_Quoted (Value : String_Type) is
+      procedure Emit_Quoted (Value : Aclida.UTF_8.UTF_8_String) is
       begin
          App_T (Quote_Char);
-         App_S (To_String_Type (To_Json_String (Seam.Message_Text_Of (Value))));
+         App_S (To_Json_String (Value));
          App_T (Quote_Char);
       end Emit_Quoted;
 
-      procedure Emit_Str (Level : Natural; Key : String; Value : String_Type) is
+      procedure Emit_Str (Level : Natural; Key : String; Value : Aclida.UTF_8.UTF_8_String) is
       begin
          Emit_Key (Level, Key);
          Emit_Quoted (Value);
@@ -950,7 +1152,7 @@ is
       --  A string member from Latin-1 implementation text (fixed images).
       procedure Emit_Image (Level : Natural; Key : String; Image : String) is
       begin
-         Emit_Str (Level, Key, To_String_Type (Image));
+         Emit_Str (Level, Key, (Image));
       end Emit_Image;
 
       procedure Emit_Bool (Level : Natural; Key : String; Flag : Boolean) is
@@ -1003,7 +1205,7 @@ is
       end Open_Node_Line;
 
       --  One quoted string element of an array.
-      procedure Emit_Element (Level : Natural; Value : String_Type) is
+      procedure Emit_Element (Level : Natural; Value : Aclida.UTF_8.UTF_8_String) is
       begin
          Begin_Line (Level);
          Emit_Quoted (Value);
@@ -1014,7 +1216,7 @@ is
       begin
          Emit_Open (Level, Key, "[");
          for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Values)) loop
-            Emit_Element (Level + 1, To_String_Type (Aclida.Containers.String_Vectors.Element (Values, I)));
+            Emit_Element (Level + 1, (Aclida.Containers.String_Vectors.Element (Values, I)));
          end loop;
          Emit_Close (Level, "]");
       end Emit_Str_Array;
@@ -1035,9 +1237,9 @@ is
             return;
          end if;
          Emit_Open (Level, Key, "{");
-         Emit_Str (Level + 1, "name", To_String_Type (Args.Name_Of (Cat.all)));
-         if not String_Types.Is_Empty (To_String_Type (Args.Description_Of (Cat.all))) then
-            Emit_Str (Level + 1, "description", To_String_Type (Args.Description_Of (Cat.all)));
+         Emit_Str (Level + 1, "name", (Args.Name_Of (Cat.all)));
+         if not Is_Empty ((Args.Description_Of (Cat.all))) then
+            Emit_Str (Level + 1, "description", (Args.Description_Of (Cat.all)));
          end if;
          Emit_Close (Level, "}");
       end Emit_Category;
@@ -1096,53 +1298,20 @@ is
          end if;
          Emit_Open (Level, Key, "{");
          Emit_Image (Level + 1, "kind", Kind_Image (Info.Kind));
-         if not String_Types.Is_Empty
-                  (To_String_Type
-                     (Aclida.CLI.Arguments.Type_Info_Text.Text
-                        (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Minimum)))
-         then
-            Emit_Str
-              (Level + 1,
-               "minimum",
-               To_String_Type
-                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Minimum)));
+         if not Is_Empty (Type_Text.Text (Info.Texts, Type_Text.Minimum)) then
+            Emit_Str (Level + 1, "minimum", Type_Text.Text (Info.Texts, Type_Text.Minimum));
          end if;
-         if not String_Types.Is_Empty
-                  (To_String_Type
-                     (Aclida.CLI.Arguments.Type_Info_Text.Text
-                        (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Maximum)))
-         then
-            Emit_Str
-              (Level + 1,
-               "maximum",
-               To_String_Type
-                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Maximum)));
+         if not Is_Empty (Type_Text.Text (Info.Texts, Type_Text.Maximum)) then
+            Emit_Str (Level + 1, "maximum", Type_Text.Text (Info.Texts, Type_Text.Maximum));
          end if;
-         if not String_Types.Is_Empty
-                  (To_String_Type
-                     (Aclida.CLI.Arguments.Type_Info_Text.Text
-                        (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Modulus)))
-         then
-            Emit_Str
-              (Level + 1,
-               "modulus",
-               To_String_Type
-                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Modulus)));
+         if not Is_Empty (Type_Text.Text (Info.Texts, Type_Text.Modulus)) then
+            Emit_Str (Level + 1, "modulus", Type_Text.Text (Info.Texts, Type_Text.Modulus));
          end if;
          if Info.Kind = Args.Kind_Float then
             Emit_Num (Level + 1, "digits", Info.Float_Digits);
          end if;
-         if not String_Types.Is_Empty
-                  (To_String_Type
-                     (Aclida.CLI.Arguments.Type_Info_Text.Text
-                        (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Delta_Image)))
-         then
-            Emit_Str
-              (Level + 1,
-               "delta",
-               To_String_Type
-                 (Aclida.CLI.Arguments.Type_Info_Text.Text
-                    (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Delta_Image)));
+         if not Is_Empty (Type_Text.Text (Info.Texts, Type_Text.Delta_Image)) then
+            Emit_Str (Level + 1, "delta", Type_Text.Text (Info.Texts, Type_Text.Delta_Image));
          end if;
          if Info.Accepts_Radix then
             Emit_Bool (Level + 1, "acceptsRadix", True);
@@ -1156,13 +1325,13 @@ is
             Emit_Open (Level + 1, "values", "[");
             for V of Info.Values loop
                Open_Node_Line (Level + 2);
-               Emit_Str (Level + 3, "value", To_String_Type (Args.Value_Of (V)));
-               Emit_Str (Level + 3, "image", To_String_Type (Args.Image_Of (V)));
+               Emit_Str (Level + 3, "value", (Args.Value_Of (V)));
+               Emit_Str (Level + 3, "image", (Args.Image_Of (V)));
                if Aclida.Containers.String_Vectors.Length (Args.Aliases_Of (V)) > 0 then
                   Emit_Str_Array (Level + 3, "aliases", Args.Aliases_Of (V));
                end if;
-               if not String_Types.Is_Empty (To_String_Type (Args.Description_Of (V))) then
-                  Emit_Str (Level + 3, "description", To_String_Type (Args.Description_Of (V)));
+               if not Is_Empty ((Args.Description_Of (V))) then
+                  Emit_Str (Level + 3, "description", (Args.Description_Of (V)));
                end if;
                Emit_Close (Level + 2, "}");
             end loop;
@@ -1185,40 +1354,19 @@ is
             Emit_Bool (Level + 1, "nonEmpty", True);
          end if;
          if Info.Has_Charset then
-            Emit_Str
-              (Level + 1,
-               "charset",
-               To_String_Type
-                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Charset)));
+            Emit_Str (Level + 1, "charset", Type_Text.Text (Info.Texts, Type_Text.Charset));
          end if;
          if Info.Has_Forbidden_Charset then
-            Emit_Str
-              (Level + 1,
-               "forbiddenCharset",
-               To_String_Type
-                 (Aclida.CLI.Arguments.Type_Info_Text.Text
-                    (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Forbidden_Charset)));
+            Emit_Str (Level + 1, "forbiddenCharset", Type_Text.Text (Info.Texts, Type_Text.Forbidden_Charset));
          end if;
          if Info.Has_Prefix then
-            Emit_Str
-              (Level + 1,
-               "prefix",
-               To_String_Type
-                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Prefix)));
+            Emit_Str (Level + 1, "prefix", Type_Text.Text (Info.Texts, Type_Text.Prefix));
          end if;
          if Info.Has_Suffix then
-            Emit_Str
-              (Level + 1,
-               "suffix",
-               To_String_Type
-                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Suffix)));
+            Emit_Str (Level + 1, "suffix", Type_Text.Text (Info.Texts, Type_Text.Suffix));
          end if;
          if Info.Has_Contains then
-            Emit_Str
-              (Level + 1,
-               "contains",
-               To_String_Type
-                 (Aclida.CLI.Arguments.Type_Info_Text.Text (Info.Texts, Aclida.CLI.Arguments.Type_Info_Text.Contains)));
+            Emit_Str (Level + 1, "contains", Type_Text.Text (Info.Texts, Type_Text.Contains));
          end if;
          if Info.Has_Allowed_Values then
             Emit_Str_Array (Level + 1, "allowedValues", Args.Text_Lists.To_Vector (Info.Allowed_Values));
@@ -1253,17 +1401,17 @@ is
       procedure Emit_Defaults (Level : Natural; Default_Key : String; Hint_Key : String; Handle : Args.Argument_Access)
       is
          Count : constant Natural := Args.Default_Count (Handle);
-         Hint  : constant String_Type := To_String_Type (Args.Get_Default_Hint (Handle));
+         Hint  : constant Aclida.UTF_8.UTF_8_String := (Args.Get_Default_Hint (Handle));
       begin
          if Count = 1 then
-            Emit_Str (Level, Default_Key, To_String_Type (Args.Get_Default_Value (Handle, 1)));
+            Emit_Str (Level, Default_Key, (Args.Get_Default_Value (Handle, 1)));
          elsif Count > 1 then
             Emit_Open (Level, Default_Key, "[");
             for I in 1 .. Count loop
-               Emit_Element (Level + 1, To_String_Type (Args.Get_Default_Value (Handle, I)));
+               Emit_Element (Level + 1, (Args.Get_Default_Value (Handle, I)));
             end loop;
             Emit_Close (Level, "]");
-         elsif not String_Types.Is_Empty (Hint) then
+         elsif not Is_Empty (Hint) then
             Emit_Str (Level, Hint_Key, Hint);
          end if;
       end Emit_Defaults;
@@ -1299,8 +1447,8 @@ is
          if Args.Is_Deprecated (Handle) then
             Emit_Bool (Level, "x-aclida-deprecated", True);
          end if;
-         if not String_Types.Is_Empty (To_String_Type (Args.Get_Deprecation_Message (Handle))) then
-            Emit_Str (Level, "x-aclida-deprecation-message", To_String_Type (Args.Get_Deprecation_Message (Handle)));
+         if not Is_Empty ((Args.Get_Deprecation_Message (Handle))) then
+            Emit_Str (Level, "x-aclida-deprecation-message", (Args.Get_Deprecation_Message (Handle)));
          end if;
       end Emit_Deprecation;
 
@@ -1321,18 +1469,25 @@ is
       procedure Emit_Value_Holder
         (H_Level      : Natural;
          Required     : Boolean;
-         Placeholder  : String_Type;
+         Placeholder  : Aclida.UTF_8.UTF_8_String;
          Min          : Natural;
          Max          : Natural;
          Info         : Args.Type_Info;
-         Delimiters   : String_Type := Empty_String;
+         Delimiters   : Aclida.UTF_8.UTF_8_String := "";
          Word_Capture : Arit.Word_Capture_Mode := Arit.One_Word;
-         Implicit     : String_Type := Empty_String;
+         Implicit     : Aclida.UTF_8.UTF_8_String := "";
          Has_Implicit : Boolean := False)
       is
          use type Arit.Word_Capture_Mode;
-         Wide     : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Delimiters);
          Accepted : constant Aclida.Containers.String_Vectors.Vector := Accepted_Values (Info);
+
+         --  Octets of the UTF-8 sequence starting at Position (one code point).
+         function Sequence_Length (Position : Positive) return Positive
+         is (Aclida.UTF_8.Case_Mapping.Decode (Delimiters, Position).Step);
+
+         --  The delimiters are one code point each: the first is the delimiter,
+         --  the following ones are its alternatives, in order (ADR-0045).
+         First_Length : constant Natural := (if Is_Empty (Delimiters) then 0 else Sequence_Length (Delimiters'First));
       begin
          Emit_Open (H_Level, "arguments", "[");
          Open_Node_Line (H_Level + 1);
@@ -1343,13 +1498,23 @@ is
             Emit_Str_Array (H_Level + 2, "acceptedValues", Accepted);
          end if;
          Emit_Type_Info (H_Level + 2, "x-aclida-type", Info);
-         if Wide'Length > 0 then
-            Emit_Str (H_Level + 2, "x-aclida-delimiter", From_Wide_Wide_String (Wide (Wide'First .. Wide'First)));
-            if Wide'Length > 1 then
+         if First_Length > 0 then
+            Emit_Str
+              (H_Level + 2, "x-aclida-delimiter", Delimiters (Delimiters'First .. Delimiters'First + First_Length - 1));
+            if Delimiters'Length > First_Length then
                Emit_Open (H_Level + 2, "x-aclida-delimiter-alternatives", "[");
-               for K in Wide'First + 1 .. Wide'Last loop
-                  Emit_Element (H_Level + 3, From_Wide_Wide_String (Wide (K .. K)));
-               end loop;
+               declare
+                  Position : Positive := Delimiters'First + First_Length;
+               begin
+                  while Position <= Delimiters'Last loop
+                     declare
+                        Length : constant Positive := Sequence_Length (Position);
+                     begin
+                        Emit_Element (H_Level + 3, Delimiters (Position .. Position + Length - 1));
+                        Position := Position + Length;
+                     end;
+                  end loop;
+               end;
                Emit_Close (H_Level + 2, "]");
             end if;
             if Word_Capture = Arit.Variadic then
@@ -1382,11 +1547,11 @@ is
       --  The "aliases" member of an option: a long-named option's short
       --  character is its sole alias.
       procedure Emit_Short_Alias
-        (O_Level : Natural; Long : String_Type; Short : Aclida.CLI.Short_Names.Optional_Short_Name)
+        (O_Level : Natural; Long : Aclida.UTF_8.UTF_8_String; Short : Aclida.CLI.Short_Names.Optional_Short_Name)
       is
          None : constant Aclida.CLI.Short_Names.Optional_Short_Name := Aclida.CLI.Short_Names.No_Short;
       begin
-         if String_Types.Length (Long) > 0 and then Short /= None then
+         if Octets (Long) > 0 and then Short /= None then
             Emit_Open (O_Level, "aliases", "[");
             Emit_Element (O_Level + 1, Short_Spelling (Short));
             Emit_Close (O_Level, "]");
@@ -1399,7 +1564,7 @@ is
       procedure Emit_Feed_Option
         (O_Level : Natural; Handle : Args.Argument_Access; Env_Bound : Boolean; Builtin : Boolean)
       is
-         Long            : constant String_Type := To_String_Type (Args.Get_Long_Name (Handle));
+         Long            : constant Aclida.UTF_8.UTF_8_String := (Args.Get_Long_Name (Handle));
          --  The only Builtin feed entry is the root version flag: its object
          --  keeps the stable default 'V', so emit the run-time resolved spelling
          --  (follow-up D review).
@@ -1413,12 +1578,12 @@ is
          --  2026-09-24 amendment (REQ-IRJSON-012): the holder is emitted
          --  whenever the option CONSUMES values (Maximum_Allowed > 0).
          Consumes_Values : constant Boolean := Max > 0;
-         Eff_Env         : constant String_Type := Feed_Env_Name (Handle, Env_Bound);
+         Eff_Env         : constant Aclida.UTF_8.UTF_8_String := Feed_Env_Name (Handle, Env_Bound);
          Policy          : constant Aclida.CLI.Occurrences.Occurrence_Policy :=
            Args.Effective_Occurrences (Handle, Walk_Input.Default_Occurrences);
       begin
          --  name (--long, or -x for short-only entries)
-         if String_Types.Length (Long) > 0 then
+         if Octets (Long) > 0 then
             Emit_Str (O_Level, "name", Dashed_Long_Name (Long));
          else
             Emit_Str (O_Level, "name", Short_Spelling (Short));
@@ -1429,12 +1594,12 @@ is
             Emit_Bool (O_Level, "required", True);
          end if;
 
-         if not String_Types.Is_Empty (To_String_Type (Args.Get_Description (Handle))) then
-            Emit_Str (O_Level, "description", To_String_Type (Args.Get_Description (Handle)));
+         if not Is_Empty ((Args.Get_Description (Handle))) then
+            Emit_Str (O_Level, "description", (Args.Get_Description (Handle)));
          end if;
 
-         if not String_Types.Is_Empty (To_String_Type (Args.Get_Group_ID (Handle))) then
-            Emit_Str (O_Level, "group", To_String_Type (Args.Get_Group_ID (Handle)));
+         if not Is_Empty ((Args.Get_Group_ID (Handle))) then
+            Emit_Str (O_Level, "group", (Args.Get_Group_ID (Handle)));
          end if;
 
          --  @relation(REQ-IRJSON-012) (holder + typed value on the holder)
@@ -1444,14 +1609,13 @@ is
             Emit_Value_Holder
               (O_Level,
                Required     => not Args.Is_Optional_Value (Handle),
-               Placeholder  =>
-                 (if String_Types.Length (Long) > 0 then Holder_Placeholder (Long) else Short_Spelling (Short)),
+               Placeholder  => (if Octets (Long) > 0 then Holder_Placeholder (Long) else Short_Spelling (Short)),
                Min          => Natural'Max (1, Min),
                Max          => Max,
                Info         => Args.Get_Type_Info (Handle.all),
-               Delimiters   => To_String_Type (Args.Get_Delimiters (Handle)),
+               Delimiters   => (Args.Get_Delimiters (Handle)),
                Word_Capture => Args.Get_Word_Capture (Handle),
-               Implicit     => Args.Get_Implicit_Value_As_String (Handle),
+               Implicit     => Seam.To_UTF_8_Text (Args.Get_Implicit_Value_As_String (Handle)),
                Has_Implicit => Args.Implicit_Count (Handle) > 0);
          end if;
 
@@ -1470,7 +1634,7 @@ is
          --  Effective env binding and its allow-empty toggle (REQ-IRJSON-006),
          --  both emitted only when a binding exists; the toggle is explicit
          --  either way (the annex form).
-         if not String_Types.Is_Empty (Eff_Env) then
+         if not Is_Empty (Eff_Env) then
             Emit_Str (O_Level, "x-aclida-env", Eff_Env);
             Emit_Bool (O_Level, "x-aclida-env-allow-empty", Args.Has_Allow_Empty_Env (Handle));
          end if;
@@ -1502,9 +1666,9 @@ is
          --  entity is constrained (ADR-0033 §10.11; the per-value details
          --  live in x-aclida-type.values).
          declare
-            Allowed_S : constant String_Type := To_String_Type (Args.Get_Allowed_Values_Description (Handle.all));
+            Allowed_S : constant Aclida.UTF_8.UTF_8_String := (Args.Get_Allowed_Values_Description (Handle.all));
          begin
-            if not String_Types.Is_Empty (Allowed_S) then
+            if not Is_Empty (Allowed_S) then
                Emit_Str (O_Level, "x-aclida-allowed", Allowed_S);
             end if;
          end;
@@ -1526,28 +1690,27 @@ is
       --  built-in help definition carries "x-aclida-builtin" (ADR-0033
       --  §10.12).
       procedure Emit_Def_Option (O_Level : Natural; Def_Rec : Par.Option_Def; Builtin : Boolean) is
-         Long  : constant String_Type := To_String_Type (Par.Long_Name (Def_Rec));
+         Long  : constant Aclida.UTF_8.UTF_8_String := (Par.Long_Name (Def_Rec));
          Short : constant Aclida.CLI.Short_Names.Optional_Short_Name := Def_Rec.Short_Name;
          --  The declared per-occurrence maximum (Positive'Last = unbounded)
          Max   : constant Natural := (if Def_Rec.Requires_Value then Def_Rec.Max_Values else 0);
       begin
-         if String_Types.Length (Long) > 0 then
+         if Octets (Long) > 0 then
             Emit_Str (O_Level, "name", Dashed_Long_Name (Long));
          else
             Emit_Str (O_Level, "name", Short_Spelling (Short));
          end if;
          Emit_Short_Alias (O_Level, Long, Short);
 
-         if not String_Types.Is_Empty (To_String_Type (Par.Description (Def_Rec))) then
-            Emit_Str (O_Level, "description", To_String_Type (Par.Description (Def_Rec)));
+         if not Is_Empty ((Par.Description (Def_Rec))) then
+            Emit_Str (O_Level, "description", (Par.Description (Def_Rec)));
          end if;
 
          if Def_Rec.Requires_Value then
             Emit_Value_Holder
               (O_Level,
                Required    => True,
-               Placeholder =>
-                 (if String_Types.Length (Long) > 0 then Holder_Placeholder (Long) else Short_Spelling (Short)),
+               Placeholder => (if Octets (Long) > 0 then Holder_Placeholder (Long) else Short_Spelling (Short)),
                Min         => 1,
                Max         => Max,
                Info        => (others => <>));
@@ -1582,15 +1745,15 @@ is
          Ar          : constant Arit.Arity := Args.Get_Arity (Handle);
          Info        : constant Args.Type_Info := Args.Get_Type_Info (Handle.all);
          Accepted    : constant Aclida.Containers.String_Vectors.Vector := Accepted_Values (Info);
-         Arg_Eff_Env : constant String_Type := Feed_Env_Name (Handle, Env_Bound);
-         Allowed_S   : constant String_Type := To_String_Type (Args.Get_Allowed_Values_Description (Handle.all));
+         Arg_Eff_Env : constant Aclida.UTF_8.UTF_8_String := Feed_Env_Name (Handle, Env_Bound);
+         Allowed_S   : constant Aclida.UTF_8.UTF_8_String := (Args.Get_Allowed_Values_Description (Handle.all));
       begin
-         Emit_Str (A_Level, "name", To_String_Type (Args.Get_Name (Handle)));
+         Emit_Str (A_Level, "name", (Args.Get_Name (Handle)));
          if Args.Is_Required (Handle) then
             Emit_Bool (A_Level, "required", True);
          end if;
-         if not String_Types.Is_Empty (To_String_Type (Args.Get_Description (Handle))) then
-            Emit_Str (A_Level, "description", To_String_Type (Args.Get_Description (Handle)));
+         if not Is_Empty ((Args.Get_Description (Handle))) then
+            Emit_Str (A_Level, "description", (Args.Get_Description (Handle)));
          end if;
          Emit_Arity (A_Level, Arit.Minimum_Required (Ar), Arit.Maximum_Allowed (Ar));
          if Aclida.Containers.String_Vectors.Length (Accepted) > 0 then
@@ -1601,7 +1764,7 @@ is
          --  annotation parity with the help pipeline's positional rows, with
          --  its allow-empty toggle, explicit either way like an option's
          --  (REQ-IRJSON-006).
-         if not String_Types.Is_Empty (Arg_Eff_Env) then
+         if not Is_Empty (Arg_Eff_Env) then
             Emit_Str (A_Level, "x-aclida-env", Arg_Eff_Env);
             Emit_Bool (A_Level, "x-aclida-env-allow-empty", Args.Has_Allow_Empty_Env (Handle));
          end if;
@@ -1609,8 +1772,8 @@ is
             Emit_Bool (A_Level, "hidden", True);
          end if;
          --  Base display tag, as on options (ADR-0033 §11).
-         if not String_Types.Is_Empty (To_String_Type (Args.Get_Group_ID (Handle))) then
-            Emit_Str (A_Level, "group", To_String_Type (Args.Get_Group_ID (Handle)));
+         if not Is_Empty ((Args.Get_Group_ID (Handle))) then
+            Emit_Str (A_Level, "group", (Args.Get_Group_ID (Handle)));
          end if;
          Emit_Category (A_Level, "x-aclida-category", Args.Get_Category (Handle));
          if Args.Is_Sensitive (Handle) then
@@ -1618,7 +1781,7 @@ is
          end if;
          Emit_Completion (A_Level, Handle);
          Emit_Defaults (A_Level, "x-aclida-default", "x-aclida-default-hint", Handle);
-         if not String_Types.Is_Empty (Allowed_S) then
+         if not Is_Empty (Allowed_S) then
             Emit_Str (A_Level, "x-aclida-allowed", Allowed_S);
          end if;
          Emit_Deprecation (A_Level, Handle);
@@ -1629,17 +1792,17 @@ is
       --  @relation(REQ-IRJSON-013) @relation(REQ-IRJSON-017)
       procedure Emit_Environment_Entry (E_Level : Natural; E : Environment_Entry) is
       begin
-         Emit_Str (E_Level, "name", E.Name);
-         if not String_Types.Is_Empty (E.Description) then
-            Emit_Str (E_Level, "description", E.Description);
+         Emit_Str (E_Level, "name", Name (E));
+         if not Is_Empty (Description (E)) then
+            Emit_Str (E_Level, "description", Description (E));
          end if;
          if E.Handle /= null then
             declare
                Handle    : constant Args.Argument_Access := E.Handle;
-               Allowed_S : constant String_Type := To_String_Type (Args.Get_Allowed_Values_Description (Handle.all));
+               Allowed_S : constant Aclida.UTF_8.UTF_8_String := (Args.Get_Allowed_Values_Description (Handle.all));
             begin
                Emit_Defaults (E_Level, "default", "defaultHint", Handle);
-               if not String_Types.Is_Empty (Allowed_S) then
+               if not Is_Empty (Allowed_S) then
                   Emit_Str (E_Level, "allowed", Allowed_S);
                end if;
                Emit_Type_Info (E_Level, "type", Args.Get_Type_Info (Handle.all));
@@ -1658,14 +1821,14 @@ is
                Emit_Category (E_Level, "category", Args.Get_Category (Handle));
             end;
          else
-            if not String_Types.Is_Empty (E.Default) then
-               Emit_Str (E_Level, "default", E.Default);
-            elsif not String_Types.Is_Empty (E.Default_Hint) then
+            if not Is_Empty (Default (E)) then
+               Emit_Str (E_Level, "default", Default (E));
+            elsif not Is_Empty (Default_Hint (E)) then
                --  @relation(REQ-IRJSON-018)
-               Emit_Str (E_Level, "defaultHint", E.Default_Hint);
+               Emit_Str (E_Level, "defaultHint", Default_Hint (E));
             end if;
-            if not String_Types.Is_Empty (E.Allowed) then
-               Emit_Str (E_Level, "allowed", E.Allowed);
+            if not Is_Empty (Allowed (E)) then
+               Emit_Str (E_Level, "allowed", Allowed (E));
             end if;
          end if;
          if E.Inheritable then
@@ -1693,9 +1856,9 @@ is
          end loop;
          if Owner /= Cmd.No_Command then
             declare
-               Path : constant String_Type := Command_Path (Cmd.Command_Id (Owner));
+               Path : constant Aclida.UTF_8.UTF_8_String := Command_Path (Cmd.Command_Id (Owner));
             begin
-               if String_Types.Length (Path) > 0 then
+               if Octets (Path) > 0 then
                   Emit_Str (Level, "command", Path);
                end if;
             end;
@@ -1741,7 +1904,7 @@ is
            (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Value : Aclida.UTF_8.UTF_8_String; Depth : Natural) is
          begin
             Rule_Argument (Op, Arg, Depth);
-            Emit_Str (At_Level (Depth), "value", To_String_Type (Value));
+            Emit_Str (At_Level (Depth), "value", (Value));
          end Rule_Compared;
 
          procedure Rule_Bounded
@@ -1752,8 +1915,8 @@ is
             Depth   : Natural) is
          begin
             Rule_Argument (Op, Arg, Depth);
-            Emit_Str (At_Level (Depth), "minimum", To_String_Type (Minimum));
-            Emit_Str (At_Level (Depth), "maximum", To_String_Type (Maximum));
+            Emit_Str (At_Level (Depth), "minimum", (Minimum));
+            Emit_Str (At_Level (Depth), "maximum", (Maximum));
          end Rule_Bounded;
 
          procedure Rule_Listed
@@ -1762,7 +1925,7 @@ is
             Rule_Argument (Op, Arg, Depth);
             Emit_Open (At_Level (Depth), "values", "[");
             for I in 1 .. Natural (Dsc.Value_Vectors.Length (Values)) loop
-               Emit_Element (At_Level (Depth) + 1, To_String_Type (Dsc.Value_Vectors.Element (Values, I)));
+               Emit_Element (At_Level (Depth) + 1, (Dsc.Value_Vectors.Element (Values, I)));
             end loop;
             Emit_Close (At_Level (Depth), "]");
          end Rule_Listed;
@@ -1777,7 +1940,7 @@ is
          begin
             Emit_Image (At_Level (Depth), "op", Op_Image (Dsc.Op_Fail));
             if Message'Length > 0 then
-               Emit_Str (At_Level (Depth), "message", To_String_Type (Message));
+               Emit_Str (At_Level (Depth), "message", (Message));
             end if;
          end Rule_Fail;
 
@@ -1831,7 +1994,7 @@ is
       begin
          Emit_Image (Level, "kind", Constraint_Kind_Image (R.Origin));
          if Rules.Id_Of (R)'Length > 0 then
-            Emit_Str (Level, "id", To_String_Type (Rules.Id_Of (R)));
+            Emit_Str (Level, "id", (Rules.Id_Of (R)));
          end if;
          Emit_Image
            (Level,
@@ -1841,7 +2004,7 @@ is
                when Rules.Error   => "error",
                when Rules.Fatal   => "fatal"));
          if Rules.Message_Of (R)'Length > 0 then
-            Emit_Str (Level, "message", To_String_Type (Rules.Message_Of (R)));
+            Emit_Str (Level, "message", (Rules.Message_Of (R)));
          end if;
          if R.Origin /= Rules.Origin_Custom then
             Emit_Reference_Array (Level, "members", R.Members);
@@ -1879,10 +2042,10 @@ is
          is (for some F of Walk_Input.Doc_Facts => F.Command_Id = Id and then F.Kind = Kind);
 
          --  "name(section)", or "name" without a section.
-         function Reference (F : Doc_Fact_Entry) return String_Type
+         function Reference (F : Doc_Fact_Entry) return Aclida.UTF_8.UTF_8_String
          is (if F.Section = 0
-             then F.Text
-             else String_Types."&" (F.Text, String'("(" & Character'Val (Character'Pos ('0') + F.Section) & ")")));
+             then Text (F)
+             else "&" (Text (F), String'("(" & Character'Val (Character'Pos ('0') + F.Section) & ")")));
 
          --  An array of the strings of Kind (see-also, standards).
          procedure Emit_Strings (Key : String; Kind : Doc_Fact_Kind) is
@@ -1891,7 +2054,7 @@ is
                Emit_Open (Level, Key, "[");
                for F of Walk_Input.Doc_Facts loop
                   if F.Command_Id = Id and then F.Kind = Kind then
-                     Emit_Element (Level + 1, (if Kind = Fact_See_Also then Reference (F) else F.Text));
+                     Emit_Element (Level + 1, (if Kind = Fact_See_Also then Reference (F) else Text (F)));
                   end if;
                end loop;
                Emit_Close (Level, "]");
@@ -1907,9 +2070,9 @@ is
                for F of Walk_Input.Doc_Facts loop
                   if F.Command_Id = Id and then F.Kind = Kind then
                      Open_Node_Line (Level + 1);
-                     Emit_Str (Level + 2, Text_Key, F.Text);
-                     if not String_Types.Is_Empty (F.Detail) then
-                        Emit_Str (Level + 2, Detail_Key, F.Detail);
+                     Emit_Str (Level + 2, Text_Key, Text (F));
+                     if not Is_Empty (Detail (F)) then
+                        Emit_Str (Level + 2, Detail_Key, Detail (F));
                      end if;
                      Emit_Close (Level + 1, "}");
                   end if;
@@ -1923,7 +2086,7 @@ is
          begin
             for F of Walk_Input.Doc_Facts loop
                if F.Command_Id = Id and then F.Kind = Kind then
-                  Emit_Str (Level, Key, F.Text);
+                  Emit_Str (Level, Key, Text (F));
                end if;
             end loop;
          end Emit_Text;
@@ -1942,42 +2105,38 @@ is
       procedure Emit_Info_Doc_Facts is
          D : Info_Doc_Facts renames Walk_Input.Info_Docs;
 
-         procedure Optional (Level : Natural; Key : String; Value : String_Type) is
+         procedure Optional (Level : Natural; Key : String; Value : Aclida.UTF_8.UTF_8_String) is
          begin
-            if not String_Types.Is_Empty (Value) then
+            if not Is_Empty (Value) then
                Emit_Str (Level, Key, Value);
             end if;
          end Optional;
       begin
-         if not String_Types.Is_Empty (D.License_Name) then
+         if not Is_Empty (License_Name (D)) then
             Emit_Open (2, "license", "{");
-            Emit_Str (3, "name", D.License_Name);
-            Optional (3, "identifier", D.License_Identifier);
-            Optional (3, "url", D.License_Url);
+            Emit_Str (3, "name", License_Name (D));
+            Optional (3, "identifier", License_Identifier (D));
+            Optional (3, "url", License_Url (D));
             Emit_Close (2, "}");
          end if;
-         if not (String_Types.Is_Empty (D.Contact_Name)
-                 and then String_Types.Is_Empty (D.Contact_Url)
-                 and then String_Types.Is_Empty (D.Contact_Email))
+         if not (Is_Empty (Contact_Name (D)) and then Is_Empty (Contact_Url (D)) and then Is_Empty (Contact_Email (D)))
          then
             Emit_Open (2, "contact", "{");
-            Optional (3, "name", D.Contact_Name);
-            Optional (3, "url", D.Contact_Url);
-            Optional (3, "email", D.Contact_Email);
+            Optional (3, "name", Contact_Name (D));
+            Optional (3, "url", Contact_Url (D));
+            Optional (3, "email", Contact_Email (D));
             Emit_Close (2, "}");
          end if;
          if D.Man_Section /= 0
-           or else not (String_Types.Is_Empty (D.Man_Title)
-                        and then String_Types.Is_Empty (D.Man_Source)
-                        and then String_Types.Is_Empty (D.Man_Manual))
+           or else not (Is_Empty (Man_Title (D)) and then Is_Empty (Man_Source (D)) and then Is_Empty (Man_Manual (D)))
          then
             Emit_Open (2, "x-aclida-man", "{");
             if D.Man_Section /= 0 then
                Emit_Num (3, "section", D.Man_Section);
             end if;
-            Optional (3, "title", D.Man_Title);
-            Optional (3, "source", D.Man_Source);
-            Optional (3, "manual", D.Man_Manual);
+            Optional (3, "title", Man_Title (D));
+            Optional (3, "source", Man_Source (D));
+            Optional (3, "manual", Man_Manual (D));
             Emit_Close (2, "}");
          end if;
       end Emit_Info_Doc_Facts;
@@ -1997,19 +2156,19 @@ is
          Used : array (1 .. Max_Registry_Args) of Boolean := [others => False];
       begin
          --  name / description / x-aclida-long-description
-         Emit_Str (Level, "name", To_String_Type (Cmd.Get_Name (C)));
-         if not String_Types.Is_Empty (To_String_Type (Cmd.Get_Description (C))) then
-            Emit_Str (Level, "description", To_String_Type (Cmd.Get_Description (C)));
+         Emit_Str (Level, "name", (Cmd.Get_Name (C)));
+         if not Is_Empty ((Cmd.Get_Description (C))) then
+            Emit_Str (Level, "description", (Cmd.Get_Description (C)));
          end if;
          if Cmd.Has_Long_Description (C) then
-            Emit_Str (Level, "x-aclida-long-description", To_String_Type (Cmd.Get_Long_Description (C)));
+            Emit_Str (Level, "x-aclida-long-description", (Cmd.Get_Long_Description (C)));
          end if;
 
          --  aliases[] in registration order (REQ-IRJSON-003)
          if Cmd.Alias_Count (C) > 0 then
             Emit_Open (Level, "aliases", "[");
             for I in 1 .. Cmd.Alias_Count (C) loop
-               Emit_Element (Level + 1, To_String_Type (Cmd.Get_Alias (C, I)));
+               Emit_Element (Level + 1, (Cmd.Get_Alias (C, I)));
             end loop;
             Emit_Close (Level, "]");
          end if;
@@ -2021,8 +2180,8 @@ is
          if Cmd.Is_Deprecated (C) then
             Emit_Bool (Level, "x-aclida-deprecated", True);
          end if;
-         if not String_Types.Is_Empty (To_String_Type (Cmd.Get_Deprecation_Message (C))) then
-            Emit_Str (Level, "x-aclida-deprecation-message", To_String_Type (Cmd.Get_Deprecation_Message (C)));
+         if not Is_Empty ((Cmd.Get_Deprecation_Message (C))) then
+            Emit_Str (Level, "x-aclida-deprecation-message", (Cmd.Get_Deprecation_Message (C)));
          end if;
 
          --  x-aclida-parsing-mode, omitted for normal (ADR-0033 §3)
@@ -2186,7 +2345,7 @@ is
                begin
                   Open_Node_Line (Level + 1);
                   Emit_Int (Level + 2, "code", Integer (Code_Entry.Code));
-                  Emit_Str (Level + 2, "description", To_String_Type (Entry_Description (Code_Entry)));
+                  Emit_Str (Level + 2, "description", (Entry_Description (Code_Entry)));
                   Emit_Close (Level + 1, "}");
                end;
             end loop;
@@ -2205,9 +2364,9 @@ is
                      Opened := True;
                   end if;
                   Open_Node_Line (Level + 1);
-                  Emit_Str (Level + 2, "command", Ex.Command);
-                  if not String_Types.Is_Empty (Ex.Description) then
-                     Emit_Str (Level + 2, "description", Ex.Description);
+                  Emit_Str (Level + 2, "command", Text_Of (Ex.Command));
+                  if not Is_Empty (Text_Of (Ex.Description)) then
+                     Emit_Str (Level + 2, "description", Text_Of (Ex.Description));
                   end if;
                   Emit_Close (Level + 1, "}");
                end if;
@@ -2223,8 +2382,8 @@ is
             Emit_Open (Level, "metadata", "[");
             for M of Walk_Input.Metadata loop
                Open_Node_Line (Level + 1);
-               Emit_Str (Level + 2, "name", M.Name);
-               Emit_Str (Level + 2, "value", M.Value);
+               Emit_Str (Level + 2, "name", Text_Of (M.Name));
+               Emit_Str (Level + 2, "value", Text_Of (M.Value));
                Emit_Close (Level + 1, "}");
             end loop;
             Emit_Close (Level, "]");
@@ -2262,33 +2421,30 @@ is
                   Emit_Image (Level + 2, "kind", Lowered_Image (Prep.Prerequisite_Kind'Image (P.Kind)));
                   case P.Kind is
                      when Prep.Metadata_Key_Present                =>
-                        Emit_Str (Level + 2, "key", String_Types.To_String_Type (Prep.Metadata_Presence_Key_Of (P)));
+                        Emit_Str (Level + 2, "key", (Prep.Metadata_Presence_Key_Of (P)));
 
                      when Prep.Metadata_Key_Equals                 =>
-                        Emit_Str (Level + 2, "key", String_Types.To_String_Type (Prep.Metadata_Equals_Key_Of (P)));
-                        Emit_Str (Level + 2, "value", String_Types.To_String_Type (Prep.Metadata_Equals_Value_Of (P)));
+                        Emit_Str (Level + 2, "key", (Prep.Metadata_Equals_Key_Of (P)));
+                        Emit_Str (Level + 2, "value", (Prep.Metadata_Equals_Value_Of (P)));
 
                      when Prep.File_Exists | Prep.Directory_Exists =>
-                        Emit_Str (Level + 2, "path", String_Types.To_String_Type (Prep.Path_Of (P)));
+                        Emit_Str (Level + 2, "path", (Prep.Path_Of (P)));
 
                      when Prep.Environment_Variable_Present        =>
-                        Emit_Str
-                          (Level + 2, "variable", String_Types.To_String_Type (Prep.Environment_Presence_Name_Of (P)));
+                        Emit_Str (Level + 2, "variable", (Prep.Environment_Presence_Name_Of (P)));
 
                      when Prep.Environment_Variable_Equals         =>
-                        Emit_Str
-                          (Level + 2, "variable", String_Types.To_String_Type (Prep.Environment_Equals_Name_Of (P)));
-                        Emit_Str
-                          (Level + 2, "value", String_Types.To_String_Type (Prep.Environment_Equals_Value_Of (P)));
+                        Emit_Str (Level + 2, "variable", (Prep.Environment_Equals_Name_Of (P)));
+                        Emit_Str (Level + 2, "value", (Prep.Environment_Equals_Value_Of (P)));
 
                      when Prep.Custom_Predicate                    =>
                         --  Omitted when unnamed, like the other optional texts
-                        if not String_Types.Is_Empty (String_Types.To_String_Type (Prep.Predicate_Name_Of (P))) then
-                           Emit_Str (Level + 2, "predicate", String_Types.To_String_Type (Prep.Predicate_Name_Of (P)));
+                        if not Is_Empty ((Prep.Predicate_Name_Of (P))) then
+                           Emit_Str (Level + 2, "predicate", (Prep.Predicate_Name_Of (P)));
                         end if;
                   end case;
-                  if not String_Types.Is_Empty (String_Types.To_String_Type (Prep.Failure_Message_Of (P))) then
-                     Emit_Str (Level + 2, "message", String_Types.To_String_Type (Prep.Failure_Message_Of (P)));
+                  if not Is_Empty ((Prep.Failure_Message_Of (P))) then
+                     Emit_Str (Level + 2, "message", (Prep.Failure_Message_Of (P)));
                   end if;
                   Emit_Close (Level + 1, "}");
                end;
@@ -2337,20 +2493,20 @@ is
       procedure Emit_Info (Root_C : Cmd.Command) is
       begin
          Emit_Open (1, "info", "{");
-         Emit_Str (2, "title", To_String_Type (Cmd.Get_Name (Root_C)));
-         if not String_Types.Is_Empty (To_String_Type (Cmd.Get_Description (Root_C))) then
-            Emit_Str (2, "summary", To_String_Type (Cmd.Get_Description (Root_C)));
+         Emit_Str (2, "title", (Cmd.Get_Name (Root_C)));
+         if not Is_Empty ((Cmd.Get_Description (Root_C))) then
+            Emit_Str (2, "summary", (Cmd.Get_Description (Root_C)));
          end if;
          --  Base description: the root's long description (ADR-0035)
          --  @relation(REQ-IRJSON-022)
          if Cmd.Has_Long_Description (Root_C) then
-            Emit_Str (2, "description", To_String_Type (Cmd.Get_Long_Description (Root_C)));
+            Emit_Str (2, "description", (Cmd.Get_Long_Description (Root_C)));
          end if;
          --  Required by OpenCLI: always emitted, "" when undeclared.
-         Emit_Str (2, "version", Walk_Input.App_Version);
+         Emit_Str (2, "version", Text_Of (Walk_Input.App_Version));
          Emit_Info_Doc_Facts;
-         if not String_Types.Is_Empty (Walk_Input.Env_Prefix) then
-            Emit_Str (2, "x-aclida-env-prefix", Walk_Input.Env_Prefix);
+         if not Is_Empty (Text_Of (Walk_Input.Env_Prefix)) then
+            Emit_Str (2, "x-aclida-env-prefix", Text_Of (Walk_Input.Env_Prefix));
          end if;
 
          --  Root-only authors facet (REQ-IRJSON-011), registration order,
@@ -2358,14 +2514,14 @@ is
          if Walk_Input.Authors_Count > 0 then
             Emit_Open (2, "x-aclida-authors", "[");
             for I in 1 .. Walk_Input.Authors_Count loop
-               Emit_Element (3, Walk_Input.Authors (I));
+               Emit_Element (3, Text_Of (Walk_Input.Authors (I)));
             end loop;
             Emit_Close (2, "]");
          end if;
 
          --  Application-wide settings (ADR-0033 §7)  @relation(REQ-IRJSON-020)
-         if not String_Types.Is_Empty (Walk_Input.Epilogue) then
-            Emit_Str (2, "x-aclida-epilogue", Walk_Input.Epilogue);
+         if not Is_Empty (Text_Of (Walk_Input.Epilogue)) then
+            Emit_Str (2, "x-aclida-epilogue", Text_Of (Walk_Input.Epilogue));
          end if;
          Emit_Str (2, "x-aclida-unknown-params", Unknown_Params_Image (Walk_Input.Unknown_Mode));
          Emit_Bool (2, "x-aclida-collected-argument-warning", Walk_Input.Collected_Warning);
@@ -2380,7 +2536,7 @@ is
          --  @relation(REQ-IRJSON-020)
          Emit_Open (2, "x-aclida-value-source-precedence", "[");
          for Source in Aclida.CLI.Value_Source.CLI .. Aclida.CLI.Value_Source.Default loop
-            Emit_Element (3, To_String_Type (Kebab_Image (Aclida.CLI.Value_Source.Value_Source'Image (Source))));
+            Emit_Element (3, (Kebab_Image (Aclida.CLI.Value_Source.Value_Source'Image (Source))));
          end loop;
          Emit_Close (2, "]");
 
@@ -2410,10 +2566,10 @@ is
                            Expansion : constant Shr.Token_Vector := Shr.Expansion (Listed, I);
                         begin
                            Open_Node_Line (6);
-                           Emit_Str (7, "alias", To_String_Type (Shr.Token (Listed, I)));
+                           Emit_Str (7, "alias", (Shr.Token (Listed, I)));
                            Emit_Open (7, "expansion", "[");
                            for K in 1 .. Shr.Length (Expansion) loop
-                              Emit_Element (8, To_String_Type (Shr.Element (Expansion, K)));
+                              Emit_Element (8, (Shr.Element (Expansion, K)));
                            end loop;
                            Emit_Close (7, "]");
                            Emit_Close (6, "}");
@@ -2446,9 +2602,9 @@ is
                   Emit_Bool (4, "global", True);
                else
                   declare
-                     Path : constant String_Type := Command_Path (Cmd.Command_Id (H.Command_Id));
+                     Path : constant Aclida.UTF_8.UTF_8_String := Command_Path (Cmd.Command_Id (H.Command_Id));
                   begin
-                     if String_Types.Length (Path) > 0 then
+                     if Octets (Path) > 0 then
                         Emit_Str (4, "command", Path);
                      end if;
                   end;
@@ -2463,10 +2619,10 @@ is
       --  @relation(REQ-IRJSON-004) @relation(REQ-IRJSON-005) @relation(REQ-IRJSON-006)
       --  @relation(REQ-IRJSON-007) @relation(REQ-IRJSON-008) @relation(REQ-IRJSON-009)
       --  @relation(REQ-IRJSON-010)
-      function Emit_Document (Input : Dump_Input) return String_Type is
+      function Emit_Document (Input : Dump_Input) return Aclida.UTF_8.UTF_8_String is
       begin
          Walk_Input := Input;
-         Doc_Buffer := Empty_String;
+         Doc_Buffer := Aclida.UTF_8_Storage.To_Stored ("");
          Current_First := False;
 
          App_T ("{");
@@ -2498,13 +2654,16 @@ is
          Emit_Close (0, "}");
          App_Newline;
 
-         return Doc_Buffer;
+         return Aclida.UTF_8_Storage.Value (Doc_Buffer);
       end Emit_Document;
    begin
-      Document := Emit_Document (Input);
+      Document := (Text => Aclida.UTF_8_Storage.To_Stored (Emit_Document (Input)));
       if Provider_Raised then
-         Document := Empty_String;
-         Outcome := CO.Raised_Outcome (Provider_Exc_Name, Provider_Exc_Message);
+         Document := (Text => Aclida.UTF_8_Storage.To_Stored (""));
+         Outcome :=
+           CO.Raised_Outcome
+             (String_Types.To_String_Type (Text_Of (Provider_Exc_Name)),
+              String_Types.To_String_Type (Text_Of (Provider_Exc_Message)));
       else
          Outcome := CO.Success;
       end if;
@@ -2514,10 +2673,13 @@ is
    --  identity strings, no exclusions; no provider, so the outcome is Ok).
    --  @relation(REQ-IRJSON-001)
    procedure Serialize_To_JSON
-     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Document : out String_Type; Outcome : out CO.Outcome)
+     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Document : out Dump_Document; Outcome : out CO.Outcome)
    is
    begin
       Serialize_To_JSON (Make_Dump_Input (Registry => Registry, Root_Id => Root_Id), Document, Outcome);
    end Serialize_To_JSON;
+
+   function Value (Document : Dump_Document) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Document.Text));
 
 end Aclida.CLI.Command.Serialization;

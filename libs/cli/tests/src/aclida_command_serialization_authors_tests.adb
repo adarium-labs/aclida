@@ -46,8 +46,8 @@ package body Aclida_Command_Serialization_Authors_Tests is
 
    --  The document of a dump that must not report a provider exception: the
    --  outcome is asserted Ok (human decision 2026-11-06, errors as values).
-   function Document (Input : Ser.Dump_Input) return String_Type is
-      Doc     : String_Type;
+   function Document (Input : Ser.Dump_Input) return Ser.Dump_Document is
+      Doc     : Ser.Dump_Document;
       Outcome : CO.Outcome;
    begin
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
@@ -71,20 +71,20 @@ package body Aclida_Command_Serialization_Authors_Tests is
    --  normalizes every non-ASCII code point to a lowercase \uXXXX escape
    --  (decision D7, REQ-IRJSON-009), so Latin-1 comparison of the emitted
    --  text is cross-backend stable and byte-pinnable.
-   function Doc_Contains (Source : String_Type; Pattern : String) return Boolean is
+   function Doc_Contains (Source : Ser.Dump_Document; Pattern : String) return Boolean is
    begin
-      return Ada.Strings.Fixed.Index (To_Latin_1 (Source), Pattern) > 0;
+      return Ada.Strings.Fixed.Index (Ser.Value (Source), Pattern) > 0;
    end Doc_Contains;
 
    --  1-based position of Pattern in the emitted text (0 when absent).
-   function Position_Of (Source : String_Type; Pattern : String) return Natural is
+   function Position_Of (Source : Ser.Dump_Document; Pattern : String) return Natural is
    begin
-      return Ada.Strings.Fixed.Index (To_Latin_1 (Source), Pattern);
+      return Ada.Strings.Fixed.Index (Ser.Value (Source), Pattern);
    end Position_Of;
 
    --  Number of non-overlapping occurrences of Pattern in the emitted text.
-   function Count_Occurrences (Source : String_Type; Pattern : String) return Natural is
-      Text   : constant String := To_Latin_1 (Source);
+   function Count_Occurrences (Source : Ser.Dump_Document; Pattern : String) return Natural is
+      Text   : constant String := Ser.Value (Source);
       From   : Natural := Text'First;
       Count  : Natural := 0;
       Offset : Natural;
@@ -104,8 +104,8 @@ package body Aclida_Command_Serialization_Authors_Tests is
 
    --  Structural validity scanner (REQ-IRJSON-010): brace and bracket
    --  balance outside strings, closed quotes, even string delimiters.
-   procedure Assert_Structurally_Balanced (Doc : String_Type; Message : String) is
-      Text      : constant String := To_Latin_1 (Doc);
+   procedure Assert_Structurally_Balanced (Doc : Ser.Dump_Document; Message : String) is
+      Text      : constant String := Ser.Value (Doc);
       Obj_Open  : Natural := 0;
       Obj_Close : Natural := 0;
       Arr_Open  : Natural := 0;
@@ -347,7 +347,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Input      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       P_Info     : Natural;
       P_Auth     : Natural;
       P_Cmd      : Natural;
@@ -387,9 +387,9 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Two_Command_Reg;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_Id    : constant Cmd.Command_Id := Cmd.Command_Id (1);
-      No_Feed    : constant String_Type := Document (Ser.Make_Dump_Input (Reg, Root_Id));
+      No_Feed    : constant Ser.Dump_Document := Document (Ser.Make_Dump_Input (Reg, Root_Id));
       Input      : Ser.Dump_Input;
-      Doc2       : String_Type;
+      Doc2       : Ser.Dump_Document;
    begin
       --  Zero authors: the key never appears anywhere in the document.
       Assert
@@ -398,7 +398,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
 
       --  Byte-identity with the pre-facet pinned golden fixture.
       Assert
-        (To_Latin_1 (No_Feed) = Golden_Two_Command_Document,
+        (Ser.Value (No_Feed) = Golden_Two_Command_Document,
          "An authorless dump must stay byte-identical to the pre-facet pinned golden document");
 
       --  Feeding an EMPTY author array is the zero-author case, not an
@@ -409,8 +409,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Assert
         (not Doc_Contains (Doc2, """x-aclida-authors"""),
          "An empty fed author list must omit the facet (no empty array)");
-      Assert
-        (To_Latin_1 (Doc2) = Golden_Two_Command_Document, "The empty-author feed must not shift any document byte");
+      Assert (Ser.Value (Doc2) = Golden_Two_Command_Document, "The empty-author feed must not shift any document byte");
    end Test_Authors_Absent_Facet_Omitted;
 
    --  Escaping: an author carrying a non-ASCII (and, where the backend can
@@ -424,7 +423,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Reg_Holder  : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
       Reg         : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Input       : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
-      Doc         : String_Type;
+      Doc         : Ser.Dump_Document;
    begin
       Ser.Set_Authors (Input, Words_Of (Elodie_Utf8));
       Doc := Document (Input);
@@ -449,7 +448,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
            & Character'Val (16#98#)
            & Character'Val (16#80#);
          Input2      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
-         Doc2        : String_Type;
+         Doc2        : Ser.Dump_Document;
       begin
          Ser.Set_Authors (Input2, Words_Of (Astral_Utf8));
          Doc2 := Document (Input2);
@@ -471,7 +470,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Two_Command_Reg;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Input      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       P_Auth     : Natural;
       P_Cmd      : Natural;
    begin
@@ -503,7 +502,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Input      : Ser.Dump_Input;
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       Prev       : Natural;
       Pos        : Natural;
    begin
@@ -545,9 +544,9 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_Id    : constant Cmd.Command_Id := Cmd.Command_Id (1);
-      Before     : constant String_Type := Document (Ser.Make_Dump_Input (Reg, Root_Id));
+      Before     : constant Ser.Dump_Document := Document (Ser.Make_Dump_Input (Reg, Root_Id));
       Input2     : Ser.Dump_Input;
-      After      : String_Type;
+      After      : Ser.Dump_Document;
       P_Info     : constant Natural := Position_Of (Before, """info""");
       P_Cmd_B    : Natural;
       P_Cmd_A    : Natural;
@@ -565,8 +564,8 @@ package body Aclida_Command_Serialization_Authors_Tests is
 
       --  Prologue (everything before info) is untouched ...
       declare
-         Before_Text : constant String := To_Latin_1 (Before);
-         After_Text  : constant String := To_Latin_1 (After);
+         Before_Text : constant String := Ser.Value (Before);
+         After_Text  : constant String := Ser.Value (After);
          Shared      : constant Natural := P_Info - Before_Text'First;
       begin
          Assert

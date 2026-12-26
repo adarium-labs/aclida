@@ -1494,7 +1494,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Merged     : constant Args.Argument_Access :=
         Strs.Create_Option (Short_Name => 'p', Description => "Merged short");
       Input      : Ser.Dump_Input;
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
    begin
       Cmd.Add_Option (Root_C, Sup.Def_Option (Short => 'q', Long => +"", Requires_Value => True));
@@ -1513,13 +1513,12 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Cmd.Add_Subcommand (Reg, Root_Id, Child_C, Child_Id);
       --  The root default policy: registry-only definitions carry it as their
       --  effective policy (llr_21.17).
-      Input :=
-        Ser.Make_Dump_Input
-          (Reg,
-           Root_Id,
-           (Help_Long_Name      => To_String_Type ("help"),
-            Default_Occurrences => Aclida.CLI.Occurrences.Repeatable,
-            others              => <>));
+      declare
+         Options : Ser.Dump_Options := (Default_Occurrences => Aclida.CLI.Occurrences.Repeatable, others => <>);
+      begin
+         Ser.Set_Help_Long_Name (Options, "help");
+         Input := Ser.Make_Dump_Input (Reg, Root_Id, Options);
+      end;
       Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.Command_Id_Extended (Root_Id), Merged);
       --  A captured "help" on the sub-command: its registry help definition
       --  merges with it (emitted there, unlike the unmatched one).
@@ -1530,7 +1529,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
 
       Assert (CO.Is_Ok (Outcome), "the registry-only dump is Ok");
       declare
-         Text : constant String := To_Latin_1 (Doc);
+         Text : constant String := Ser.Value (Doc);
       begin
          --  One option object (name and description of the handle) plus its
          --  value holder, which is named by the same short spelling.
@@ -1580,32 +1579,37 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Left       : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "left-x", Description => "L");
       Right      : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "right-x", Description => "R");
       Input      : Ser.Dump_Input;
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
-      Input := Ser.Make_Dump_Input (Reg, Root_Id, (Info_Docs => (Man_Title => +"Aclida", others => <>), others => <>));
+      declare
+         Options : Ser.Dump_Options;
+      begin
+         Ser.Set_Man_Title (Options.Info_Docs, "Aclida");
+         Input := Ser.Make_Dump_Input (Reg, Root_Id, Options);
+      end;
       --  A constraint with no declaring command is the root's.
       Ser.Add_Dump_Constraint (Input, TR.Requires (Left, Right));
-      Ser.Add_Doc_Fact
-        (Input, (Command_Id => Root_Id, Kind => Ser.Fact_File, Text => +"app.conf", Detail => +"", Section => 0));
-      Ser.Add_Dump_Example (Input, Root_Id, +"docapp run", +"");
-      Ser.Add_Environment_Entity
-        (Input,
-         (Name         => +"STANDALONE_MODE",
-          Description  => To_String_Type (""),
-          Default      => +"",
-          Allowed      => +"fast|slow",
-          Default_Hint => +"fast",
-          Command_Id   => Cmd.No_Command,
-          Inheritable  => True,
-          Handle       => null));
+      declare
+         Fact       : Ser.Doc_Fact_Entry := (Command_Id => Root_Id, Kind => Ser.Fact_File, Texts => <>, Section => 0);
+         Standalone : Ser.Environment_Entry :=
+           (Command_Id => Cmd.No_Command, Inheritable => True, Handle => null, Texts => <>);
+      begin
+         Ser.Set_Text (Fact, "app.conf");
+         Ser.Add_Doc_Fact (Input, Fact);
+         Ser.Add_Dump_Example (Input, Root_Id, "docapp run", "");
+         Ser.Set_Name (Standalone, "STANDALONE_MODE");
+         Ser.Set_Allowed (Standalone, "fast|slow");
+         Ser.Set_Default_Hint (Standalone, "fast");
+         Ser.Add_Environment_Entity (Input, Standalone);
+      end;
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
 
       Assert (CO.Is_Ok (Outcome), "the dump with documentation facts is Ok");
       declare
-         Text : constant String := To_Latin_1 (Doc);
+         Text : constant String := Ser.Value (Doc);
       begin
          Assert (Has (Text, """x-aclida-files"""), "the file fact is emitted: " & Text);
          Assert
@@ -1638,7 +1642,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Root_Id    : Cmd.Command_Id;
       Input      : Ser.Dump_Input;
       Options    : Ser.Dump_Options;
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
 
       procedure Check (Label : String; Contact_Shown : Boolean; Man_Shown : Boolean) is
@@ -1647,39 +1651,39 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          Ser.Serialize_To_JSON (Input, Doc, Outcome);
          Assert (CO.Is_Ok (Outcome), Label & ": the dump is Ok");
          Assert
-           ((Pos (To_Latin_1 (Doc), """contact""") > 0) = Contact_Shown,
+           ((Pos (Ser.Value (Doc), """contact""") > 0) = Contact_Shown,
             Label & ": the contact block is shown exactly when a member is declared");
          Assert
-           ((Pos (To_Latin_1 (Doc), """x-aclida-man""") > 0) = Man_Shown,
+           ((Pos (Ser.Value (Doc), """x-aclida-man""") > 0) = Man_Shown,
             Label & ": the man block is shown exactly when a member is declared");
       end Check;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Check ("all empty", Contact_Shown => False, Man_Shown => False);
 
-      Options.Info_Docs.Contact_Name := +"Name";
+      Ser.Set_Contact_Name (Options.Info_Docs, "Name");
       Check ("contact name alone", Contact_Shown => True, Man_Shown => False);
-      Options.Info_Docs.Contact_Name := +"";
+      Ser.Set_Contact_Name (Options.Info_Docs, "");
 
-      Options.Info_Docs.Contact_Url := +"https://example.invalid";
+      Ser.Set_Contact_Url (Options.Info_Docs, "https://example.invalid");
       Check ("contact url alone", Contact_Shown => True, Man_Shown => False);
-      Options.Info_Docs.Contact_Url := +"";
+      Ser.Set_Contact_Url (Options.Info_Docs, "");
 
-      Options.Info_Docs.Contact_Email := +"contact@example.invalid";
+      Ser.Set_Contact_Email (Options.Info_Docs, "contact@example.invalid");
       Check ("contact email alone", Contact_Shown => True, Man_Shown => False);
-      Options.Info_Docs.Contact_Email := +"";
+      Ser.Set_Contact_Email (Options.Info_Docs, "");
 
-      Options.Info_Docs.Man_Title := +"Title";
+      Ser.Set_Man_Title (Options.Info_Docs, "Title");
       Check ("man title alone", Contact_Shown => False, Man_Shown => True);
-      Options.Info_Docs.Man_Title := +"";
+      Ser.Set_Man_Title (Options.Info_Docs, "");
 
-      Options.Info_Docs.Man_Source := +"source";
+      Ser.Set_Man_Source (Options.Info_Docs, "source");
       Check ("man source alone", Contact_Shown => False, Man_Shown => True);
-      Options.Info_Docs.Man_Source := +"";
+      Ser.Set_Man_Source (Options.Info_Docs, "");
 
-      Options.Info_Docs.Man_Manual := +"manual";
+      Ser.Set_Man_Manual (Options.Info_Docs, "manual");
       Check ("man manual alone", Contact_Shown => False, Man_Shown => True);
-      Options.Info_Docs.Man_Manual := +"";
+      Ser.Set_Man_Manual (Options.Info_Docs, "");
 
       Options.Info_Docs.Man_Section := 1;
       Check ("man section alone", Contact_Shown => False, Man_Shown => True);
@@ -1699,7 +1703,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Root_C     : Cmd.Command := Cmd.Make_Root_Command ("keyapp", "Key fixture");
       Root_Id    : Cmd.Command_Id;
       Input      : Ser.Dump_Input;
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
    begin
       Cmd.Add_Option (Root_C, Sup.Def_Option (Short => 'v', Long => +"verbose", Requires_Value => True));
@@ -1725,7 +1729,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
 
       Assert (CO.Is_Ok (Outcome), "the key-matching dump is Ok");
       declare
-         Text : constant String := To_Latin_1 (Doc);
+         Text : constant String := Ser.Value (Doc);
       begin
          Assert
            (not Has (Text, """name"": ""--verbose"""),
@@ -1755,7 +1759,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Deep_Opt   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "deep-opt", Description => "D");
       Top_Opt    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "top-opt", Description => "T");
       Input      : Ser.Dump_Input;
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -1779,7 +1783,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
 
       Assert (CO.Is_Ok (Outcome), "the deep chain dump is Ok");
       declare
-         Text : constant String := To_Latin_1 (Doc);
+         Text : constant String := Ser.Value (Doc);
       begin
          Assert
            (Has (Text, """command"": """ & Full_Path & """"),
@@ -1795,7 +1799,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
 
       Assert (CO.Is_Ok (Outcome), "the deep chain dump with a hook is Ok");
       declare
-         Text     : constant String := To_Latin_1 (Doc);
+         Text     : constant String := Ser.Value (Doc);
          Hooks_At : constant Natural := Ada.Strings.Fixed.Index (Text, """x-aclida-hooks""");
       begin
          Assert
@@ -1826,7 +1830,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Inner_Opt   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => "inner-opt", Description => "I");
       Input       : Ser.Dump_Input;
       Hook_Status : Ser.Feed_Result;
-      Doc         : String_Type;
+      Doc         : Ser.Dump_Document;
       Outcome     : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Global_C, Global_Id);
@@ -1848,7 +1852,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
 
       Assert (CO.Is_Ok (Outcome), "the inner-root dump is Ok");
       declare
-         Text            : constant String := To_Latin_1 (Doc);
+         Text            : constant String := Ser.Value (Doc);
          Hooks_At        : constant Natural := Ada.Strings.Fixed.Index (Text, """x-aclida-hooks""");
          Root_Command_At : constant Natural := Ada.Strings.Fixed.Index (Text, """command"": {");
          Constraints_At  : constant Natural := Ada.Strings.Fixed.Index (Text, """x-aclida-constraints""");

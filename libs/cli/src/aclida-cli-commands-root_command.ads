@@ -2251,6 +2251,15 @@ private
    package Typed_Rule_Vectors is new
      Ada.Containers.Indefinite_Vectors (Index_Type => Positive, Element_Type => Constraint_Registration);
 
+   --  Documentation facts of the root (ADR-0035), registration order.  Its
+   --  element has private texts, so the instance is declared here rather than
+   --  in the serialization package's visible part.
+   package Doc_Fact_Vectors is new
+     Ada.Containers.Indefinite_Vectors
+       (Index_Type   => Positive,
+        Element_Type => Aclida.CLI.Command.Serialization.Doc_Fact_Entry,
+        "="          => Aclida.CLI.Command.Serialization."=");
+
    ---------------------------------------------------------------------------
    --  Metadata Map
    ---------------------------------------------------------------------------
@@ -2511,7 +2520,7 @@ private
       --  the application-wide ones and the per-command ones, registration
       --  order (unbounded).  @relation(FUNC-DOCF-001) @relation(FUNC-DOCF-003)
       Info_Docs : Aclida.CLI.Command.Serialization.Info_Doc_Facts;
-      Doc_Facts : Aclida.CLI.Command.Serialization.Doc_Fact_Feed_Vectors.Vector;
+      Doc_Facts : Doc_Fact_Vectors.Vector;
 
       --  Generated Environment variables section toggle for help output
       Env_Section_In_Help : Boolean := False;

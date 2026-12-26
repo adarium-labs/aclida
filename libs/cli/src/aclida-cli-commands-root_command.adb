@@ -99,6 +99,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package Ctx renames Aclida.CLI.Context;
    package Opt renames Aclida.CLI.Command.Options;
    package Ser renames Aclida.CLI.Command.Serialization;
+   package Seam renames Aclida.CLI.Text_Seam;
    package Ari renames Aclida.CLI.Arity;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
@@ -2828,9 +2829,9 @@ package body Aclida.CLI.Commands.Root_Command is
       Identifier : String_Type := Empty_String;
       Url        : String_Type := Empty_String) is
    begin
-      Root.Info_Docs.License_Name := Name;
-      Root.Info_Docs.License_Identifier := Identifier;
-      Root.Info_Docs.License_Url := Url;
+      Ser.Set_License_Name (Root.Info_Docs, Seam.To_UTF_8_Text (Name));
+      Ser.Set_License_Identifier (Root.Info_Docs, Seam.To_UTF_8_Text (Identifier));
+      Ser.Set_License_Url (Root.Info_Docs, Seam.To_UTF_8_Text (Url));
    end Set_License;
 
    --  @relation(FUNC-DOCF-001)
@@ -2840,9 +2841,9 @@ package body Aclida.CLI.Commands.Root_Command is
       Url   : String_Type := Empty_String;
       Email : String_Type := Empty_String) is
    begin
-      Root.Info_Docs.Contact_Name := Name;
-      Root.Info_Docs.Contact_Url := Url;
-      Root.Info_Docs.Contact_Email := Email;
+      Ser.Set_Contact_Name (Root.Info_Docs, Seam.To_UTF_8_Text (Name));
+      Ser.Set_Contact_Url (Root.Info_Docs, Seam.To_UTF_8_Text (Url));
+      Ser.Set_Contact_Email (Root.Info_Docs, Seam.To_UTF_8_Text (Email));
    end Set_Contact;
 
    --  @relation(FUNC-DOCF-002)
@@ -2853,18 +2854,34 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Set_Man_Title (Root : Root_Command_Access; Title : String_Type) is
    begin
-      Root.Info_Docs.Man_Title := Title;
+      Ser.Set_Man_Title (Root.Info_Docs, Seam.To_UTF_8_Text (Title));
    end Set_Man_Title;
 
    procedure Set_Man_Source (Root : Root_Command_Access; Source : String_Type) is
    begin
-      Root.Info_Docs.Man_Source := Source;
+      Ser.Set_Man_Source (Root.Info_Docs, Seam.To_UTF_8_Text (Source));
    end Set_Man_Source;
 
    procedure Set_Man_Manual (Root : Root_Command_Access; Manual : String_Type) is
    begin
-      Root.Info_Docs.Man_Manual := Manual;
+      Ser.Set_Man_Manual (Root.Info_Docs, Seam.To_UTF_8_Text (Manual));
    end Set_Man_Manual;
+
+   --  A per-command fact of Kind; the root API still takes String_Type, so the
+   --  texts are converted here (the frontier of the migration, U5e).
+   function Make_Doc_Fact
+     (Command_Id : Cmd.Command_Id;
+      Kind       : Ser.Doc_Fact_Kind;
+      Text       : String_Type;
+      Detail     : String_Type;
+      Section    : Natural) return Ser.Doc_Fact_Entry
+   is
+      Fact : Ser.Doc_Fact_Entry := (Command_Id => Command_Id, Kind => Kind, Texts => <>, Section => Section);
+   begin
+      Ser.Set_Text (Fact, Seam.To_UTF_8_Text (Text));
+      Ser.Set_Detail (Fact, Seam.To_UTF_8_Text (Detail));
+      return Fact;
+   end Make_Doc_Fact;
 
    --  Append a per-command fact; a single-valued kind (bugs, history)
    --  replaces the command's previous one.  @relation(FUNC-DOCF-003)
@@ -2872,25 +2889,24 @@ package body Aclida.CLI.Commands.Root_Command is
       use type Ser.Doc_Fact_Kind;
    begin
       if Fact.Kind = Ser.Fact_Bugs or else Fact.Kind = Ser.Fact_History then
-         for I in 1 .. Natural (Ser.Doc_Fact_Feed_Vectors.Length (Root.Doc_Facts)) loop
+         for I in 1 .. Natural (Doc_Fact_Vectors.Length (Root.Doc_Facts)) loop
             declare
-               Stored : constant Ser.Doc_Fact_Entry := Ser.Doc_Fact_Feed_Vectors.Element (Root.Doc_Facts, I);
+               Stored : constant Ser.Doc_Fact_Entry := Doc_Fact_Vectors.Element (Root.Doc_Facts, I);
             begin
                if Stored.Command_Id = Fact.Command_Id and then Stored.Kind = Fact.Kind then
-                  Ser.Doc_Fact_Feed_Vectors.Replace_Element (Root.Doc_Facts, I, Fact);
+                  Doc_Fact_Vectors.Replace_Element (Root.Doc_Facts, I, Fact);
                   return;
                end if;
             end;
          end loop;
       end if;
-      Ser.Doc_Fact_Feed_Vectors.Append (Root.Doc_Facts, Fact);
+      Doc_Fact_Vectors.Append (Root.Doc_Facts, Fact);
    end Store_Doc_Fact;
 
    procedure Add_See_Also
      (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Name : String_Type; Section : See_Also_Section := 0) is
    begin
-      Store_Doc_Fact
-        (Root, (Command_Id => Command_Id, Kind => Ser.Fact_See_Also, Text => Name, Detail => <>, Section => Section));
+      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_See_Also, Name, Empty_String, Section));
    end Add_See_Also;
 
    procedure Add_File
@@ -2899,34 +2915,28 @@ package body Aclida.CLI.Commands.Root_Command is
       Path        : String_Type;
       Description : String_Type := Empty_String) is
    begin
-      Store_Doc_Fact
-        (Root, (Command_Id => Command_Id, Kind => Ser.Fact_File, Text => Path, Detail => Description, Section => 0));
+      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_File, Path, Description, 0));
    end Add_File;
 
    procedure Add_Standard (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Text : String_Type) is
    begin
-      Store_Doc_Fact
-        (Root, (Command_Id => Command_Id, Kind => Ser.Fact_Standard, Text => Text, Detail => <>, Section => 0));
+      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_Standard, Text, Empty_String, 0));
    end Add_Standard;
 
    procedure Set_Bugs (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Text : String_Type) is
    begin
-      Store_Doc_Fact
-        (Root, (Command_Id => Command_Id, Kind => Ser.Fact_Bugs, Text => Text, Detail => <>, Section => 0));
+      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_Bugs, Text, Empty_String, 0));
    end Set_Bugs;
 
    procedure Set_History (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Text : String_Type) is
    begin
-      Store_Doc_Fact
-        (Root, (Command_Id => Command_Id, Kind => Ser.Fact_History, Text => Text, Detail => <>, Section => 0));
+      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_History, Text, Empty_String, 0));
    end Set_History;
 
    procedure Add_Custom_Section
      (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Title : String_Type; Content : String_Type) is
    begin
-      Store_Doc_Fact
-        (Root,
-         (Command_Id => Command_Id, Kind => Ser.Fact_Custom_Section, Text => Title, Detail => Content, Section => 0));
+      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_Custom_Section, Title, Content, 0));
    end Add_Custom_Section;
 
    ---------------------------------------------------------------------------
@@ -10705,14 +10715,14 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Handle_Dump_Registry (Context : in out Ctx.Execution_Context) is
       Options      : Ser.Dump_Options;
       Input        : Ser.Dump_Input;
-      Doc          : String_Type;
+      Doc          : Ser.Dump_Document;
       Dump_Outcome : CO.Outcome;
    begin
       --  The dump request of this root (P7e-3, llr_21.29): its settings and
       --  its captured feed.  Every owner below comes from this root's
       --  registry, so it is in the walked tree by construction.
-      Options.App_Version := Current_Root.Version;
-      Options.Env_Prefix := Current_Root.Env_Prefix;
+      Ser.Set_App_Version (Options, Seam.To_UTF_8_Text (Current_Root.Version));
+      Ser.Set_Env_Prefix (Options, Seam.To_UTF_8_Text (Current_Root.Env_Prefix));
       Options.Default_Occurrences := Current_Root.Default_Occurrences;
 
       --  Captured-handle supplemental feed in registration order (D1).
@@ -10752,7 +10762,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  root) and the framework-generated commands, the shortcut
       --  sub-commands included.
       if Current_Root.Help_Flag /= null then
-         Options.Help_Long_Name := To_String_Type (Args.Get_Long_Name (Args.Argument_Access (Current_Root.Help_Flag)));
+         Ser.Set_Help_Long_Name (Options, Args.Get_Long_Name (Args.Argument_Access (Current_Root.Help_Flag)));
       end if;
       --  The version flag object keeps its stable default spelling; the IR
       --  carries the root-level resolved spelling (follow-up D review).
@@ -10761,7 +10771,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Documentation facts of "info" (ADR-0035) and application-wide
       --  settings (ADR-0033 §7).
       Options.Info_Docs := Current_Root.Info_Docs;
-      Options.Epilogue := Current_Root.Epilogue;
+      Ser.Set_Epilogue (Options, Seam.To_UTF_8_Text (Current_Root.Epilogue));
       Options.Unknown_Mode := Current_Root.Unknown_Mode;
       Options.Collected_Warning := Current_Root.Collected_Warning;
       Options.Conflict := Current_Root.Conflict;
@@ -10783,7 +10793,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Self-exclusion (REQ-IRJSON-008): the emitted document never
       --  contains __dump-registry itself.
       if Current_Root.Builtins.Dump_Id /= Cmd.No_Command then
-         Ser.Add_Excluded_Command (Input, Current_Root.Builtins.Dump_Id, To_String_Type (Ser.Dump_Command_Name));
+         Ser.Add_Excluded_Command (Input, Current_Root.Builtins.Dump_Id, Ser.Dump_Command_Name);
       end if;
       declare
          procedure Mark (Id : Cmd.Command_Id_Extended; Role : Ser.Builtin_Role := Ser.No_Role) is
@@ -10840,8 +10850,8 @@ package body Aclida.CLI.Commands.Root_Command is
          while Metadata_Maps.Has_Element (Current_Root.Metadata_Map, Position) loop
             Ser.Add_Dump_Metadata
               (Input,
-               Metadata_Maps.Key (Current_Root.Metadata_Map, Position),
-               Metadata_Maps.Element (Current_Root.Metadata_Map, Position));
+               Seam.To_UTF_8_Text (Metadata_Maps.Key (Current_Root.Metadata_Map, Position)),
+               Seam.To_UTF_8_Text (Metadata_Maps.Element (Current_Root.Metadata_Map, Position)));
             Metadata_Maps.Next (Current_Root.Metadata_Map, Position);
          end loop;
       end;
@@ -10868,16 +10878,16 @@ package body Aclida.CLI.Commands.Root_Command is
       --  is unbounded: no entity is dropped.
       for I in 1 .. Get_Env_Entity_Count (Current_Root) loop
          declare
-            E : constant Args.Argument_Access := Get_Env_Entity (Current_Root, I);
+            E      : constant Args.Argument_Access := Get_Env_Entity (Current_Root, I);
+            Entity : Ser.Environment_Entry :=
+              (Command_Id  => Cmd.Command_Id_Extended (Get_Env_Entity_Owner (Current_Root, I)),
+               Inheritable => Is_Env_Entity_Inheritable (Current_Root, I),
+               Handle      => Args.Nullable_Argument_Access (E),
+               Texts       => <>);
          begin
-            Ser.Add_Environment_Entity
-              (Input,
-               (Name        => To_String_Type (Args.Get_Long_Name (E)),
-                Description => To_String_Type (Args.Get_Description (E)),
-                Command_Id  => Cmd.Command_Id_Extended (Get_Env_Entity_Owner (Current_Root, I)),
-                Inheritable => Is_Env_Entity_Inheritable (Current_Root, I),
-                Handle      => Args.Nullable_Argument_Access (E),
-                others      => <>));
+            Ser.Set_Name (Entity, Args.Get_Long_Name (E));
+            Ser.Set_Description (Entity, Args.Get_Description (E));
+            Ser.Add_Environment_Entity (Input, Entity);
          end;
       end loop;
 
@@ -10887,10 +10897,7 @@ package body Aclida.CLI.Commands.Root_Command is
             E : constant Command_Example := Command_Example_Vectors.Element (Current_Root.Examples, I);
          begin
             Ser.Add_Dump_Example
-              (Input,
-               E.Command_Id,
-               String_Types.To_String_Type (Aclida.CLI.Help.Command_Of (E.Example)),
-               String_Types.To_String_Type (Aclida.CLI.Help.Description_Of (E.Example)));
+              (Input, E.Command_Id, Aclida.CLI.Help.Command_Of (E.Example), Aclida.CLI.Help.Description_Of (E.Example));
          end;
       end loop;
 
@@ -10905,7 +10912,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Integer (Exit_Internal));
          return;
       end if;
-      Term.Emit (Active_Stdout.all, Term.Plain (Doc));
+      Term.Emit (Active_Stdout.all, Term.Plain (To_String_Type (Ser.Value (Doc))));
       Ctx.Set_Exit_Code (Context, 0);
    end Handle_Dump_Registry;
 

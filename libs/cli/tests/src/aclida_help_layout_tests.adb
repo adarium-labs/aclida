@@ -48,14 +48,14 @@ package body Aclida_Help_Layout_Tests is
 
    --  The document of a dump that must not report a provider exception.
    function Dump_Document (Input : Ser.Dump_Input) return Aclida.UTF_8.UTF_8_String is
-      Doc     : String_Types.String_Type;
+      Doc     : Ser.Dump_Document;
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
       if not Aclida.CLI.Callback_Outcome.Is_Ok (Outcome) then
          raise Program_Error with "the dump reported a provider exception";
       end if;
-      return Ada.Strings.Unbounded.To_String (Doc);
+      return Ser.Value (Doc);
    end Dump_Document;
    package Help renames Aclida.CLI.Help;
    package Builder renames Aclida.CLI.Help.Builder;

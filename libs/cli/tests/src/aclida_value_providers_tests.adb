@@ -1702,7 +1702,7 @@ package body Aclida_Value_Providers_Tests is
       Root_Id    : Cmd.Command_Id;
       P          : aliased Name_Raising_Provider;
       Input      : Ser.Dump_Input;
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -1716,7 +1716,7 @@ package body Aclida_Value_Providers_Tests is
         (Mentions (As_UTF_8 (Outcome.Exception_Name), Ada.Exceptions.Exception_Name (Provider_Failure'Identity)),
          "the outcome names the exception");
       Assert (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"), "the outcome carries the message");
-      Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
+      Assert (Ser.Value (Doc) = "", "no document is returned with a raised outcome");
    end Test_Serialize_Raising_Name_Reports_Outcome;
 
    --  Same for a static shortcut provider whose token list raises.
@@ -1729,7 +1729,7 @@ package body Aclida_Value_Providers_Tests is
       Root_Id    : Cmd.Command_Id;
       P          : aliased List_Raising_Static := (SC.Make ("list.static") with null record);
       Input      : Ser.Dump_Input;
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -1740,7 +1740,7 @@ package body Aclida_Value_Providers_Tests is
 
       Assert (Outcome.Status = CO.Callback_Raised, "a raising token list is reported as Callback_Raised");
       Assert (Mentions (As_UTF_8 (Outcome.Exception_Message), "list boom"), "the outcome carries the message");
-      Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
+      Assert (Ser.Value (Doc) = "", "no document is returned with a raised outcome");
    end Test_Serialize_Raising_List_Reports_Outcome;
 
    --  Two serializations in sequence: the first raises, the second does not.
@@ -1755,7 +1755,7 @@ package body Aclida_Value_Providers_Tests is
       Root_Id    : Cmd.Command_Id;
       Raiser     : aliased Name_Raising_Provider;
       Input      : Ser.Dump_Input;
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -1767,7 +1767,7 @@ package body Aclida_Value_Providers_Tests is
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
       Assert (CO.Is_Ok (Outcome), "the second serialization is Ok after a raised one");
-      Assert (Length (Doc) > 0, "the second serialization returns its document");
+      Assert (Ser.Value (Doc) /= "", "the second serialization returns its document");
    end Test_Serialize_Raising_Then_Ok_Is_Independent;
 
    --  Counts the Name calls it receives: after a raise the serializer must not
@@ -1813,7 +1813,7 @@ package body Aclida_Value_Providers_Tests is
       Raiser     : aliased Name_Raising_Provider;
       Counter    : aliased Name_Counting_Provider;
       Input      : Ser.Dump_Input;
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -1829,7 +1829,7 @@ package body Aclida_Value_Providers_Tests is
         (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"),
          "the outcome carries the first provider's message");
       Assert (Counted_Name_Calls = 0, "no later provider is asked for its name after a raise");
-      Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
+      Assert (Ser.Value (Doc) = "", "no document is returned with a raised outcome");
       Assert
         (As_UTF_8 (Outcome.Exception_Name) = Ada.Exceptions.Exception_Name (Provider_Failure'Identity),
          "the outcome names the first exception");
@@ -1846,7 +1846,7 @@ package body Aclida_Value_Providers_Tests is
       Root_Id    : Cmd.Command_Id;
       P          : aliased Name_Raising_Static := (SC.Make ("name.static") with null record);
       Input      : Ser.Dump_Input;
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -1858,7 +1858,7 @@ package body Aclida_Value_Providers_Tests is
       Assert (Outcome.Status = CO.Callback_Raised, "a raising shortcut Name is reported as Callback_Raised");
       Assert
         (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"), "the outcome carries the shortcut Name message");
-      Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
+      Assert (Ser.Value (Doc) = "", "no document is returned with a raised outcome");
    end Test_Serialize_Raising_Shortcut_Name_Reports_Outcome;
 
    --  Counts the Name and token-list reads it receives: after a raise the
@@ -1904,7 +1904,7 @@ package body Aclida_Value_Providers_Tests is
       Name_Raiser : aliased Name_Raising_Static := (SC.Make ("name.static") with null record);
       Counted     : aliased Shortcut_Counting_Static := (SC.Make ("counting.static") with null record);
       Input       : Ser.Dump_Input;
-      Doc         : String_Type;
+      Doc         : Ser.Dump_Document;
       Outcome     : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -1921,7 +1921,7 @@ package body Aclida_Value_Providers_Tests is
       Assert
         (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"),
          "the outcome names the first raise, not the later token list: " & As_UTF_8 (Outcome.Exception_Message));
-      Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
+      Assert (Ser.Value (Doc) = "", "no document is returned with a raised outcome");
       Assert (Static_Name_Calls = 0, "no later static shortcut is asked for its name after a raise");
       Assert (Static_List_Calls = 0, "no later static shortcut is asked for its token list after a raise");
    end Test_Serialize_Raise_Skips_Later_Shortcut_Reads;
@@ -1937,7 +1937,7 @@ package body Aclida_Value_Providers_Tests is
       Root_Id    : Cmd.Command_Id;
       P          : aliased Raising_Shortcut_Provider;
       Input      : Ser.Dump_Input;
-      Doc        : String_Type;
+      Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -1947,7 +1947,7 @@ package body Aclida_Value_Providers_Tests is
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
 
       Assert (CO.Is_Ok (Outcome), "a dynamic shortcut provider reads only its name: no raise");
-      Assert (Mentions (As_UTF_8 (Doc), """raising-shortcut"""), "the dynamic provider is emitted by its name");
+      Assert (Mentions (Ser.Value (Doc), """raising-shortcut"""), "the dynamic provider is emitted by its name");
    end Test_Serialize_Dynamic_Shortcut_Is_Name_Only;
 
    --  The dump that a Name runs while an outer dump is in progress. The outer
@@ -1968,7 +1968,7 @@ package body Aclida_Value_Providers_Tests is
    overriding
    function Name (Self : Nested_Dumping_Provider) return String_Type is
       pragma Unreferenced (Self);
-      Inner_Doc     : String_Type;
+      Inner_Doc     : Ser.Dump_Document;
       Inner_Outcome : CO.Outcome;
    begin
       Ser.Serialize_To_JSON (Inner_Input, Inner_Doc, Inner_Outcome);
@@ -2019,8 +2019,8 @@ package body Aclida_Value_Providers_Tests is
       Plain      : aliased Plain_Named_Provider;
       Nested     : aliased Nested_Dumping_Provider;
       Input      : Ser.Dump_Input;
-      Plain_Doc  : String_Type;
-      Outer_Doc  : String_Type;
+      Plain_Doc  : Ser.Dump_Document;
+      Outer_Doc  : Ser.Dump_Document;
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
@@ -2034,7 +2034,8 @@ package body Aclida_Value_Providers_Tests is
       Ser.Add_Dump_Value_Provider (Input, Nested'Unchecked_Access);
       Ser.Serialize_To_JSON (Input, Outer_Doc, Outcome);
       Assert (CO.Is_Ok (Outcome), "the outer dump is Ok");
-      Assert (Outer_Doc = Plain_Doc, "a dump nested in a Name leaves the outer document unchanged");
+      Assert
+        (Ser.Value (Outer_Doc) = Ser.Value (Plain_Doc), "a dump nested in a Name leaves the outer document unchanged");
    end Test_Serialize_Reentrant_Name_Keeps_Outer_Document;
 
    --  Bind_Shortcuts reports a raising Lookup as the outcome, returns the argv

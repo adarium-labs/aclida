@@ -44,16 +44,23 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    package Cmd renames Aclida.CLI.Command;
    package Ser renames Aclida.CLI.Command.Serialization;
 
+   function Prefix_Options (Prefix : String) return Ser.Dump_Options is
+      Options : Ser.Dump_Options;
+   begin
+      Ser.Set_Env_Prefix (Options, Prefix);
+      return Options;
+   end Prefix_Options;
+
    --  The document of a dump that must not report a provider exception.
    function Dump_Document (Input : Ser.Dump_Input) return String_Type is
-      Doc     : String_Type;
+      Doc     : Ser.Dump_Document;
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
       if not Aclida.CLI.Callback_Outcome.Is_Ok (Outcome) then
          raise Program_Error with "the dump reported a provider exception";
       end if;
-      return Doc;
+      return To_String_Type (Ser.Value (Doc));
    end Dump_Document;
 
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
@@ -1387,7 +1394,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
          Input : Ser.Dump_Input;
          Doc   : String_Type;
       begin
-         Input := Ser.Make_Dump_Input (Reg, Root_Id, (Env_Prefix => +App_Prefix, others => <>));
+         Input := Ser.Make_Dump_Input (Reg, Root_Id, Prefix_Options (App_Prefix));
          Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, Explicit_Opt);
          Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, Derived_Opt);
          Doc := Dump_Document (Input);
