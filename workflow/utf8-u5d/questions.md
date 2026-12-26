@@ -517,3 +517,36 @@ UTF_8_String`, pas de constructeur. (2) Records publics conservés, textes en co
 écrivain `Set_X (Item : in out; Value)` par texte (Dump_Options 4, Environment_Entry 5, Doc_Fact_Entry 2,
 Info_Doc_Facts 9 ; 41 publics avec Value) ; `Add_Dump_Example` / `Add_Dump_Metadata` / `Add_Excluded_Command` en UTF-8.
 (3) Interne noté. D4 débloqué (un seul codeur écrit à la fois). Liste exacte des nouveaux publics au rapport.
+
+## Q-U5d-D3-1 (2026-12-26, agent D3) — sondage « 8 MiB » de l'aide imbriquée : Renderer.Render rend UTF_8_String (pile secondaire)
+
+**Projet et lot.** Aclida (framework CLI Ada/SPARK), lot U5d, sous-lot D3 : migration de la racine `Aclida.CLI.Help`,
+du Builder et du Renderer vers `UTF_8_String` (ADR-0045). Commit `96f3f4ed` (compilable : bibliothèque, tests, exemples
+help_demo et help_styles_demo, sonde help_surface compilent ; `alr build` de docgen et de ses tests réussit).
+
+**Ce qui se passe.** La suite AUnit de libs/cli fait 3334 tests : 3333 réussissent. Le seul échec est
+« Help pipeline: production --help on an 8 MiB stack (A20) : v2 » (`libs/cli/tests/src/aclida_help_stack_probe_tests.adb`,
+sonde `Custom_Options_Renderer`) : une tâche à `Storage_Size => 8 MiB` appelle `Root.Generate_Help` dans un rendu de
+section personnalisé, qui rappelle `Generate_Help` ; l'exception `Storage_Error` met `Ok := False`. Avant la migration
+ce test passait (run de référence : 3333/3333).
+
+**Cause probable (non vérifiée au débogueur).** Après la migration, `Renderer.Render` et les textes internes du
+Renderer et du Builder sont des `UTF_8_String` retournés par valeur (taille non contrainte) : GNAT les place sur la pile
+secondaire de la tâche. Les anciens résultats `String_Type` étaient des Unbounded (tas). La pile secondaire d'une tâche
+est fixée par le binder (`Binder_Default_SS_Size`, valeur par défaut du runtime, probablement 10 KiB, à confirmer), et
+l'imbrication de deux générations d'aide la dépasse. Piste de vérification : même test avec `-D` plus grand dans le
+gpr de tests ; si le test passe, c'est bien la pile secondaire.
+
+**Options.**
+1. Garder `Renderer.Render` en `UTF_8_String` (décision A-U5d-D2-1 (3)) et augmenter la pile secondaire du binder pour
+   le projet de tests (réglage du `.gpr` de tests, hors de mon périmètre).
+2. Garder l'API et changer le sondage (la tâche ne doit plus imbriquer la génération) : modification d'un test, à
+   valider par toi.
+3. Faire rendre le Renderer et `Generate_Help_Core` dans un `Stored_String` ou un tampon d'appelant (écart à la décision
+   d'API, à valider).
+
+**Recommandation.** Option 1 d'abord, par mesure : si elle confirme la pile secondaire, c'est un réglage de build sans
+changement d'API ; sinon option 2 avec justification écrite dans le test.
+
+**Sans réponse.** Le commit `96f3f4ed` reste local, non poussé ; la sonde 8 MiB reste en échec ; `gmake test` complet
+(e2e, autres crates) n'est pas relancé ; la passe de revue et le `pre-review` attendent cette décision.
