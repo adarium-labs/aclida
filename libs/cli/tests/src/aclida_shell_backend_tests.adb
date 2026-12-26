@@ -124,9 +124,9 @@ package body Aclida_Shell_Backend_Tests is
    function Resolve_Install_Path
      (Self            : Toy_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home            : String_Type;
-      XDG_Data_Home   : String_Type;
-      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path;
+      Home : String;
+      XDG_Data_Home : String;
+      XDG_Config_Home : String) return Backend.Resolved_Install_Path;
 
    ---------------------------------------------------------------------------
    --  Toy_Backend primitives (the shared, known implementation)
@@ -236,13 +236,13 @@ package body Aclida_Shell_Backend_Tests is
    function Resolve_Install_Path
      (Self            : Toy_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home            : String_Type;
-      XDG_Data_Home   : String_Type;
-      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path
+      Home : String;
+      XDG_Data_Home : String;
+      XDG_Config_Home : String) return Backend.Resolved_Install_Path
    is
       pragma Unreferenced (Self, Home, XDG_Data_Home, XDG_Config_Home);
    begin
-      return (Status => Backend.Supported, Path => +"/toy/" & App_Name);
+      return (Status => Backend.Supported, Path => Backend.Make_Raw_Install_Path ("/toy/" & App_Name));
    end Resolve_Install_Path;
 
    ---------------------------------------------------------------------------
@@ -435,9 +435,9 @@ package body Aclida_Shell_Backend_Tests is
    function Resolve_Install_Path
      (Self            : Naked_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home            : String_Type;
-      XDG_Data_Home   : String_Type;
-      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path;
+      Home : String;
+      XDG_Data_Home : String;
+      XDG_Config_Home : String) return Backend.Resolved_Install_Path;
 
    overriding
    function Name (Self : Naked_Backend) return Aclida.UTF_8.UTF_8_String is
@@ -538,13 +538,13 @@ package body Aclida_Shell_Backend_Tests is
    function Resolve_Install_Path
      (Self            : Naked_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home            : String_Type;
-      XDG_Data_Home   : String_Type;
-      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path
+      Home : String;
+      XDG_Data_Home : String;
+      XDG_Config_Home : String) return Backend.Resolved_Install_Path
    is
       pragma Unreferenced (Self, App_Name, Home, XDG_Data_Home, XDG_Config_Home);
    begin
-      return (Status => Backend.Unsupported, Path => Empty_String);
+      return (Status => Backend.Unsupported, Path => Backend.Make_Raw_Install_Path (""));
    end Resolve_Install_Path;
 
    ---------------------------------------------------------------------------
@@ -620,9 +620,9 @@ package body Aclida_Shell_Backend_Tests is
    function Resolve_Install_Path
      (Self            : Defaults_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home            : String_Type;
-      XDG_Data_Home   : String_Type;
-      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path;
+      Home : String;
+      XDG_Data_Home : String;
+      XDG_Config_Home : String) return Backend.Resolved_Install_Path;
 
    overriding
    function Description (Self : Defaults_Backend) return Aclida.UTF_8.UTF_8_String is
@@ -674,13 +674,13 @@ package body Aclida_Shell_Backend_Tests is
    function Resolve_Install_Path
      (Self            : Defaults_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home            : String_Type;
-      XDG_Data_Home   : String_Type;
-      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path
+      Home : String;
+      XDG_Data_Home : String;
+      XDG_Config_Home : String) return Backend.Resolved_Install_Path
    is
       pragma Unreferenced (Self, App_Name, Home, XDG_Data_Home, XDG_Config_Home);
    begin
-      return (Status => Backend.Unsupported, Path => Empty_String);
+      return (Status => Backend.Unsupported, Path => Backend.Make_Raw_Install_Path (""));
    end Resolve_Install_Path;
 
    ---------------------------------------------------------------------------
@@ -951,7 +951,7 @@ package body Aclida_Shell_Backend_Tests is
       --@covers llr_20_shell.32
       pragma Unreferenced (T);
       Class_Wide : constant Backend.Shell_Backend_Access := Toy_Ptr;
-      Resolved   : constant Backend.Resolved_Install_Path := Class_Wide.Resolve_Install_Path ("myapp", +"", +"", +"");
+      Resolved   : constant Backend.Resolved_Install_Path := Class_Wide.Resolve_Install_Path ("myapp", "", "", "");
    begin
       Assert ((Class_Wide.Name) = "toy", "Name must dispatch to the toy backend");
       Assert ((Class_Wide.Display_Name) = "Toy", "Display_Name must dispatch");
@@ -979,7 +979,7 @@ package body Aclida_Shell_Backend_Tests is
       Assert (Class_Wide.Detection_Priority = 100, "Detection_Priority must dispatch");
       Assert (Class_Wide.Is_Install_Supported, "Is_Install_Supported must dispatch");
       Assert (Resolved.Status = Backend.Supported, "Resolved install path must be Supported");
-      Assert (To_Latin_1 (Resolved.Path) = "/toy/myapp", "Resolved install path must be the toy path");
+      Assert (Backend.Raw_Path (Resolved.Path) = "/toy/myapp", "Resolved install path must be the toy path");
    end Test_Backend_Dispatching_Primitives;
 
    --  Function-style views of the procedure forms of the derived operations,
@@ -1597,14 +1597,14 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Install_Uses_Backend_Path (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.48
       pragma Unreferenced (T);
-      Resolved : constant Backend.Resolved_Install_Path := Toy_Ptr.Resolve_Install_Path ("myapp", +"", +"", +"");
+      Resolved : constant Backend.Resolved_Install_Path := Toy_Ptr.Resolve_Install_Path ("myapp", "", "", "");
       From_Env : Backend.Resolved_Install_Path;
    begin
       Assert (Resolved.Status = Backend.Supported, "The toy backend must report its install as supported");
-      Assert (To_Latin_1 (Resolved.Path) = "/toy/myapp", "The install path must come from the backend");
+      Assert (Backend.Raw_Path (Resolved.Path) = "/toy/myapp", "The install path must come from the backend");
       From_Env := Install.Resolve_Install_Path_From_Environment (Toy_Object, "myapp");
       Assert (From_Env.Status = Backend.Supported, "The backend-agnostic resolver must delegate to the backend");
-      Assert (To_Latin_1 (From_Env.Path) = "/toy/myapp", "The resolved path must be the backend's path");
+      Assert (Backend.Raw_Path (From_Env.Path) = "/toy/myapp", "The resolved path must be the backend's path");
    end Test_Install_Uses_Backend_Path;
 
    procedure Test_Install_Unsupported_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1720,10 +1720,12 @@ package body Aclida_Shell_Backend_Tests is
       Instance : Backend.Resolved_Install_Path;
    begin
       for K in Shells.Shell_Kind loop
-         Catalog := Install.Resolve_Install_Path (K, "myapp", +"/home/u", +"/xdg/data", +"/xdg/config");
-         Instance := Builtins.Backend (K).Resolve_Install_Path ("myapp", +"/home/u", +"/xdg/data", +"/xdg/config");
+         Catalog := Install.Resolve_Install_Path (K, "myapp", "/home/u", "/xdg/data", "/xdg/config");
+         Instance := Builtins.Backend (K).Resolve_Install_Path ("myapp", "/home/u", "/xdg/data", "/xdg/config");
          Assert (Catalog.Status = Instance.Status, "The install status must stay byte-identical");
-         Assert (Catalog.Path = Instance.Path, "The install path must stay byte-identical");
+         Assert
+           (Backend.Raw_Path (Catalog.Path) = Backend.Raw_Path (Instance.Path),
+            "The install path must stay byte-identical");
       end loop;
    end Test_Builtin_Install_Paths_Byte_Identical;
 
@@ -1978,23 +1980,23 @@ package body Aclida_Shell_Backend_Tests is
       Set_Env ("HOME", "/home/kind");
       Set_Env ("XDG_DATA_HOME", "/xdg/data");
       Set_Env ("XDG_CONFIG_HOME", "/xdg/config");
-      Resolved := Install.Resolve_Install_Path_From_Environment (Shells.Bash, +"myapp");
+      Resolved := Install.Resolve_Install_Path_From_Environment (Shells.Bash, "myapp");
       Assert (Resolved.Status = Backend.Supported, "Bash must resolve a supported path");
       Assert
-        (To_Latin_1 (Resolved.Path) = "/xdg/data/bash-completion/completions/myapp",
+        (Backend.Raw_Path (Resolved.Path) = "/xdg/data/bash-completion/completions/myapp",
          "The kind resolver must use XDG_DATA_HOME when set");
 
       --  Kind-based resolver with every variable absent.
       Clear_Env ("HOME");
       Clear_Env ("XDG_DATA_HOME");
       Clear_Env ("XDG_CONFIG_HOME");
-      Resolved := Install.Resolve_Install_Path_From_Environment (Shells.Bash, +"myapp");
+      Resolved := Install.Resolve_Install_Path_From_Environment (Shells.Bash, "myapp");
       Assert (Resolved.Status = Backend.Undeterminable, "Bash without any base directory is undeterminable");
 
       --  Backend-agnostic resolver: HOME absent, XDG_DATA_HOME present.
       Set_Env ("XDG_DATA_HOME", "/xdg/data2");
       From_Env := Install.Resolve_Install_Path_From_Environment (Toy_Object, "myapp");
-      Assert (To_Latin_1 (From_Env.Path) = "/toy/myapp", "The backend resolver must delegate to the backend");
+      Assert (Backend.Raw_Path (From_Env.Path) = "/toy/myapp", "The backend resolver must delegate to the backend");
 
       --  PowerShell has no follow-up action after an install.
       Assert (Is_Empty (To_String_Type (Install.Reload_Hint (Shells.Powershell))), "PowerShell has no reload hint");
@@ -2044,13 +2046,15 @@ package body Aclida_Shell_Backend_Tests is
       Raw      : constant String := Character'Val (16#FF#) & "/home";
       Resolved : Install.Resolved_Install_Path;
    begin
-      Resolved := Install.Resolve_Install_Path (Shells.Bash, "myapp", To_String_Type (Raw), Empty_String, Empty_String);
+      Resolved := Install.Resolve_Install_Path (Shells.Bash, "myapp", Raw, "", "");
       Assert (Resolved.Status = Backend.Supported, "Bash install must resolve from HOME");
       Assert
-        (To_UTF_8 (Resolved.Path) = Raw & "/.local/share/bash-completion/completions/myapp",
+        (Backend.Raw_Path (Resolved.Path) = Raw & "/.local/share/bash-completion/completions/myapp",
          "the HOME octets must reach the Bash path unchanged");
-      Resolved := Install.Resolve_Install_Path (Shells.Zsh, "myapp", To_String_Type (Raw), Empty_String, Empty_String);
-      Assert (To_UTF_8 (Resolved.Path) = Raw & "/.zfunc/_myapp", "the HOME octets must reach the Zsh path unchanged");
+      Resolved := Install.Resolve_Install_Path (Shells.Zsh, "myapp", Raw, "", "");
+      Assert
+        (Backend.Raw_Path (Resolved.Path) = Raw & "/.zfunc/_myapp",
+         "the HOME octets must reach the Zsh path unchanged");
    end Test_Install_Env_Raw_Octets_Kept;
 
    procedure Test_Detect_Version_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is

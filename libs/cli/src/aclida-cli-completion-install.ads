@@ -44,7 +44,6 @@
 --  Thread Safety: Thread-safe (no mutable state).
 --  SPARK Status: Non-SPARK (path concatenation / environment reads).
 
-with String_Types; use String_Types;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Completion.Shells.Backend;
 with Aclida.UTF_8;
@@ -110,12 +109,14 @@ package Aclida.CLI.Completion.Install is
    --  @return Resolved_Install_Path; Path is Empty_String when Status is not
    --          Supported.
    --  @relation(FUNC-SHELL-016)
+   --  The environment values are raw octets (ADR-0045 A5): they need not be
+   --  well-formed UTF-8, and the resulting path keeps their octets.
    function Resolve_Install_Path
      (Shell           : Shells.Shell_Kind;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home            : String_Type;
-      XDG_Data_Home   : String_Type;
-      XDG_Config_Home : String_Type) return Resolved_Install_Path;
+      Home            : String;
+      XDG_Data_Home   : String;
+      XDG_Config_Home : String) return Resolved_Install_Path;
 
    ---------------------------------------------------------------------------
    --  Environment-Driven Resolution
@@ -132,7 +133,7 @@ package Aclida.CLI.Completion.Install is
    --          Supported.
    --  @relation(FUNC-SHELL-016)
    function Resolve_Install_Path_From_Environment
-     (Shell : Shells.Shell_Kind; App_Name : String_Type) return Resolved_Install_Path;
+     (Shell : Shells.Shell_Kind; App_Name : Aclida.UTF_8.UTF_8_String) return Resolved_Install_Path;
 
    --  Resolve the install target path for an arbitrary backend, reading $HOME,
    --  $XDG_DATA_HOME, and $XDG_CONFIG_HOME from the live process environment

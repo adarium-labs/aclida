@@ -9,7 +9,6 @@
 --    @relation(FUNC-SHELL-016)
 
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.Text_Seam;
 with Aclida.OS_Ingress;
 with Aclida.CLI.Env_Text;
 
@@ -21,14 +20,6 @@ package body Aclida.CLI.Completion.Install is
    --  I18N-LOCALIZATION (§4.6.AB, D4 identity): the install guidance and
    --  diagnostics route through the seam (ADR-0027).
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
-
-   --  ASCII path separator, built portably from Character_Type so it survives
-   --  the wide backends (path construction never relies on Standard.Character).
-   Slash_CT : constant Character_Type := Character_Type'Val (Character'Pos ('/'));
-   Slash_S  : constant String_Type := From_Character (Slash_CT);
-
-   Dot_CT : constant Character_Type := Character_Type'Val (Character'Pos ('.'));
-   Dot_S  : constant String_Type := From_Character (Dot_CT);
 
    ---------------------------------------------------------------------------
    --  Support Query
@@ -52,89 +43,67 @@ package body Aclida.CLI.Completion.Install is
    function Resolve_Install_Path
      (Shell           : Shells.Shell_Kind;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home            : String_Type;
-      XDG_Data_Home   : String_Type;
-      XDG_Config_Home : String_Type) return Resolved_Install_Path
+      Home            : String;
+      XDG_Data_Home   : String;
+      XDG_Config_Home : String) return Resolved_Install_Path
    is
-      --  The application name joins the raw path octets: its text is copied
-      --  as it is (ADR-0045).
-      Name_Octets : constant String_Type := To_String_Type (App_Name);
-
       --  XDG spec: XDG_DATA_HOME defaults to $HOME/.local/share.
-      function Effective_Data_Home return String_Type is
+      function Effective_Data_Home return String is
       begin
-         if not Is_Empty (XDG_Data_Home) then
+         if XDG_Data_Home'Length > 0 then
             return XDG_Data_Home;
-         elsif not Is_Empty (Home) then
-            return Home & Slash_S & To_String_Type (".local") & Slash_S & To_String_Type ("share");
+         elsif Home'Length > 0 then
+            return Home & "/.local/share";
          else
-            return Empty_String;
+            return "";
          end if;
       end Effective_Data_Home;
 
       --  XDG spec: XDG_CONFIG_HOME defaults to $HOME/.config.
-      function Effective_Config_Home return String_Type is
+      function Effective_Config_Home return String is
       begin
-         if not Is_Empty (XDG_Config_Home) then
+         if XDG_Config_Home'Length > 0 then
             return XDG_Config_Home;
-         elsif not Is_Empty (Home) then
-            return Home & Slash_S & To_String_Type (".config");
+         elsif Home'Length > 0 then
+            return Home & "/.config";
          else
-            return Empty_String;
+            return "";
          end if;
       end Effective_Config_Home;
    begin
       case Shell is
          when Shells.Bash       =>
             declare
-               Data_Home : constant String_Type := Effective_Data_Home;
+               Data_Home : constant String := Effective_Data_Home;
             begin
-               if Is_Empty (Data_Home) then
-                  return (Status => Undeterminable, Path => Empty_String);
+               if Data_Home'Length = 0 then
+                  return (Status => Undeterminable, Path => Make_Raw_Install_Path (""));
                end if;
                return
                  (Status => Supported,
-                  Path   =>
-                    Data_Home
-                    & Slash_S
-                    & To_String_Type ("bash-completion")
-                    & Slash_S
-                    & To_String_Type ("completions")
-                    & Slash_S
-                    & Name_Octets);
+                  Path   => Make_Raw_Install_Path (Data_Home & "/bash-completion/completions/" & App_Name));
             end;
 
          when Shells.Zsh        =>
-            if Is_Empty (Home) then
-               return (Status => Undeterminable, Path => Empty_String);
+            if Home'Length = 0 then
+               return (Status => Undeterminable, Path => Make_Raw_Install_Path (""));
             end if;
-            return
-              (Status => Supported,
-               Path   => Home & Slash_S & To_String_Type (".zfunc") & Slash_S & To_String_Type ("_") & Name_Octets);
+            return (Status => Supported, Path => Make_Raw_Install_Path (Home & "/.zfunc/_" & App_Name));
 
          when Shells.Fish       =>
             declare
-               Config_Home : constant String_Type := Effective_Config_Home;
+               Config_Home : constant String := Effective_Config_Home;
             begin
-               if Is_Empty (Config_Home) then
-                  return (Status => Undeterminable, Path => Empty_String);
+               if Config_Home'Length = 0 then
+                  return (Status => Undeterminable, Path => Make_Raw_Install_Path (""));
                end if;
                return
                  (Status => Supported,
-                  Path   =>
-                    Config_Home
-                    & Slash_S
-                    & To_String_Type ("fish")
-                    & Slash_S
-                    & To_String_Type ("completions")
-                    & Slash_S
-                    & Name_Octets
-                    & Dot_S
-                    & To_String_Type ("fish"));
+                  Path   => Make_Raw_Install_Path (Config_Home & "/fish/completions/" & App_Name & ".fish"));
             end;
 
          when Shells.Powershell =>
-            return (Status => Unsupported, Path => Empty_String);
+            return (Status => Unsupported, Path => Make_Raw_Install_Path (""));
       end case;
    end Resolve_Install_Path;
 
@@ -146,31 +115,24 @@ package body Aclida.CLI.Completion.Install is
    --  empty variable gives the empty text, as before. An OS failure of the read (Windows only) is read as
    --  "absent" too, so the path is resolved as if the variable were not set (Aclida.CLI.Env_Text.Raw_Outcome,
    --  A-U3w-10).
-   function Raw_Value (Name : String) return String_Type is
+   function Raw_Value (Name : String) return String is
       Outcome : Aclida.OS_Ingress.Environment_Results.Result;
    begin
       Aclida.OS_Ingress.Read_Environment (Name, Outcome);
-      return To_String_Type (Aclida.CLI.Env_Text.Raw_Outcome (Outcome));
+      return Aclida.CLI.Env_Text.Raw_Outcome (Outcome);
    end Raw_Value;
 
    function Resolve_Install_Path_From_Environment
-     (Shell : Shells.Shell_Kind; App_Name : String_Type) return Resolved_Install_Path
+     (Shell : Shells.Shell_Kind; App_Name : Aclida.UTF_8.UTF_8_String) return Resolved_Install_Path
    is
-      Home_Value            : String_Type;
-      XDG_Data_Home_Value   : String_Type;
-      XDG_Config_Home_Value : String_Type;
+      Home_Value            : constant String := Raw_Value ("HOME");
+      XDG_Data_Home_Value   : constant String := Raw_Value ("XDG_DATA_HOME");
+      XDG_Config_Home_Value : constant String := Raw_Value ("XDG_CONFIG_HOME");
    begin
-      Home_Value := Raw_Value ("HOME");
-
-      XDG_Data_Home_Value := Raw_Value ("XDG_DATA_HOME");
-
-      XDG_Config_Home_Value := Raw_Value ("XDG_CONFIG_HOME");
-
       return
         Resolve_Install_Path
           (Shell           => Shell,
-           --  Boundary U5c: the environment overload keeps the String_Type application name.
-           App_Name        => Aclida.CLI.Text_Seam.Message_Text_Of (App_Name),
+           App_Name        => App_Name,
            Home            => Home_Value,
            XDG_Data_Home   => XDG_Data_Home_Value,
            XDG_Config_Home => XDG_Config_Home_Value);
@@ -182,16 +144,10 @@ package body Aclida.CLI.Completion.Install is
      (Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend'Class; App_Name : Aclida.UTF_8.UTF_8_String)
       return Resolved_Install_Path
    is
-      Home_Value            : String_Type;
-      XDG_Data_Home_Value   : String_Type;
-      XDG_Config_Home_Value : String_Type;
+      Home_Value            : constant String := Raw_Value ("HOME");
+      XDG_Data_Home_Value   : constant String := Raw_Value ("XDG_DATA_HOME");
+      XDG_Config_Home_Value : constant String := Raw_Value ("XDG_CONFIG_HOME");
    begin
-      Home_Value := Raw_Value ("HOME");
-
-      XDG_Data_Home_Value := Raw_Value ("XDG_DATA_HOME");
-
-      XDG_Config_Home_Value := Raw_Value ("XDG_CONFIG_HOME");
-
       return
         Backend.Resolve_Install_Path
           (App_Name        => App_Name,

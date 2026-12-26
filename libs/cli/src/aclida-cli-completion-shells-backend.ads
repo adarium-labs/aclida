@@ -36,8 +36,9 @@
 --    output value crossed by the contract is a UTF_8_String (ADR-0045); no
 --    Standard.String appears in a public profile.  Two boundary exceptions
 --    stay String_Type: the version probed from the environment
---    (Is_Version_Supported, Version_Meets_Minimum) and the install path
---    (Resolved_Install_Path.Path).
+--    (Is_Version_Supported, Version_Meets_Minimum).  The environment values
+--    of the install path (Home, XDG_*) and the path itself
+--    (Resolved_Install_Path.Path) are raw octets: String and Raw_Install_Path.
 --
 --    The type is tagged limited and the framework holds only non-owning
 --    access values (ADR-0015): registering a backend copies an access value,
@@ -90,6 +91,7 @@ with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
 
 private with Aclida.UTF_8_Storage;
+private with Aclida.CLI.Native_Vectors;
 
 package Aclida.CLI.Completion.Shells.Backend
   with SPARK_Mode => On
@@ -122,12 +124,32 @@ is
    --  @relation(FUNC-SHELL-009)
    Max_Text_Length : constant := 4_096;
 
+   --  An install path as raw octets (ADR-0045 A5): the path is built from the
+   --  environment values, which need not be well-formed UTF-8, so the storage
+   --  carries no UTF-8 predicate (it is not Stored_String).  The octets sit in
+   --  a fixed-size vector of raw octets (Native_Vectors), so the object has a
+   --  static size.  The default is the empty path.
+   --  @relation(FUNC-SHELL-009)
+   type Raw_Install_Path is private;
+
+   --  The octets of an install path, with lower bound 1 (empty when the path
+   --  is empty).
+   --  @relation(FUNC-SHELL-009)
+   function Raw_Path (Path : Raw_Install_Path) return String
+   with Global => null, Post => Raw_Path'Result'First = 1;
+
+   --  Stores a copy of the octets of Raw, whatever their bounds.
+   --  @relation(FUNC-SHELL-009)
+   function Make_Raw_Install_Path (Raw : String) return Raw_Install_Path
+   with Global => null;
+
    --  Outcome of resolving a backend install target path.  Moved here from
-   --  Aclida.CLI.Completion.Install (ADR-0038).
+   --  Aclida.CLI.Completion.Install (ADR-0038).  Path is empty when Status is
+   --  not Supported.
    --  @relation(FUNC-SHELL-009)
    type Resolved_Install_Path is record
       Status : Install_Status := Supported;
-      Path   : String_Type := Empty_String;
+      Path   : Raw_Install_Path;
    end record;
 
    ---------------------------------------------------------------------------
@@ -410,9 +432,9 @@ is
    function Resolve_Install_Path
      (Self            : Shell_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home            : String_Type;
-      XDG_Data_Home   : String_Type;
-      XDG_Config_Home : String_Type) return Resolved_Install_Path
+      Home            : String;
+      XDG_Data_Home   : String;
+      XDG_Config_Home : String) return Resolved_Install_Path
    is abstract;
 
    --  Return the follow-up reload/compinit/exec action the user should take
@@ -439,6 +461,10 @@ private
 
    type Install_Instructions_Text is record
       Stored : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   type Raw_Install_Path is record
+      Octets : Aclida.CLI.Native_Vectors.Vector;
    end record;
 
    type Shell_Backend is abstract tagged limited null record;

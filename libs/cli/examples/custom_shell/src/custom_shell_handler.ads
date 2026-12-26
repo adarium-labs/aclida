@@ -46,7 +46,6 @@ with Aclida.UTF_8;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Completion.Shells.Backend;
 with Aclida.CLI.Context;
-with String_Types; use String_Types;
 
 package Custom_Shell_Handler is
 
@@ -109,9 +108,9 @@ package Custom_Shell_Handler is
    function Resolve_Install_Path
      (Self            : Nu_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home            : String_Type;
-      XDG_Data_Home   : String_Type;
-      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path;
+      Home            : String;
+      XDG_Data_Home   : String;
+      XDG_Config_Home : String) return Backend.Resolved_Install_Path;
 
    overriding
    function Reload_Hint (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String;

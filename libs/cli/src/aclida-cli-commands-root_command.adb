@@ -10354,13 +10354,13 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Write the generated script to an install target path (FUNC-SHELL-016):
       --  create the parent directories as needed, write the script bytes, and
       --  report the written location plus any follow-up action.
-      procedure Write_And_Report (Path : String_Type; Backend : Shell_Backend.Shell_Backend_Access) is
+      procedure Write_And_Report (Path : String; Backend : Shell_Backend.Shell_Backend_Access) is
          use Ada.Directories;
          Script : constant String := Backend.Generate_Script (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name));
       begin
-         --  Convert to Standard.String for Ada.Directories / Stream_IO.
+         --  The path is raw octets (Raw_Install_Path): Ada.Directories and Stream_IO take them as they are.
          declare
-            Path_Str : constant String := To_UTF_8 (Path);
+            Path_Str : constant String := Path;
          begin
             --  Create every parent directory of the target file as needed.
             if not Exists (Path_Str) then
@@ -10374,7 +10374,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             File : Ada.Streams.Stream_IO.File_Type;
          begin
-            Ada.Streams.Stream_IO.Create (File, Ada.Streams.Stream_IO.Out_File, To_UTF_8 (Path));
+            Ada.Streams.Stream_IO.Create (File, Ada.Streams.Stream_IO.Out_File, Path);
             String'Write (Ada.Streams.Stream_IO.Stream (File), Script);
             Ada.Streams.Stream_IO.Close (File);
          end;
@@ -10386,7 +10386,7 @@ package body Aclida.CLI.Commands.Root_Command is
                & To_String_Type (" completions for ")
                & Backend.Name
                & To_String_Type (": ")
-               & Path));
+               & To_String_Type (Path)));
          Term.Emit_Line (Active_Stdout.all, Term.Plain (To_String_Type (Backend.Reload_Hint)));
       end Write_And_Report;
    begin
@@ -10578,7 +10578,9 @@ package body Aclida.CLI.Commands.Root_Command is
                  Inst.Resolve_Install_Path_From_Environment
                    (Selected.all, Aclida.CLI.Text_Seam.Message_Text_Of (App_Name));
             begin
-               if Resolved.Status = Shell_Backend.Undeterminable or else Is_Empty (Resolved.Path) then
+               if Resolved.Status = Shell_Backend.Undeterminable
+                 or else Shell_Backend.Raw_Path (Resolved.Path) = ""
+               then
                   declare
                      D : Diag.Diagnostic :=
                        Diag.Error
@@ -10601,7 +10603,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   return;
                end if;
 
-               Write_And_Report (Resolved.Path, Selected);
+               Write_And_Report (Shell_Backend.Raw_Path (Resolved.Path), Selected);
             end;
          end;
       end if;

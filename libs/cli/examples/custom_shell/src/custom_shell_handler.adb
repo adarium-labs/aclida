@@ -8,6 +8,7 @@
 with Ada.Characters.Latin_1;
 with Aclida.Containers.String_Vectors;
 with Ada.Text_IO;
+with String_Types; use String_Types;
 
 package body Custom_Shell_Handler is
 
@@ -163,25 +164,24 @@ package body Custom_Shell_Handler is
    function Resolve_Install_Path
      (Self            : Nu_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home            : String_Type;
-      XDG_Data_Home   : String_Type;
-      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path
+      Home            : String;
+      XDG_Data_Home   : String;
+      XDG_Config_Home : String) return Backend.Resolved_Install_Path
    is
       pragma Unreferenced (Self, XDG_Data_Home);
-      Base : constant String_Type :=
-        (if not Is_Empty (XDG_Config_Home)
+      Base : constant String :=
+        (if XDG_Config_Home'Length > 0
          then XDG_Config_Home
-         elsif not Is_Empty (Home)
-         then Home & To_String_Type ("/.config")
-         else Empty_String);
+         elsif Home'Length > 0
+         then Home & "/.config"
+         else "");
    begin
-      if Is_Empty (Base) then
-         return (Status => Backend.Undeterminable, Path => Empty_String);
+      if Base'Length = 0 then
+         return (Status => Backend.Undeterminable, Path => Backend.Make_Raw_Install_Path (""));
       end if;
       return
         (Status => Backend.Supported,
-         Path   =>
-           Base & To_String_Type ("/nushell/completions/") & To_String_Type (App_Name) & To_String_Type (".nu"));
+         Path   => Backend.Make_Raw_Install_Path (Base & "/nushell/completions/" & App_Name & ".nu"));
    end Resolve_Install_Path;
 
    overriding

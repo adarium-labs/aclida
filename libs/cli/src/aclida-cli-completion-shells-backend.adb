@@ -17,6 +17,23 @@ is
 
    package Ascii_Text renames Aclida.CLI.Completion.Shells.Ascii_Text;
 
+   --  An install path is the octets of one element of a raw-octet vector;
+   --  the empty vector is the empty path.
+   function Raw_Path (Path : Raw_Install_Path) return String is
+   begin
+      if Aclida.CLI.Native_Vectors.Length (Path.Octets) = 0 then
+         return "";
+      end if;
+      return Aclida.CLI.Native_Vectors.Element (Path.Octets, 1);
+   end Raw_Path;
+
+   function Make_Raw_Install_Path (Raw : String) return Raw_Install_Path is
+      Result : Raw_Install_Path := (Octets => Aclida.CLI.Native_Vectors.Empty_Vector);
+   begin
+      Aclida.CLI.Native_Vectors.Append (Result.Octets, Raw);
+      return Result;
+   end Make_Raw_Install_Path;
+
    --  ASCII line feed, built from its code position (the default install
    --  instructions are plain text).
    LF_S : constant Aclida.UTF_8.UTF_8_String := [1 => Character'Val (10)];

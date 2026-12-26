@@ -112,9 +112,9 @@ package body Aclida.CLI.Completion.Shells.Builtins is
    function Resolve_Install_Path
      (Self            : Builtin_Backend;
       App_Name        : Aclida.UTF_8.UTF_8_String;
-      Home            : String_Type;
-      XDG_Data_Home   : String_Type;
-      XDG_Config_Home : String_Type) return Resolved_Install_Path
+      Home            : String;
+      XDG_Data_Home   : String;
+      XDG_Config_Home : String) return Resolved_Install_Path
    is (Aclida.CLI.Completion.Install.Resolve_Install_Path (Self.Kind, App_Name, Home, XDG_Data_Home, XDG_Config_Home));
 
    overriding

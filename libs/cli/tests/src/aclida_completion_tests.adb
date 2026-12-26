@@ -43,6 +43,9 @@ with Aclida.CLI.Arity;
 with Aclida_Value_Support;
 
 package body Aclida_Completion_Tests is
+
+   function Raw (Path : Aclida.CLI.Completion.Shells.Backend.Raw_Install_Path) return String
+   is (Aclida.CLI.Completion.Shells.Backend.Raw_Path (Path));
    function To_Latin_1 (Text : String) return String is (Text);
 
    package Sup renames Aclida_Parse_Support;
@@ -2865,11 +2868,11 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Bash, "myapp", +"/home/u", +"/xdg/data", +"");
+        Install.Resolve_Install_Path (Shells.Bash, "myapp", "/home/u", "/xdg/data", "");
    begin
       Assert (Resolved.Status = Shell_Backend.Supported, "bash with XDG_DATA_HOME must be Supported");
       Assert
-        (To_Latin_1 (Resolved.Path) = "/xdg/data/bash-completion/completions/myapp",
+        (Raw (Resolved.Path) = "/xdg/data/bash-completion/completions/myapp",
          "bash path must use XDG_DATA_HOME verbatim");
    end Test_Bash_Resolve_With_XDG_Data_Home;
 
@@ -2878,11 +2881,11 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Bash, "myapp", +"/home/u", +"", +"");
+        Install.Resolve_Install_Path (Shells.Bash, "myapp", "/home/u", "", "");
    begin
       Assert (Resolved.Status = Shell_Backend.Supported, "bash must fall back to HOME");
       Assert
-        (To_Latin_1 (Resolved.Path) = "/home/u/.local/share/bash-completion/completions/myapp",
+        (Raw (Resolved.Path) = "/home/u/.local/share/bash-completion/completions/myapp",
          "bash fallback must use $HOME/.local/share");
    end Test_Bash_Resolve_Fallback_To_Home;
 
@@ -2891,10 +2894,10 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Bash, "myapp", +"", +"", +"");
+        Install.Resolve_Install_Path (Shells.Bash, "myapp", "", "", "");
    begin
       Assert (Resolved.Status = Shell_Backend.Undeterminable, "bash without HOME/XDG must be Undeterminable");
-      Assert (Is_Empty (Resolved.Path), "Undeterminable path must be empty");
+      Assert ((Raw (Resolved.Path) = ""), "Undeterminable path must be empty");
    end Test_Bash_Undeterminable_Without_Home;
 
    --  @relation(FUNC-SHELL-016)
@@ -2902,10 +2905,10 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Zsh, "myapp", +"/home/u", +"", +"");
+        Install.Resolve_Install_Path (Shells.Zsh, "myapp", "/home/u", "", "");
    begin
       Assert (Resolved.Status = Shell_Backend.Supported, "zsh with HOME must be Supported");
-      Assert (To_Latin_1 (Resolved.Path) = "/home/u/.zfunc/_myapp", "zsh path must be ~/.zfunc/_<app>");
+      Assert (Raw (Resolved.Path) = "/home/u/.zfunc/_myapp", "zsh path must be ~/.zfunc/_<app>");
    end Test_Zsh_Resolve_With_Home;
 
    --  @relation(FUNC-SHELL-016)
@@ -2913,10 +2916,10 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Zsh, "myapp", +"", +"", +"");
+        Install.Resolve_Install_Path (Shells.Zsh, "myapp", "", "", "");
    begin
       Assert (Resolved.Status = Shell_Backend.Undeterminable, "zsh without HOME must be Undeterminable");
-      Assert (Is_Empty (Resolved.Path), "Undeterminable path must be empty");
+      Assert ((Raw (Resolved.Path) = ""), "Undeterminable path must be empty");
    end Test_Zsh_Undeterminable_Without_Home;
 
    --  @relation(FUNC-SHELL-016)
@@ -2924,11 +2927,11 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Fish, "myapp", +"/home/u", +"", +"/xdg/config");
+        Install.Resolve_Install_Path (Shells.Fish, "myapp", "/home/u", "", "/xdg/config");
    begin
       Assert (Resolved.Status = Shell_Backend.Supported, "fish with XDG_CONFIG_HOME must be Supported");
       Assert
-        (To_Latin_1 (Resolved.Path) = "/xdg/config/fish/completions/myapp.fish",
+        (Raw (Resolved.Path) = "/xdg/config/fish/completions/myapp.fish",
          "fish path must use XDG_CONFIG_HOME verbatim");
    end Test_Fish_Resolve_With_XDG_Config_Home;
 
@@ -2937,11 +2940,11 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Fish, "myapp", +"/home/u", +"", +"");
+        Install.Resolve_Install_Path (Shells.Fish, "myapp", "/home/u", "", "");
    begin
       Assert (Resolved.Status = Shell_Backend.Supported, "fish must fall back to HOME");
       Assert
-        (To_Latin_1 (Resolved.Path) = "/home/u/.config/fish/completions/myapp.fish",
+        (Raw (Resolved.Path) = "/home/u/.config/fish/completions/myapp.fish",
          "fish fallback must use $HOME/.config");
    end Test_Fish_Resolve_Fallback_To_Home;
 
@@ -2950,10 +2953,10 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Fish, "myapp", +"", +"", +"");
+        Install.Resolve_Install_Path (Shells.Fish, "myapp", "", "", "");
    begin
       Assert (Resolved.Status = Shell_Backend.Undeterminable, "fish without HOME/XDG must be Undeterminable");
-      Assert (Is_Empty (Resolved.Path), "Undeterminable path must be empty");
+      Assert ((Raw (Resolved.Path) = ""), "Undeterminable path must be empty");
    end Test_Fish_Undeterminable_Without_Home;
 
    --  @relation(FUNC-SHELL-016)
@@ -2961,10 +2964,10 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Powershell, "myapp", +"/home/u", +"", +"");
+        Install.Resolve_Install_Path (Shells.Powershell, "myapp", "/home/u", "", "");
    begin
       Assert (Resolved.Status = Shell_Backend.Unsupported, "powershell must report --install unsupported");
-      Assert (Is_Empty (Resolved.Path), "Unsupported path must be empty");
+      Assert ((Raw (Resolved.Path) = ""), "Unsupported path must be empty");
    end Test_Powershell_Unsupported;
 
    --  @relation(FUNC-SHELL-016)
@@ -3006,8 +3009,8 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Temp_Data : constant String := "obj/install_tmp/xdg_data";
       Resolved  : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Bash, "myapp", +"/home/u", +Temp_Data, +"");
-      Target    : constant String := To_Latin_1 (Resolved.Path);
+        Install.Resolve_Install_Path (Shells.Bash, "myapp", "/home/u", Temp_Data, "");
+      Target    : constant String := Raw (Resolved.Path);
    begin
       Assert (Resolved.Status = Shell_Backend.Supported, "injected bash path must be supported");
 
@@ -4143,22 +4146,22 @@ package body Aclida_Completion_Tests is
       Ada.Environment_Variables.Clear ("XDG_CONFIG_HOME");
       declare
          From_Env : constant Install.Resolved_Install_Path :=
-           Install.Resolve_Install_Path_From_Environment (Shells.Bash, +"myapp");
+           Install.Resolve_Install_Path_From_Environment (Shells.Bash, "myapp");
       begin
          Assert
            (From_Env.Status = Aclida.CLI.Completion.Shells.Backend.Supported, "bash with a HOME must be supported");
          Assert
-           (To_UTF_8 (From_Env.Path) = Raw_Home & "/.local/share/bash-completion/completions/myapp",
+           (Raw (From_Env.Path) = Raw_Home & "/.local/share/bash-completion/completions/myapp",
             "the path keeps the raw octets of HOME");
       end;
 
       Ada.Environment_Variables.Set ("XDG_DATA_HOME", Raw_Data);
       declare
          From_Env : constant Install.Resolved_Install_Path :=
-           Install.Resolve_Install_Path_From_Environment (Shells.Bash, +"myapp");
+           Install.Resolve_Install_Path_From_Environment (Shells.Bash, "myapp");
       begin
          Assert
-           (To_UTF_8 (From_Env.Path) = Raw_Data & "/bash-completion/completions/myapp",
+           (Raw (From_Env.Path) = Raw_Data & "/bash-completion/completions/myapp",
             "XDG_DATA_HOME takes precedence and keeps its raw octets");
       end;
       Restore (Saved);
@@ -4173,26 +4176,26 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Saved    : constant Env_Snapshot := Take_Snapshot;
       Expected : constant Install.Resolved_Install_Path :=
-        Install.Resolve_Install_Path (Shells.Bash, "myapp", +"", +"", +"");
+        Install.Resolve_Install_Path (Shells.Bash, "myapp", "", "", "");
    begin
       Ada.Environment_Variables.Clear ("HOME");
       Ada.Environment_Variables.Clear ("XDG_DATA_HOME");
       Ada.Environment_Variables.Clear ("XDG_CONFIG_HOME");
       declare
          Unset : constant Install.Resolved_Install_Path :=
-           Install.Resolve_Install_Path_From_Environment (Shells.Bash, +"myapp");
+           Install.Resolve_Install_Path_From_Environment (Shells.Bash, "myapp");
       begin
          Assert (Unset.Status = Expected.Status, "an unset HOME gives the status of an undeterminable path");
-         Assert (To_UTF_8 (Unset.Path) = To_UTF_8 (Expected.Path), "an unset HOME gives the same path");
+         Assert (Raw (Unset.Path) = Raw (Expected.Path), "an unset HOME gives the same path");
       end;
 
       Ada.Environment_Variables.Set ("HOME", "");
       declare
          Empty : constant Install.Resolved_Install_Path :=
-           Install.Resolve_Install_Path_From_Environment (Shells.Bash, +"myapp");
+           Install.Resolve_Install_Path_From_Environment (Shells.Bash, "myapp");
       begin
          Assert (Empty.Status = Expected.Status, "an empty HOME gives the status of an undeterminable path");
-         Assert (To_UTF_8 (Empty.Path) = To_UTF_8 (Expected.Path), "an empty HOME gives the same path");
+         Assert (Raw (Empty.Path) = Raw (Expected.Path), "an empty HOME gives the same path");
       end;
       Restore (Saved);
    exception
