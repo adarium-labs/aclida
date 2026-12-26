@@ -127,8 +127,9 @@ is
    --  An install path as raw octets (ADR-0045 A5): the path is built from the
    --  environment values, which need not be well-formed UTF-8, so the storage
    --  carries no UTF-8 predicate (it is not Stored_String).  The octets sit in
-   --  a fixed-size vector of raw octets (Native_Vectors), so the object has a
-   --  static size.  The default is the empty path.
+   --  a vector of raw octets (Native_Vectors) whose logical size is dynamic.
+   --  The default, the empty vector, and a vector holding one empty element
+   --  both read as the empty path.
    --  @relation(FUNC-SHELL-009)
    type Raw_Install_Path is private;
 
