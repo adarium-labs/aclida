@@ -612,6 +612,18 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   (aclida_unicode_help_tests.adb l. 200, 209, 221, 232, 243 : `--@covers llr_12_help` = conteneur, pas une clause ;
   tests de 6ed5a8d8) → Q-U5d-D5-1 (écrite par le codeur) : correctif de tags par un codeur tests (clause exacte
   assertée par chaque test, règle --@covers partielle), vérifié par Terra (classification, règle 18).
+- (archivé) Codeur tags D5 7c395372 : 4ee903cc ; trace-check 0 ; 4 tests en `--@covers none:` (accesseurs Text_Of,
+  Env_Name_Of, Left/Right_Column_Of, égalité d'Annotation : aucune clause ne les nomme), Test_Example_Utf8_Round_Trip →
+  llr_12_help.18 (le plus proche). Classification à faire vérifier par Terra (règle 18) ; LLR dérivée éventuelle =
+  question humaine.
+- (archivé) Runner D2-D4 c2ced18b : VPS run deb6fb23 @6f18e274, state=failed gate_rc=1 (vérifié : final.rc 1) ;
+  build-dev 0, test-cli 0 (3343), e2e 0 (régression D3 CORRIGÉE confirmée), prove 0 ; prove-diff-cli 1 : 74 vs 66,
+  8 NEW, tous Help (D3) : help.adb « Result.Allow_Empty is not initialized », « Result.Is_Sensitive is not
+  initialized » ; help.ads Post non prouvées Env_Name_Of (Make_Env_Annotation'Result) = Env_Name, Left_Column_Of
+  (Make_Definition_Entry'Result) = Left_Column, Text_Of (Make_Annotation'Result) = Value ;
+  spark-containers-parameter_checks.ads ×3 « postcondition might fail, in instantiation at
+  spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-help.ads:N ». reqs 2 : 5 tags (en cours).
+  → réparation de preuve Sonnet 5.5 d'emblée (comme P3), APRÈS le codeur tags ; NEW = 0 sans baseline.
 - (ancien) Terra r2 D4 eff09f97-bb00-4705-a535-059ddb954b5f (dfef2d8f + d2bebd41 ; avis F1 enfant de bibliothèque) ; runner
   D2-D4 Haiku c2ced18b-36d0-4d59-95f3-17d0a911c23a (VPS @6f18e274 + reqs), 2026-12-26.
 - A-U5d-D3b-1 = A' (humain, questions.md) ; codeur D3b après le codeur F1 D4 (un seul écrivain). Backlog Track 3 :
