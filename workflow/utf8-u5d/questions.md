@@ -428,3 +428,41 @@ fixe ni les noms ni les signatures exacts pour `Completion_Item`, et il change l
 **Effet sans réponse.** Aucun code de D2 n'est committé. Le worktree reste propre. Les autres parties de D2 (moteur,
 `To_Wide` de l'engine vers l. 574, factorisation des conversions) dépendent de cette forme et ne peuvent pas être
 committées proprement.
+
+## Q-U5d-D2-1 bis (2026-12-26, orchestrateur) — trois formes publiques des sous-lots D2/D3 (après avis Codex aveugle)
+
+Complète Q-U5d-D2-1 ci-dessus. **Projet et lot** : Aclida (framework CLI Ada/SPARK), lot U5d : passage de l'aide, de la
+complétion, de la sérialisation et des raccourcis de libs/cli de `String_Type` à `UTF_8_String` (ADR-0045). Le lot
+frère U5c est mergé ; il reste les unités qui portent des records publics de texte. Rappel : un `UTF_8_String`
+(sous-type non contraint) ne peut pas être un composant de record ; ADR-0045 A9 : pas de texte stocké visible ;
+pré-1.0, rupture de source admise. Avis : Astra aveugle 04fd718b ; mes positions écrites avant (notes.md).
+
+**1. `Aclida.CLI.Completion.Completion_Item`** (record public `Value`, `Description` en String_Type visibles ;
+construit par agrégat dans des tests, lu champ par champ par l'exemple custom_shell et les backends, réécrit par le
+moteur). Options : **A (recommandée, Astra)** type de l'élément PRIVÉ (patron `Allowed_Value_Detail` déjà compilé :
+paquet imbriqué, deux `Stored_String`), constructeur public `Make_Item (Value, Description := "")`, lecteurs
+`Value_Of` / `Description_Of`, `Append` et `Single_Result` en `UTF_8_String` ; ~150 sites ; 3 sous-programmes publics
+nouveaux. **A'** (ma position initiale) record public conservé, textes dans un composant privé + mêmes lecteurs :
+deux conversions de plus pour les clients, aucun gain. **C** String_Type jusqu'à U5e : contraire au lot.
+
+**2. Octets bruts de l'installation de complétion.** `App_Name` (nom d'application, ne vient pas de HOME) ;
+`Home`, `XDG_Data_Home`, `XDG_Config_Home` (octets d'environnement, possiblement non UTF-8, ADR-0045 A5), y compris
+dans la primitive des backends (redéfinissable par un backend utilisateur) ; `Resolved_Install_Path.Path` (chemin
+construit de ces octets). La représentation publique EXISTANTE d'octets bruts est `String` à borne basse 1 (contrat de
+`Get_Raw_Value`). Options : **A (recommandée, Astra)** `App_Name` en `UTF_8_String` (comme les autres surcharges) ;
+`Home`/`XDG_*` en `String` (octets) ; `Resolved_Install_Path` : `Status` public conservé, `Path` dans un type PRIVÉ
+avec constructeur public depuis `String` et lecteur `Raw_Path` (mêmes octets, chemin vide compris) ; backends
+utilisateurs adaptés. **B** (ma position initiale) tout laisser en String_Type, documenté comme frontière d'octets,
+jusqu'à U7 (retrait d'anystrings) : pas de nouvelle API maintenant, mais un second passage plus tard.
+
+**3. Racine `Aclida.CLI.Help`.** Faits : `Help_Section` est DÉJÀ privé ; `Renderer_Func` et `Render_Section` rendent
+DÉJÀ un `Terminal_Buffer`. Options : **A (recommandée, Astra ; concordante avec ma position)** textes privés
+(`Section_Group`, `Section_Content`, `Help_Section`, `Help_Document_IR.App_Name`) en `Stored_String` sans API
+nouvelle ; `Definition_Entry` : colonnes dans un composant privé + construction et lecture UTF-8 (annotations et
+indicateurs publics conservés, `Entry_At` par valeur) ; `Annotation` : `Text` et `Env_Name` dans un type privé
+constructible, égalité reformulée par variante ; `Example_Entry` (entièrement textuel) privé avec deux lecteurs,
+`Make_Example` migré ; les deux surcharges `Renderer.Render` en `UTF_8_String` (adaptation de root_command, lecture de
+l'exemple help_demo). Nouveaux sous-programmes publics : constructeurs/lecteurs de ces trois types (liste exacte au
+commit). **B** garder ces records publics en String_Type jusqu'à U5e : contraire au lot.
+
+**Sans réponse.** D2 et D3 restent bloqués (aucun code commité) ; D4 (reste de la sérialisation) et D5 peuvent avancer.

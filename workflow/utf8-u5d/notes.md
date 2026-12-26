@@ -415,6 +415,39 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   `To_String_Type (Tr (...))` d'U5c dans help-renderer 257-487, help.adb (unités encore String_Type → D3). Tests
   3333/3333, gmake test 0, 5 exemples OK, pre-review TREE seul (.serena). Vérifié par moi : sur main, 57 sign-off
   uniques, 0 co-author, workflow/ identique à la sauvegarde (ma modification pendant le rebase n'a pas fui).
+- Runner post-rebase Haiku 0de3aab1-363c-414a-8fc2-6d2177bc83f8 (VPS @346a1e33 + reqs) ; Terra revue du rebase
+  488ff49d-0dd2-4c44-be4b-0ef7df1ba7b0 (range-diff vs backup), 2026-12-26. Ensuite : D2 (completion racine + engine
+  + install + Path + tests) avec le backlog U5c (factoriser 4 conversions code point → texte ; classer la troncature
+  Message_Text MAX_INPUT_LENGTH de la complétion).
+- (archivé) Terra revue du rebase 488ff49d : SHIPS, aucun finding.
+- Codeur D2 Haiku 4bf9c75b-c428-4d7f-9976-495355ee3f68 (completion racine + engine ; backlog U5c (a) factoriser,
+  (b) constater la troncature ; Path/App_Name non migrés, rapportés), depuis 346a1e33, 2026-12-26. Refus D2 : 0.
+- (archivé) Codeur D2 4bf9c75b : rien de code ; Q-U5d-D2-1 (commit cfcf9bc4) forme de `Completion_Item`
+  (completion.ads ~105-108, record public, Value/Description String_Type visibles) : A composant privé + Make +
+  Value_Of/Description_Of (~150 sites, 3 sous-programmes publics nouveaux) / B composants UTF_8_String visibles /
+  C String_Type jusqu'à U5e ; sans avis Codex. Faits : Path = String_Type (backend.ads:130 ; install.adb:156-201 ;
+  Test_Home_Raw_Octets aclida_completion_tests.adb:4060-4132 ; shell_backend_tests.adb:1605) ; App_Name de la
+  surcharge Shell install.ads:134 String_Type (autres surcharges déjà UTF-8). Backlog (a) : 2 des 4 copies sont dans
+  help-builder.adb → factorisation à faire en D3 (ou D2 étendu). (b) : sites non localisés.
+## Position Q-U5d-D2-1 (écrite AVANT l'avis Astra)
+- A (patron U5b O-U5b-10/O-U5b-18 : record public conservé, textes dans un composant de type privé + accesseurs
+  `<Champ>_Of`, constructeur) ; vérifier l'impact sur les fournisseurs de complétion des UTILISATEURS (exemples,
+  custom_shell) : s'ils construisent des Completion_Item par agrégat, ils passent au constructeur (rupture de source
+  admise avant 1.0). B contraire à A9 (UTF_8_String non contraint impossible comme composant de toute façon). C non.
+- Positions Path/App_Name et Help (écrites AVANT l'avis Astra) : Path/App_Name gardent des OCTETS BRUTS (A5) ; s'il
+  existe une représentation publique d'octets bruts (lots U3 : Get_Raw_Value…), la réutiliser, sinon les laisser en
+  String_Type documentés comme frontière d'octets bruts jusqu'à U7 (retrait d'anystrings) ; Help : même patron que
+  Completion_Item (records publics conservés, textes en composant privé + accesseurs) ; Renderer.Render et
+  Renderer_Func en UTF_8_String (profil public, mécanique ADR-0045).
+- (archivé) Astra 04fd718b (lu APRÈS mes positions) : (1) Completion_Item type PRIVÉ (patron Allowed_Value_Detail)
+  + Make_Item/Value_Of/Description_Of ; (2) App_Name UTF-8 ; Home/XDG_* en `String` (octets, comme Get_Raw_Value) ;
+  Path dans un type privé + constructeur depuis String + Raw_Path ; (3) Help_Section déjà privé ; Renderer_Func et
+  Render_Section rendent déjà Terminal_Buffer (mon fait était faux) ; Definition_Entry composant privé, Annotation
+  textes privés, Example_Entry privé ; Render en UTF_8_String. Comparaison : divergences sur (1) (forme) et (2) (je
+  laissais String_Type) → je me rallie ; nouveaux publics → Q-U5d-D2-1 bis (humain, règle 25) envoyée au parent.
+- Parent 2026-12-26 : si le bare VPS refuse le push non fast-forward, `git push --force-with-lease` de CETTE branche
+  de lot (feat/utf8-u5d-help-completion) vers le bare VPS est permis ; jamais de force sur main ni sur une autre
+  branche.
 - INCIDENT (moi) : j'ai édité notes.md pendant le rebase (fichier d'un commit intermédiaire) ; restauré aussitôt
   depuis l'index ; règle : ne jamais toucher le worktree pendant qu'un codeur rebase.
 
