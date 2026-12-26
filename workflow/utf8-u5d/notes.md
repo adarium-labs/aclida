@@ -576,6 +576,21 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   affectation simple puis Value_Of ; Compose imbriquée dans le corps déjà Off ; Builder adapté), af13f46e (tests
   sous-commande/positionnel dépréciés). gnatprove --mode=check help.adb/help-builder.adb 0 ; tests 3343 ; e2e local des
   2 scénarios 0 ; gmake test 0. Audit : aucun autre objet UTF_8_String initialisé puis réaffecté. Revue : Terra D3-fix.
+- Codeur fix r1 D4 Haiku 364d5c45-3af4-484e-a3b4-bcf983661669 (F1 Indefinite_Vectors public, F2 index, F3) ; Terra r2
+  D3 fdcc7152-3730-4a07-833c-a84354a52c60 (11c5a18f..af13f46e), 2026-12-26. Puis gate VPS commun + check-coverage.
+- (archivé) Terra r2 D3 fdcc7152 : SHIPS ; F1-F4 ACCEPTED ; correctifs de régression corrects (octets identiques, cas
+  déprécié avec et sans description) ; Arity_Description privé et SPARK-légal ; tests af13f46e auraient échoué avant.
+  D3 revue CLOSE (refus D3 : 0) ; reste le gate VPS (et D3b, question humaine).
+- (archivé) Codeur fix r1 D4 364d5c45 : F2 CONFIRMED dfef2d8f (sortie sur le dernier octet ; pas de test : helper
+  imbriqué, bornes 1..N via Stored_String), F3 CONFIRMED d2bebd41 (commentaires modèle UTF-8) ; F1 BLOQUÉ : « premature
+  use of type with private component » (ads:334) pour toute instance en partie visible. Tests 3343 ; gmake test sans
+  échec (RC non capturé ; rejoué au VPS).
+## Position F1 D4 (écrite AVANT l'avis Terra)
+- Garder le NOM public par une instanciation de niveau bibliothèque, enfant public :
+  `package Aclida.CLI.Command.Serialization.Doc_Fact_Feed_Vectors is new Ada.Containers.Vectors (Positive,
+  Doc_Fact_Entry)` (+ égalité prédéfinie) : le type est gelé à la fin de la spec parente, l'enfant peut l'instancier ;
+  nom développé identique pour les clients ; Root_Command la réutilise. Aucun retrait d'API, aucune question.
+  Si illégal : question humaine (retrait de l'instance publique).
 ## Position D3b (écrite AVANT l'avis Astra)
 - Rendre Tr* appelable depuis SPARK (procédures à Global In_Out World/garde, ou état abstrait) REVIENT sur le choix D
   d'ADR-0042 (amendement, options A-E1 déjà arbitrées) → décision humaine (ADR), hors périmètre migration UTF-8 ;
