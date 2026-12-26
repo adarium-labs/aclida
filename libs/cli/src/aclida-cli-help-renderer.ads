@@ -30,7 +30,7 @@
 --    (indirect calls fall outside SPARK).
 --
 --    An override returns an Aclida.Terminal.Terminal_Buffer; the body
---    materialises it with Aclida.Terminal.Render_To_String_Type against
+--    materialises it with Aclida.Terminal.Render_To_Text against
 --    Termicap.Capabilities.Get (ADR-0036, llr_12_help.21).  Render_Section's
 --    interim output is the default rendering with colour disabled and is
 --    lifted with Plain (tech-spec §5.5); no span is added until the ADR-0019

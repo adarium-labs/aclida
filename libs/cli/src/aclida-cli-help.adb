@@ -15,7 +15,6 @@
 --  @relation(FUNC-HELP-002)
 --  @relation(FUNC-HELP-005)
 
-with Aclida.UTF_8_Storage;
 with Aclida.CLI.I18n.Call_Sites;
 with Ada.Unchecked_Deallocation;
 

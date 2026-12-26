@@ -19,7 +19,6 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Text_Seam;
 with String_Types;
-with Aclida.UTF_8;
 with Aclida.UTF_8_Storage;
 with Aclida.CLI.Short_Names;
 with Aclida.UTF_8.Simple_Case;
@@ -42,8 +41,6 @@ is
    package Env renames Aclida.CLI.Environment;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
    package Stored_Text renames Aclida.UTF_8_Storage;
-
-   use type Aclida.UTF_8_Storage.Stored_String;
 
    package Occ renames Aclida.CLI.Occurrences;
 

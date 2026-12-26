@@ -37,7 +37,6 @@ with Ada.Strings.Fixed;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.Text_Seam;
 with Aclida.Style;
 with Aclida.UTF_8.Case_Mapping;
 with Aclida.UTF_8.Simple_Case;
@@ -50,7 +49,6 @@ is
 
    package Lay renames Aclida.CLI.Help.Layout;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
-   package Seam renames Aclida.CLI.Text_Seam;
    package Store renames Aclida.UTF_8_Storage;
 
    subtype UTF8_Text is Aclida.UTF_8.UTF_8_String;

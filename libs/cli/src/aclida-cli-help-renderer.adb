@@ -26,9 +26,7 @@ with Ada.Unchecked_Deallocation;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.Help.List_Layout;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.Style_Seam;
 with Aclida.Style;
-with Aclida.UTF_8;
 with Aclida.UTF_8.Case_Mapping;
 with Aclida.UTF_8.Simple_Case;
 with Aclida.UTF_8_Storage;
@@ -49,7 +47,7 @@ is
    use type Root_RC.Root_Command_Access;
    use type Root_RC.Options_Format_Config;
 
-   LF_S : constant Aclida.UTF_8.UTF_8_String := (1 => Ada.Characters.Latin_1.LF);
+   LF_S : constant Aclida.UTF_8.UTF_8_String := [Ada.Characters.Latin_1.LF];
 
    --  Octets of the text Pattern in Haystack, 1-based within Haystack; 0 when
    --  Pattern does not occur (the Index of the former anystrings helper).
@@ -1060,7 +1058,6 @@ is
          LW : constant Natural :=
            List_Lay.Measure_Definition_Width (Merged_Ptr.all, Width, Context.Layout.Left_Column_Cap_Percent);
       begin
-         --  Frontière U5c : List_Lay rend de l'UTF-8.
          return (List_Lay.Render_Definition_List (Merged_Ptr.all, LW, Width, Context, Indent));
       end Render_Merged;
    begin
@@ -1270,7 +1267,6 @@ is
                Aclida.UTF_8_Storage.Append (Acc, LF_S);
             end if;
             if Sec.Content.Wrap_On_Render then
-               --  Frontière U5c : Lay travaille en UTF-8.
                Aclida.UTF_8_Storage.Append (Acc, Lay.Wrap_Lines (Aclida.UTF_8_Storage.Value (Sec.Content.Text), Width));
             else
                Aclida.UTF_8_Storage.Append (Acc, Aclida.UTF_8_Storage.Value (Sec.Content.Text));
@@ -1328,7 +1324,6 @@ is
                      end if;
 
                      if Has_Desc then
-                        --  Frontière U5c : Lay travaille en UTF-8.
                         Aclida.UTF_8_Storage.Append
                           (Acc,
                            Lay.Word_Wrap
