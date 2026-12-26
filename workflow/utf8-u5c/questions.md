@@ -133,3 +133,13 @@ laisse la double représentation dans le périmètre parsing d'U5c.
 Sans réponse : (A) est préparée sur une branche de travail ; le commit et le gate de clôture final attendent la réponse.
 
 A-U5c-16 (humain via parent, 2026-12-25) : (A). Is_Option_Char retirée ; Is_Whitespace privée dans le corps du lexer (sur Character) ; `with String_Types` retiré de la spec du lexer ; CHANGELOG Unreleased + rapport ; P2 command-options.ads:273 dans le même correctif ; puis revue Terra du correctif et nouveau closing complet sur le SHA corrigé (closing aad8904e = diagnostic).
+
+## Décisions humaines au rapport (via parent, 2026-12-26)
+A-U5c-17 : MERGE = oui (merge + push faits par le parent, après les deux points ci-dessous).
+A-U5c-18 : LLR dérivées llr_1_cmd.66 et llr_9_val.39 SIGNÉES par l'humain (signature formelle = `gmake signoff` /
+requirements/signoffs.yaml, réservés à l'humain).
+A-U5c-19 : baseline cli 111 → 66 : oui, commit dédié retirant exactement les 45 lignes FIXED, puis pre-review:BASE=main, dco
+et prove-diff-cli au VPS ; waiver PRE_REVIEW_ALLOW=MASKING autorisé si et seulement si pre-review refuse à cause du seul
+fichier de baseline (précédent A-U5b-52), limité à ce commit.
+A-U5c-20 : les 4 MASKING NEEDS-EVIDENCE (i18n.ads:325/357/426, lexer.adb:784) acceptés tels quels ; backlog Track 3 / lot
+dédié S5a.

@@ -1114,3 +1114,12 @@ noté au rapport). Pas d'API publique, pas d'exemption.
 - Code et gates : 0b9d6c67. Commit suivant (workflow/ seul) = SHA de merge. Rien poussé vers origin, rien mergé.
 - En attente humaine : merge ; signature llr_1_cmd.66 et llr_9_val.39 ; baseline cli 111 → 66 (45 FIXED, commit dédié) ;
   confirmation des 4 NEEDS-EVIDENCE. Branche locale wip/u5c-short-names à supprimer après le merge.
+- Baseline (Haiku 9ae18c2b, archivé) : e10ee543 (cli.txt 113 → 68 l. ; 19 exactes + 26 par préfixe, suffixe « provers reached
+  step limit » tronqué dans le log). Run 7757b4e9d0df44fab645499f0b238f36 sur e10ee543 : prove 0 (2576 s), prove-diff-cli 0
+  « 66 finding(s) now, 66 in the baseline, ok — no new finding » (0 NEW, 0 FIXED), dco 0, pre-review 2 : MASKING FAIL
+  « 1 baseline file(s) changed: tools/proof_baseline/cli.txt » SEUL → waiver A-U5c-19 appliqué : runner 9b490412-1105-4e6f-
+  a38f-84cc78e6b14d (pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING + dco). VPS 69 %.
+- Runner 9b490412 (archivé) run 3dab6d2050944c659a6f1a67cb80812f sur e10ee543 : state=ok ; pre-review 0 avec waiver
+  `PRE_REVIEW_ALLOW=MASKING` (ligne waivée : « 1 baseline file(s) changed: tools/proof_baseline/cli.txt » SEULE) ; dco 0.
+  L'alerte « hors périmètre » du runner est une lecture erronée : les 4 NEEDS-EVIDENCE sont non bloquants et identiques au
+  run sans waiver 7757b4e9 (où MASKING ne FAIL que sur la baseline) ; acceptés par A-U5c-20.

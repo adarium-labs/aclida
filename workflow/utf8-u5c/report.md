@@ -2,9 +2,12 @@
 
 ## Résumé
 
-**Statut : prêt à merger sous réserve des décisions humaines du § h** (signature de deux LLR dérivées, mise à jour de
-la baseline de preuve, merge). SHA du code et des gates **= 0b9d6c67** (CHANGELOG seul ajouté depuis 9321e9af).
-Le commit de ce rapport (`workflow/` seul) portera le SHA de merge. Base : `main` = c60a125f (rien à rebaser).
+**Statut : prêt à merger ; décisions humaines prises** (A-U5c-17 à A-U5c-20, § d).
+
+- SHA du code, des gates et de la baseline : **e10ee543**. Les sources `libs/*/src` sont identiques à 0b9d6c67 ;
+  e10ee543 n'ajoute que la baseline `tools/proof_baseline/cli.txt`.
+- SHA de merge : le commit de ce rapport (`workflow/` seul).
+- Base : `main` = c60a125f (rien à rebaser).
 
 **But du lot.** Migrer en UTF-8 (`UTF_8_String`, ADR-0045 « une seule représentation de chaîne ») les unités
 `parsing-*` (7), `errors*` (2), `i18n*` (6) et `diagnostics*` (4) de `libs/cli`, avec leurs tests et leurs traces, et
@@ -112,8 +115,8 @@ Les 4 NEEDS-EVIDENCE de `MASKING` sont du « masquage préexistant dans un state
 - `i18n.ads:426` : `function Detect_Locale return UTF_8_String` avec `SPARK_Mode => Off`.
 - `lexer.adb:784` : `procedure Assign_Locations (Tokens, From, Arg, Index, Level)`, `SPARK_Mode => Off` dans le corps.
 
-**À confirmer par l'humain au merge.** Le gate rend RC 0 (aucun waiver demandé, `PRE_REVIEW_ALLOW` non posé) ; ces 4
-lignes restent NEEDS-EVIDENCE, pas FAIL.
+**Acceptés tels quels par l'humain (A-U5c-20).** Le gate rend RC 0 (aucun waiver demandé, `PRE_REVIEW_ALLOW` non
+posé) ; ces 4 lignes restent NEEDS-EVIDENCE, pas FAIL. Backlog Track 3 et lot dédié S5a (§ j).
 
 ### (b) Étapes rejouées sur le SHA final 0b9d6c67
 
@@ -178,6 +181,39 @@ valent pour 0b9d6c67.
 Les tests `libs/cli/tests/src` changent entre d2461449 et 9321e9af ; ils sont couverts par le run VPS 0d8b5953
 (`test-cli`, `coverage`) sur 9321e9af, et les sources `libs/*/src` par `prove-diff` de 6ba6f5b5.
 
+### (d) Gate de baseline sur e10ee543
+
+Commit `e10ee543` `chore(proof): record the cli findings the U5c lot removed`. Deux runs VPS sur ce SHA :
+
+| Run | Étape | RC | Remarque |
+|---|---|---|---|
+| 7757b4e9d0df44fab645499f0b238f36 | prove | 0 | 2576 s |
+| 7757b4e9d0df44fab645499f0b238f36 | prove-diff-cli | 0 | 66 findings, 66 dans la baseline, 0 nouveau |
+| 7757b4e9d0df44fab645499f0b238f36 | dco | 0 | |
+| 7757b4e9d0df44fab645499f0b238f36 | pre-review | 2 | MASKING FAIL seul (citation ci-dessous) |
+| 3dab6d2050944c659a6f1a67cb80812f | state | ok | |
+| 3dab6d2050944c659a6f1a67cb80812f | pre-review (MASKING waivé) | 0 | seule ligne levée : `cli.txt` |
+| 3dab6d2050944c659a6f1a67cb80812f | dco | 0 | |
+
+Citations : `prove-diff-cli` « 66 finding(s) now (0 error(s), 66 unproved check(s)), 66 in the baseline » et « ok — no
+new finding in cli ». `pre-review` (run 7757) : MASKING FAIL « 1 baseline file(s) changed:
+tools/proof_baseline/cli.txt ». Ligne waiver (run 3dab) : « waiver: pre-review BASE=main PRE_REVIEW_ALLOW=MASKING
+(human decision, passed explicitly) ».
+
+`git diff --stat 0b9d6c67 e10ee543` (sortie réelle) :
+
+```text
+ tools/proof_baseline/cli.txt |  45 ----
+ workflow/utf8-u5c/notes.md   |  20 ++
+ workflow/utf8-u5c/plan.md    |   2 +-
+ workflow/utf8-u5c/report.md  | 565 +++++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 586 insertions(+), 46 deletions(-)
+```
+
+Le diff de code est, lui, réduit à `tools/proof_baseline/cli.txt` : `git diff --stat 0b9d6c67 e10ee543 -- libs tools
+CHANGELOG.md requirements` ne sort que `tools/proof_baseline/cli.txt | 45 ----` (45 suppressions, 0 ajout).
+Les autres fichiers sont ceux du journal et de ce rapport (`workflow/`).
+
 ## c. Preuve
 
 Mesure finale `prove-diff` (run 6ba6f5b5, d2461449, valable pour 0b9d6c67 : sources `libs/*/src` identiques) :
@@ -219,6 +255,12 @@ Réponses données par l'humain, via le parent, datées dans `questions.md`. Une
 - **A-U5c-14** : `Create_Help_Flag_Fallback` supprimée ; l'aide devient `--help` seul quand `-h` est pris
 - **A-U5c-15** : S5a reporté à un lot dédié après les merges d'U5c et d'U5d (§ k) ; A-U5b-6.1 amendé
 - **A-U5c-16** : `Is_Option_Char` retirée, `Is_Whitespace` privée, `with String_Types` retiré de la spec du lexer
+- **A-U5c-17** : merge = oui. Le merge et le push sont faits par le parent.
+- **A-U5c-18** : les LLR dérivées `llr_1_cmd.66` et `llr_9_val.39` (§ g) sont signées par l'humain. La signature
+  formelle passe par `gmake signoff`, réservé à l'humain ; `requirements/signoffs.yaml` n'a pas été écrit par un agent.
+- **A-U5c-19** : baseline `tools/proof_baseline/cli.txt` 111 → 66 findings (§ h), avec waiver `MASKING` limité au
+  commit de baseline (précédent A-U5b-52).
+- **A-U5c-20** : les 4 NEEDS-EVIDENCE de `MASKING` (§ b) sont acceptés tels quels. Backlog Track 3 et lot dédié S5a.
 - **A-P-Repr** : Règle permanente : une précondition publique de représentabilité (borne de longueur) se décide par
   consensus orchestrateur et Codex aveugle si aucun appelant réel n'est touché, avec un test et un renvoi au rapport
 
@@ -367,8 +409,8 @@ diagnostics, arguments). Ces changements sont ajoutés par `0b9d6c67` (+19 ligne
 Deux exigences de bas niveau ont été créées sans identifiant historique (`origin: synthesized`). Elles énoncent le
 comportement du code existant, sans comportement nouveau.
 
-**`llr_1_cmd.66`** (`requirements/llr/llr_1_cmd.yaml`, parent `hlr_1_cli_commands.1`, vérification `test`,
-`implemented_by` : `Aclida.CLI.Command.Get_Error_Name`) :
+**`llr_1_cmd.66`, SIGNÉE (A-U5c-18)** (`requirements/llr/llr_1_cmd.yaml`, parent `hlr_1_cli_commands.1`,
+vérification `test`, `implemented_by` : `Aclida.CLI.Command.Get_Error_Name`) :
 
 > When Resolve_Command or Resolve_Arguments returns Resolution_Unknown_Cmd, the framework shall return from
 > Get_Error_Name the exact well-formed UTF-8 text of the unmatched command word; when the result contains no unknown
@@ -377,8 +419,8 @@ comportement du code existant, sans comportement nouveau.
 Décision (`meta.decision`) : « O-U5c, revue Terra r1 S2a: the unknown command name is read back from the result as
 UTF-8 for the diagnostic; the accessor is total and empty outside Resolution_Unknown_Cmd. »
 
-**`llr_9_val.39`** (`requirements/llr/llr_9_val.yaml`, parent `hlr_3_cli_validation.4`, vérification `test`,
-`implemented_by` : `Aclida.CLI.Validation`, `Aclida.CLI.Validation.Validate_All`) :
+**`llr_9_val.39`, SIGNÉE (A-U5c-18)** (`requirements/llr/llr_9_val.yaml`, parent `hlr_3_cli_validation.4`,
+vérification `test`, `implemented_by` : `Aclida.CLI.Validation`, `Aclida.CLI.Validation.Validate_All`) :
 
 > The framework shall, when a validator chain is run on a value with Validate_All, run every validator of the chain in
 > chain order and keep their failures in that order up to the capacity of the aggregate result, the failures beyond
@@ -391,27 +433,28 @@ ADR-0030 collection rule ».
 Autres exigences amendées avec `meta.decision` (pas de signature requise, mais à relire) : `llr_8_parse.22` et
 `llr_1_cmd.15` (domaine des noms courts, `-?` retiré), `llr_8_parse.55` (coupe du token à 4 096 code points,
 A-U5c-11), REQ-IRJSON-018 dans `llr_21_command_ir_json_dump.yaml` (jointure des valeurs implicites, A-U5c-12).
-`gmake signoff` et `requirements/signoffs.yaml` restent réservés à l'humain.
+Signature : décision humaine A-U5c-18. La signature formelle passe par `gmake signoff`, réservé à l'humain ; aucun agent
+n'a écrit `requirements/signoffs.yaml`.
 
 ## h. Décision humaine : baseline de preuve de libs/cli
 
-**Question.** La baseline `tools/proof_baseline/cli.txt` liste 111 findings acceptés (113 lignes avec les 2 lignes
-d'en-tête `#mode=full` et `#args=-k`). Le lot en corrige 45 sans en ajouter : la crate cli a 66 findings, 0 NEW. Faut-il
-passer la baseline de 111 à 66 findings, dans un commit dédié à la clôture ?
+**Décision (A-U5c-19) : oui.** La baseline `tools/proof_baseline/cli.txt` passe de 111 à 66 findings, dans le commit
+dédié `e10ee543` `chore(proof): record the cli findings the U5c lot removed`, après le dernier gate de code (ratchet :
+améliorations seulement).
 
-**Proposition : oui.** Un commit dédié, séparé du code, après le dernier gate (ratchet : améliorations seulement).
-
-- Commande (vérifiée dans le `Makefile`, cible `prove-baseline-update`, qui appelle le script) :
-  `gmake prove-baseline-update CRATE=cli`, équivalent à `tools/prove_diff.sh --update-baseline cli`.
-  Elle réécrit le fichier depuis la dernière capture complète de cli (`.proof-cache/<prouveurs>/cli/last-run.txt`) ;
-  la capture à utiliser est celle du run VPS 6ba6f5b5 (d2461449). La capture locale du worktree date du 21 décembre
-  et ne convient pas.
-- Diff attendu : 45 lignes retirées de `tools/proof_baseline/cli.txt`, aucune ajoutée, le fichier passe de 113 à
-  68 lignes (2 en-têtes et 66 findings). Un finding peut figurer plusieurs fois à l'identique (la baseline est un
-  multi-ensemble) ; le diff compte les occurrences.
+- Commande : `gmake prove-baseline-update CRATE=cli`, depuis la capture du run VPS `6ba6f5b5` (d2461449). La capture
+  locale du worktree date du 21 décembre et n'a pas été utilisée.
+- Résultat : `tools/proof_baseline/cli.txt` passe de 113 à 68 lignes (2 en-têtes `#mode=full`, `#args=-k` et 66
+  findings). 45 suppressions, 0 ajout.
+- Correspondance des 45 lignes : 19 sont exactes, 26 se font par préfixe. Le log de `prove-diff` tronque le suffixe
+  « [provers reached step limit before completing the proof] ».
+- Gate sur e10ee543 (§ b (d)) : `prove` RC 0 (2576 s) ; `prove-diff-cli` RC 0 (66 findings, 66 dans la baseline,
+  0 nouveau). `pre-review` RC 2 au premier run, seule cause MASKING FAIL « 1 baseline file(s) changed:
+  tools/proof_baseline/cli.txt ». Relancé avec `PRE_REVIEW_ALLOW=MASKING` : RC 0, seule ligne levée celle du fichier
+  de baseline. Le waiver est limité à ce commit de baseline (précédent A-U5b-52).
 
 Source : log `prove-diff-cli` du closing `6ba6f5b5` sur d2461449 ; sources `libs/*/src` identiques à 0b9d6c67
-(`git diff --stat d2461449 0b9d6c67 -- 'libs/*/src'` vide, § b (c)). Les 45 lignes, verbatim :
+(`git diff --stat d2461449 0b9d6c67 -- 'libs/*/src'` vide, § b (c)). Les 45 lignes retirées par e10ee543, verbatim :
 
 ```text
   - cli|aclida-cli-parsing-lexer.adb|check|medium|implicit aspect Always_Terminates on "Decimal_Image" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
@@ -461,13 +504,12 @@ Source : log `prove-diff-cli` du closing `6ba6f5b5` sur d2461449 ; sources `libs
   - cli|aclida-cli-parsing-parser.ads|check|medium|"Error.Kind" might not be initialized in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Kind" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
 ```
 
-- Aucune exemption (ni `Xcov`, ni `pragma Assume`, ni `Annotate`) et aucun waiver `PRE_REVIEW_ALLOW` n'est demandé
-  par le lot ; le `pre-review` du closing passe sans waiver. Point à vérifier au moment du commit : en U5b, un commit
-  de baseline avait demandé un waiver `MASKING` limité à `cli.txt` (A-U5b-52 b) ; si `pre-review` le refuse encore ici,
-  ce waiver est une autre décision humaine.
+- Aucune exemption (ni `Xcov`, ni `pragma Assume`, ni `Annotate`) n'a été ajoutée par le lot. Le `pre-review` du
+  closing passe sans waiver. Le commit de baseline, lui, a demandé le waiver `MASKING` limité à `cli.txt` (A-U5b-52 b,
+  A-U5c-19) : le refus MASKING du premier run était attendu, il porte sur ce seul fichier.
 
-**Sans réponse :** le lot se merge avec la baseline à 111 ; `prove-diff-cli` reste à RC 0 (66 < 111), mais le ratchet
-ne protège plus les 45 corrections.
+**Sans cette décision :** le lot aurait été mergé avec la baseline à 111 ; `prove-diff-cli` reste à RC 0
+(66 < 111), mais le ratchet ne protégeait plus les 45 corrections.
 
 ## i. Déviations
 
@@ -561,5 +603,6 @@ piège `--clé=` (diagnostic sur `=`, contenu vide après). Hors SPARK aujourd'h
 - **S5c sans objet** (O-U5c-22) et **S5d sans objet** (O-U5c-3, O-U5c-4) : aucun travail.
 - Prochain lot : **U5d** (help, completion, serialization, shortcuts), qui attend le merge d'U5c ; ordre de merge
   fixé : FORMAT (mergé), U5c, U5d.
-- Décisions à prendre par l'humain avant le merge : signature des 2 LLR (§ g), baseline cli (§ h), confirmation des 4
-  NEEDS-EVIDENCE de MASKING (§ b), merge. Le CHANGELOG reçoit les changements publics de S2 et S3 en `0b9d6c67` (§ f).
+- Décisions humaines prises avant le merge : A-U5c-17 à A-U5c-20 (§ d) : merge, signature des 2 LLR (§ g), baseline
+  cli (§ h), 4 NEEDS-EVIDENCE de MASKING (§ b). Le CHANGELOG reçoit les changements publics de S2 et S3 en `0b9d6c67`
+  (§ f).
