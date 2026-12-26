@@ -1001,6 +1001,67 @@ package body Aclida_Help_Pipeline_Tests is
       end;
    end Test_Generate_Help_Subcommand;
 
+   --  @relation(FUNC-HELP-008)
+   --  Regression (U5d D3): the sub-command entries composed "(DEPRECATED: ...) description" into a variable whose
+   --  bounds came from the plain description, so a deprecated sub-command raised Constraint_Error.
+   procedure Test_Deprecated_Subcommand_Help_Changes_Text_Length (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.7
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access := Make_Test_Root;
+      Sub      : Cmd.Command := Cmd.Make_Direct_Command (Name => "checkout", Description => "Switch branches");
+      Plain    : Cmd.Command := Cmd.Make_Direct_Command (Name => "status", Description => "Show the state");
+      Silent   : Cmd.Command := Cmd.Make_Direct_Command (Name => "quiet", Description => "");
+      Sub_Id   : Cmd.Command_Id;
+      Plain_Id : Cmd.Command_Id;
+      Quiet_Id : Cmd.Command_Id;
+   begin
+      Cmd.Set_Deprecated (Sub, "use 'branch' or 'switch' instead");
+      Cmd.Set_Deprecated (Silent, "gone");
+      Root.Add_Subcommand (Root => R, Cmd => Sub, Child_Id => Sub_Id);
+      Root.Add_Subcommand (Root => R, Cmd => Plain, Child_Id => Plain_Id);
+      Root.Add_Subcommand (Root => R, Cmd => Silent, Child_Id => Quiet_Id);
+      declare
+         Output : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 120)));
+      begin
+         Assert
+           (Contains (Output, "(DEPRECATED: use 'branch' or 'switch' instead) Switch branches"),
+            "A deprecated sub-command must show its deprecation text before its description");
+         Assert (Contains (Output, "Show the state"), "A plain sub-command keeps its description");
+         Assert (Contains (Output, "(DEPRECATED: gone)"), "A deprecated sub-command without description must render");
+      end;
+   end Test_Deprecated_Subcommand_Help_Changes_Text_Length;
+
+   --  @relation(FUNC-HELP-008)
+   --  Regression (U5d D3): same defect in the positional entries of a sub-command page.
+   procedure Test_Deprecated_Positional_Help_Changes_Text_Length (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.7
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Make_Test_Root;
+      Sub    : Cmd.Command := Cmd.Make_Command (Name => "serve", Description => "Start the server");
+      Sub_Id : Cmd.Command_Id;
+      Index  : constant Aclida.CLI.Arguments.Argument_Access :=
+        String_Args.Create_Argument
+          (Name                => "index",
+           Description         => "File name of the served index",
+           Is_Deprecated       => True,
+           Deprecation_Message => "use --index-file");
+      Bare   : constant Aclida.CLI.Arguments.Argument_Access :=
+        String_Args.Create_Argument (Name => "docroot", Description => "Directory to serve", Arity_In => Ari.Optional);
+   begin
+      Root.Add_Subcommand (Root => R, Cmd => Sub, Child_Id => Sub_Id);
+      Root.Add_Argument (R, Sub_Id, Bare);
+      Root.Add_Argument (R, Sub_Id, Index);
+      declare
+         Output : constant String :=
+           (Ada.Strings.Unbounded.To_String (Root.Generate_Help (Root_Cmd => R, Command_Id => Sub_Id, Width => 120)));
+      begin
+         Assert
+           (Contains (Output, "(DEPRECATED: use --index-file) File name of the served index"),
+            "A deprecated positional must show its deprecation text before its description");
+         Assert (Contains (Output, "Directory to serve"), "A plain positional keeps its description");
+      end;
+   end Test_Deprecated_Positional_Help_Changes_Text_Length;
+
    ---------------------------------------------------------------------------
    --  Suite F: Pass A — Usage Prefix, Authors Block, and Annotation Regression
    ---------------------------------------------------------------------------
@@ -2743,6 +2804,14 @@ package body Aclida_Help_Pipeline_Tests is
       S.Add_Test
         (Caller.Create ("Test_Generate_Help_Hidden_Section_Absent", Test_Generate_Help_Hidden_Section_Absent'Access));
       S.Add_Test (Caller.Create ("Test_Generate_Help_Subcommand", Test_Generate_Help_Subcommand'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Deprecated_Subcommand_Help_Changes_Text_Length",
+            Test_Deprecated_Subcommand_Help_Changes_Text_Length'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Deprecated_Positional_Help_Changes_Text_Length",
+            Test_Deprecated_Positional_Help_Changes_Text_Length'Access));
 
       --  Suite F: Pass A — Usage Prefix, Authors Block, Annotation Regression
       S.Add_Test

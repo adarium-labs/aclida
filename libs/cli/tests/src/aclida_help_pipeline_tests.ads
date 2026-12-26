@@ -273,6 +273,12 @@ package Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-001)
    procedure Test_Generate_Help_Subcommand (T : in out Help_Pipeline_Test);
 
+   --  @relation(FUNC-HELP-008)
+   procedure Test_Deprecated_Subcommand_Help_Changes_Text_Length (T : in out Help_Pipeline_Test);
+
+   --  @relation(FUNC-HELP-008)
+   procedure Test_Deprecated_Positional_Help_Changes_Text_Length (T : in out Help_Pipeline_Test);
+
    ---------------------------------------------------------------------------
    --  Suite J: Owning-handle release (W2-RL2 R1)
    --  @relation(FUNC-HELP-001)
