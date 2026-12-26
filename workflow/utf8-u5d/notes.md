@@ -406,6 +406,18 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   est tronqué — à classer ; (c) 5 `Message_Text_Of` dont la source reste String_Type : `Ann.Text` ×2, `Raw_Label`,
   `Ex.Description`, `Root.Get_Epilogue` (U5d / U5e).
 
+- Sauvegarde locale backup/u5d-pre-rebase-ab22f416 (pas de worktree VPS ; à supprimer après merge, accord parent).
+- (archivé) Codeur Sonnet rebase + D1 489618be : tête 61a57d7b, 57 commits sur 4bb38d09 (54 rebasés + adaptation
+  i18n/Short_Name, completion_demo, format) ; conflits : help-list_layout (4 commits), help-renderer, root_command,
+  completion-install, shells-registry, serialization (imports), engine (import) ; règles 1-3 appliquées ; aucune
+  conversion « frontière U5c » à retirer (résolutions directes sur le Tr UTF-8) ; restent 7 commentaires « Frontière
+  U5c » hors Tr (renderer 761/1042/1240/1289, engine 576, root_command 3199, install 172) et des
+  `To_String_Type (Tr (...))` d'U5c dans help-renderer 257-487, help.adb (unités encore String_Type → D3). Tests
+  3333/3333, gmake test 0, 5 exemples OK, pre-review TREE seul (.serena). Vérifié par moi : sur main, 57 sign-off
+  uniques, 0 co-author, workflow/ identique à la sauvegarde (ma modification pendant le rebase n'a pas fui).
+- INCIDENT (moi) : j'ai édité notes.md pendant le rebase (fichier d'un commit intermédiaire) ; restauré aussitôt
+  depuis l'index ; règle : ne jamais toucher le worktree pendant qu'un codeur rebase.
+
 ## Prochaine action
 Partie pré-U5c finie (P1-P5 oracle-passed, tête 24ecc490 gatée). Attendre l'annonce du merge U5c par le parent ;
 alors : rebase sur main (prendre les expressions Tr_* de U5c telles quelles), puis D1 (retrait des conversions autour
