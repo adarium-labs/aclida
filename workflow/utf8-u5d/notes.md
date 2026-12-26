@@ -560,6 +560,22 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   `Doc_Fact_Feed_Vectors` n'est PLUS public (instance interdite en partie visible sur type à composant privé) →
   Root_Command a sa propre instance privée ; commentaires « ancien modèle String_Type » restants ; accumulateurs
   `UTF_8_String := ""` remplacés par Stored_String (même défaut que D3) ; delimiteurs par Decode().Step.
+  Le codeur a écrit une mémoire `utf8-migration-pitfalls.md` dans ~/.claude/projects/…aclida-next/memory (à relire).
+- Codeur Sonnet D3 fix 68536455-d1d4-481e-9c31-e828f3614f2c (e2e renderer :1173/:1224, 5 erreurs SPARK help.adb, audit
+  du patron) ; Terra r1 D4 416e765c-5393-455a-aac2-70137663d8a0 (96845e17 ; P-1 Doc_Fact_Feed_Vectors, P-2 octets,
+  P-3 patron), 2026-12-26. Ensuite : gate VPS (D2-fix + D3 + D3-fix + D4) + check-coverage (fin de D4, règle 27).
+- (archivé) Terra r1 D4 416e765c : DO NOT SHIP, REFUS D4 = 1 : F1 P1 Doc_Fact_Feed_Vectors retiré de l'API sans
+  décision (track2-p7e/study.md:198 le dit public) → garder une instance PUBLIQUE en Ada.Containers.Indefinite_Vectors
+  (Root_Command la réutilise) ; F2 P1 serialization.adb:1509 `Position := Position + Length` déborde en fin de
+  délimiteurs à Natural'Last (même classe que To_Json_String) ; F3 P2 commentaire AoRTE adb:60 (« unbounded
+  UTF_8_String » → Stored_String). Avis : octets du dump préservés ; aucun objet UTF_8_String initialisé puis réaffecté.
+  Correctif D4 (Haiku neuf) APRÈS le codeur Sonnet D3 (un seul écrivain).
+- (archivé) Codeur Sonnet D3 fix 68536455 : 3b256b5f (renderer : Right_Plain/Right_Text constantes par expression
+  conditionnelle ; cause : `Right_Text : UTF_8_String := Right_Column_Of (...)` puis réaffecté « (DEPRECATED …) »),
+  e6db4ab8 (help.adb Get_Arity_Description : `Arity_Description` (partie privée de Help) rend Annotation_Text,
+  affectation simple puis Value_Of ; Compose imbriquée dans le corps déjà Off ; Builder adapté), af13f46e (tests
+  sous-commande/positionnel dépréciés). gnatprove --mode=check help.adb/help-builder.adb 0 ; tests 3343 ; e2e local des
+  2 scénarios 0 ; gmake test 0. Audit : aucun autre objet UTF_8_String initialisé puis réaffecté. Revue : Terra D3-fix.
 ## Position D3b (écrite AVANT l'avis Astra)
 - Rendre Tr* appelable depuis SPARK (procédures à Global In_Out World/garde, ou état abstrait) REVIENT sur le choix D
   d'ADR-0042 (amendement, options A-E1 déjà arbitrées) → décision humaine (ADR), hors périmètre migration UTF-8 ;
