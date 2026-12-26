@@ -119,9 +119,6 @@ package Aclida.CLI.Completion is
         (Value : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Completion_Item
       with Post => Value_Of (Make_Item'Result) = Value and then Description_Of (Make_Item'Result) = Description;
 
-      --  Equality of both texts (the element equality of the vector instance)
-      function Same_Completion_Item (Left, Right : Completion_Item) return Boolean;
-
    private
 
       type Completion_Item is record
@@ -155,7 +152,7 @@ package Aclida.CLI.Completion is
      SPARK.Containers.Formal.Unbounded_Vectors
        (Index_Type   => Positive,
         Element_Type => Completion_Item,
-        "="          => Item_Texts.Same_Completion_Item);
+        "="          => Item_Texts."=");
 
    ---------------------------------------------------------------------------
    --  Completion Result
@@ -210,12 +207,12 @@ package Aclida.CLI.Completion is
    --
    --  Example:
    --    function Format_Completer
-   --      (Incomplete : String_Type) return Completion_Result
+   --      (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result
    --    is
    --       Result : Completion_Result := Empty_Result;
    --    begin
-   --       Append (Result, To_String_Type ("json"), To_String_Type ("JSON output"));
-   --       Append (Result, To_String_Type ("yaml"), To_String_Type ("YAML output"));
+   --       Append (Result, "json", "JSON output");
+   --       Append (Result, "yaml", "YAML output");
    --       return Result;
    --    end Format_Completer;
    --

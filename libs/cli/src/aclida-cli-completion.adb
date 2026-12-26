@@ -32,10 +32,6 @@ package body Aclida.CLI.Completion is
          return Aclida.UTF_8_Storage.Value (Item.Description);
       end Description_Of;
 
-      function Same_Completion_Item (Left, Right : Completion_Item) return Boolean
-      is (Aclida.UTF_8_Storage.Value (Left.Value) = Aclida.UTF_8_Storage.Value (Right.Value)
-          and then Aclida.UTF_8_Storage.Value (Left.Description) = Aclida.UTF_8_Storage.Value (Right.Description));
-
    end Item_Texts;
 
    --  Create an empty completion result with default directive
