@@ -630,3 +630,38 @@ Astra aveugle sur la forme (frontière SPARK : spec On avec Global/Always_Termin
 callback, patron Shortcuts.Handle.Callbacks) ; (3) tout changement d'API publique non décidé → question avant commit ;
 pas d'Assertion_Policy nouvelle, pas d'Assume ; (4) gate : prove-diff-cli NEW = 0 au VPS, pre-review MASKING vert
 sans waiver. D4 en parallèle si les fichiers ne se recouvrent pas (un seul écrivain : séquencer).
+
+## Q-U5d-D3b-1 (2026-12-26, orchestrateur) — comment retirer l'îlot Off de `Delimiters_Annotation` (suite de A-U5d-D3-2 = B)
+
+**Projet et lot.** Aclida (framework CLI Ada/SPARK), lot U5d (passage de l'aide, de la complétion, de la sérialisation
+et des raccourcis de libs/cli de `String_Type` à `UTF_8_String`, ADR-0045). Sous-lot D3b, ouvert par ta décision de
+refuser la dérogation MASKING sur l'îlot `SPARK_Mode => Off` de `Delimiters_Annotation`
+(libs/cli/src/aclida-cli-help-list_layout.adb:268).
+
+**Faits établis (lecture seule + avis Astra aveugle a8e9b275).** Les fonctions de traduction `Tr*` sont Off par un choix
+documenté : ADR-0042 (amendement 2026-11-17), règle Q-S3 de docs/proof/boundaries.md, étude d'options
+workflow/t3-11/spark-blocker.md (option D « îlots Off » retenue, E1 « garde en état abstrait » refusée). Raison : la
+consultation du traducteur utilisateur écrit un garde global en cas d'échec et appelle un observateur par accès ; aucune
+fonction d'une spec SPARK On ne peut l'atteindre. `Delimiters_Annotation` a UN seul appelant, la branche
+`Annot_Delimiters` de `Render_Annotation`, elle-même déjà Off. Elle appelle `Tr_Template` max(1, n) fois en chaîne (n =
+nombre de délimiteurs ; chaque jointure reçoit le résultat précédent) : pré-traduire les gabarits changerait le texte ou
+le nombre d'appels au traducteur, donc exclu.
+
+**Options.**
+- **A (le moins cher).** Supprimer la fonction locale et placer son calcul, inchangé, dans la branche déjà Off de
+  `Render_Annotation`. L'aspect disparaît (MASKING vert), comportement et appels identiques, aucune API, aucun risque de
+  preuve. Mais aucun code nouvellement prouvé : on déplace du code d'un îlot Off vers un autre. Coût : faible.
+- **A' (recommandée).** A, plus extraire en zone SPARK On la partie sans traduction (`Quote` : mise entre apostrophes
+  d'un point de code, avec précondition) et la prouver. Petit gain réel de code prouvé, même comportement. Coût :
+  faible à moyen (preuve de la conversion et des bornes au VPS).
+- **B (structurel).** Rendre la traduction appelable depuis SPARK : procédure à spec On, `Global => (In_Out =>
+  User_Code.World)` et effets du garde visibles, paramètres utilisables depuis SPARK (`Param_Array`/`To_Param` sont
+  Off aujourd'hui), appelants convertis en procédures, preuve des bornes. Revient sur l'option D d'ADR-0042 (nouvelle
+  décision d'ADR) et touche l'API publique `Tr*` si elle est remplacée ; coût élevé ; pourrait ensuite retirer d'autres
+  îlots (help, arity, execution…). Recommandation : en faire un lot dédié (Track 3), pas dans U5d.
+
+**Avis.** Astra : A (option la plus locale) ou A' si l'on veut du code nouvellement prouvé ; B coûteux et relevant
+d'une décision d'ADR. Moi : A' pour U5d, B en lot dédié. (Ma variante initiale « pré-traduire les gabarits » est
+fausse : elle changeait les appels.)
+
+**Sans réponse.** D3b attend ; D4 et D5 avancent ; la clôture attend D3b.

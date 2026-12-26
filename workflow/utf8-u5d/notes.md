@@ -531,6 +531,32 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   Unbounded) ; tests 3339/3339. Vérification des P2 : à la revue suivante (règle 21). Écart : un build lancé avec `&`
   puis attendu au premier plan.
 - A-U5d-D3-2 = B (humain) : waiver REFUSÉ → sous-lot D3b (plan.md) ; plan envoyé au parent.
+- Faits D3b (Explore, HEAD 331f45f5) : Call_Sites spec Off (:68 « consults the Off-island seam state »), corps hors
+  SPARK ; `Consult` (adb:76-111) lit Translator_Failure + Active_Translation_Installed, appelle Translate (appel
+  indirect Active_Translator, i18n.adb:204), `when others` → Contain qui ÉCRIT le garde (Set_Translator_Disabled) et
+  appelle un observateur par accès. Traducteur : Translation_Func (accès, i18n.ads:233) stocké dans Root.Translator,
+  activé par I18n.Activate (Off) dans des variables de bibliothèque. Choix documenté : ADR-0042 amendement 2026-11-17
+  (:708-741, E0005 : une fonction d'une spec On ne peut atteindre Consult) ; boundaries.md B-VAL-2 règle Q-S3 (:107) ;
+  options étudiées workflow/t3-11/spark-blocker.md §3 (A traduire au rendu, B drapeau, C Side_Effects, D îlots Off
+  RETENU, E1 garde en état abstrait REFUSÉ). Îlots Off qui appellent I18n dans des corps On : list_layout
+  Delimiters_Annotation :268 (SEUL sans autre construction non SPARK), Render_Allowed_Detailed :205, Render_Annotation
+  :315 (Style.Render) ; help.adb Arity_Description :528, Get_Option_Arity_Description :633 ; execution.adb
+  No_Handler_Message :41 ; arity.adb Validate_Arity :118, Describe_Arity :337. Baseline cli : rien dans ces unités.
+- (archivé) Astra D3b a8e9b275 (lu APRÈS ma position) : Delimiters_Annotation a un SEUL appelant (branche
+  Annot_Delimiters de Render_Annotation, Off) ; max(1, n) appels Tr_Template en chaîne → ma variante « pré-traduire »
+  change le texte/les appels (ÉCARTÉE) ; options : 1 inliner dans la branche Off (sans API, sans risque, mais rien de
+  nouveau prouvé), 1' + extraire Quote en On, 2 procédure de traduction SPARK (ADR-0042, coûteux). Divergence partielle
+  levée en me ralliant ; question d'intention (A déplace du code Off) → Q-U5d-D3b-1 (humain).
+## Position D3b (écrite AVANT l'avis Astra)
+- Rendre Tr* appelable depuis SPARK (procédures à Global In_Out World/garde, ou état abstrait) REVIENT sur le choix D
+  d'ADR-0042 (amendement, options A-E1 déjà arbitrées) → décision humaine (ADR), hors périmètre migration UTF-8 ;
+  à proposer comme lot dédié (backlog Track 3).
+- Pour CET îlot (le seul « pur ») : solution LOCALE sans API : remonter les 3 appels Tr_Template de
+  Delimiters_Annotation dans ses appelants déjà Off (Render_Allowed_Detailed / Render_Annotation), et passer les
+  gabarits traduits en paramètres ; Delimiters_Annotation devient SPARK On (Decode_Run, UTF_8_Of, UTF_8_Storage déjà
+  On). Aucun nouvel îlot, un îlot en moins, aucune API publique. Gate : prove-diff NEW = 0 (nouvelles obligations de
+  la fonction devenue On), MASKING vert. Variante si les paramètres alourdissent : Tr fait par l'appelant, fonction
+  pure qui assemble.
 - (ancien) Terra r1 D3 a62ff949-32df-4dfc-be43-0d94a269773b (1ec630a0..09a212e7 + vérif. P2 de D2 ; P-1 îlot Off, P-2
   factorisation) ; runner D3 Haiku dc0c5570-c154-4f60-80cf-a06c82918ee4 (VPS @11c5a18f + reqs), 2026-12-26.
 - (ancien) Codeur D3 fin Haiku e7c2d28f-3820-4a9b-ae59-e39364841323 (sonde + handler fidèle ; factorisation (a) ;
