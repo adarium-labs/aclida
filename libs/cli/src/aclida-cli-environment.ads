@@ -112,6 +112,10 @@ package Aclida.CLI.Environment is
    --  and '_'.  Non-ASCII or otherwise invalid characters are upper-cased but
    --  not validated here; validation is the caller's responsibility.
    --
+   --  Precondition: three times the size of the upper-case mapping, plus the prefix and the separator, is
+   --  representable (the mapping is made well-formed by Aclida.UTF_8.Substitution.To_Well_Formed, which
+   --  returns a well-formed mapping unchanged and bounds the worst case at three times its input).
+   --
    --  @param Long_Name  The long option/argument name (e.g., "database-url").
    --  @param Prefix     Application-level prefix (e.g., "MYAPP"); may be empty.
    --  @return Derived env variable name, or Empty_String if Long_Name is empty.
@@ -121,7 +125,7 @@ package Aclida.CLI.Environment is
      (Long_Name : Aclida.UTF_8.UTF_8_String; Prefix : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    with
      Pre =>
-       Aclida.UTF_8.Case_Mapping.Case_Length (Long_Name, True) + Long_Long_Integer (Prefix'Length) + 1
+       3 * Aclida.UTF_8.Case_Mapping.Case_Length (Long_Name, True) + Long_Long_Integer (Prefix'Length) + 1
        <= Long_Long_Integer (Natural'Last);
 
    ---------------------------------------------------------------------------
@@ -212,7 +216,7 @@ package Aclida.CLI.Environment is
        Env_Is_Explicit
        or else Long_Name'Length = 0
        or else Prefix'Length = 0
-       or else Aclida.UTF_8.Case_Mapping.Case_Length (Long_Name, True) + Long_Long_Integer (Prefix'Length) + 1
+       or else 3 * Aclida.UTF_8.Case_Mapping.Case_Length (Long_Name, True) + Long_Long_Integer (Prefix'Length) + 1
                <= Long_Long_Integer (Natural'Last);
 
 end Aclida.CLI.Environment;

@@ -13,7 +13,10 @@
 
 with Ada.Containers;
 with Aclida.CLI.Env_Reader;
+with Aclida.CLI.Boundary_Cuts;
 with Aclida.CLI.Ingress;
+with Aclida.UTF_8.Substitution;
+with Aclida.UTF_8_Lemmas;
 
 package body Aclida.CLI.Environment
   with SPARK_Mode
@@ -40,11 +43,33 @@ is
          end if;
       end loop;
 
-      if Prefix'Length = 0 then
-         return Upper_Name;
-      else
-         return Prefix & "_" & Upper_Name;
-      end if;
+      --  The mapping of a well-formed name is well-formed, and To_Well_Formed returns it unchanged: it
+      --  puts the text on the UTF_8_String contract, with a size bounded by three times its input.
+      declare
+         Mapped : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8.Substitution.To_Well_Formed (Upper_Name);
+      begin
+         if Prefix'Length = 0 then
+            return Mapped;
+         end if;
+
+         declare
+            --  The prefix with lower bound 1, so that the result length is the sum of the lengths.
+            Head : constant String (1 .. Prefix'Length) := Prefix;
+         begin
+            Aclida.UTF_8.Lemma_Equal_Content (Head, Prefix);
+            declare
+               Head_Text : constant Aclida.UTF_8.UTF_8_String := Head;
+            begin
+               Aclida.UTF_8.Lemma_Concatenation (Head_Text, "_");
+               declare
+                  Joined : constant Aclida.UTF_8.UTF_8_String := Head_Text & "_";
+               begin
+                  Aclida.UTF_8.Lemma_Concatenation (Joined, Mapped);
+                  return Joined & Mapped;
+               end;
+            end;
+         end;
+      end;
    end Derive_Env_Name;
 
    ---------------------------------------------------------------------------
@@ -61,7 +86,9 @@ is
    --  Decode_Multi_Value
    ---------------------------------------------------------------------------
 
-   function Delimiter_Octets (Delimiter : Character) return Aclida.UTF_8.UTF_8_String is
+   function Delimiter_Octets (Delimiter : Character) return Aclida.UTF_8.UTF_8_String
+   with Post => Delimiter_Octets'Result'First = 1 and then Delimiter_Octets'Result'Length in 1 .. 2
+   is
    begin
       --  The UTF-8 encoding of the code point: one octet below 128, two octets for Latin-1 128 .. 255.
       if Character'Pos (Delimiter) < 16#80# then
@@ -73,38 +100,83 @@ is
       end if;
    end Delimiter_Octets;
 
+   --  The octets Low + 1 .. High of Text, between two sequence boundaries, as a text (empty when Low = High).
+   function Segment (Text : Aclida.UTF_8.UTF_8_String; Low, High : Natural) return Aclida.UTF_8.UTF_8_String
+   with
+     Pre =>
+       Low <= High
+       and then High <= Text'Length
+       and then Aclida.CLI.Boundary_Cuts.Is_Boundary (Text, Low)
+       and then Aclida.CLI.Boundary_Cuts.Is_Boundary (Text, High)
+   is
+   begin
+      if Low = High then
+         return "";
+      else
+         return Aclida.CLI.Boundary_Cuts.Cut (Text, Low, High);
+      end if;
+   end Segment;
+
    function Decode_Multi_Value
      (Raw : Aclida.UTF_8.UTF_8_String; Delimiter : Character) return Aclida.Containers.String_Vectors.Vector
    is
+      use type Ada.Containers.Count_Type;
+
       Delim  : constant Aclida.UTF_8.UTF_8_String := Delimiter_Octets (Delimiter);
       Width  : constant Positive := Delim'Length;
       Result : Aclida.Containers.String_Vectors.Vector :=
         Aclida.Containers.String_Vectors.Empty_Vector (Ada.Containers.Count_Type (Raw'Length + 1));
-      Start  : Positive := Raw'First;
-      I      : Positive := Raw'First;
+
+      --  Zero-based offsets in Raw: Offset is the sequence being read, Start the first octet of the
+      --  segment being built.
+      Offset : Natural := 0;
+      Start  : Natural := 0;
    begin
-      --  The delimiter is matched as its whole UTF-8 sequence. Its lead octet is never a continuation
-      --  octet, so a match starts a sequence of Raw and each cut lies on a sequence boundary: every
-      --  segment is well-formed UTF-8.
-      --  Index arithmetic never leaves Raw'First .. Raw'Last: the remaining width is Raw'Last - I, and the
-      --  successor is taken only below Raw'Last, so no index overflows even when Raw'Last = Positive'Last.
+      if Raw'Length = 0 then
+         Aclida.Containers.String_Vectors.Append (Result, "");
+         return Result;
+      end if;
+
+      --  Raw is read one well-formed sequence at a time. The delimiter is a whole sequence, so a match
+      --  starts a sequence of Raw and each cut lies on a sequence boundary: every segment is
+      --  well-formed UTF-8. The offsets stay below Raw'Length, so no index overflows.
+      Aclida.CLI.Boundary_Cuts.Lemma_Boundary_At_Start (Raw);
       loop
-         exit when Raw'Last - I < Width - 1;
-         if Raw (I .. I + (Width - 1)) = Delim then
-            Aclida.Containers.String_Vectors.Append (Result, Raw (Start .. I - 1));
-            if Raw'Last - I = Width - 1 then
-               --  The delimiter ends Raw: the value after it is empty.
-               Aclida.Containers.String_Vectors.Append (Result, "");
-               return Result;
+         pragma
+           Loop_Invariant
+             (Offset < Raw'Length
+              and then Start <= Offset
+              and then Aclida.UTF_8.Sequence_Width_At (Raw, Offset) > 0
+              and then Aclida.UTF_8.Sequence_Width_At (Raw, Start) > 0
+              and then Aclida.Containers.String_Vectors.Length (Result) <= Ada.Containers.Count_Type (Start)
+              and then Result.Capacity = Ada.Containers.Count_Type (Raw'Length + 1));
+         pragma Loop_Variant (Increases => Offset);
+
+         declare
+            Step : constant Positive := Aclida.UTF_8.Sequence_Width_At (Raw, Offset);
+         begin
+            --  The octet after a sequence of a well-formed text starts the next sequence.
+            if Offset + Step < Raw'Length then
+               pragma Assert (Aclida.UTF_8.Is_Covered (Raw, Offset + Step));
+               Aclida.UTF_8_Lemmas.Lemma_Next_Sequence (Raw, Offset);
             end if;
-            I := I + Width;
-            Start := I;
-         else
-            exit when I = Raw'Last;
-            I := I + 1;
-         end if;
+
+            if Step = Width and then Raw (Raw'First + Offset .. Raw'First + Offset + (Width - 1)) = Delim then
+               Aclida.Containers.String_Vectors.Append (Result, Segment (Raw, Start, Offset));
+               Offset := Offset + Step;
+               if Offset = Raw'Length then
+                  --  The delimiter ends Raw: the value after it is empty.
+                  Aclida.Containers.String_Vectors.Append (Result, "");
+                  return Result;
+               end if;
+               Start := Offset;
+            else
+               Offset := Offset + Step;
+               exit when Offset = Raw'Length;
+            end if;
+         end;
       end loop;
-      Aclida.Containers.String_Vectors.Append (Result, Raw (Start .. Raw'Last));
+      Aclida.Containers.String_Vectors.Append (Result, Segment (Raw, Start, Raw'Length));
       return Result;
    end Decode_Multi_Value;
 
