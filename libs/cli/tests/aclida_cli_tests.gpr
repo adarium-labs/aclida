@@ -14,18 +14,7 @@ project Aclida_Cli_Tests is
    --  in int). Test-only; no library depends on it.
    for Languages use ("Ada", "C");
    for Create_Missing_Dirs use "True";
-   --  KI-046 conversion probe (libs/cli/aclida_cli.gpr): the suite built
-   --  against the probe body has its own object and exec trees.
-   Probe_Mode := external ("ACLIDA_CONVERSION_PROBE", "disabled");
-   Probe_Output_Suffix := "";
-   case Probe_Mode is
-      when "enabled" =>
-         Probe_Output_Suffix := "/probe";
-      when others =>
-         null;
-   end case;
-
-   for Exec_Dir use "bin" & Probe_Output_Suffix;
+   for Exec_Dir use "bin";
    for Main use ("aclida_cli_tests.adb");
 
    --  Coverage mode and the switches of the coverage and test compiles: shared with the other suites
@@ -38,10 +27,10 @@ project Aclida_Cli_Tests is
    case Coverage_Mode is
       when "disabled" =>
          for Object_Dir use
-           "obj" & Probe_Output_Suffix & "/" & Aclida_Cli_Tests_Config.Build_Profile;
+           "obj/" & Aclida_Cli_Tests_Config.Build_Profile;
       when "enabled" =>
          for Object_Dir use
-           "obj/coverage" & Probe_Output_Suffix;
+           "obj/coverage";
    end case;
 
    package Compiler is
