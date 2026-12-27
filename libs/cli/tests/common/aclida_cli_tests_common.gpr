@@ -16,7 +16,8 @@ abstract project Aclida_Cli_Tests_Common is
         "-gnatyi", "-gnatyI", "-gnatyk", "-gnatyl", "-gnatym", "-gnatyn", "-gnatyO", "-gnatyp", "-gnatyr",
         "-gnatyS", "-gnatyt", "-gnatyu", "-gnatyx", "-gnatW8");
 
-   --  Compiler switches added to every suite, with the coverage ones in the "enabled" mode.
+   --  Compiler switches added to every suite. The coverage switches (Coverage_Switches) come on top of them in the
+   --  "enabled" mode, in the Compiler package of each suite.
    Test_Switches := ("-gnatyM120", "-gnat2022", "-gnata", "-gnatwe", "-gnaty-c");
 
    --  Coverage mode: "disabled" (default) or "enabled"
