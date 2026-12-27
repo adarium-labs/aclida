@@ -48,3 +48,15 @@ Serena réécrit .serena/project.yml (fichier suivi) pendant les sessions, ce qu
 - B (moi) : local-gate tolère ce seul fichier, signalé dans la sortie. Petit changement, réversible.
 - C : versionner un modèle .serena/project.yml.template et ignorer la copie active (réglages partagés à valider).
 Sans réponse : A (rien n'est fait).
+
+A-TG-1 — 2026-12-27 — humain (via parent 2ccd117a) : C — preset `fast` = `ci-local-fast coverage` (deux étapes),
+CI GitHub inchangée.
+A-TG-2 — 2026-12-27 — humain : A — retirer la crate probe_conversion_seam ET libs/cli/probe/, le scénario
+ACLIDA_CONVERSION_PROBE de libs/cli/aclida_cli.gpr (accord explicite pour toucher ce fichier), les suffixes de
+aclida_cli_tests.gpr et la réf. docs/proof/boundaries.md:210 ; commit dédié ; build complet + preuve au VPS.
+A-TG-3 — 2026-12-27 — humain : B — normaliser la capture à l'écriture (tools/ seulement), AUCUNE baseline touchée.
+A-TG-4 — 2026-12-27 — humain : B — local-gate tolère le seul fichier .serena/project.yml modifié, signalé dans la
+sortie, avec test du script.
+Note humaine 2026-12-27 : TG5 peut modifier libs/cli/tests/src/aclida_completion_tests.adb et
+aclida_completion_runtime_tests.adb (U5e prévenu de ne pas les toucher). Liste ratchet KI-052 : diff exact au parent
+AVANT commit.
