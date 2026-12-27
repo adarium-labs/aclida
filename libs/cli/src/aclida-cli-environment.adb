@@ -30,7 +30,7 @@ is
    --  carry the context of the callers.
    function Join (Left, Right : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    with
-     Pre  => Left'First = 1 and then Right'Length <= Natural'Last - Left'Length,
+     Pre  => Left'First = 1 and then Left'Length > 0 and then Right'Length <= Natural'Last - Left'Length,
      Post => Join'Result'First = 1 and then Join'Result'Length = Left'Length + Right'Length
    is
    begin
