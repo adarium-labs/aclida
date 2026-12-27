@@ -59,15 +59,12 @@ package body Aclida.CLI.Completion.Shells.Fish_Backend is
       Buf   : Storage.Stored_String;
       Count : constant Natural := Item_Count (Result);
    begin
-      --  Line 1: directive as decimal integer (trimmed -- 'Image prepends a space)
+      --  Line 1: directive as decimal integer.  The image of a non-negative integer
+      --  starts with a space (RM 3.5), which is dropped.
       declare
          Img : constant String := Natural (Result.Directive)'Image;
       begin
-         if Img'Length > 0 and then Img (Img'First) = ' ' then
-            Storage.Append (Buf, Img (Img'First + 1 .. Img'Last));
-         else
-            Storage.Append (Buf, Img);
-         end if;
+         Storage.Append (Buf, Img (Img'First + 1 .. Img'Last));
       end;
       Storage.Append (Buf, LF_S);
 

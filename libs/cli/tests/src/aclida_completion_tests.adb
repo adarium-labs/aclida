@@ -1492,6 +1492,7 @@ package body Aclida_Completion_Tests is
 
    procedure Test_Format_Output_Trims_Default_Directive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
+      --@covers llr_20_shell.62
       pragma Unreferenced (T);
       Output : constant String := (Bash_Backend.Format_Output (Empty_Result));
    begin
@@ -1502,6 +1503,7 @@ package body Aclida_Completion_Tests is
 
    procedure Test_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
+      --@covers llr_20_shell.62
       pragma Unreferenced (T);
       Result : Completion_Result := Empty_Result;
       Output : String_Type;
@@ -1555,6 +1557,7 @@ package body Aclida_Completion_Tests is
 
    procedure Test_Bash_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
+      --@covers llr_20_shell.62
       pragma Unreferenced (T);
       Output : constant String := (Bash_Backend.Format_Output (Sample_Result));
    begin
@@ -1565,6 +1568,7 @@ package body Aclida_Completion_Tests is
 
    procedure Test_Zsh_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
+      --@covers llr_20_shell.62
       pragma Unreferenced (T);
       Output : constant String := (Zsh_Backend.Format_Output (Sample_Result));
    begin
@@ -1576,6 +1580,7 @@ package body Aclida_Completion_Tests is
 
    procedure Test_Fish_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
+      --@covers llr_20_shell.62
       pragma Unreferenced (T);
       Output : constant String := (Fish_Backend.Format_Output (Sample_Result));
    begin
@@ -1596,6 +1601,7 @@ package body Aclida_Completion_Tests is
 
    procedure Test_Powershell_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
+      --@covers llr_20_shell.62
       pragma Unreferenced (T);
       Output : constant String := (Powershell_Backend.Format_Output (Sample_Result));
    begin
@@ -2388,6 +2394,7 @@ package body Aclida_Completion_Tests is
    --  @relation(FUNC-SHELL-012)
    procedure Test_Format_Output_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
+      --@covers llr_20_shell.62
       pragma Unreferenced (T);
       First  : String_Type;
       Second : String_Type;
@@ -2541,6 +2548,7 @@ package body Aclida_Completion_Tests is
    --  @relation(FUNC-SHELL-013)
    procedure Test_Fish_No_Description_No_Trailing_Tab (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
+      --@covers llr_20_shell.62
       pragma Unreferenced (T);
       Output : constant String := (Fish_Backend.Format_Output (Single_Result ("json")));
    begin
@@ -2554,7 +2562,7 @@ package body Aclida_Completion_Tests is
    --  Every backend writes the directive as a bare decimal integer.  24 has two
    --  digits: the Natural'Image leading space would show as " 24" in that case.
    procedure Test_Directive_Line_Has_No_Leading_Space (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.33
+      --@covers llr_20_shell.62
       pragma Unreferenced (T);
       Result : Completion_Result := Single_Result ("json", "JSON output");
    begin

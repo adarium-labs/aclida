@@ -1576,3 +1576,25 @@ description:
       status: implemented
       origin: synthesized
       decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): llr_20_shell.19 records a Failed provider's error and is review-only; the exit code and the handler outcome of a Failed shortcut without a raise are stated here (root_command.adb 7345-7351)."
+  62:
+    text: |-
+      The framework shall write, as the first line of the output of the `__complete`
+      protocol of each shell backend (Bash, Zsh, Fish and PowerShell), the completion
+      directive as a decimal integer with no leading space and no sign, followed by a
+      line feed, and shall write the candidates after that line.
+    parent_req:
+      - hlr_7_cli_shell.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Bash_Backend.Format_Output
+      - Aclida.CLI.Completion.Shells.Zsh_Backend.Format_Output
+      - Aclida.CLI.Completion.Shells.Fish_Backend.Format_Output
+      - Aclida.CLI.Completion.Shells.Powershell_Backend.Format_Output
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        1d94edd9 review F2: the directive line had no LLR. Traced here; the
+        unconditional leading-space trim is in the four Format_Output bodies, and
+        the directive golden tests cite this LLR.
