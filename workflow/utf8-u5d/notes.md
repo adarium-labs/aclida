@@ -686,6 +686,23 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   test-cli 0 (3348), e2e 0, prove 0, prove-diff-cli 0 (66 = 66), coverage 0 (« none grown », 91,07 % ≥ 87,34 %),
   reqs 0, pot 0. Delta 4b1605b1..HEAD = 2 commits de tests + notes. main inchangée (4bb38d09) : pas de rebase.
   TOUS LES SOUS-LOTS oracle-passed. → demande du créneau de clôture D6 au parent.
+- Parent 2026-12-27 : créneau D6 ACCORDÉ (VPS libre, disque 78 %, main = origin/main = 4bb38d09). Ligne : preset closing
+  (pre-review SANS dérogation) puis ci-local-fast au VPS (DETACH=1), + check-client (dans `gmake test`) + 3 sondes (dans
+  ci-local-fast) + gmake test complet local. Disque > 85 % → prévenir le parent avant toute relance. Rapport : table
+  étape → RC → SHA, nouveaux publics par décision, O-U5d-n et écarts, exception AoRTE A-U5d-P4-2, backlog.
+- Runners D6 sur abe83a7a : VPS bae963aa-2da0-43bb-9a16-a2fb063fd46f (closing puis ci-local-fast) ; local
+  930fde00-e4c3-4c67-9189-5c193f2e4c81 (gmake test). AUCUN commit pendant les runs (HEAD figée).
+- (archivé) Runner local 930fde00 : `gmake test` @abe83a7a RC 0 (vérifié dans /tmp/u5d-closing-gmake-test.log : 8 suites
+  « Failed Assertions: 0 » — cli 3348, env_read_failure 13, validation_truncation 3, docgen 313, style 208, reflow 111,
+  terminal 56, common 179 — et `check_client_no_ada2022: ok`, dernière commande de la recette).
+- (archivé) Runner VPS bae963aa : CLÔTURE VERTE @abe83a7abd9f475fe3882593be64aeab6c5b6c29 (vérifié : final.rc 0 des deux
+  runs, table, HEAD). Run fadf6b8b preset closing : 21 étapes RC 0 (build-dev, build-style-dev, build-style-release,
+  build-release, build-all-crates, test-cli 3348, e2e, prove froid, prove-diff common/style/reflow/layout/
+  aclida-terminal/cli/docgen sans NEW (cli 66 = 66, common 8, style 8), flow, coverage 91,07 % none grown, reqs, pot,
+  dco 118 signés, pre-review TOUT PASS sans dérogation : TREE, COMMITS 118, MASKING, TESTS 34 procédures taguées, TRACE,
+  FORMAT 97 fichiers). Run 2acc33e1 ci-local-fast RC 0 (sondes check_help_surface / check_framework_only /
+  check_execution_context ok). Disque VPS 78 %. D6 : rapport puis run léger final (pre-review, dco, reqs) sur la
+  tête documentaire.
 - (ancien) Codeur Sonnet D3 proof 6d969452-e2f5-4498-b98b-5cafb2621a55 (8 NEW Help), depuis 7c200bf9 ; Terra D5
   030f57f9-c4e0-4293-ae18-2fd6a304db76 (classification des tags 4ee903cc + pot 17e4e9c7 ; LLR dérivée ?), 2026-12-27.
 - (ancien) Terra r2 D4 eff09f97-bb00-4705-a535-059ddb954b5f (dfef2d8f + d2bebd41 ; avis F1 enfant de bibliothèque) ; runner
