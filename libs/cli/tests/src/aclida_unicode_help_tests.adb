@@ -22,6 +22,7 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
+with Aclida.CLI.Help.Test_Seam;
 
 package body Aclida_Unicode_Help_Tests is
 
@@ -212,7 +213,7 @@ package body Aclida_Unicode_Help_Tests is
       --@covers none: asserts only that Text_Of returns the UTF-8 annotation text unchanged; no clause states it
       pragma Unreferenced (T);
       Text : constant Aclida.UTF_8.UTF_8_String := "caf" & Acute_Bytes & " " & Arrow_Bytes & " " & Grin_Bytes;
-      Item : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Arity, Text);
+      Item : constant Help.Annotation := Help.Test_Seam.Make_Annotation (Help.Annot_Arity, Text);
    begin
       Assert (Help.Text_Of (Item) = Text, "Text_Of must return the UTF-8 text given to Make_Annotation unchanged");
    end Test_Annotation_Text_Utf8_Round_Trip;
@@ -222,7 +223,7 @@ package body Aclida_Unicode_Help_Tests is
       pragma Unreferenced (T);
       Name : constant Aclida.UTF_8.UTF_8_String := "CAF" & Acute_Bytes & "_" & Grin_Bytes;
       Item : constant Help.Annotation :=
-        Help.Make_Env_Annotation (Env_Name => Name, Is_Sensitive => True, Allow_Empty => False);
+        Help.Test_Seam.Make_Env_Annotation (Env_Name => Name, Is_Sensitive => True, Allow_Empty => False);
    begin
       Assert
         (Help.Env_Name_Of (Item) = Name,
@@ -234,7 +235,7 @@ package body Aclida_Unicode_Help_Tests is
       pragma Unreferenced (T);
       Left  : constant Aclida.UTF_8.UTF_8_String := "--caf" & Acute_Bytes & " " & Arrow_Bytes;
       Right : constant Aclida.UTF_8.UTF_8_String := "description " & Grin_Bytes;
-      Item  : constant Help.Definition_Entry := Help.Make_Definition_Entry (Left, Right);
+      Item  : constant Help.Definition_Entry := Help.Test_Seam.Make_Definition_Entry (Left, Right);
    begin
       Assert (Help.Left_Column_Of (Item) = Left, "Left_Column_Of must return the left column unchanged");
       Assert (Help.Right_Column_Of (Item) = Right, "Right_Column_Of must return the right column unchanged");
@@ -255,9 +256,9 @@ package body Aclida_Unicode_Help_Tests is
    procedure Test_Annotation_Equality_By_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: asserts only that Annotations_Equal compares UTF-8 texts; no clause states the equality rule
       pragma Unreferenced (T);
-      First : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Arity, "x" & Acute_Bytes);
-      Same  : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Arity, "x" & Acute_Bytes);
-      Other : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Arity, "x" & Arrow_Bytes);
+      First : constant Help.Annotation := Help.Test_Seam.Make_Annotation (Help.Annot_Arity, "x" & Acute_Bytes);
+      Same  : constant Help.Annotation := Help.Test_Seam.Make_Annotation (Help.Annot_Arity, "x" & Acute_Bytes);
+      Other : constant Help.Annotation := Help.Test_Seam.Make_Annotation (Help.Annot_Arity, "x" & Arrow_Bytes);
    begin
       Assert (Help.Annotations_Equal (First, Same), "two text annotations of equal UTF-8 text must be equal");
       Assert
@@ -273,7 +274,7 @@ package body Aclida_Unicode_Help_Tests is
       for Kind in Help.Annotation_Kind loop
          if Kind /= Help.Annot_Env and then Kind /= Help.Annot_Allowed_Values_Detailed then
             declare
-               Item : constant Help.Annotation := Help.Make_Annotation (Kind, Text);
+               Item : constant Help.Annotation := Help.Test_Seam.Make_Annotation (Kind, Text);
             begin
                Assert (Item.Kind = Kind, "Make_Annotation must keep the requested kind");
                Assert (Help.Text_Of (Item) = Text, "Make_Annotation must keep the text");
@@ -288,12 +289,12 @@ package body Aclida_Unicode_Help_Tests is
       pragma Unreferenced (T);
       package AVD renames Args.Allowed_Value_Detail_Vectors;
 
-      Env      : constant Help.Annotation := Help.Make_Env_Annotation ("HOME", True, True, True);
-      Env_Same : constant Help.Annotation := Help.Make_Env_Annotation ("HOME", True, True, True);
-      Env_Name : constant Help.Annotation := Help.Make_Env_Annotation ("PATH", True, True, True);
-      Env_Sens : constant Help.Annotation := Help.Make_Env_Annotation ("HOME", False, True, True);
-      Env_Empt : constant Help.Annotation := Help.Make_Env_Annotation ("HOME", True, False, True);
-      Env_Hide : constant Help.Annotation := Help.Make_Env_Annotation ("HOME", True, True, False);
+      Env      : constant Help.Annotation := Help.Test_Seam.Make_Env_Annotation ("HOME", True, True, True);
+      Env_Same : constant Help.Annotation := Help.Test_Seam.Make_Env_Annotation ("HOME", True, True, True);
+      Env_Name : constant Help.Annotation := Help.Test_Seam.Make_Env_Annotation ("PATH", True, True, True);
+      Env_Sens : constant Help.Annotation := Help.Test_Seam.Make_Env_Annotation ("HOME", False, True, True);
+      Env_Empt : constant Help.Annotation := Help.Test_Seam.Make_Env_Annotation ("HOME", True, False, True);
+      Env_Hide : constant Help.Annotation := Help.Test_Seam.Make_Env_Annotation ("HOME", True, True, False);
 
       Short, Long, Other_Label, Other_Description : AVD.Vector;
    begin
@@ -311,8 +312,8 @@ package body Aclida_Unicode_Help_Tests is
            (Kind => Help.Annot_Allowed_Values_Detailed, Details => Other_Label);
          Detailed_Desc  : constant Help.Annotation :=
            (Kind => Help.Annot_Allowed_Values_Detailed, Details => Other_Description);
-         Default_Text   : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Default_Value, "x");
-         Arity_Text     : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Arity, "x");
+         Default_Text   : constant Help.Annotation := Help.Test_Seam.Make_Annotation (Help.Annot_Default_Value, "x");
+         Arity_Text     : constant Help.Annotation := Help.Test_Seam.Make_Annotation (Help.Annot_Arity, "x");
       begin
          Assert (Help.Annotations_Equal (Env, Env_Same), "equal Env annotations must be equal");
          Assert (not Help.Annotations_Equal (Env, Env_Name), "Env annotations of different names must differ");

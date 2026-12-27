@@ -96,4 +96,21 @@ is
       Layout      : Aclida.CLI.Help.Help_Layout := Aclida.CLI.Help.Default_Help_Layout)
       return Aclida.UTF_8.UTF_8_String;
 
+   ---------------------------------------------------------------------------
+   --  Constructors of the annotation and definition entry values
+   --
+   --  Private in Aclida.CLI.Help (decision C, 2026-12-27): the public surface
+   --  keeps only their readers.  These forward to the private constructors
+   --  for the AUnit suite.
+   ---------------------------------------------------------------------------
+
+   function Make_Annotation (Kind : Annotation_Kind; Value : Aclida.UTF_8.UTF_8_String) return Annotation;
+
+   function Make_Env_Annotation
+     (Env_Name : Aclida.UTF_8.UTF_8_String; Is_Sensitive, Allow_Empty : Boolean; Hide_Name : Boolean := False)
+      return Annotation;
+
+   function Make_Definition_Entry
+     (Left_Column : Aclida.UTF_8.UTF_8_String; Right_Column : Aclida.UTF_8.UTF_8_String) return Definition_Entry;
+
 end Aclida.CLI.Help.Test_Seam;

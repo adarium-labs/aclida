@@ -93,4 +93,22 @@ is
              Layout.Indent)));
    end Render_Layout_Fixture;
 
+   function Make_Annotation (Kind : Annotation_Kind; Value : Aclida.UTF_8.UTF_8_String) return Annotation is
+   begin
+      return Aclida.CLI.Help.Make_Annotation (Kind, Value);
+   end Make_Annotation;
+
+   function Make_Env_Annotation
+     (Env_Name : Aclida.UTF_8.UTF_8_String; Is_Sensitive, Allow_Empty : Boolean; Hide_Name : Boolean := False)
+      return Annotation is
+   begin
+      return Aclida.CLI.Help.Make_Env_Annotation (Env_Name, Is_Sensitive, Allow_Empty, Hide_Name);
+   end Make_Env_Annotation;
+
+   function Make_Definition_Entry
+     (Left_Column : Aclida.UTF_8.UTF_8_String; Right_Column : Aclida.UTF_8.UTF_8_String) return Definition_Entry is
+   begin
+      return Aclida.CLI.Help.Make_Definition_Entry (Left_Column, Right_Column);
+   end Make_Definition_Entry;
+
 end Aclida.CLI.Help.Test_Seam;

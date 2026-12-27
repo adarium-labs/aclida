@@ -16,7 +16,8 @@
 --
 --  Responsibilities:
 --    * Define Section_Kind enum (14 canonical values - new pipeline IR)
---    * Define the public Annotation and Definition_Entry values and the
+--    * Define the public Annotation and Definition_Entry readers (their
+--      constructors are private, decision C) and the
 --      section/group/entry index subtypes
 --    * Define the public query facade (Section_Count, Kind_Of, Title_Of,
 --      Group_Count, Entry_At, ...) over a built document
@@ -168,7 +169,7 @@ is
 
    --  The UTF-8 text of an annotation is private (ADR-0045 A9), in a nested
    --  package as for Allowed_Value_Detail: clients reach it through Text_Of,
-   --  Env_Name_Of and the constructors below.
+   --  Env_Name_Of; their constructors are private (decision C).
    package Annotation_Texts is
       type Annotation_Text is private;
 
@@ -237,34 +238,6 @@ is
    --  @return The UTF-8 environment variable name of Item
    function Env_Name_Of (Item : Annotation) return Aclida.UTF_8.UTF_8_String
    with Pre => Item.Kind = Annot_Env;
-
-   --  A text annotation of Kind (Annot_Default_Value ... Annot_Sensitive).
-   --
-   --  @param Kind  The text annotation kind
-   --  @param Value The UTF-8 text of the annotation
-   --  @return The annotation of Kind carrying Value
-   function Make_Annotation (Kind : Annotation_Kind; Value : Aclida.UTF_8.UTF_8_String) return Annotation
-   with
-     Pre  => Kind /= Annot_Env and then Kind /= Annot_Allowed_Values_Detailed,
-     Post => Make_Annotation'Result.Kind = Kind and then Text_Of (Make_Annotation'Result) = Value;
-
-   --  An Annot_Env annotation for the environment variable Env_Name.
-   --
-   --  @param Env_Name     The UTF-8 environment variable name
-   --  @param Is_Sensitive True when the value is redacted in help and errors
-   --  @param Allow_Empty  True when an empty value is accepted
-   --  @param Hide_Name    True when renderers omit "env: NAME"
-   --  @return The Annot_Env annotation
-   function Make_Env_Annotation
-     (Env_Name : Aclida.UTF_8.UTF_8_String; Is_Sensitive, Allow_Empty : Boolean; Hide_Name : Boolean := False)
-      return Annotation
-   with
-     Post =>
-       Make_Env_Annotation'Result.Kind = Annot_Env
-       and then Env_Name_Of (Make_Env_Annotation'Result) = Env_Name
-       and then Make_Env_Annotation'Result.Is_Sensitive = Is_Sensitive
-       and then Make_Env_Annotation'Result.Allow_Empty = Allow_Empty
-       and then Make_Env_Annotation'Result.Hide_Name = Hide_Name;
 
    --  Element-by-element comparison of two detail vectors (Label + Description).
    --  The Post is the logical characterisation: the formal-vector instance
@@ -362,20 +335,6 @@ is
    --  @param Entry The entry to read
    --  @return The UTF-8 right column text
    function Right_Column_Of (Item : Definition_Entry) return Aclida.UTF_8.UTF_8_String;
-
-   --  An entry with the given columns, no annotation, and neither flag set.
-   --
-   --  @param Left_Column  The UTF-8 left column text
-   --  @param Right_Column The UTF-8 right column text
-   --  @return The entry carrying the two columns
-   function Make_Definition_Entry
-     (Left_Column : Aclida.UTF_8.UTF_8_String; Right_Column : Aclida.UTF_8.UTF_8_String) return Definition_Entry
-   with
-     Post =>
-       Left_Column_Of (Make_Definition_Entry'Result) = Left_Column
-       and then Right_Column_Of (Make_Definition_Entry'Result) = Right_Column
-       and then not Make_Definition_Entry'Result.Is_Deprecated
-       and then not Make_Definition_Entry'Result.Is_Hidden;
 
    ---------------------------------------------------------------------------
    --  Help bounds  @relation(FUNC-HELP-001)
@@ -927,6 +886,58 @@ is
 
 private
 
+   ---------------------------------------------------------------------------
+   --  Constructors of the annotation and definition entry values (private)
+   --
+   --  Private since decision C (human, 2026-12-27): the public surface keeps
+   --  the readers Text_Of, Env_Name_Of, Left_Column_Of and Right_Column_Of.
+   --  Reachable only from this package, its child bodies (Help.Builder) and
+   --  the test-project seam Aclida.CLI.Help.Test_Seam.
+   ---------------------------------------------------------------------------
+
+   --  A text annotation of Kind (Annot_Default_Value ... Annot_Sensitive).
+   --
+   --  @param Kind  The text annotation kind
+   --  @param Value The UTF-8 text of the annotation
+   --  @return The annotation of Kind carrying Value
+   function Make_Annotation (Kind : Annotation_Kind; Value : Aclida.UTF_8.UTF_8_String) return Annotation
+   with
+     Pre  => Kind /= Annot_Env and then Kind /= Annot_Allowed_Values_Detailed,
+     Post => Make_Annotation'Result.Kind = Kind and then Text_Of (Make_Annotation'Result) = Value;
+
+   --  An Annot_Env annotation for the environment variable Env_Name.
+   --
+   --  @param Env_Name     The UTF-8 environment variable name
+   --  @param Is_Sensitive True when the value is redacted in help and errors
+   --  @param Allow_Empty  True when an empty value is accepted
+   --  @param Hide_Name    True when renderers omit "env: NAME"
+   --  @return The Annot_Env annotation
+   function Make_Env_Annotation
+     (Env_Name : Aclida.UTF_8.UTF_8_String; Is_Sensitive, Allow_Empty : Boolean; Hide_Name : Boolean := False)
+      return Annotation
+   with
+     Post =>
+       Make_Env_Annotation'Result.Kind = Annot_Env
+       and then Env_Name_Of (Make_Env_Annotation'Result) = Env_Name
+       and then Make_Env_Annotation'Result.Is_Sensitive = Is_Sensitive
+       and then Make_Env_Annotation'Result.Allow_Empty = Allow_Empty
+       and then Make_Env_Annotation'Result.Hide_Name = Hide_Name;
+
+   --  An entry with the given columns, no annotation, and neither flag set.
+   --
+   --  @param Left_Column  The UTF-8 left column text
+   --  @param Right_Column The UTF-8 right column text
+   --  @return The entry carrying the two columns
+   function Make_Definition_Entry
+     (Left_Column : Aclida.UTF_8.UTF_8_String; Right_Column : Aclida.UTF_8.UTF_8_String) return Definition_Entry
+   with
+     Post =>
+       Left_Column_Of (Make_Definition_Entry'Result) = Left_Column
+       and then Right_Column_Of (Make_Definition_Entry'Result) = Right_Column
+       and then not Make_Definition_Entry'Result.Is_Deprecated
+       and then not Make_Definition_Entry'Result.Is_Hidden;
+
+   ---------------------------------------------------------------------------
    --  Example vector (private)
    --
    --  Moved out of the visible part by the help extension contract v2 (A8,
