@@ -105,7 +105,7 @@ ALL_TEST_CRATES := $(TEST_CRATES)
 .PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review check-spark-mode test-spark-mode-ratchet test-prove-tools test-prove-cold test-run-detached check-client check-readme-example check-unicode-version \
         test-build-all-crates \
         ci-local-fast ci-local-full ci-local-plan remote-gate remote-gate-wait local-gate-wait \
-        test-remote-gate test-gate-detach \
+        test-remote-gate test-gate-detach test-ci-plan \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
@@ -204,6 +204,9 @@ test-run-detached: ## Self-test of tools/run_detached.py (exit status, signals, 
 
 test-build-all-crates: ## Self-test of tools/ci/build_all_crates.sh (fake alr; no Ada build)
 	bash tools/test_build_all_crates.sh
+
+test-ci-plan: ## Self-test of tools/ci/ci_plan.sh and its ignore list (throw-away repositories, stub curl; no network)
+	bash tools/test_ci_plan.sh
 
 # ----------------------------------------------------------------------------
 ##@ Build and test (Alire)
@@ -358,7 +361,7 @@ ci-local-full: ## Run the full matrix under act (slow: e2e, coverage)
 ci-local-plan: ## Show which jobs each event selects (tools/ci/ci_plan.sh, no container)
 	@for event in push pull_request workflow_dispatch; do \
 	  echo "== $$event"; \
-	  SKIP_API=1 EVENT=$$event bash tools/ci/ci_plan.sh | sed 's/^/   /'; \
+	  SHA=$$(git rev-parse HEAD) SKIP_API=1 EVENT=$$event bash tools/ci/ci_plan.sh | sed 's/^/   /'; \
 	done
 
 prove: ## SPARK proofs, each crate on its own sources (tools/prove.sh; PROVE_ARGS)

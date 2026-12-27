@@ -126,7 +126,7 @@ container and without network.
 | `actions/cache@v4` key/restore semantics | yes, across invocations: `--cache-server-path /tmp/act-cache` keeps the entries on disk, and the script binds the server to loopback (`--cache-server-addr`) because the default bridge address is unreachable from a host-network container — without that bind, saves fail with `reserveCache failed: Request timeout` and every run looks cold | cache scope rules (per-branch), eviction, the 10 GB limit |
 | Concurrency group, `cancel-in-progress` | no (no queue) | push races, the scheduled run's separate group |
 | `permissions:` | not enforced | a step needing a token scope; the `plan` job's `actions: read` |
-| `paths-ignore` | not evaluated (`act` starts the event regardless) | that a doc-only push starts no run |
+| push last-commit diff; `pull_request` `paths-ignore` | not modelled: the snapshot is one root commit | doc-only push: `plan` only |
 | `timeout-minutes` | not enforced | a hung step being killed |
 | Artifact upload (report, flow output) | writes to `/tmp/act-artifacts` | the upload API and retention |
 | Matrix `fail-fast: false` | one variant per invocation (`--matrix term:dumb`); `all` runs the real fan-out | — |

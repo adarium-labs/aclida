@@ -11,7 +11,12 @@
 # run that resolves to `mode=none` still bills the ~1 minute that job takes.
 # A regular push is therefore >= 6 billable minutes (plan + the five subset
 # jobs, each at GitHub's 1-minute minimum; ~30 observed), an existing-PR push
-# >= 1, and a doc-only push 0 (paths-ignore means the run never starts).
+# >= 1, and a push whose last commit touches only ignored paths >= 1 (plan only).
+#
+# A push is decided by its LAST commit (SHA against its first parent), not by
+# the whole push: `git diff --no-renames` of that commit, matched against
+# tools/ci/paths_ignore.txt. A diff that cannot be read keeps the push subset:
+# a read error never selects none.
 #
 # Inputs (environment):
 #   EVENT           github.event_name: push | pull_request | schedule | workflow_dispatch
@@ -139,16 +144,120 @@ expand_only () {
 }
 
 # set_jobs IDS...: canonicalise into `,a,b,` (canonical order, sentinels).
+# set_jobs [IDS...]: canonicalise into `,a,b,`; no IDS gives `,` (no job runs).
 set_jobs () {
    local -a chosen=("$@") ordered=()
    local j c acc=""
    for j in "${FULL_JOBS[@]}"; do
-      for c in "${chosen[@]}"; do
+      for c in "${chosen[@]+"${chosen[@]}"}"; do
          [ "$c" = "$j" ] && { ordered+=("$j"); break; }
       done
    done
-   for j in "${ordered[@]}"; do acc+="$j,"; done
+   for j in "${ordered[@]+"${ordered[@]}"}"; do acc+="$j,"; done
    JOBS=",$acc"
+}
+
+# The push trigger's ignore list: tools/ci/paths_ignore.txt, next to this
+# script. One pattern per line; `#` lines and blank lines are skipped. Two forms:
+#   path/to/file   that exact file, relative to the repository root;
+#   dir/**         any file below dir/, at any depth (dir/ itself is no file).
+# Any other pattern (`*`, `?` or `[` outside a trailing `/**`, or a leading `/`)
+# is refused with exit 2: this script does not implement GitHub's matcher.
+PATHS_IGNORE_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/paths_ignore.txt"
+IGNORE_PATTERNS=()
+
+load_ignore_patterns () {
+   local line stripped bad
+   IGNORE_PATTERNS=()
+   [ -r "$PATHS_IGNORE_FILE" ] || { echo "ci_plan: missing $PATHS_IGNORE_FILE" >&2; exit 2; }
+   while IFS= read -r line || [ -n "$line" ]; do
+      case "$line" in ''|'#'*) continue ;; esac
+      stripped="${line%'/**'}"
+      bad=0
+      case "$line" in /*) bad=1 ;; esac
+      case "$stripped" in *'*'*|*'?'*|*'['*) bad=1 ;; esac
+      if [ "$bad" = 1 ]; then
+         echo "ci_plan: unsupported pattern in $PATHS_IGNORE_FILE: '$line'" >&2
+         exit 2
+      fi
+      IGNORE_PATTERNS+=("$line")
+   done <"$PATHS_IGNORE_FILE"
+}
+
+# path_is_ignored FILE: 0 when a pattern of the list covers FILE.
+path_is_ignored () {
+   local file="$1" pattern dir
+   for pattern in "${IGNORE_PATTERNS[@]+"${IGNORE_PATTERNS[@]}"}"; do
+      case "$pattern" in
+         *'/**')
+            dir="${pattern%'/**'}"
+            case "$file" in "$dir"/*) return 0 ;; esac ;;
+         *)
+            [ "$file" = "$pattern" ] && return 0 ;;
+      esac
+   done
+   return 1
+}
+
+# commit_diff_paths SHA OUTFILE: NUL-separated paths that SHA changes against
+# its first parent (the empty tree for a root commit), written to OUTFILE.
+# Returns 1, with the cause in UNREADABLE_REASON, when that cannot be read. The
+# parents come from the commit object itself, so a shallow boundary is seen as
+# a missing parent, never as a root commit.
+commit_diff_paths () {
+   local sha="$1" out="$2" parents first base
+   if [ -z "$sha" ]; then UNREADABLE_REASON="no commit SHA"; return 1; fi
+   if ! git cat-file -e "$sha^{commit}" 2>/dev/null; then
+      UNREADABLE_REASON="commit $sha is not in the clone"; return 1
+   fi
+   if ! parents="$(git cat-file -p "$sha" | sed -n 's/^parent //p')"; then
+      UNREADABLE_REASON="cannot read commit $sha"; return 1
+   fi
+   if [ -z "$parents" ]; then
+      base="$(git hash-object -t tree /dev/null)"
+   else
+      first="${parents%%$'\n'*}"
+      if ! git cat-file -e "$first^{commit}" 2>/dev/null; then
+         UNREADABLE_REASON="first parent $first of $sha is not in the clone"; return 1
+      fi
+      base="$first"
+   fi
+   if ! git diff --no-renames --name-only -z "$base" "$sha" >"$out" 2>/dev/null; then
+      UNREADABLE_REASON="git diff $base $sha failed"; return 1
+   fi
+}
+
+# push_paths_decision: MODE and REASON for a push that no open pull request
+# covers. A last commit that changes nothing, or only ignored paths, selects
+# none; any other change selects the push subset; an unreadable diff selects
+# the push subset too (never none).
+push_paths_decision () {
+   local tmp file total=0 kept=0
+   load_ignore_patterns
+   tmp="$(mktemp)"
+   if ! commit_diff_paths "$SHA" "$tmp"; then
+      rm -f "$tmp"
+      echo "ci_plan: cannot read the last commit ($UNREADABLE_REASON); push subset kept" >&2
+      MODE=fast
+      REASON="push to ${REF_NAME:-a branch}: the push subset (last commit unreadable: $UNREADABLE_REASON)"
+      return 0
+   fi
+   while IFS= read -r -d '' file; do
+      total=$((total + 1))
+      if ! path_is_ignored "$file"; then kept=$((kept + 1)); fi
+   done <"$tmp"
+   rm -f "$tmp"
+   if [ "$total" -eq 0 ]; then
+      MODE=none
+      REASON="push to ${REF_NAME:-a branch}: the last commit changes no file"
+   elif [ "$kept" -eq 0 ]; then
+      MODE=none
+      REASON="push to ${REF_NAME:-a branch}: the last commit changes only ignored paths ($total file(s))"
+   else
+      MODE=fast
+      REASON="push to ${REF_NAME:-a branch}: the push subset"
+      REASON+=" (last commit changes $kept of $total file(s) outside the ignore list)"
+   fi
 }
 
 emit () {
@@ -165,11 +274,11 @@ case "$EVENT" in
          && has_open_pull_request "$REF_NAME"; then
          MODE=none
          REASON="push to $REF_NAME: an open pull request already runs the full matrix for this commit"
+         set_jobs
       else
-         MODE=fast
-         REASON="push to ${REF_NAME:-a branch}: the push subset (the full matrix belongs to the pull request)"
+         push_paths_decision
+         if [ "$MODE" = none ]; then set_jobs; else set_jobs "${FAST_JOBS[@]}"; fi
       fi
-      set_jobs "${FAST_JOBS[@]}"
       ;;
    pull_request)
       MODE=full
@@ -180,11 +289,12 @@ case "$EVENT" in
       if scheduled_run_already_green ci.yml; then
          MODE=none
          REASON="scheduled run: ${DEFAULT_BRANCH} is unchanged since the last successful scheduled run"
+         set_jobs
       else
          MODE=full
          REASON="scheduled run: ${DEFAULT_BRANCH} moved since the last successful scheduled run"
+         set_jobs "${FULL_JOBS[@]}"
       fi
-      set_jobs "${FULL_JOBS[@]}"
       ;;
    workflow_dispatch)
       if [ "$INPUT_FULL" = "false" ]; then

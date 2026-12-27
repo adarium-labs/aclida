@@ -1,0 +1,29 @@
+# Paths a push does not gate on: tools/ci/ci_plan.sh reads this list for the
+# last commit of a push (git diff --no-renames, both old and new path of a
+# rename, deletions included). A last commit that changes only these paths, or
+# nothing, selects no job. Pull requests keep the same list under
+# `pull_request.paths-ignore` in .github/workflows/ci.yml; tools/test_ci_plan.sh
+# fails when the two differ.
+#
+# Syntax (matching is done by ci_plan.sh, not by GitHub):
+#   path/to/file   that exact file, relative to the repository root;
+#   dir/**         any file below dir/, at any depth.
+# Blank lines and lines starting with `#` are ignored. Any other pattern is an
+# error (exit 2): add the syntax to ci_plan.sh before using it here.
+#
+# A file a gate reads must NOT be listed (docs/guide/reference/ci-pipeline.md).
+docs/adr/**
+docs/guide/**
+docs/tech-specs/**
+docs/architecture/**
+docs/contributing/**
+docs/plans/**
+docs/toolchain/**
+docs/features.md
+docs/improvement-backlog.md
+docs/known-issues.md
+CHANGELOG.md
+NOTICE.md
+STATUS.md
+README.md
+CONTRIBUTING.md

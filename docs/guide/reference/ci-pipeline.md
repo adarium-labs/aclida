@@ -11,12 +11,17 @@ each started job at a 1-minute minimum:
 
 | Push | Runs | Billable minutes |
 |---|---|---|
-| doc-only (every path in `paths-ignore`) | nothing — the run never starts | **0** |
+| last commit changes only ignored paths (`tools/ci/paths_ignore.txt`) | `plan` only (`mode=none`) | **≥ 1** |
 | to a branch with an open pull request | `plan` only | **≥ 1** |
 | any other | `plan` + the five subset jobs | **≥ 6**, ~30 observed |
 
+A doc-only push used to cost 0: `paths-ignore` on the `push` trigger stopped
+the run before it started. It no longer does (see the decision below), so it
+now costs the one minute of `plan`.
+
 `plan` is kept as cheap as a job can be: a sparse checkout of `tools/ci` only,
-`fetch-depth: 1`, and `timeout-minutes: 2`. The 1-minute preflight is accepted
+`fetch-depth: 2` (the pushed commit and its first parent, the two commits its
+diff reads), and `timeout-minutes: 2`. The 1-minute preflight is accepted
 as the price of one place holding the trigger policy (see
 [Decisions](#decisions)). Checked: `tools/ci/ci_plan.sh` resolves all four
 events from a tree containing nothing but `tools/ci` (bash, curl and python3
@@ -26,7 +31,7 @@ are on the runner image).
 
 | Event | Filter | Jobs |
 |---|---|---|
-| `push` | any branch and **only** branches (`branches: ['**']` excludes tags); no run when every changed file is in `paths-ignore` (see below); no jobs when the branch has an open pull request, which runs the full matrix for the same commit | push subset |
+| `push` | any branch, **only** branches (`branches: ['**']`: no tags); the **last commit** decides (see below) | push subset |
 | `pull_request` | `branches: [main]`; same `paths-ignore` | full matrix |
 | `workflow_dispatch` | input `full` (default `true`), input `only` (job ids, optional) | full matrix, or the subset with `full=false`, or just `only` and its dependencies |
 | `schedule` | `0 4 * * 1` (weekly, Monday 04:00 UTC); nothing runs when the default branch has not moved since the last *successful* scheduled run | full matrix |
@@ -74,8 +79,10 @@ dependencies.
 `on.push` carries `branches: ['**']`. That is what keeps a `git push origin
 vX.Y.Z` from starting the workflow, and it matters for more than cost:
 `paths-ignore` and `paths` filters are **not evaluated for tag pushes**, so
-without the `branches` filter a documentation-only release tag would run the
-whole push subset. A release commit was matrix-tested by the pull request that
+without the `branches` filter a release tag would start the workflow, and its
+plan would judge the tagged commit like a push: a documentation-only tag would
+select nothing, a code tag the whole push subset, for a commit the pull request
+already matrix-tested. A release commit was matrix-tested by the pull request that
 merged it; to re-check one, run *Actions → CI → Run workflow* on the tagged
 commit. The pre-push hook skips tags because of this filter — if `branches`
 were ever dropped, that skip would silently stop being true.
@@ -146,7 +153,7 @@ next run rebuilds. No artifact of a cancelled run feeds anything.
 
 ## When the run does nothing
 
-Two events deliberately resolve to `mode=none`, so the run has no job past
+Three cases deliberately resolve to `mode=none`, so the run has no job past
 `plan`:
 
 - **push to a branch with an open pull request** — the pull request run tests
@@ -159,6 +166,11 @@ Two events deliberately resolve to `mode=none`, so the run has no job past
   scheduled run has the same `head_sha` as the one being started
   (`GET /repos/{repo}/actions/workflows/ci.yml/runs?event=schedule&status=success&branch=main&per_page=1`).
   Nothing landed since, so the full matrix already passed on this tree.
+- **push whose last commit changes nothing, or only ignored paths** — the diff
+  of the pushed commit against its first parent (the empty tree for a root
+  commit) has no gated file. No API call: the decision reads the clone. An
+  unreadable diff (the parent is not in the clone, a git error) keeps the push
+  subset: it never selects `none`.
 
 Both calls are reads, authorised by the run's own `GITHUB_TOKEN`. The workflow
 default is `permissions: { contents: read }`; the `plan` job widens its own to
@@ -175,7 +187,7 @@ the one that must never be skipped.
 
 Three runs cost minutes: the push subset, the pull request matrix and the
 scheduled matrix. Per-run floors are in the table above (a push is never free
-unless `paths-ignore` suppressed the run entirely). On a month with 40 pushes
+: a doc-only push starts `plan`, so it costs at least one minute). On a month with 40 pushes
 and 10 pull requests, the pushes are ≥ 240 and ~1,160 observed minutes, and
 the pull requests are a full matrix each — ~3,700 cold, ~2,200 at the caching
 task's warm estimate. **The cold full matrix does not fit a 2,000-minute month
@@ -196,9 +208,25 @@ Every triggering event pays for `plan`, even when it then runs nothing. The
 alternative is the trigger policy duplicated into `if:` conditions on a dozen
 jobs, or a composite action per job — either way the policy stops being one
 readable file with a test (`gmake ci-local-plan`). One minute per push is a
-noise-level cost against the ~30 the subset costs, and it is the only way a
-push can cost nothing at all when an open pull request already covers the
-commit.
+noise-level cost against the ~30 the subset costs. A doc-only push pays it too,
+since the push trigger no longer carries `paths-ignore` (see the next decision).
+
+### A push is decided by its last commit — accepted
+
+A push is judged by the diff of its last commit against that commit's first
+parent, not by every file the push carries (`tools/ci/ci_plan.sh`; the ignore
+list is `tools/ci/paths_ignore.txt`). The human decided this: it keeps the
+trigger to one commit, and it makes a doc-only tip cost one minute (`plan`)
+instead of a subset run.
+
+The trade-off, stated plainly: a push whose earlier commits change code but
+whose last commit is docs-only selects `mode=none`, so those code commits get
+no push subset from that push. A pull request for the branch still runs the
+full matrix on the tip. Without one, the code is covered only by its own push,
+if it had one. Revisit this if a branch regularly lands code under a docs-only
+final commit with no pull request: the fix is to read the whole push
+(`github.event.before` to `github.sha`) in `ci_plan.sh`. The cases are pinned
+by `gmake test-ci-plan`.
 
 ### Weekly-if-changed while private; nightly-if-changed once public
 
@@ -237,7 +265,10 @@ from paying for a matrix that would change nothing.
 
 ## What `paths-ignore` may and may not hide
 
-`paths-ignore` is only safe for files no gate reads. The list is:
+The ignore list is only safe for files no gate reads. It is
+`tools/ci/paths_ignore.txt` (read by `ci_plan.sh` for a push), and the same
+paths stand under `pull_request.paths-ignore` in `ci.yml`; `gmake test-ci-plan`
+fails when the two differ. The list is:
 
 ```
 docs/adr/**
@@ -269,9 +300,10 @@ Deliberately **not** ignored, because a gate reads them:
 | `libs/docgen/tests/e2e/*.md` | the docgen e2e scenario |
 | `libs/*/tests/AGENTS.md` | nothing — but they live inside directories a build touches, and the ignore list stays explicit |
 
-When a new gate starts reading a Markdown file, add that file to the workflow's
-`paths-ignore` exception list in the same change — `paths-ignore` is a list of
-paths, not a pattern for "all Markdown".
+When a new gate starts reading a Markdown file, that file must not be listed in
+either copy (`tools/ci/paths_ignore.txt` and the `pull_request` list in `ci.yml`),
+and both copies change in the same commit. The lists name paths, not a pattern
+for "all Markdown".
 
 ## Runners
 

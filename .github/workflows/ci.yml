@@ -83,8 +83,10 @@
 #     dependencies.
 #   * schedule — the full matrix weekly, skipped when the default branch has
 #     not moved since the last successful scheduled run.
-# Doc-only changes are filtered by `paths-ignore`; every Markdown file a gate
-# reads is deliberately absent from that list (docs/guide/reference/ci-pipeline.md).
+# Doc-only changes: a push is decided by its LAST commit (tools/ci/ci_plan.sh,
+# list in tools/ci/paths_ignore.txt); a pull request by `paths-ignore` below.
+# Every Markdown file a gate reads is deliberately absent from both lists
+# (docs/guide/reference/ci-pipeline.md).
 #
 # Runner routing: `ACLIDA_RUNNER_LABELS` (a repository variable holding a JSON
 # array) selects the runner. Unset, every job stays on `ubuntu-latest` and
@@ -97,31 +99,17 @@ name: CI
 on:
   push:
     # Any BRANCH, and only branches: `branches` is what excludes tags. Without
-    # it a `git push origin vX.Y.Z` starts the workflow, and `paths-ignore` is
-    # not evaluated for tag pushes — a release tag would cost the push subset
-    # for a tree whose commit the pull request already matrix-tested.
+    # it a `git push origin vX.Y.Z` starts the workflow, and the push subset
+    # would run for a tree whose commit the pull request already matrix-tested.
     #
-    # GitHub Actions does not support YAML anchors, so the paths-ignore list
-    # is repeated under pull_request; keep the two in step.
+    # No paths-ignore here: tools/ci/ci_plan.sh decides a push from its last
+    # commit (list: tools/ci/paths_ignore.txt). A doc-only push still starts
+    # this run; its plan job selects no job (mode=none).
     branches: ['**']
-    paths-ignore:
-      - 'docs/adr/**'
-      - 'docs/guide/**'
-      - 'docs/tech-specs/**'
-      - 'docs/architecture/**'
-      - 'docs/contributing/**'
-      - 'docs/plans/**'
-      - 'docs/toolchain/**'
-      - 'docs/features.md'
-      - 'docs/improvement-backlog.md'
-      - 'docs/known-issues.md'
-      - 'CHANGELOG.md'
-      - 'NOTICE.md'
-      - 'STATUS.md'
-      - 'README.md'
-      - 'CONTRIBUTING.md'
   pull_request:
     branches: [main]
+    # The same list as tools/ci/paths_ignore.txt (no YAML anchors, so it is
+    # repeated here); tools/test_ci_plan.sh fails when the two differ.
     paths-ignore:
       - 'docs/adr/**'
       - 'docs/guide/**'
@@ -231,10 +219,12 @@ jobs:
     #   * existing-PR push  -> 1 billable minute (this job alone);
     #   * a regular push    -> at least 6 (this job + five subset jobs, each
     #                          billed at a 1-minute minimum), ~30 observed;
-    #   * a doc-only push   -> 0: paths-ignore means the run never starts.
+    #   * a push whose last commit touches only ignored paths -> 1 (this job
+    #                          alone: mode=none, every other job is skipped).
     # Keep it that cheap: a sparse checkout of tools/ci only (ci_plan.sh reads
-    # nothing else — bash, curl and python3 are on the image), one commit of
-    # history, and a 2-minute cap.
+    # nothing else — bash, curl and python3 are on the image), two commits of
+    # history (the pushed commit and its first parent, the diff the plan
+    # reads), and a 2-minute cap.
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
@@ -249,7 +239,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: tools/ci
-          fetch-depth: 1
+          fetch-depth: 2
       - id: plan
         name: Decide the job set
         env:
