@@ -743,7 +743,13 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   depuis l'index ; règle : ne jamais toucher le worktree pendant qu'un codeur rebase.
 
 ## Prochaine action
-Partie pré-U5c finie (P1-P5 oracle-passed, tête 24ecc490 gatée). Attendre l'annonce du merge U5c par le parent ;
+PRÊT À MERGER envoyé au parent (2026-12-27) : tête 7c23d77d ; clôture complète verte @abe83a7a (fadf6b8b closing,
+2acc33e1 ci-local-fast, gmake test local) ; run léger final vert @1f3fea07 (a35faf89) ; rapport complet. Question
+humaine jointe : `Make_Annotation` public (A garder, recommandé / B retirer). Attendre la décision de merge ; après
+merge (par le parent ou l'humain) : supprimer backup/u5d-pre-rebase-ab22f416 avec accord, resynchroniser le cache de
+preuve si demandé. Aucun agent en vol.
+
+(ancien) Partie pré-U5c finie (P1-P5 oracle-passed, tête 24ecc490 gatée). Attendre l'annonce du merge U5c par le parent ;
 alors : rebase sur main (prendre les expressions Tr_* de U5c telles quelles), puis D1 (retrait des conversions autour
 de Tr), D2-D4 (dont reports : reste de Renderer et quotage des délimiteurs → D3 ; Dump_Options/Dump_Input,
 Document, To_Wide adb:1322 → D4), D5 (traces, pot, backlog : capacité du dump KI-045/Track 3), D6 clôture.
