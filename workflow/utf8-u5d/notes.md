@@ -667,7 +667,18 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   Pre `Left'Length > 0`, garde supprimée), 794dc606 (tests Make_Annotation ×7 genres, Annotations_Equal, Is_White,
   Upper, Trim, Raw_Path vide), 87da5abe (pot, références), 9cfd7b4d (ordre des conjoints de la Pre de Join : step
   limit backend.adb:264 réglé). gmake test 0 ; gnatprove list_layout.adb 0 ; pot --check 0. À vérifier : Join et
-  Quote internes (pas d'API publique), Style_Seam privé (suppression sans client).
+  Quote internes (pas d'API publique), Style_Seam privé (suppression sans client). Vérifié : seul .ads touché =
+  suppression de style_seam.ads (privé) → aucune API publique changée. `Join` : déclaré et défini dans le CORPS
+  seulement (completion-shells-backend.adb:215 déclaration, :239 corps), absent de toute .ads → Pre interne, pas de
+  question (vérifié à la demande du parent ; à mentionner au prochain jalon).
+- Runner tête Haiku a77a28e6-7f74-4a87-b3c0-ca7aab0a79b3 (VPS @4b1605b1, complet + coverage + pot) ; Terra
+  f4bfb41e-bdd3-41d3-9f62-b40675e9f26d (5af9a994..9cfd7b4d), 2026-12-27. Si vert + SHIPS : demande du créneau D6.
+- (archivé) Terra f4bfb41e : DO NOT SHIP (refus « couverture » : 1) : F1 P1 test Upper (shell_backend_tests.adb:1995)
+  n'asserte que Kind (pas les images) → couvre sans vérifier ; F2 P2 aclida_test_style.ads:13 parle encore de Style_Seam.
+  Codeur fix Haiku e4901fb7 (archivé) : F1 CONFIRMED 44e84d1d (images exactes « NUMBERED 1 » / « TOY » lues par
+  Get_Type_Info, Register assertés), F2 CONFIRMED 32f78c2d ; autres tests de 794dc606 déjà exacts ; tests 3348 ;
+  trace-check 0. Historique vérifié par moi (linéaire, une signature par commit, auteur = config git) après la
+  réécriture de message par commit-tree.
 - (ancien) Codeur Sonnet D3 proof 6d969452-e2f5-4498-b98b-5cafb2621a55 (8 NEW Help), depuis 7c200bf9 ; Terra D5
   030f57f9-c4e0-4293-ae18-2fd6a304db76 (classification des tags 4ee903cc + pot 17e4e9c7 ; LLR dérivée ?), 2026-12-27.
 - (ancien) Terra r2 D4 eff09f97-bb00-4705-a535-059ddb954b5f (dfef2d8f + d2bebd41 ; avis F1 enfant de bibliothèque) ; runner
