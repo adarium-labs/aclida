@@ -9,11 +9,12 @@
 --  String_Type profiles the CLI uses (ADR-0045, utf8-string-type U4-S).
 --
 --  @description
---  The CLI test suites hold their expected text as String_Type. The CLI's own
---  transitional seam (Aclida.CLI.Style_Seam) is a private child, so the test
---  crate cannot name it; this public copy gives the same profiles and the same
---  To_Text contract (through Aclida_Test_Terminal.To_Text). The package goes
---  away with the seam when U5 moves the CLI to UTF_8_String.
+--  The CLI test suites hold their expected text as String_Type. This package
+--  calls the text functions of Aclida.Style (Render, Strip_Ansi, Visible_Width)
+--  with the String_Type profiles, so the tests compare against the same
+--  representation as the CLI output. Text arguments are converted through
+--  Aclida_Test_Terminal.To_Text, which states the contract that Render's
+--  precondition relies on.
 with Aclida.Style;
 with Aclida_Test_Terminal;
 with String_Types;
