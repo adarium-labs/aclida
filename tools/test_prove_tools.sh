@@ -1527,6 +1527,59 @@ expect "J1: physical_under: a dangling symlink inside the root is refused" 1 "" 
 expect "J1: physical_under: a path holding a newline is refused" 1 "" -- \
    prove_physical_under "$GT" "$GT/j1-x"$'\n'"y"
 
+# ---------------------------------------------------------------------------
+#  tools/ci/check_prove_flow.sh: the CI gate compares the normalised capture with the NORMALISED
+#  baseline (prove_baseline_findings), as tools/prove_diff.sh does. A committed baseline may carry
+#  the status decoration of older runs; a naked capture of the same findings is not a NEW.
+# ---------------------------------------------------------------------------
+CPF_ROOT="$WORK/cpf"
+mkdir -p "$CPF_ROOT/tools/ci"
+cp "$REPO_ROOT/tools/ci/check_prove_flow.sh" "$CPF_ROOT/tools/ci/"
+cp "$REPO_ROOT/tools/prove_findings.sh" "$CPF_ROOT/tools/"
+
+#  cpf_expect NAME WANT_RC WANT_TEXT RAW BASELINE: exit status WANT_RC, output (both streams) has WANT_TEXT.
+cpf_expect() {
+   local name="$1" want_rc="$2" want_text="$3" out rc
+   case_no=$((case_no + 1))
+   out="$(bash "$CPF_ROOT/tools/ci/check_prove_flow.sh" "$4" "$5" cli 2>&1)"
+   rc=$?
+   if [ "$rc" -eq "$want_rc" ] && grep -qF -- "$want_text" <<<"$out"; then
+      echo "ok   $case_no $name"
+   else
+      echo "FAIL $case_no $name: rc=$rc (want $want_rc), want text '$want_text'"
+      sed 's/^/     /' <<<"$out"
+      failures=$((failures + 1))
+   fi
+}
+
+#  The capture is naked (no decoration); the baseline is the decorated form a past run committed.
+cat >"$WORK/cpf-1.raw" <<'EOF'
+libs/cli/src/aclida-x.adb:12:3: medium: assertion might fail (e.g. when X = 1) [provers gave up]
+libs/cli/src/aclida-x.adb:40:3: medium: postcondition might fail
+libs/cli/src/aclida-x.adb:41:3: high: precondition might fail
+Summary logged in /tmp/gnatprove.out
+EOF
+cat >"$WORK/cpf-1.base" <<'EOF'
+#mode=full
+#args=-k
+cli|aclida-x.adb|check|medium|assertion might fail (e.g. when X = 1) [provers reached step limit]
+cli|aclida-x.adb|check|medium|postcondition might fail (step limit reached)
+cli|aclida-x.adb|check|high|precondition might fail [provers gave up]
+EOF
+cpf_expect "CPF: decorated baseline vs naked capture of the same findings: no NEW" 0 \
+   "no finding beyond the baseline" "$WORK/cpf-1.raw" "$WORK/cpf-1.base"
+
+#  A real new finding (a check the baseline does not hold) is a NEW, whatever the decoration.
+cat >"$WORK/cpf-2.raw" <<'EOF'
+libs/cli/src/aclida-x.adb:12:3: medium: assertion might fail [provers gave up]
+libs/cli/src/aclida-x.adb:40:3: medium: postcondition might fail
+libs/cli/src/aclida-x.adb:41:3: high: precondition might fail
+libs/cli/src/aclida-z.adb:3:9: high: loop invariant might fail
+Summary logged in /tmp/gnatprove.out
+EOF
+cpf_expect "CPF: a real new finding against a decorated baseline: NEW" 1 \
+   "FAIL — 1 new finding(s)" "$WORK/cpf-2.raw" "$WORK/cpf-1.base"
+
 if [ "$failures" -eq 0 ]; then
    echo "test-prove-tools: $case_no case(s) passed"
    exit 0

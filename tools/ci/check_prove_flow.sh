@@ -55,7 +55,8 @@ BASELINE="${2:-$REPO_ROOT/tools/proof_baseline/$CRATE.txt}"
 [ -f "$BASELINE" ] || { echo "check_prove_flow: baseline '$BASELINE' not found" >&2; exit 1; }
 
 current="$(mktemp "${TMPDIR:-/tmp}/aclida-prove-flow.XXXXXX")"
-trap 'rm -f "$current"' EXIT
+known="$(mktemp "${TMPDIR:-/tmp}/aclida-prove-flow.XXXXXX")"
+trap 'rm -f "$current" "$known"' EXIT
 
 prove_findings "$RAW" "$CRATE" >"$current"
 
@@ -72,11 +73,15 @@ fi
 read -r total errors checks <<EOF
 $(prove_findings_counts <"$current")
 EOF
+#  The baseline is normalised exactly as the capture is (prove_baseline_findings, as
+#  tools/prove_diff.sh does): a committed baseline may carry the status decoration of older
+#  runs, and a raw comparison turns the same finding into a false NEW.
+prove_baseline_findings "$BASELINE" >"$known"
 read -r baseline_total _ _ <<EOF
-$(prove_findings_counts <"$BASELINE")
+$(prove_findings_counts <"$known")
 EOF
-new="$(comm -23 "$current" "$BASELINE")"
-removed="$(comm -13 "$current" "$BASELINE")"
+new="$(comm -23 "$current" "$known")"
+removed="$(comm -13 "$current" "$known")"
 
 echo "prove flow: $total finding(s) now ($errors error(s), $checks unproved check(s)), $baseline_total in the baseline"
 
