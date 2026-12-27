@@ -207,6 +207,9 @@ package body Aclida_Environment_Tests is
    procedure Test_Derive_Env_Name_Non_ASCII_Prefix_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
+   procedure Test_Derived_Name_Fits_Bound (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-SHELL-002-B)
    procedure Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
@@ -248,6 +251,11 @@ package body Aclida_Environment_Tests is
         (T,
          (Test_Derive_Env_Name_Non_ASCII_Prefix_Octets'Access,
           AUnit.Format ("Derive_Env_Name: a non-ASCII prefix and name derive the exact octets")));
+      --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Derived_Name_Fits_Bound'Access,
+          AUnit.Format ("Derived_Name_Fits: exact at (Natural'Last - 2) / 3 with a prefix of 1")));
       --  @relation(FUNC-SHELL-002-B)
       AUnit.Test_Cases.Add_Routine
         (T,
@@ -338,6 +346,21 @@ package body Aclida_Environment_Tests is
    begin
       Assert (Result = Expected, "sharp-s name under a non-ASCII prefix shall derive the octets of PREFIXE_STRASSE");
    end Test_Derive_Env_Name_Non_ASCII_Prefix_Octets;
+
+   --  -------------------------------------------------------------------------
+
+   --  The precondition bound of Derive_Env_Name, on sizes: with a prefix of length 1, a mapped name of
+   --  (Natural'Last - 2) / 3 octets is accepted (3 * L + 1 + 1 <= Natural'Last) and one octet more is rejected.
+   --  No string of that size is built.
+   procedure Test_Derived_Name_Fits_Bound (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_18_env_prefix_binding.4
+      pragma Unreferenced (T);
+      Limit : constant Long_Long_Integer := (Long_Long_Integer (Natural'Last) - 2) / 3;
+   begin
+      Assert (Env.Derived_Name_Fits (Limit, 1), "a mapped size of (Natural'Last - 2) / 3 with a prefix of 1 fits");
+      Assert (not Env.Derived_Name_Fits (Limit + 1, 1), "one octet more than the bound does not fit");
+      Assert (Env.Derived_Name_Fits (0, 0), "an empty name and prefix fits");
+   end Test_Derived_Name_Fits_Bound;
 
    --  -------------------------------------------------------------------------
 
