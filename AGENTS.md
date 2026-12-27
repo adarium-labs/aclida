@@ -267,7 +267,9 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
   Details: `docs/guide/how-to/prove-incrementally.md`.
 - Slug worktrees never get the shared clone's `alire.lock` files (untracked and stale): each crate resolves its own dependencies at its first `alr build`.
 - Local closing line: `gmake local-gate LOCAL_ARGS="closing"` runs the same steps on this machine in this checkout
-  (clean tracked tree required; tested HEAD = checkout HEAD), each step detached in a new POSIX session via
+  (clean tracked tree required, except an unstaged `.serena/project.yml` that Serena rewrote: the run
+  goes on with a warning naming it; tested HEAD = checkout HEAD), each step detached in a new POSIX
+  session via
   `tools/run_detached.py` (portable Linux/macOS, no `setsid` needed; stdin `</dev/null`), heavy steps under the same
   `/tmp/aclida-heavy.lock`, logs and `.rc` in `<root>/<slug>/` (`<root>` is `LOCAL_GATE_STATE`, else
   `~/.cache/aclida-local-gate`; the slug is the branch in lowercase, each run of non-alphanumerics as `-`, e.g.

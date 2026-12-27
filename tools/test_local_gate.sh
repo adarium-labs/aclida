@@ -64,6 +64,8 @@ has_row() { # step rc sha12: a table row of a local run
 # ---------------------------------------------------------------------------
 git init -q -b main "$DEV"
 echo base >"$DEV/README"
+mkdir -p "$DEV/.serena"
+echo "project: base" >"$DEV/.serena/project.yml"
 git -C "$DEV" add -A
 git -C "$DEV" commit -q -m "chore: fixture main"
 git -C "$DEV" checkout -q -b feat/local
@@ -330,6 +332,31 @@ gate dirty-probe
 check "refusal (dirty): exit 2" [ "$RC" -eq 2 ]
 check "refusal (dirty): no .rc" [ ! -e "$STATE/dirty-probe.rc" ]
 check "refusal (dirty): no .meta" [ ! -e "$STATE/dirty-probe.meta" ]
+git -C "$DEV" checkout -q -- README
+
+# ---------------------------------------------------------------------------
+# Tracked-tree check: only an unstaged .serena/project.yml is tolerated (with a warning)
+# ---------------------------------------------------------------------------
+WARN="local-gate: WARNING: .serena/project.yml is modified in the checkout (tracked, rewritten by Serena);"
+WARN+=" no gate step reads it, the run goes on"
+gate ok-step
+check "clean tree: exit 0" [ "$RC" -eq 0 ]
+check "clean tree: no Serena warning" bash -c "! grep -q 'project.yml is modified' '$T/err'"
+echo "serena edit" >>"$DEV/.serena/project.yml"
+gate ok-step
+check "serena only: exit 0" [ "$RC" -eq 0 ]
+check "serena only: the step ran" has_row ok-step 0 "$SHA12"
+check "serena only: warning names the file, exact line" grep -Fxq "$WARN" "$T/err"
+echo change >>"$DEV/README"
+gate ok-step
+check "serena and another file: exit 2" [ "$RC" -eq 2 ]
+check "serena and another file: refusal message" grep -q "uncommitted tracked changes" "$T/err"
+git -C "$DEV" checkout -q -- README
+git -C "$DEV" checkout -q -- .serena/project.yml
+echo change >>"$DEV/README"
+gate ok-step
+check "other file only: exit 2" [ "$RC" -eq 2 ]
+check "other file only: refusal message" grep -q "uncommitted tracked changes" "$T/err"
 git -C "$DEV" checkout -q -- README
 
 mkdir -p "$STATE/ok-step.rc.tmp"

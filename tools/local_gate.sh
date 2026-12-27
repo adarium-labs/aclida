@@ -23,7 +23,9 @@
 # the remote closing lines are the same list. What differs is only where a step runs:
 #
 #   - in this checkout (the repository of the script), which must have no uncommitted tracked
-#     change: the tested HEAD is the code that ran;
+#     change: the tested HEAD is the code that ran. The one exception is an unstaged modification
+#     of .serena/project.yml (rewritten by Serena): the run goes on with a warning that names it;
+#     any other change refuses;
 #   - each step is a separate runner script, started in a new session by tools/run_detached.py
 #     (portable: Linux and macOS) with stdin </dev/null, so it has no terminal; COLORFGBG is unset
 #     in its environment (the libs/style tests read it, see AGENTS.md);
@@ -444,8 +446,17 @@ main() {
       exit 0
    fi
 
-   if [ -n "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ]; then
+   # Serena rewrites the tracked .serena/project.yml during its sessions (A-TG-4). Its unstaged
+   # modification alone is tolerated and reported: no step reads that file. Any other change refuses.
+   local serena=.serena/project.yml dirty dirty_other
+   dirty=$(git -C "$ROOT" status --porcelain --untracked-files=no)
+   dirty_other=$(printf '%s\n' "$dirty" | grep -v -x -F -e " M $serena" -e "" || true)
+   if [ -n "$dirty_other" ]; then
       die_usage "the checkout has uncommitted tracked changes: commit them first (the tested HEAD must be the code that ran)"
+   fi
+   if [ -n "$dirty" ]; then
+      echo "local-gate: WARNING: $serena is modified in the checkout (tracked, rewritten by Serena);" \
+         "no gate step reads it, the run goes on" >&2
    fi
    # The tools a run needs before the first step: python3 starts each step (run_detached.py), and
    # flock serialises the heavy steps. Without flock (macOS, unless util-linux is installed) a heavy
