@@ -51,3 +51,37 @@ root_command.adb:6863-6891 supprimé ; contrôle de longueur en octets + diagnos
 **A-U5e-6.2 (humain via parent, 2026-12-27) : A.** Suppression de l'instance publique
 Aclida.CLI.Environment.String_Type_Vectors (rapport : retrait d'API publique). Consensus O-U5e-4 (délimiteur) : pris
 acte. E1 peut être commité puis revue + VPS.
+
+## Q-U5e-7 (orchestrateur, 2026-12-27) — records publics à composants texte (E2)
+Execution_Result, Hook_Context_Entry, Callback_Outcome.Outcome → types privés + lecteurs (+ Make_Entry) ; accord
+orchestrateur + Astra e106d8e8 ; + accord permanent demandé pour le même patron dans la suite d'U5e. Envoyée au parent.
+
+**A-U5e-7.1 (humain via parent, 2026-12-27) : A pour les 3 types.** Execution_Result privé (discriminant Status
+visible) + Callback_Raised_Of + Callback_Message_Of, Error_Message_Of en UTF_8_String ; Hook_Context_Entry privé +
+Make_Entry/Key_Of/Value_Of (vecteur, alias Hooks, égalité par clé conservés, contrats round-trip) ;
+Callback_Outcome.Outcome privé + Status_Of/Exception_Name_Of/Exception_Message_Of, Success/Is_Ok/Raised_Outcome
+conservés (octets d'exception réparés avant construction). Sources d'exemples hook_points/telemetry_hook éditables
+(pas les manifestes).
+
+**A-U5e-7.2 (humain via parent, 2026-12-27) : OUI, accord permanent U5e.** Record public à composants texte → type
+privé + lecteurs `<Champ>_Of` + constructeur `Make_…` seulement si des clients construisent ; chaque cas au rapport.
+Ne couvre QUE ce patron ; discriminant, nouveau type non-record ou changement de sémantique = question.
+
+## Q-U5e-8 (orchestrateur, 2026-12-27) — noms de paquets publics techniques (E2)
+(1) Hook_Context_Entry : paquet imbriqué `Hook_Types.Hook_Context_Entries` au lieu des unités publiques
+Hook_Context_Impl(+Vectors) commitées dans e71e99e5 (A) ou unités renommées (B). (2) Execution_Result : paquet
+imbriqué `Execution.Command_Execution` + renames pour contourner le défaut GNAT A-T2-4 (A). Accord Astra 05fe70b0.
+
+**A-U5e-8.1 (humain via parent, 2026-12-27) : A.** Paquet imbriqué visible Hook_Context_Entries dans
+Aclida.CLI.Hook_Types (type privé + Make_Entry/Key_Of/Value_Of + égalité par clé) ; noms actuels de Hook_Types
+conservés par sous-type/renommages ; Hook_Context_Vectors instancié après ; unités Hook_Context_Impl et .Vectors
+SUPPRIMÉES (commit de correction, pas de réécriture d'historique).
+
+**A-U5e-8.2 (humain via parent, 2026-12-27) : A.** Paquet imbriqué visible Command_Execution dans Aclida.CLI.Execution
+pour la surcharge fonction Execute_Command (Off gardé sur la fonction), réexportée par renames ; aucune nouvelle région
+Off ; commentaire citant A-T2-4. Worktree fix/utf8-u5e-e1-proof : pris acte ; accord de suppression VPS à demander à
+la fin.
+
+## Q-U5e-9 (orchestrateur, 2026-12-27) — régularisation E-U5e-1
+(1) Hooks.Callback_Text + Value (out Error_Msg d'Execute_Hooks_At_Point) ; (2) Middleware_Chain.Raised_Text +
+No_Raised_Text + Value (composant Chain.Raised_Message). Recommandé A/A (garder), accord Astra 72d85510. Envoyée.

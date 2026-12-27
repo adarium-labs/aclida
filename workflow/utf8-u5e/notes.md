@@ -115,6 +115,11 @@ et style se reprouvent d'abord).
     Unbounded_String interdit même en test.
 35. (A-U5e-5) Patron Callback_Text privé + Value par paquet pour les `out` texte des frontières de callbacks E2 :
     accord permanent, à recopier dans le packet E2 ; tout autre forme = question.
+36. (A-U5e-7.2) Record public à composants texte → type privé + lecteurs `<Champ>_Of` (+ `Make_…` si des clients
+    construisent) : accord permanent ; à recopier dans les packets E3–E5/R ; autre forme = question.
+37. (parent 2026-12-27, écart E2b) Chaque packet codeur dit : « tout type/sous-programme public non couvert par une
+    décision citée (A-U5e-n, O-U5e-n, accord permanent) → STOP avant commit, rapport ». Mon packet E2b disait « STOP,
+    QUESTION » mais pas « avant commit » explicitement pour la partie 1 : formulation à durcir.
 31. (brief U5e) Pas de branche-repère avec worktree VPS sans la signaler ; disque VPS > 85 % → prévenir le parent ;
     rien ne se supprime sur les hôtes sans accord humain (sauf corbeille > 85 %).
 
@@ -126,7 +131,8 @@ et style se reprouvent d'abord).
 - C : commit aca84da4 (codeur 9e9956dd archivé ; build/test 3348/3348/trace/reqs RC 0). Make_Example reste public
   (constructeur vivant : Root_Command.Add_Example, root_command.adb:3433,10250) — hors décision C, pas de question.
   Revue Terra r1 247fd27b SHIPS (archivé). Runner 5e1e38e9 (archivé) : run 0887d839, 1a64196d, prove/prove-diff-cli/coverage RC 0 vérifiés par moi (ssh .rc+.meta). C ORACLE-PASSED. Disque VPS 52 %.
-- E1 : commit b6baa2cd (codeur 845f32d4 archivé ; gate a–f RC 0, cli 3349/3349, toutes crates OK ; fichiers interdits : aucun, vérifié). Revue Terra r1 à lancer.
+- E1 : b6baa2cd + fix 3f6be959 ; r2 SHIPS. VPS run 94b110ac (3f6be959) : prove 0, coverage 0 (91.08 %), prove-diff-cli FAIL 19 NEW (environment.adb ×16, parameter_checks via value_providers.ads ×3). Réparation : Sonnet c568b411-a2b6-4722-869f-f0818f58b054 dans worktree utf8-u5e-proof, branche fix/utf8-u5e-e1-proof (depuis 3f6be959), à cherry-pick ; signalé au parent (worktree hôte aclida-fix-utf8-u5e-e1-proof à retirer plus tard, accord humain).
+- E2 : commits e65feb1d 1a95d9ff e71e99e5 3a78f22d b297504b ae73b64e 5b5e4600 ; codeurs archivés. Astra 72d85510-789a-4060-ac25-727d0d3b735a : formes Hooks.Callback_Text / Middleware_Chain.Raised_Text. Puis question humaine, revue Terra E2, VPS.
 - Docs : 24b35698 (U5f dans migration-plan), 1a64196d (état U5e).
 - Leçon : `gprbuild -j0` tué par OOM → packets avec ACLIDA_CI_BUILD_SWITCHES="-s -m -m2 -j2".
 
@@ -226,3 +232,65 @@ Ces règles 32-33 sont à recopier dans CHAQUE packet codeur.
 4. `--@covers llr_20_shell.10` (clause Name : UTF_8_String) + màj TEST-GAP :283. O-U5e-5.
 - O-U5e-4 : délimiteur Character + comparaison par encodage UTF-8 complet, test « aéb ».
 - O-U5e-5 : Test_Provider_Name_UTF_8_Value → llr_20_shell.10.
+
+## Fix E1 P1-001 (codeur E2 0c9a7fc8) — commit 3f6be959
+Raw'Length+1 REFUTED (Pre) ; I+(Width-1), I+Width, I+1 à Positive'Last CONFIRMED ; correctif `Raw'Last - I`,
+test tranche Positive'Last-2 .. Positive'Last (llr_20_shell.8). Gate sur arbre avec E2 partiel : RC 0, cli 3350.
+
+## Position Q-U5e-E2 (composants texte de records publics, écrite AVANT l'avis Astra)
+Execution_Result (Callback_Message, Error_Msg), Hook_Context_Entry (Key, Value), Callback_Outcome.Outcome
+(Exception_Name, Exception_Message) : UTF_8_String non contraint impossible en composant. Hook_Context_Entry est
+stocké dans un conteneur (élément défini requis) → discriminant exclu → type privé + lecteurs (nouveaux
+sous-programmes publics → question humaine), sauf si le type n'est pas lu par les clients (alors le rendre privé
+ou interne sans lecteur public). Execution_Result/Outcome : si objets non stockés, discriminants sans défaut possibles
+(2 longueurs), mais lourd ; préférence globale : type privé + lecteurs `<Champ>_Of`, cohérent avec Help (U5d :
+Text_Of…) et Callback_Text. Question humaine groupée dans tous les cas (A-U5e-5 ne couvre que les `out` texte).
+
+## Avis Astra e106d8e8 (Q-U5e-E2, aveugle, lu APRÈS ma position) — archivé
+Accord : 3 types privés + lecteurs. Execution_Result : privé, discriminant Status gardé, + Callback_Raised_Of,
+Callback_Message_Of, Error_Message_Of en UTF-8. Hook_Context_Entry : privé défini (2 Stored_String), + Make_Entry,
+Key_Of, Value_Of, paquet privé séparé (gel avant instanciation du vecteur). Outcome : privé, + Status_Of,
+Exception_Name_Of, Exception_Message_Of ; octets d'exception réparés avant construction. Tous → humain : Q-U5e-7
+envoyée (+ accord permanent demandé pour E3–E5/root_command). Codeur E2 : commit partiel indépendant autorisé.
+
+## E2 avancement (codeur 0c9a7fc8) — commits e65feb1d (Callback_Text ×4, A-U5e-5), 1a95d9ff (Outcome privé),
+e71e99e5 (Hook_Context_Entry privé) ; gates build + gmake test rc=0 (rapport) ; fichiers interdits : aucun (vérifié).
+- Écart : e71e99e5 ajoute des UNITÉS PUBLIQUES `Aclida.CLI.Hook_Context_Impl` (+ `.Vectors`) — la décision
+  A-U5e-7.1 prévoyait un « petit paquet privé technique » ; « Impl » = abréviation (anti-pattern).
+- Bloquant : Execution_Result privé → GNAT « incorrect application of SPARK_Mode » sur Execute_Command
+  (execution.ads:366 Off) ; WIP /tmp/u5e-execution-result-wip.patch ; non commité.
+- Restent : middleware_chain.ads:87 Chain.Raised_Message (record → A-U5e-7.2 si public), hooks.adb messages I18n,
+  KI-052 Hooks.
+
+## Position Q-U5e-E2b (écrite AVANT l'avis Astra)
+(a) Unité publique nouvelle non décidée + nom abrégé → question humaine. Préférence : pas d'unité « Impl » ; type
+privé complété dans la partie privée de Hook_Types, vecteur instancié dans un enfant public au nom descriptif
+(ex. `Hook_Types.Context_Vectors`) si le gel l'exige, alias conservés dans Hooks ; sinon unité privée si légal.
+(b) Erreur SPARK_Mode : technique (probablement aspect SPARK_Mode d'un sous-programme Off dont le profil touche un
+type désormais privé, ou incohérence spec/corps) → diagnostic Astra puis codeur Sonnet neuf (preuve/SPARK difficile).
+
+## Avis Astra 05fe70b0 (Q-U5e-E2b, aveugle, lu APRÈS ma position) — archivé
+(a) Aucune unité nouvelle : paquet imbriqué visible `Hook_Context_Entries` dans Hook_Types (type privé complété dans
+sa partie privée, avant le gel), puis sous-type/renommages et instanciation `Hook_Context_Vectors` ; alias Hooks
+inchangés ; un nom public de paquet → humain. Meilleur que ma position (enfant public) → j'adopte.
+(b) Défaut GNAT 16.1 (A-T2-4, workflow/utf8-string-type/questions.md:141) : enveloppe ___wrapped_statements sous
+-gnata perd le Off de la fonction Execute_Command. Contournement vérifié : surcharge fonction dans un paquet imbriqué
+`Command_Execution` + renames ; un nom public → humain. Q-U5e-8 envoyée (A + A recommandés).
+
+## E2b (Sonnet e1e6b6e4, archivé) — 3a78f22d (partie 1), b297504b (A-U5e-8.1), ae73b64e (Execution_Result privé +
+Command_Execution, A-U5e-8.2), 5b5e4600 (KI-052 Hooks body On, légal, Off répété sur 2 corps déjà Off) ; gate RC 0,
+cli 3350, toutes crates ; aucun fichier interdit ; Execution.Test_Seam dans libs/cli/tests/src (pas d'API lib).
+Restent String_Type : execution.adb (API Context Record_Failure/Set_Error → E5 ; internes), hooks.adb 1 (Context).
+Formes HORS accords : (a) Hooks.Callback_Text + Value (Execute_Hooks_At_Point out Error_Msg ; Hooks pas dans la
+liste A-U5e-5) ; (b) Middleware_Chain.Raised_Text privé + No_Raised_Text + Value comme type du composant
+Chain.Raised_Message (Chain reste record public limité) — A-U5e-7.2 strict = Chain privé + lecteurs.
+Pas de test non-ASCII de Raised_Text.
+
+## Position Q-U5e-E2c (écrite AVANT l'avis Astra)
+(a) Accepter : Hooks est LA frontière de callbacks documentée (ADR-0042) ; même patron que A-U5e-5 ; question
+humaine car hors liste. (b) Préférence forme du codeur (type porteur privé du seul composant texte) si Chain est lu
+par la bibliothèque/tests seulement (moins de churn) ; sinon A-U5e-7.2 strict. Question humaine dans les deux cas.
+
+## Avis Astra 72d85510 (Q-U5e-E2c, aveugle, lu APRÈS ma position) — archivé
+(a) garder Hooks.Callback_Text, approbation humaine (extension A-U5e-5) ; (b) garder Raised_Text, Chain privé
+déborde A-U5e-7.2 (Run/Count mutés, contrats) → approbation humaine. Accord. Q-U5e-9 envoyée.

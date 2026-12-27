@@ -9,8 +9,8 @@ mesurés par le prove-diff du sous-lot. Statuts : todo / in-progress / oracle-pa
 | Id | Contenu | Refs | Statut |
 |---|---|---|---|
 | C | Décision humaine C : Make_Annotation, Make_Env_Annotation, Make_Definition_Entry en partie privée de Help ; tests via Help.Test_Seam | — | oracle-passed (aca84da4 ; SHIPS r1 ; VPS run 0887d839 sur 1a64196d : prove 0, prove-diff-cli NEW 0 (66=baseline), coverage 0 91.07 %) |
-| E1 | environment, env_reader, env_diagnostics, value_providers(+handle-callbacks) ; conversions env (env_reader:59, environment:53, env_diagnostics:34) | 57 | in-progress (b6baa2cd ; revue r1) |
-| E2 | execution, hooks, hook_types, hook/legacy/predicate handle callbacks, middleware_chain(+callbacks), callback_outcome | 64 | todo |
+| E1 | environment, env_reader, env_diagnostics, value_providers(+handle-callbacks) ; conversions env (env_reader:59, environment:53, env_diagnostics:34) | 57 | in-progress (SHIPS r2 ; VPS prove-diff 19 NEW → réparation Sonnet c568b411) |
+| E2 | execution, hooks, hook_types, hook/legacy/predicate handle callbacks, middleware_chain(+callbacks), callback_outcome | 64 | in-progress (e65feb1d, 1a95d9ff, e71e99e5 ; reste Execution_Result, middleware Raised_Message, hooks I18n, KI-052) |
 | E3 | arity (To_Wide ×5), code_point_slice (To_Wide), suggestions | 47 | todo |
 | E4 | types-* restes (constrained-strings.adb 36, floats/fixed/integers/modular, numeric_conversions), validation-concrete_effects, validation.adb, prerequisites-predicates (+ Directories anystrings) | 97 | todo |
 | E5 | autres : text_seam, translator_failure, terminal_seam, context, arguments, command_lookup, command, command-options, command-serialization, errors, diagnostics-rendering, rule_witnesses, i18n-call_sites, ingress, completion-shells (parent), completion-engine:91, defaults (Command_Line) | ~125 | todo |
