@@ -81,3 +81,7 @@ maintenant, commit baseline dédié, SANS changer aucun finding. Produire la ver
 prove-diff), prouver l'équivalence (prove_findings_normalise(ancienne) == nouvelle, ensembles identiques, compte 66
 inchangé), puis envoyer AVANT le commit : diff exact (ou stat + sha256 avant/après) et la preuve. Pas de commit sans
 relais d'accord du parent.
+
+A-TG-8 — 2026-12-27 — humain (via parent 2ccd117a) : A — commit dédié « chore(tools): normalise the cli proof
+baseline » contenant SEULEMENT tools/proof_baseline/cli.txt, blob sha256
+396b4044d75a44137b0ede1954ff3afa2a16b4a490f707f4169c778734286489 (diff = /tmp/tg-cli-baseline.diff, 66 = 66).
