@@ -1,3 +1,5 @@
+with "../../common/aclida_cli_tests_common.gpr";
+
 --  The test build of aclida_cli (A-U5b-53-15): the library with the crate configuration package of
 --  src/aclida_cli_config.ads, a copy of the generated config/aclida_cli_config.ads in which only
 --  Max_Collected_Errors differs (1, the lowest value Alire accepts). Same file name: the source hides the
@@ -10,8 +12,7 @@ project Aclida_Cli_Validation_Truncation extends "../../../aclida_cli.gpr" is
    for Library_Name use "aclida_cli_validation_truncation";
    for Library_Dir use "lib";
 
-   type Coverage_Mode_Type is ("disabled", "enabled");
-   Coverage_Mode : Coverage_Mode_Type := external ("ACLIDA_COVERAGE", "disabled");
+   Coverage_Mode : Aclida_Cli_Tests_Common.Coverage_Mode_Type := Aclida_Cli_Tests_Common.Coverage_Mode;
 
    case Coverage_Mode is
       when "disabled" =>
@@ -21,7 +22,8 @@ project Aclida_Cli_Validation_Truncation extends "../../../aclida_cli.gpr" is
    end case;
 
    --  The crate-wide switches of aclida_cli only: its file-specific ones, inherited as well, make gnatprove
-   --  insert each file twice and stop (Configuration.File_Specific_Maps.Insert).
+   --  insert each file twice and stop (Configuration.File_Specific_Maps.Insert). Not in the common project:
+   --  it would import aclida_cli.gpr, which this project extends (GPR: cannot extend an imported project).
    package Prove is
       for Proof_Switches ("Ada") use Aclida_CLI.Prove'Proof_Switches ("Ada");
    end Prove;

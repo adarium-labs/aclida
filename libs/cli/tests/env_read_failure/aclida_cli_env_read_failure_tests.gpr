@@ -1,5 +1,6 @@
 with "seam/aclida_cli_env_read_failure.gpr";
 with "aunit.gpr";
+with "../common/aclida_cli_tests_common.gpr";
 
 --  The tests of the OS failure of an environment read (O-U3w-12), built against the test build of
 --  aclida_cli (seam/aclida_cli_env_read_failure.gpr), never against the delivered library: only
@@ -23,17 +24,14 @@ project Aclida_Cli_Env_Read_Failure_Tests is
    for Main use ("aclida_cli_env_read_failure_tests.adb");
 
    --  The switches of the development profile that Alire gives libs/cli/tests (alire.toml: this
-   --  crate generates no config project).
-   Profile_Switches :=
-     External_As_List ("ADAFLAGS", " ")
-     & ("-Og", "-ffunction-sections", "-fdata-sections", "-g", "-gnatwa", "-gnatw.X", "-gnatVa", "-gnaty3",
-        "-gnatya", "-gnatyA", "-gnatyB", "-gnatyb", "-gnatyc", "-gnaty-d", "-gnatye", "-gnatyf", "-gnatyh",
-        "-gnatyi", "-gnatyI", "-gnatyk", "-gnatyl", "-gnatym", "-gnatyn", "-gnatyO", "-gnatyp", "-gnatyr",
-        "-gnatyS", "-gnatyt", "-gnatyu", "-gnatyx", "-gnatW8");
+   --  crate generates no config project), shared with the other suites.
+   Profile_Switches := Aclida_Cli_Tests_Common.Profile_Switches;
 
-   --  Coverage mode: "disabled" (default) or "enabled"
-   type Coverage_Mode_Type is ("disabled", "enabled");
-   Coverage_Mode : Coverage_Mode_Type := external ("ACLIDA_COVERAGE", "disabled");
+   --  Coverage mode and the switches of the coverage and test compiles: shared with the other suites
+   --  (common/aclida_cli_tests_common.gpr).
+   Coverage_Mode : Aclida_Cli_Tests_Common.Coverage_Mode_Type := Aclida_Cli_Tests_Common.Coverage_Mode;
+   Coverage_Switches := Aclida_Cli_Tests_Common.Coverage_Switches;
+   Test_Switches := Aclida_Cli_Tests_Common.Test_Switches;
 
    case Coverage_Mode is
       when "disabled" =>
@@ -42,36 +40,19 @@ project Aclida_Cli_Env_Read_Failure_Tests is
          for Object_Dir use "obj/coverage";
    end case;
 
-   Coverage_Switches := ("-fprofile-arcs", "-ftest-coverage", "-fprofile-update=atomic");
-
    package Compiler is
       case Coverage_Mode is
          when "disabled" =>
-            for Default_Switches ("Ada") use Profile_Switches &
-              ("-gnatyM120", "-gnat2022", "-gnata", "-gnatwe", "-gnaty-c");
+            for Default_Switches ("Ada") use Profile_Switches & Test_Switches;
          when "enabled" =>
-            for Default_Switches ("Ada") use Profile_Switches &
-              ("-gnatyM120", "-gnat2022", "-gnata", "-gnatwe", "-gnaty-c") & Coverage_Switches;
+            for Default_Switches ("Ada") use Profile_Switches & Test_Switches & Coverage_Switches;
       end case;
    end Compiler;
 
-   package Linker is
-      case Coverage_Mode is
-         when "disabled" =>
-            null;
-         when "enabled" =>
-            for Default_Switches ("Ada") use ("--coverage");
-      end case;
-   end Linker;
+   package Linker renames Aclida_Cli_Tests_Common.Linker;
 
-   package Binder is
-      for Default_Switches ("Ada") use ("-Es",   --  Symbolic traceback
-                                        "-D8m"); --  8 MB secondary stack, as libs/cli/tests
-   end Binder;
+   package Binder renames Aclida_Cli_Tests_Common.Binder;
 
-   package Format is
-      for Width ("Ada") use "120";
-      for Charset ("Ada") use "utf-8";
-   end Format;
+   package Format renames Aclida_Cli_Tests_Common.Format;
 
 end Aclida_Cli_Env_Read_Failure_Tests;

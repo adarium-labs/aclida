@@ -1,3 +1,5 @@
+with "../../common/aclida_cli_tests_common.gpr";
+
 --  The test build of aclida_cli (O-U3w-12): the library, with the body of the private
 --  Aclida.CLI.Env_Read_Seam replaced by src/aclida-cli-env_read_seam.adb, which fails the read of
 --  the constant test names of Aclida.CLI.Env_Read_Failures and reads the OS for any other name.
@@ -10,8 +12,7 @@ project Aclida_Cli_Env_Read_Failure extends "../../../aclida_cli.gpr" is
    for Library_Name use "aclida_cli_env_read_failure";
    for Library_Dir use "lib";
 
-   type Coverage_Mode_Type is ("disabled", "enabled");
-   Coverage_Mode : Coverage_Mode_Type := external ("ACLIDA_COVERAGE", "disabled");
+   Coverage_Mode : Aclida_Cli_Tests_Common.Coverage_Mode_Type := Aclida_Cli_Tests_Common.Coverage_Mode;
 
    case Coverage_Mode is
       when "disabled" =>
@@ -21,8 +22,9 @@ project Aclida_Cli_Env_Read_Failure extends "../../../aclida_cli.gpr" is
    end case;
 
    --  gnatprove of this project proves the substituted body against the specification of aclida_cli.
-   --  The crate-wide switches of aclida_cli only: its file-specific ones, inherited as well,
-   --  make gnatprove insert each file twice and stop (Configuration.File_Specific_Maps.Insert).
+   --  The crate-wide switches of aclida_cli only: its file-specific ones, inherited as well, make gnatprove
+   --  insert each file twice and stop (Configuration.File_Specific_Maps.Insert). Not in the common project:
+   --  it would import aclida_cli.gpr, which this project extends (GPR: cannot extend an imported project).
    package Prove is
       for Proof_Switches ("Ada") use Aclida_CLI.Prove'Proof_Switches ("Ada");
    end Prove;

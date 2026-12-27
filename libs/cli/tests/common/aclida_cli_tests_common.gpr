@@ -1,0 +1,47 @@
+--  The build switches shared by the AUnit suites of libs/cli: libs/cli/tests, libs/cli/tests/env_read_failure
+--  and libs/cli/tests/validation_truncation. Abstract: it has no sources. Each suite imports it and renames the
+--  packages it takes from it; the sources, Main, Object_Dir and Exec_Dir stay in each suite project, and so do the
+--  Compiler packages, whose base switches differ (the generated config of libs/cli/tests, or the development
+--  profile of the two other suites).
+abstract project Aclida_Cli_Tests_Common is
+
+   for Source_Dirs use ();
+
+   --  The switches of the development profile that Alire gives the suites without a generated config project
+   --  (alire.toml: env_read_failure and validation_truncation generate no config).
+   Profile_Switches :=
+     External_As_List ("ADAFLAGS", " ")
+     & ("-Og", "-ffunction-sections", "-fdata-sections", "-g", "-gnatwa", "-gnatw.X", "-gnatVa", "-gnaty3",
+        "-gnatya", "-gnatyA", "-gnatyB", "-gnatyb", "-gnatyc", "-gnaty-d", "-gnatye", "-gnatyf", "-gnatyh",
+        "-gnatyi", "-gnatyI", "-gnatyk", "-gnatyl", "-gnatym", "-gnatyn", "-gnatyO", "-gnatyp", "-gnatyr",
+        "-gnatyS", "-gnatyt", "-gnatyu", "-gnatyx", "-gnatW8");
+
+   --  Compiler switches added to every suite, with the coverage ones in the "enabled" mode.
+   Test_Switches := ("-gnatyM120", "-gnat2022", "-gnata", "-gnatwe", "-gnaty-c");
+
+   --  Coverage mode: "disabled" (default) or "enabled"
+   type Coverage_Mode_Type is ("disabled", "enabled");
+   Coverage_Mode : Coverage_Mode_Type := external ("ACLIDA_COVERAGE", "disabled");
+
+   Coverage_Switches := ("-fprofile-arcs", "-ftest-coverage", "-fprofile-update=atomic");
+
+   package Linker is
+      case Coverage_Mode is
+         when "disabled" =>
+            null;
+         when "enabled" =>
+            for Default_Switches ("Ada") use ("--coverage");
+      end case;
+   end Linker;
+
+   package Binder is
+      for Default_Switches ("Ada") use ("-Es",   --  Symbolic traceback
+                                        "-D8m"); --  8 MB secondary stack, as libs/cli/tests
+   end Binder;
+
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
+
+end Aclida_Cli_Tests_Common;
