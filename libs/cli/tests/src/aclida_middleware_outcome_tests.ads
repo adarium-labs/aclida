@@ -143,6 +143,7 @@ package Aclida_Middleware_Outcome_Tests is
    --  Driver pins (E-pull step 5): a user assertion in a frame is a callback error; a driver fault propagates.
    procedure Test_User_Assertion_In_Middleware_Is_Callback_Error (T : in out Outcome_Test);
    procedure Test_User_Assertion_In_Handler_Is_Callback_Error (T : in out Outcome_Test);
+   procedure Test_Raised_Message_Round_Trips_UTF_8 (T : in out Outcome_Test);
    procedure Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame (T : in out Outcome_Test);
    procedure Test_Assertion_In_Message_Construction_Propagates_Unchanged (T : in out Outcome_Test);
 

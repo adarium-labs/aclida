@@ -1477,6 +1477,45 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Get_Log = "handler", "the handler ran once");
    end Test_User_Assertion_In_Handler_Is_Callback_Error;
 
+   --  "échec ✓" in UTF-8: é is C3 A9, ✓ is E2 9C 93. Written as octets: the test pins the bytes, not the editor.
+   Utf8_Failure_Text : constant String :=
+     Character'Val (16#C3#)
+     & Character'Val (16#A9#)
+     & "chec "
+     & Character'Val (16#E2#)
+     & Character'Val (16#9C#)
+     & Character'Val (16#93#);
+
+   --  A middleware that raises a message holding non-ASCII UTF-8 text.
+   procedure Raise_Utf8_Middleware (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+      pragma Unreferenced (Context, Next);
+   begin
+      Append_Log ("mw_utf8");
+      raise Inner_Boom with Utf8_Failure_Text;
+   end Raise_Utf8_Middleware;
+
+   --  A raised message travels through the Middleware_Chain UTF-8 reader into the run's callback message: the octets
+   --  of the non-ASCII text come back exactly, not re-encoded.
+   procedure Test_Raised_Message_Round_Trips_UTF_8 (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_Utf8_Middleware'Access);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "a raise is a callback error");
+      Assert
+        (Text_Contains (To_String_Type (Exec.Callback_Message_Of (Result)), Utf8_Failure_Text),
+         "the UTF-8 octets of the raised text are reported unchanged; got: "
+         & As_UTF_8 (To_String_Type (Exec.Callback_Message_Of (Result))));
+      Assert (Get_Log = "mw_utf8", "the handler does not run");
+   end Test_Raised_Message_Round_Trips_UTF_8;
+
    --  A driver fault raised inside a frame propagates unchanged through the enclosing middleware: no frame turns it
    --  into a callback error, and the enclosing frame does not continue.
    procedure Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame (T : in out Outcome_Test) is
@@ -2006,6 +2045,8 @@ package body Aclida_Middleware_Outcome_Tests is
         (Caller.Create
            ("Test_User_Assertion_In_Handler_Is_Callback_Error",
             Test_User_Assertion_In_Handler_Is_Callback_Error'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Raised_Message_Round_Trips_UTF_8", Test_Raised_Message_Round_Trips_UTF_8'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame",
