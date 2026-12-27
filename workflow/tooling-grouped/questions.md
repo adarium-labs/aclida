@@ -60,3 +60,7 @@ sortie, avec test du script.
 Note humaine 2026-12-27 : TG5 peut modifier libs/cli/tests/src/aclida_completion_tests.adb et
 aclida_completion_runtime_tests.adb (U5e prévenu de ne pas les toucher). Liste ratchet KI-052 : diff exact au parent
 AVANT commit.
+
+A-TG-5 — 2026-12-27 — humain (via parent 2ccd117a) : A — liste de référence tools/spark_mode_baseline.txt telle que
+proposée (85 lignes, 79 chemins, sha256 909615a3ce895b60ed80bbaf4f62b9774517ab29d070442bba7233a63437512a), commit dédié
+« chore(tools): record the SPARK_Mode ratchet reference list » sans modification ; l'outil lit la liste depuis le blob git.
