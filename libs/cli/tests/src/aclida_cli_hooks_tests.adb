@@ -14,6 +14,8 @@
 --    @relation(FUNC-HOOK-006) -- Global lifecycle hooks
 --    @relation(FUNC-HOOK-007) -- Hook composition and deterministic ordering
 
+with Aclida.UTF_8;
+with Aclida.CLI.Hook_Types;
 with Aclida_Execution_Mirror;
 with Ada.Assertions;
 with Ada.Exceptions;
@@ -236,8 +238,7 @@ package body Aclida_CLI_Hooks_Tests is
    is
       pragma Unreferenced (Context);
    begin
-      Hks.Hook_Context_Vectors.Append
-        (Hook_Ctx, (Key => To_String_Type ("shared"), Value => To_String_Type ("payload")));
+      Hks.Hook_Context_Vectors.Append (Hook_Ctx, Aclida.CLI.Hook_Types.Make_Entry ("shared", "payload"));
       Result := Hks.Hook_Types.Hook_Continue;
    end Shared_Context_Writer_Hook;
 
@@ -251,8 +252,8 @@ package body Aclida_CLI_Hooks_Tests is
          declare
             Found_Entry : constant Hks.Hook_Context_Entry := Hks.Hook_Context_Vectors.Element (Hook_Ctx, I);
          begin
-            if Found_Entry.Key = To_String_Type ("shared") then
-               Hook_Context_Seen := Found_Entry.Value;
+            if Aclida.CLI.Hook_Types.Key_Of (Found_Entry) = "shared" then
+               Hook_Context_Seen := To_String_Type (Aclida.CLI.Hook_Types.Value_Of (Found_Entry));
             end if;
          end;
       end loop;
@@ -267,8 +268,7 @@ package body Aclida_CLI_Hooks_Tests is
    procedure Context_Scope_Writer_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result) is
    begin
-      Hks.Hook_Context_Vectors.Append
-        (Hook_Ctx, (Key => To_String_Type ("shared"), Value => To_String_Type ("payload")));
+      Hks.Hook_Context_Vectors.Append (Hook_Ctx, Aclida.CLI.Hook_Types.Make_Entry ("shared", "payload"));
       Ctx.Set_Metadata (Context, "persisted", "meta");
       Result := Hks.Hook_Types.Hook_Continue;
    end Context_Scope_Writer_Hook;
@@ -281,8 +281,8 @@ package body Aclida_CLI_Hooks_Tests is
          declare
             Found_Entry : constant Hks.Hook_Context_Entry := Hks.Hook_Context_Vectors.Element (Hook_Ctx, I);
          begin
-            if Found_Entry.Key = To_String_Type ("shared") then
-               Hook_Context_Seen := Found_Entry.Value;
+            if Aclida.CLI.Hook_Types.Key_Of (Found_Entry) = "shared" then
+               Hook_Context_Seen := To_String_Type (Aclida.CLI.Hook_Types.Value_Of (Found_Entry));
             end if;
          end;
       end loop;
@@ -643,12 +643,21 @@ package body Aclida_CLI_Hooks_Tests is
       HC      : Hks.Hook_Context := Hks.Hook_Context_Vectors.Empty_Vector (Hks.Max_Hook_Context_Entries);
       Entry_1 : Hks.Hook_Context_Entry;
    begin
-      Hks.Hook_Context_Vectors.Append (HC, (Key => To_String_Type ("my_key"), Value => To_String_Type ("my_value")));
+      Hks.Hook_Context_Vectors.Append (HC, Aclida.CLI.Hook_Types.Make_Entry ("my_key", "my_value"));
       Assert
         (Natural (Hks.Hook_Context_Vectors.Length (HC)) = 1, "Hook_Context should have length 1 after one insertion");
       Entry_1 := Hks.Hook_Context_Vectors.Element (HC, 1);
-      Assert (To_Latin_1 (Entry_1.Key) = "my_key", "Hook_Context entry key should be 'my_key'");
-      Assert (To_Latin_1 (Entry_1.Value) = "my_value", "Hook_Context entry value should be 'my_value'");
+      Assert (Aclida.CLI.Hook_Types.Key_Of (Entry_1) = "my_key", "Hook_Context entry key should be 'my_key'");
+      Assert (Aclida.CLI.Hook_Types.Value_Of (Entry_1) = "my_value", "Hook_Context entry value should be 'my_value'");
+      --  A non-ASCII key and value come back as the same octets (ADR-0045).
+      declare
+         Key   : constant Aclida.UTF_8.UTF_8_String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+         Value : constant Aclida.UTF_8.UTF_8_String := "d" & Character'Val (16#C3#) & Character'Val (16#A8#) & "s";
+         Item  : constant Hks.Hook_Context_Entry := Aclida.CLI.Hook_Types.Make_Entry (Key, Value);
+      begin
+         Assert (Aclida.CLI.Hook_Types.Key_Of (Item) = Key, "a non-ASCII key must round-trip");
+         Assert (Aclida.CLI.Hook_Types.Value_Of (Item) = Value, "a non-ASCII value must round-trip");
+      end;
    end Test_Hook_Context_Insert_And_Retrieve;
 
    --  @relation(FUNC-HOOK-004)
@@ -656,12 +665,10 @@ package body Aclida_CLI_Hooks_Tests is
    procedure Test_Hook_Context_Equal_By_Key (T : in out Hooks_Test) is
       --@covers none: key-only equality of Hook_Context entries; no test-verified statement specifies it
       pragma Unreferenced (T);
-      Entry_A          : constant Hks.Hook_Context_Entry :=
-        (Key => To_String_Type ("same_key"), Value => To_String_Type ("value_a"));
-      Entry_B_Same_Key : constant Hks.Hook_Context_Entry :=
-        (Key => To_String_Type ("same_key"), Value => To_String_Type ("value_b"));
+      Entry_A          : constant Hks.Hook_Context_Entry := Aclida.CLI.Hook_Types.Make_Entry ("same_key", "value_a");
+      Entry_B_Same_Key : constant Hks.Hook_Context_Entry := Aclida.CLI.Hook_Types.Make_Entry ("same_key", "value_b");
       Entry_C_Diff_Key : constant Hks.Hook_Context_Entry :=
-        (Key => To_String_Type ("different_key"), Value => To_String_Type ("value_a"));
+        Aclida.CLI.Hook_Types.Make_Entry ("different_key", "value_a");
    begin
       Assert
         (Hks.Hook_Types.Hook_Context_Equal (Entry_A, Entry_B_Same_Key),
@@ -1216,7 +1223,7 @@ package body Aclida_CLI_Hooks_Tests is
       HC : Hks.Hook_Context := Hks.Hook_Context_Vectors.Empty_Vector (Hks.Max_Hook_Context_Entries);
    begin
       Assert (Natural (Hks.Hook_Context_Vectors.Length (HC)) = 0, "Empty Hook_Context should have length 0");
-      Hks.Hook_Context_Vectors.Append (HC, (Key => To_String_Type ("key"), Value => To_String_Type ("value")));
+      Hks.Hook_Context_Vectors.Append (HC, Aclida.CLI.Hook_Types.Make_Entry ("key", "value"));
       Assert (Natural (Hks.Hook_Context_Vectors.Length (HC)) = 1, "Hook_Context should have length 1 after append");
    end Test_Hook_Context_Is_Formal_Container;
 

@@ -11,6 +11,7 @@
 --
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.Hook_Types;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with String_Types; use String_Types;
@@ -27,8 +28,8 @@ package body Hook_Points_Handlers is
          declare
             Item : constant Hks.Hook_Context_Entry := Hks.Hook_Context_Vectors.Element (Hook_Ctx, I);
          begin
-            if Item.Key = Key then
-               return Item.Value;
+            if To_String_Type (Aclida.CLI.Hook_Types.Key_Of (Item)) = Key then
+               return To_String_Type (Aclida.CLI.Hook_Types.Value_Of (Item));
             end if;
          end;
       end loop;
@@ -66,8 +67,7 @@ package body Hook_Points_Handlers is
       --  in Execution_Context metadata instead.
       if Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) < Hks.Max_Hook_Context_Entries then
          Hks.Hook_Context_Vectors.Append
-           (Container => Hook_Ctx,
-            New_Item  => (Key => To_String_Type ("config_loaded"), Value => To_String_Type ("true")));
+           (Container => Hook_Ctx, New_Item => Aclida.CLI.Hook_Types.Make_Entry ("config_loaded", "true"));
       end if;
 
       IO.Put_Line ("[On_Initialize] Configuration loaded successfully.");
@@ -144,9 +144,7 @@ package body Hook_Points_Handlers is
       if Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) < Hks.Max_Hook_Context_Entries then
          Hks.Hook_Context_Vectors.Append
            (Container => Hook_Ctx,
-            New_Item  =>
-              (Key   => To_String_Type ("authenticated"),
-               Value => (if Authorized then To_String_Type ("true") else To_String_Type ("false"))));
+            New_Item  => Aclida.CLI.Hook_Types.Make_Entry ("authenticated", (if Authorized then "true" else "false")));
       end if;
 
       if Authorized then
@@ -179,8 +177,7 @@ package body Hook_Points_Handlers is
       --  cleared before the next hook point executes (On_Pre_Handler).
       if Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) < Hks.Max_Hook_Context_Entries then
          Hks.Hook_Context_Vectors.Append
-           (Container => Hook_Ctx,
-            New_Item  => (Key => To_String_Type ("validation_logged"), Value => To_String_Type ("true")));
+           (Container => Hook_Ctx, New_Item => Aclida.CLI.Hook_Types.Make_Entry ("validation_logged", "true"));
       end if;
 
       Result := Hks.Hook_Types.Hook_Continue;

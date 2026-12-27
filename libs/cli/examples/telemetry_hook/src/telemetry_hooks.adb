@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.Hook_Types;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
@@ -118,8 +119,7 @@ package body Telemetry_Hooks is
          Entry_Count : constant Natural := Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx));
       begin
          if Entry_Count < Hks.Max_Hook_Context_Entries then
-            Hks.Hook_Context_Vectors.Append
-              (Hook_Ctx, (Key => To_String_Type ("telemetry_emitted"), Value => To_String_Type ("true")));
+            Hks.Hook_Context_Vectors.Append (Hook_Ctx, Aclida.CLI.Hook_Types.Make_Entry ("telemetry_emitted", "true"));
          end if;
       end;
 

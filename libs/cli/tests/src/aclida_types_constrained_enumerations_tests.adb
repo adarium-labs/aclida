@@ -644,6 +644,16 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
            (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome) = "debug check",
             "the outcome carries the exception message, got "
             & Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome));
+         --  A non-ASCII message given to Raised_Outcome comes back as the same octets (ADR-0045).
+         declare
+            Text : constant Aclida.UTF_8.UTF_8_String := "d" & Character'Val (16#C3#) & Character'Val (16#A9#);
+         begin
+            Assert
+              (Aclida.CLI.Callback_Outcome.Exception_Message_Of
+                 (Aclida.CLI.Callback_Outcome.Raised_Outcome ("PROGRAM_ERROR", Text))
+               = Text,
+               "a non-ASCII outcome message must round-trip");
+         end;
       end;
    end Test_Raising_Validator_Is_Callback_Error;
 

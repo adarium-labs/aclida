@@ -16,6 +16,11 @@
 --    Aclida.CLI.Hooks re-exports nothing from here. Clients name the result
 --    literals as Aclida.CLI.Hook_Types.Hook_Continue and so on.
 --
+--    Hook_Context_Entry is private (ADR-0045 U5e, A-U5e-7.1): its components
+--    are Stored_String and are not reached by clients. The full type is
+--    declared in the private unit Aclida.CLI.Hook_Context_Impl, which holds
+--    the vector instance too (a visible instance needs the full type). Clients
+--    build an entry with Make_Entry and read it with Key_Of and Value_Of.
 --    Hook_Context_Equal compares entries by key only, for container
 --    operations, as before.
 --
@@ -23,8 +28,9 @@
 --  Thread Safety:    Pure type definitions.
 --  SPARK Status:     Compatible (SPARK_Mode On).
 
-with SPARK.Containers.Formal.Vectors;
-with String_Types; use String_Types;
+with Aclida.CLI.Hook_Context_Impl;
+with Aclida.CLI.Hook_Context_Impl.Vectors;
+with Aclida.UTF_8;
 
 package Aclida.CLI.Hook_Types
   with SPARK_Mode
@@ -53,20 +59,25 @@ is
    --  Automatically cleared between hook points; data that must survive into
    --  subsequent phases should be stored in Execution_Context metadata.
    --  @relation(FUNC-HOOK-004)
-   type Hook_Context_Entry is record
-      Key   : String_Type;
-      Value : String_Type;
-   end record;
+   subtype Hook_Context_Entry is Aclida.CLI.Hook_Context_Impl.Entry_Type;
+
+   --  The key of Item, a copy of its octets.
+   function Key_Of (Item : Hook_Context_Entry) return Aclida.UTF_8.UTF_8_String
+   renames Aclida.CLI.Hook_Context_Impl.Key_Of;
+
+   --  The value of Item, a copy of its octets.
+   function Value_Of (Item : Hook_Context_Entry) return Aclida.UTF_8.UTF_8_String
+   renames Aclida.CLI.Hook_Context_Impl.Value_Of;
+
+   --  The entry of Key and Value. Key_Of and Value_Of return them back.
+   function Make_Entry (Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String) return Hook_Context_Entry
+   renames Aclida.CLI.Hook_Context_Impl.Make_Entry;
 
    --  Equality for Hook_Context_Entry (by key only, for container operations).
    function Hook_Context_Equal (Left, Right : Hook_Context_Entry) return Boolean
-   is (Left.Key = Right.Key);
+   renames Aclida.CLI.Hook_Context_Impl.Entry_Equal;
 
-   package Hook_Context_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => Hook_Context_Entry,
-        "="          => Hook_Context_Equal);
+   package Hook_Context_Vectors renames Aclida.CLI.Hook_Context_Impl.Vectors;
 
    subtype Hook_Context is Hook_Context_Vectors.Vector;
 
