@@ -287,7 +287,14 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
 - TG4 Terra r2 21369235 : DO NOT SHIP (refus TG4 = 1) P1 docs-only + PR ouverte → FAST ; autotest ne modélisait pas
   paths-ignore de main. Fix Haiku 11ba734a → 305594e7 + 11da0298 (docs-only avant test PR ; référence main modélisée ;
   échec prouvé sur b4cf0b71). Terra r3 672a19ca SHIPS 0 finding. TG4 oracle-passed (local).
-- TG6a codeur Haiku 6046643a (retrait R_Tr_Template_ST) lancé 2026-12-27. TG6b (capture normalisée, A-TG-3) ensuite.
+- TG6a codeur Haiku 6046643a (archivé) → 34b2bd01 (3 fichiers ; build RC 0 ; regen_pot --check RC 0 ; pre-review PASS).
+  Mentions historiques de Tr_Template_ST (docs/, workflow/, note decision llr_16_i18n:98) laissées (traces, décision
+  de planification). Backlog : warnings préexistants i18n_extract-pot.adb:126 (-gnatwk), walk.adb:15 ×2 (-gnatwr).
+  Terra r1 abe90f48 : seul P3 (commentaire « four Call_Sites helpers ») → pas un refus, SHIPS ; P3 corrigé par TG6b.
+- TG6b codeur Haiku bd00f41e (archivé) : FAIT DÉMENTI — la baseline est déjà écrite normalisée (prove_diff.sh
+  --update-baseline l.206→227 via prove_findings_normalise) ; last-run.txt brut voulu. Aucun code ; tests ee03f835,
+  6b2956c5 (275 cas) ; commentaire i18n 21962cb1. Parent informé (règle : fait démenti après décision humaine) ;
+  sans réponse → backlog (réécriture baseline cli.txt au format normalisé = décision humaine). Terra r1 2591102e en cours.
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
