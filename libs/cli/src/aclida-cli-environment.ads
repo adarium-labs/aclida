@@ -95,6 +95,21 @@ package Aclida.CLI.Environment is
    --  Name Derivation
    ---------------------------------------------------------------------------
 
+   --  Predicate of the precondition of Derive_Env_Name and Resolve_Effective_Name.
+   --
+   --  True when the derived name is representable: three times the size of the upper-case mapping of the
+   --  long name (Mapped_Length, as Aclida.UTF_8.Case_Mapping.Case_Length gives it), plus the prefix
+   --  (Prefix_Length) and its separator, is at most Natural'Last. The factor 3 is the worst case of the
+   --  conversion to well-formed UTF-8 that the derivation applies to the mapping.
+   --
+   --  @param Mapped_Length  Size, in octets, of the upper-case mapping of the long name.
+   --  @param Prefix_Length  Size, in octets, of the prefix.
+   function Derived_Name_Fits (Mapped_Length, Prefix_Length : Long_Long_Integer) return Boolean
+   is (3 * Mapped_Length + Prefix_Length + 1 <= Long_Long_Integer (Natural'Last))
+   with
+     Pre =>
+       Mapped_Length in 0 .. Long_Long_Integer'Last / 4 and then Prefix_Length in 0 .. Long_Long_Integer (Natural'Last);
+
    --  Derive a normalised environment variable name from a long option name
    --  and an optional application-level prefix.
    --
@@ -125,8 +140,7 @@ package Aclida.CLI.Environment is
      (Long_Name : Aclida.UTF_8.UTF_8_String; Prefix : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    with
      Pre =>
-       3 * Aclida.UTF_8.Case_Mapping.Case_Length (Long_Name, True) + Long_Long_Integer (Prefix'Length) + 1
-       <= Long_Long_Integer (Natural'Last);
+       Derived_Name_Fits (Aclida.UTF_8.Case_Mapping.Case_Length (Long_Name, True), Long_Long_Integer (Prefix'Length));
 
    ---------------------------------------------------------------------------
    --  Environment Lookup
@@ -216,7 +230,7 @@ package Aclida.CLI.Environment is
        Env_Is_Explicit
        or else Long_Name'Length = 0
        or else Prefix'Length = 0
-       or else 3 * Aclida.UTF_8.Case_Mapping.Case_Length (Long_Name, True) + Long_Long_Integer (Prefix'Length) + 1
-               <= Long_Long_Integer (Natural'Last);
+       or else Derived_Name_Fits
+                 (Aclida.UTF_8.Case_Mapping.Case_Length (Long_Name, True), Long_Long_Integer (Prefix'Length));
 
 end Aclida.CLI.Environment;
