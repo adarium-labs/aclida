@@ -264,7 +264,11 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   F2 P1 --@covers llr_20_shell.33 ne trace pas « directive décimale nue + LF » ; aucune LLR ne fixe la ligne 1.
   Scripts générés : forme nue acceptée (zsh/bash arithmétique, PowerShell [int], fish ignore). Bash : même motif l.94
   (consigne parent révisée 2026-12-27 : Bash INCLUS dans la correction TG5, même forme, sortie inchangée, test existant). TG3 codeur Haiku 034ebd2e → 57802a7e (5 étapes, closing,
-  fast ; test RC 0, check-client, 3 sondes RC 0 ; autotests 225/283). Archivé. Revue Terra r1 à lancer. Refus TG3 : 0.
+  fast ; test RC 0, check-client, 3 sondes RC 0 ; autotests 225/283). Archivé. Terra r1 d1ef650d SHIPS 0 finding. Refus TG3 : 0.
+  TG3 oracle-passed (local). TG5 fix r1 codeur Haiku 71db8bac → c09ce7f9 (F1/F2 CONFIRMED ;
+  4 backends sans garde ; llr_20_shell.62 sous hlr_7_cli_shell.5 ; tests 3349, e2e, validate-reqs/trace-check RC 0 ;
+  docs/requirements-migration-map.md régénéré par validate-reqs). Archivé. Suite : Terra r2 delta + VPS prove,
+  prove-diff-cli, coverage sur la branche poussée (runner).
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
