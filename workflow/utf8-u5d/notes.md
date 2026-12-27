@@ -703,6 +703,14 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   FORMAT 97 fichiers). Run 2acc33e1 ci-local-fast RC 0 (sondes check_help_surface / check_framework_only /
   check_execution_context ok). Disque VPS 78 %. D6 : rapport puis run léger final (pre-review, dco, reqs) sur la
   tête documentaire.
+- (archivé) Rédacteur Sonnet daffef47 : report.md 19c5030d. Écarts relevés : `Make_Annotation` PUBLIC et NOUVEAU, non
+  nommé par A-U5d-D2-1 (3) (« Annotation … type privé constructible ») → question humaine au message « prêt à merger »
+  (règle 25 ; commit D3 ancien) ; constructeurs/lecteurs imbriqués (Make_Text, Value_Of, Make_Columns, Left_Of,
+  Right_Of) = dans les types décidés ; `Version_Meets_Minimum (Version : String_Type)` et `with String_Types` dans
+  shells.ads : octets bruts de version, backlog U7 ; commentaire périmé help-list_layout.ads:28 → codeur Haiku
+  b97a210c (commentaires seulement). Puis run léger final (pre-review, dco, reqs, + build-dev) sur la tête.
+  → 729a97d7 (help-list_layout.ads:27-29 et help-layout.ads :11/:16/:19/:32/:81/:100/:118 : String_Type → UTF-8 ;
+  mentions justes laissées : detect.ads:31, backend.ads:38, shells.ads:60/125). Build 0.
 - (ancien) Codeur Sonnet D3 proof 6d969452-e2f5-4498-b98b-5cafb2621a55 (8 NEW Help), depuis 7c200bf9 ; Terra D5
   030f57f9-c4e0-4293-ae18-2fd6a304db76 (classification des tags 4ee903cc + pot 17e4e9c7 ; LLR dérivée ?), 2026-12-27.
 - (ancien) Terra r2 D4 eff09f97-bb00-4705-a535-059ddb954b5f (dfef2d8f + d2bebd41 ; avis F1 enfant de bibliothèque) ; runner
