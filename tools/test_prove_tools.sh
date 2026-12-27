@@ -318,7 +318,7 @@ write_baseline "$C1" common <<'EOF'
 common|aclida-x.adb|check|medium|assertion might fail [provers reached step limit before completing the proof]
 EOF
 write_capture "$C1" common <<'EOF'
-libs/common/src/aclida-x.adb:12:3: medium: assertion might fail [provers gave up]
+libs/common/src/aclida-x.adb:12:3: medium: assertion might fail [provers gave up before completing the proof]
 Summary logged in /tmp/gnatprove.out
 EOF
 diff_expect "status 'gave up' vs 'reached step limit' is the same check: no NEW" 0 "no new finding in common" \
@@ -402,7 +402,7 @@ write_baseline "$C6" common <<'EOF'
 common|aclida-x.adb|check|medium|assertion might fail [provers reached step limit before completing the proof]
 EOF
 write_capture "$C6" common <<'EOF'
-libs/common/src/aclida-x.adb:12:3: medium: assertion might fail [provers gave up]
+libs/common/src/aclida-x.adb:12:3: medium: assertion might fail [provers gave up before completing the proof]
 libs/common/src/aclida-x.adb:40:3: medium: assertion might fail (step limit reached)
 Summary logged in /tmp/gnatprove.out
 EOF
@@ -685,7 +685,7 @@ write_baseline "$U4" common <<'EOF'
 common|a.adb|check|medium|assertion might fail
 EOF
 px_diag "$U4" common a <<'EOF'
-libs/common/src/a.adb:3:4: medium: assertion might fail [provers gave up]
+libs/common/src/a.adb:3:4: medium: assertion might fail [provers gave up before completing the proof]
 libs/common/src/a.adb:9:4: medium: index check might fail (step limit reached)
 EOF
 px_expect "U4: one known and one new finding: NEW 1 (1 known)" \
