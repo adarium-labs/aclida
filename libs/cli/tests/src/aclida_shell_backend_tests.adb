@@ -1975,11 +1975,15 @@ package body Aclida_Shell_Backend_Tests is
       --@covers none: exercises the ASCII octet helpers (white-space trimming, upper-casing) and the empty raw install
       --  path through their public callers; no clause states these helpers
       pragma Unreferenced (T);
-      Reg     : constant Registry.Shell_Backend_Registry_Access := new Registry.Shell_Backend_Registry;
-      Ignored : Registry.Result_Type;
-      Arg     : constant Args.Argument_Access := Registry.Create_Selector (Reg, "shell", "", Ari.Optional);
-      No_Path : Backend.Raw_Install_Path;
-      White   : constant String := [1 => ' ', 2 => Character'Val (9), 3 => Character'Val (10), 4 => Character'Val (13)];
+      Reg           : constant Registry.Shell_Backend_Registry_Access := new Registry.Shell_Backend_Registry;
+      Ignored       : Registry.Result_Type;
+      Arg           : constant Args.Argument_Access := Registry.Create_Selector (Reg, "shell", "", Ari.Optional);
+      No_Path       : Backend.Raw_Install_Path;
+      White         : constant String :=
+        [1 => ' ', 2 => Character'Val (9), 3 => Character'Val (10), 4 => Character'Val (13)];
+      Info          : Args.Type_Info;
+      Numbered_Seen : Boolean := False;
+      Toy_Seen      : Boolean := False;
    begin
       --  Leading and trailing white space is ignored by the version gate; a version of white space only is empty.
       Assert (Version_Ok (Toy_Ptr, +(White & "0.1")), "leading white space must be ignored");
@@ -1992,10 +1996,34 @@ package body Aclida_Shell_Backend_Tests is
       --  A path that holds no octets reads back as the empty string.
       Assert (Backend.Raw_Path (No_Path) = "", "the empty raw install path must read back empty");
 
-      --  A backend name holding a non-letter keeps it in the upper-cased image.
+      --  Upper-casing maps the letters of each registered name and keeps the digit and the blank of "numbered 1".
       Registry.Register (Reg.all, Capacity_Objects (1)'Access, Ignored);
+      Assert (Reg_Results.Is_Success (Ignored), "registering numbered 1 must succeed");
       Registry.Register (Reg.all, Toy_Ptr, Ignored);
-      Assert (Args.Get_Type_Info (Arg.all).Kind = Args.Kind_Enumeration, "the selector must describe an enumeration");
+      Assert (Reg_Results.Is_Success (Ignored), "registering toy must succeed");
+
+      Info := Args.Get_Type_Info (Arg.all);
+      Assert (Info.Kind = Args.Kind_Enumeration, "the selector must describe an enumeration");
+      for Position in 1 .. Natural (Args.Enumeration_Value_Info_Vectors.Length (Info.Values)) loop
+         declare
+            Entry_Info : constant Args.Enumeration_Value_Info :=
+              Args.Enumeration_Value_Info_Vectors.Element (Info.Values, Position);
+         begin
+            if Args.Value_Of (Entry_Info) = "numbered 1" then
+               Numbered_Seen := True;
+               Assert
+                 (Args.Image_Of (Entry_Info) = "NUMBERED 1",
+                  "the image of numbered 1 must be NUMBERED 1, not " & Args.Image_Of (Entry_Info));
+            elsif Args.Value_Of (Entry_Info) = "toy" then
+               Toy_Seen := True;
+               Assert
+                 (Args.Image_Of (Entry_Info) = "TOY",
+                  "the image of toy must be TOY, not " & Args.Image_Of (Entry_Info));
+            end if;
+         end;
+      end loop;
+      Assert (Numbered_Seen, "numbered 1 must appear among the selector values");
+      Assert (Toy_Seen, "toy must appear among the selector values");
    end Test_Octet_Helpers_Through_Public_Api;
 
    ---------------------------------------------------------------------------
