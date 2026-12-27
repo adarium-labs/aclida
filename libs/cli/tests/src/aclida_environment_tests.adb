@@ -204,6 +204,9 @@ package body Aclida_Environment_Tests is
    procedure Test_Derive_Env_Name_Folds_Accented_Letters (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
+   procedure Test_Derive_Env_Name_Non_ASCII_Prefix_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-SHELL-002-B)
    procedure Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
@@ -240,6 +243,11 @@ package body Aclida_Environment_Tests is
         (T,
          (Test_Derive_Env_Name_Folds_Accented_Letters'Access,
           AUnit.Format ("Derive_Env_Name: upper-cases accented letters by code point")));
+      --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Derive_Env_Name_Non_ASCII_Prefix_Octets'Access,
+          AUnit.Format ("Derive_Env_Name: a non-ASCII prefix and name derive the exact octets")));
       --  @relation(FUNC-SHELL-002-B)
       AUnit.Test_Cases.Add_Routine
         (T,
@@ -313,6 +321,23 @@ package body Aclida_Environment_Tests is
       Assert
         (Result = Expected, "accented name shall derive the code-point upper-case spelling of 'e-acute t e-acute _X'");
    end Test_Derive_Env_Name_Folds_Accented_Letters;
+
+   --  -------------------------------------------------------------------------
+
+   --  The octets of the result are compared: prefix "PR" & U+00C9 & "FIXE" and name "stra" & U+00DF & "e" give
+   --  "PR" & U+00C9 & "FIXE_STRASSE" (full upper-casing, separator, prefix kept as given).
+   procedure Test_Derive_Env_Name_Non_ASCII_Prefix_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_18_env_prefix_binding.4
+      pragma Unreferenced (T);
+      E_Acute_Upper : constant String := [Character'Val (16#C3#), Character'Val (16#89#)];
+      Sharp_S       : constant String := [Character'Val (16#C3#), Character'Val (16#9F#)];
+      Prefix        : constant String := "PR" & E_Acute_Upper & "FIXE";
+      Long          : constant String := "stra" & Sharp_S & "e";
+      Expected      : constant String := Prefix & "_STRASSE";
+      Result        : constant String := Env.Derive_Env_Name (Long, Prefix);
+   begin
+      Assert (Result = Expected, "sharp-s name under a non-ASCII prefix shall derive the octets of PREFIXE_STRASSE");
+   end Test_Derive_Env_Name_Non_ASCII_Prefix_Octets;
 
    --  -------------------------------------------------------------------------
 
