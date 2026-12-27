@@ -23,6 +23,38 @@ package body Aclida.CLI.Environment
 is
 
    ---------------------------------------------------------------------------
+   --  Ghost lemmas (proof only, never compiled)
+   ---------------------------------------------------------------------------
+
+   --  The concatenation of two texts is well-formed.
+   procedure Lemma_Join (Left, Right : Aclida.UTF_8.UTF_8_String)
+   with
+     Ghost  => Static,
+     Global => null,
+     Pre    => Left'First = 1 and then Left'Length > 0 and then Right'Length <= Natural'Last - Left'Length,
+     Post   => Aclida.UTF_8.Is_Well_Formed (Left & Right)
+   is
+   begin
+      Aclida.UTF_8.Lemma_Concatenation (Left, Right);
+   end Lemma_Join;
+
+   --  In a well-formed text, the octet after a sequence starts the next sequence.
+   procedure Lemma_Next_Start (Text : Aclida.UTF_8.UTF_8_String; Offset : Natural)
+   with
+     Ghost  => Static,
+     Global => null,
+     Pre    =>
+       Offset < Text'Length
+       and then Aclida.UTF_8.Sequence_Width_At (Text, Offset) > 0
+       and then Aclida.UTF_8.Sequence_Width_At (Text, Offset) < Text'Length - Offset,
+     Post   => Aclida.UTF_8.Sequence_Width_At (Text, Offset + Aclida.UTF_8.Sequence_Width_At (Text, Offset)) > 0
+   is
+   begin
+      pragma Assert (Aclida.UTF_8.Is_Covered (Text, Offset + Aclida.UTF_8.Sequence_Width_At (Text, Offset)));
+      Aclida.UTF_8_Lemmas.Lemma_Next_Sequence (Text, Offset);
+   end Lemma_Next_Start;
+
+   ---------------------------------------------------------------------------
    --  Join
    ---------------------------------------------------------------------------
 
@@ -34,7 +66,7 @@ is
      Post => Join'Result'First = 1 and then Join'Result'Length = Left'Length + Right'Length
    is
    begin
-      Aclida.UTF_8.Lemma_Concatenation (Left, Right);
+      Lemma_Join (Left, Right);
       return Left & Right;
    end Join;
 
@@ -72,7 +104,7 @@ is
             --  The prefix with lower bound 1, so that the result length is the sum of the lengths.
             Head : constant String (1 .. Prefix'Length) := Prefix;
          begin
-            Aclida.UTF_8.Lemma_Equal_Content (Head, Prefix);
+            Aclida.CLI.Boundary_Cuts.Lemma_Same_Content (Head, Prefix);
             declare
                Head_Text : constant Aclida.UTF_8.UTF_8_String := Head;
             begin
@@ -155,11 +187,11 @@ is
          pragma
            Loop_Invariant
              (Offset < Raw'Length
-              and then Start <= Offset
-              and then Aclida.UTF_8.Sequence_Width_At (Raw, Offset) > 0
-              and then Aclida.UTF_8.Sequence_Width_At (Raw, Start) > 0
-              and then Aclida.Containers.String_Vectors.Length (Result) <= Ada.Containers.Count_Type (Start)
-              and then Result.Capacity = Ada.Containers.Count_Type (Raw'Length + 1));
+                and then Start <= Offset
+                and then Aclida.UTF_8.Sequence_Width_At (Raw, Offset) > 0
+                and then Aclida.UTF_8.Sequence_Width_At (Raw, Start) > 0
+                and then Aclida.Containers.String_Vectors.Length (Result) <= Ada.Containers.Count_Type (Start)
+                and then Result.Capacity = Ada.Containers.Count_Type (Raw'Length + 1));
          pragma Loop_Variant (Increases => Offset);
 
          declare
@@ -167,8 +199,7 @@ is
          begin
             --  The octet after a sequence of a well-formed text starts the next sequence.
             if Offset + Step < Raw'Length then
-               pragma Assert (Aclida.UTF_8.Is_Covered (Raw, Offset + Step));
-               Aclida.UTF_8_Lemmas.Lemma_Next_Sequence (Raw, Offset);
+               Lemma_Next_Start (Raw, Offset);
             end if;
 
             if Step = Width and then Raw (Raw'First + Offset .. Raw'First + Offset + (Width - 1)) = Delim then
