@@ -679,6 +679,13 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   Get_Type_Info, Register assertés), F2 CONFIRMED 32f78c2d ; autres tests de 794dc606 déjà exacts ; tests 3348 ;
   trace-check 0. Historique vérifié par moi (linéaire, une signature par commit, auteur = config git) après la
   réécriture de message par commit-tree.
+- (archivé) Terra r2 couverture ec1f20c4 : SHIPS, F1 et F2 ACCEPTED (le test Upper tomberait avec Upper identité).
+  Revue de la tâche couverture CLOSE (refus : 1). Toutes les revues du lot closes. Reste : verdict du runner a77a28e6
+  (@4b1605b1) puis clôture D6 sur la tête finale.
+- (archivé) Runner tête a77a28e6 : VPS run a51bad4e @4b1605b1, state=ok gate_rc=0 (vérifié : final.rc 0) ; build-dev 0,
+  test-cli 0 (3348), e2e 0, prove 0, prove-diff-cli 0 (66 = 66), coverage 0 (« none grown », 91,07 % ≥ 87,34 %),
+  reqs 0, pot 0. Delta 4b1605b1..HEAD = 2 commits de tests + notes. main inchangée (4bb38d09) : pas de rebase.
+  TOUS LES SOUS-LOTS oracle-passed. → demande du créneau de clôture D6 au parent.
 - (ancien) Codeur Sonnet D3 proof 6d969452-e2f5-4498-b98b-5cafb2621a55 (8 NEW Help), depuis 7c200bf9 ; Terra D5
   030f57f9-c4e0-4293-ae18-2fd6a304db76 (classification des tags 4ee903cc + pot 17e4e9c7 ; LLR dérivée ?), 2026-12-27.
 - (ancien) Terra r2 D4 eff09f97-bb00-4705-a535-059ddb954b5f (dfef2d8f + d2bebd41 ; avis F1 enfant de bibliothèque) ; runner
