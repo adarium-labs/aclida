@@ -211,9 +211,10 @@ is
    --  deep nested-concatenation proof.
    --  Left is first copied to bounds starting at 1, so that the range check of
    --  the concatenation and the lemma precondition read on the lengths only.
+   --  Every Left of the chained assembly starts with a literal, so it is never empty.
    function Join (Left, Right : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    with
-     Pre  => Left'Length <= Max_Joined_Length and then Right'Length <= Max_Joined_Length,
+     Pre  => Left'Length > 0 and then Left'Length <= Max_Joined_Length and then Right'Length <= Max_Joined_Length,
      Post => Join'Result'Length = Left'Length + Right'Length;
 
    procedure Lemma_Join (Left : Aclida.UTF_8.UTF_8_String; Rebased : String; Right : Aclida.UTF_8.UTF_8_String)
@@ -238,10 +239,6 @@ is
    function Join (Left, Right : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
       Rebased : constant String (1 .. Left'Length) := Left;
    begin
-      if Left'Length = 0 then
-         return Right;
-      end if;
-
       Lemma_Join (Left, Rebased, Right);
       return Rebased & Right;
    end Join;

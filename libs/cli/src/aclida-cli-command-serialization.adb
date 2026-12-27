@@ -798,8 +798,11 @@ is
          Upper_Name : constant Aclida.UTF_8.UTF_8_String := Upper_Ascii (Long_Name);
          First      : Natural := Upper_Name'First;
       begin
-         while First <= Upper_Name'Last and then Upper_Name (First) = '-' loop
-            First := First + 1;
+         for I in Upper_Name'Range loop
+            if Upper_Name (I) /= '-' then
+               First := I;
+               exit;
+            end if;
          end loop;
          declare
             --  Inner dashes fold to underscores, one octet each (ADR-0045).
