@@ -14,8 +14,8 @@
 --
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
 with Aclida.CLI.Value_Providers;
-with String_Types; use String_Types;
 
 package Doc_Producer_Demo_Provider is
 
@@ -25,11 +25,12 @@ package Doc_Producer_Demo_Provider is
 
    --  The diagnostic (and documented) name of the provider.
    overriding
-   function Name (Self : Site_Provider) return String_Type;
+   function Name (Self : Site_Provider) return Aclida.UTF_8.UTF_8_String;
 
    --  Every argument is declined: the chain continues with the defaults.
    overriding
-   function Lookup (Self : Site_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+   function Lookup
+     (Self : Site_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result;
 
    --  Library-level instance (the framework keeps a non-owning reference).
    Instance     : aliased Site_Provider;

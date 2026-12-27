@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -59,29 +60,29 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
    type Spy_Provider is new Aclida.CLI.Value_Providers.Value_Provider with null record;
 
    overriding
-   function Name (Self : Spy_Provider) return String_Types.String_Type;
+   function Name (Self : Spy_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Lookup
-     (Self : Spy_Provider; Long_Name : String_Types.String_Type; Path : Aclida.CLI.Value_Providers.Command_Path)
+     (Self : Spy_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : Aclida.CLI.Value_Providers.Command_Path)
       return Aclida.CLI.Value_Providers.Lookup_Result;
 
    overriding
-   function Name (Self : Spy_Provider) return String_Types.String_Type is
+   function Name (Self : Spy_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"spy-provider";
+      return "spy-provider";
    end Name;
 
    overriding
    function Lookup
-     (Self : Spy_Provider; Long_Name : String_Types.String_Type; Path : Aclida.CLI.Value_Providers.Command_Path)
+     (Self : Spy_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : Aclida.CLI.Value_Providers.Command_Path)
       return Aclida.CLI.Value_Providers.Lookup_Result
    is
       pragma Unreferenced (Self, Long_Name, Path);
    begin
       Provider_Called := True;
-      return Aclida.CLI.Value_Providers.Make_Found (+"from-provider");
+      return Aclida.CLI.Value_Providers.Make_Found ("from-provider");
    end Lookup;
 
    --  One run of App at the production limit, the standard error and the exit code captured.
@@ -197,8 +198,8 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       Occ.Set_Env (Names.Option_Name, "abc");
       Occ.Set_Env (Other_Var, "xyz");
       declare
-         Failed : constant Reader.Raw_Reading := Reader.Read_Raw (+Names.Option_Name, Limit);
-         Other  : constant Reader.Raw_Reading := Reader.Read_Raw (+Other_Var, Limit);
+         Failed : constant Reader.Raw_Reading := Reader.Read_Raw (Names.Option_Name, Limit);
+         Other  : constant Reader.Raw_Reading := Reader.Read_Raw (Other_Var, Limit);
       begin
          Occ.Clear_Env (Names.Option_Name);
          Occ.Clear_Env (Other_Var);
@@ -214,14 +215,14 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       Occ.Set_Env (Other_Var, "abc");
       Occ.Set_Env (Names.Public_Name, "abc");
       declare
-         Read_Other : constant Env_Reading := Read (+Other_Var);
-         Reading    : constant Env_Reading := Read (+Names.Public_Name);
+         Read_Other : constant Env_Reading := Read (Other_Var);
+         Reading    : constant Env_Reading := Read (Names.Public_Name);
       begin
          Occ.Clear_Env (Other_Var);
          Occ.Clear_Env (Names.Public_Name);
          Assert (Read_Other.Source = Present, "a variable read without failure is Present");
          Assert (Reading.Source = Unset, "the public Read gives Unset for a failed read of a set variable");
-         Assert (String_Types.Length (Reading.Value) = 0, "the projected reading holds no value");
+         Assert (Reading.Value'Length = 0, "the projected reading holds no value");
       end;
    end Test_Public_Read_Projects_Failure_On_Unset;
 
@@ -402,7 +403,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       --@covers llr_17_env.48
       pragma Unreferenced (T);
       use type Aclida.CLI.Diagnostics.Severity_Level;
-      D : constant Aclida.CLI.Diagnostics.Diagnostic := Aclida.CLI.Env_Diagnostics.Read_Failed (+"APP_X", 8);
+      D : constant Aclida.CLI.Diagnostics.Diagnostic := Aclida.CLI.Env_Diagnostics.Read_Failed ("APP_X", 8);
    begin
       Assert (Aclida.CLI.Diagnostics.Severity (D) = Aclida.CLI.Diagnostics.Error, "the failure is an error");
       Assert (Aclida.CLI.Diagnostics.Code (D) = "env-read-failed", "the error code is env-read-failed");
@@ -419,12 +420,12 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
    begin
       Assert
         (Aclida.CLI.I18n.Text
-           (Aclida.CLI.Diagnostics.Message (Aclida.CLI.Env_Diagnostics.Read_Failed (+"APP_X", Big_Code)))
+           (Aclida.CLI.Diagnostics.Message (Aclida.CLI.Env_Diagnostics.Read_Failed ("APP_X", Big_Code)))
          = "could not read environment variable 'APP_X' (OS error 3000000000)",
          "a code above Integer'Last is printed in full, without sign");
       Assert
         (Aclida.CLI.I18n.Text
-           (Aclida.CLI.Diagnostics.Message (Aclida.CLI.Env_Diagnostics.Read_Failed (+"APP_X", Max_Code)))
+           (Aclida.CLI.Diagnostics.Message (Aclida.CLI.Env_Diagnostics.Read_Failed ("APP_X", Max_Code)))
          = "could not read environment variable 'APP_X' (OS error 4294967295)",
          "the largest code is printed in full, without sign");
    end Test_Message_Prints_The_Code_Unsigned;

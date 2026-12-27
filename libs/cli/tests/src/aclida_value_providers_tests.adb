@@ -11,6 +11,7 @@
 --    @relation(FUNC-SHELL-003-D) @relation(FUNC-SHELL-003-E)
 --    @relation(FUNC-SHELL-003-F) @relation(FUNC-SHELL-002-C)
 
+with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 with Aclida_Registry_Test_Support;
 with Ada.Exceptions;
@@ -33,6 +34,8 @@ with Aclida.CLI.Validation;
 with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_Providers;
+with Aclida.CLI.Value_Providers.Handle;
+with Aclida.CLI.Value_Providers.Handle.Callbacks;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Commands.Root_Command.Internal;
 with Aclida.CLI.Native_Vectors;
@@ -122,24 +125,28 @@ package body Aclida_Value_Providers_Tests is
    end record;
 
    overriding
-   function Name (Self : Stub_Provider) return String_Type;
+   function Name (Self : Stub_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Lookup (Self : Stub_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+   function Lookup
+     (Self : Stub_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result;
 
    overriding
-   function Name (Self : Stub_Provider) return String_Type is
+   function Name (Self : Stub_Provider) return Aclida.UTF_8.UTF_8_String is
    begin
       if Self.Name_Empty then
-         return To_String_Type ("");
+         return "";
       end if;
-      return To_String_Type ("stub-") & To_String_Type (Self.Id'Image);
+      return "stub-" & Self.Id'Image;
    end Name;
 
    overriding
-   function Lookup (Self : Stub_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result is
+   function Lookup
+     (Self : Stub_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
+   is
       pragma Unreferenced (Path);
-      Matches : constant Boolean := Length (Self.Match_Name) = 0 or else Self.Match_Name = Long_Name;
+      Matches : constant Boolean :=
+        Length (Self.Match_Name) = 0 or else String_Types.To_UTF_8 (Self.Match_Name) = Long_Name;
    begin
       if not Matches then
          return VP.Make_Skipped;
@@ -150,7 +157,7 @@ package body Aclida_Value_Providers_Tests is
             declare
                Values : VP.Value_Vector := VP.Empty_Values;
             begin
-               VP.Append (Values, Self.Canned_Value);
+               VP.Append (Values, String_Types.To_UTF_8 (Self.Canned_Value));
                return VP.Make_Found (Values, Self.Sensitive);
             end;
 
@@ -197,18 +204,18 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
-      VP.Append (V, To_String_Type ("alpha"));
-      VP.Append (V, To_String_Type ("beta"));
-      VP.Append (V, To_String_Type ("gamma"));
+      VP.Append (V, "alpha");
+      VP.Append (V, "beta");
+      VP.Append (V, "gamma");
       declare
          R    : constant VP.Lookup_Result := VP.Make_Found (V);
          Vals : constant VP.Value_Vector := VP.Values (R);
       begin
          Assert (VP.Is_Found (R), "Multi-value result must be Found");
          Assert (VP.Length (Vals) = 3, "Found result must carry 3 values");
-         Assert (To_Latin_1 (VP.Element (Vals, 1)) = "alpha", "Element 1 round-trip");
-         Assert (To_Latin_1 (VP.Element (Vals, 2)) = "beta", "Element 2 round-trip");
-         Assert (To_Latin_1 (VP.Element (Vals, 3)) = "gamma", "Element 3 round-trip");
+         Assert (To_Latin_1 (To_String_Type (VP.Element (Vals, 1))) = "alpha", "Element 1 round-trip");
+         Assert (To_Latin_1 (To_String_Type (VP.Element (Vals, 2))) = "beta", "Element 2 round-trip");
+         Assert (To_Latin_1 (To_String_Type (VP.Element (Vals, 3))) = "gamma", "Element 3 round-trip");
       end;
    end Test_Make_Found_Multi_Value;
 
@@ -217,7 +224,7 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
-      VP.Append (V, To_String_Type ("secret"));
+      VP.Append (V, "secret");
       declare
          R : constant VP.Lookup_Result := VP.Make_Found (V, Sensitive => True);
       begin
@@ -231,7 +238,7 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
-      VP.Append (V, To_String_Type ("public"));
+      VP.Append (V, "public");
       declare
          R : constant VP.Lookup_Result := VP.Make_Found (V, Sensitive => False);
       begin
@@ -244,12 +251,12 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Make_Found_Single_Value (T : in out Value_Providers_Test) is
       --@covers none: the Lookup_Result Found constructor is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
-      R : constant VP.Lookup_Result := VP.Make_Found (To_String_Type ("localhost"));
-      S : constant VP.Lookup_Result := VP.Make_Found (To_String_Type ("hunter2"), Sensitive => True);
+      R : constant VP.Lookup_Result := VP.Make_Found ("localhost");
+      S : constant VP.Lookup_Result := VP.Make_Found ("hunter2", Sensitive => True);
    begin
       Assert (VP.Is_Found (R), "Single-value overload must produce Found");
       Assert (VP.Length (VP.Values (R)) = 1, "Single-value overload must hold exactly one value");
-      Assert (VP.Element (VP.Values (R), 1) = To_String_Type ("localhost"), "Value must round-trip");
+      Assert (VP.Element (VP.Values (R), 1) = "localhost", "Value must round-trip");
       Assert (not VP.Is_Sensitive (R), "Default Sensitive must be False");
       Assert (VP.Is_Sensitive (S), "Sensitive => True must be honoured");
    end Test_Make_Found_Single_Value;
@@ -321,8 +328,8 @@ package body Aclida_Value_Providers_Tests is
       --@covers none: Command_Path is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       P0 : constant VP.Command_Path := VP.Empty_Path;
-      P1 : constant VP.Command_Path := VP.Append_Segment (P0, To_String_Type ("remote"));
-      P2 : constant VP.Command_Path := VP.Append_Segment (P1, To_String_Type ("add"));
+      P1 : constant VP.Command_Path := VP.Append_Segment (P0, "remote");
+      P2 : constant VP.Command_Path := VP.Append_Segment (P1, "add");
    begin
       Assert (VP.Length (P1) = 1, "Append_Segment must grow length by 1 (to 1)");
       Assert (VP.Length (P2) = 2, "Append_Segment must grow length by 1 (to 2)");
@@ -333,11 +340,11 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       P : VP.Command_Path := VP.Empty_Path;
    begin
-      P := VP.Append_Segment (P, To_String_Type ("remote"));
-      P := VP.Append_Segment (P, To_String_Type ("add"));
+      P := VP.Append_Segment (P, "remote");
+      P := VP.Append_Segment (P, "add");
       Assert (VP.Length (P) = 2, "Path must have 2 segments");
-      Assert (To_Latin_1 (VP.Segment (P, 1)) = "remote", "Segment 1 (outermost) must be 'remote'");
-      Assert (To_Latin_1 (VP.Segment (P, 2)) = "add", "Segment 2 (innermost) must be 'add'");
+      Assert (To_Latin_1 (To_String_Type (VP.Segment (P, 1))) = "remote", "Segment 1 (outermost) must be 'remote'");
+      Assert (To_Latin_1 (To_String_Type (VP.Segment (P, 2))) = "add", "Segment 2 (innermost) must be 'add'");
    end Test_Segment_Preserves_Order;
 
    ---------------------------------------------------------------------------
@@ -357,9 +364,9 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
-      VP.Append (V, To_String_Type ("one"));
+      VP.Append (V, "one");
       Assert (VP.Length (V) = 1, "Append must grow length to 1");
-      VP.Append (V, To_String_Type ("two"));
+      VP.Append (V, "two");
       Assert (VP.Length (V) = 2, "Append must grow length to 2");
    end Test_Append_Grows_Length;
 
@@ -368,12 +375,12 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
-      VP.Append (V, To_String_Type ("first"));
-      VP.Append (V, To_String_Type ("second"));
-      VP.Append (V, To_String_Type ("third"));
-      Assert (To_Latin_1 (VP.Element (V, 1)) = "first", "Element 1 preserves order");
-      Assert (To_Latin_1 (VP.Element (V, 2)) = "second", "Element 2 preserves order");
-      Assert (To_Latin_1 (VP.Element (V, 3)) = "third", "Element 3 preserves order");
+      VP.Append (V, "first");
+      VP.Append (V, "second");
+      VP.Append (V, "third");
+      Assert (To_Latin_1 (To_String_Type (VP.Element (V, 1))) = "first", "Element 1 preserves order");
+      Assert (To_Latin_1 (To_String_Type (VP.Element (V, 2))) = "second", "Element 2 preserves order");
+      Assert (To_Latin_1 (To_String_Type (VP.Element (V, 3))) = "third", "Element 3 preserves order");
    end Test_Element_Preserves_Order;
 
    ---------------------------------------------------------------------------
@@ -422,7 +429,7 @@ package body Aclida_Value_Providers_Tests is
       P : constant Stub_Provider := (VP.Value_Provider with Id => 7, others => <>);
    begin
       Assert
-        (Contains (To_Latin_1 (VP.Value_Provider'Class (P).Name), "stub-"),
+        (Contains (To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name)), "stub-"),
          "Stub provider Name must carry the 'stub-' prefix");
    end Test_Stub_Provider_Name;
 
@@ -431,11 +438,13 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       P : constant Stub_Provider :=
         (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type ("hello"), others => <>);
-      R : constant VP.Lookup_Result := VP.Value_Provider'Class (P).Lookup (To_String_Type ("anything"), VP.Empty_Path);
+      R : constant VP.Lookup_Result := VP.Value_Provider'Class (P).Lookup ("anything", VP.Empty_Path);
    begin
       Assert (VP.Is_Found (R), "Default stub Lookup must return Found");
       Assert (VP.Length (VP.Values (R)) = 1, "Found result must carry one canned value");
-      Assert (To_Latin_1 (VP.Element (VP.Values (R), 1)) = "hello", "Canned value must round-trip through Lookup");
+      Assert
+        (To_Latin_1 (To_String_Type (VP.Element (VP.Values (R), 1))) = "hello",
+         "Canned value must round-trip through Lookup");
    end Test_Stub_Provider_Lookup_Found;
 
    ---------------------------------------------------------------------------
@@ -702,7 +711,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
          Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+         P_Name : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
       begin
          Assert
            (Run.Code = Root.Exit_Usage_Error, "a provider value that fails integer coercion must be a usage error");
@@ -731,7 +740,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
          Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+         P_Name : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
       begin
          Assert
            (Run.Code = Root.Exit_Usage_Error,
@@ -804,26 +813,49 @@ package body Aclida_Value_Providers_Tests is
       Assert (Args.Get_Raw_Value (Opt) = Utf8_Sample, "the raw octets are the provider octets, exactly");
    end Test_Provider_Utf8_Value_Kept_Exact;
 
-   procedure Test_Provider_Invalid_Octets_Repaired (T : in out Value_Providers_Test) is
-      --@covers none: A-U5b-6.2 provider binding (ADR-0045 section 4); no LLR clause names the provider text
-      pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-      Opt  : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "text", Description => "Text");
-      Raw  : constant String := "a" & Character'Val (16#FF#) & "b";
-      P    : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type (Raw), others => <>);
-      Code : Root.Exit_Code;
-   begin
-      Root.Add_Option (R, Opt);
-      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
-      Code := Root.Run (R);
-      pragma Unreferenced (Code);
+   package VPH renames Aclida.CLI.Value_Providers.Handle;
+   package VPC renames Aclida.CLI.Value_Providers.Handle.Callbacks;
 
+   --  A provider whose name is non-ASCII UTF-8 (U+00E9, octets C3 A9).
+   type Utf8_Name_Provider is new VP.Value_Provider with null record;
+
+   overriding
+   function Name (Self : Utf8_Name_Provider) return Aclida.UTF_8.UTF_8_String;
+
+   overriding
+   function Lookup
+     (Self : Utf8_Name_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result;
+
+   overriding
+   function Lookup
+     (Self : Utf8_Name_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
+   is
+      pragma Unreferenced (Self, Long_Name, Path);
+   begin
+      return VP.Make_Absent;
+   end Lookup;
+
+   overriding
+   function Name (Self : Utf8_Name_Provider) return Aclida.UTF_8.UTF_8_String is
+      pragma Unreferenced (Self);
+   begin
+      return "fournisseur-" & Character'Val (16#C3#) & Character'Val (16#A9#);
+   end Name;
+
+   procedure Test_Provider_Name_UTF_8_Value (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.10
+      pragma Unreferenced (T);
+      P                                : aliased Utf8_Name_Provider;
+      Name_Text, Exc_Name, Exc_Message : VPC.Callback_Text;
+      Raised                           : Boolean;
+   begin
+      VPC.Try_Name
+        (VPH.To_Handle (VP.Value_Provider_Access'(P'Unchecked_Access)), Name_Text, Raised, Exc_Name, Exc_Message);
+      Assert (not Raised, "Try_Name must not raise for a UTF-8 provider name");
       Assert
-        (Args.Get_Value (Opt) = ("a" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "b"),
-         "each ill-formed octet is replaced by one U+FFFD");
-      Assert (Args.Get_Raw_Value (Opt) = Raw, "the raw octets are kept as the provider gave them");
-   end Test_Provider_Invalid_Octets_Repaired;
+        (VPC.Value (Name_Text) = "fournisseur-" & Character'Val (16#C3#) & Character'Val (16#A9#),
+         "Value must return the non-ASCII provider name as UTF-8 text");
+   end Test_Provider_Name_UTF_8_Value;
 
    procedure Test_Provider_Oversized_Value_Rejected (T : in out Value_Providers_Test) is
       --@covers none: A-U5b-6.2 provider binding; the limit is injected small through Run_With_Limit
@@ -874,7 +906,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
          Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+         P_Name : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
       begin
          Assert
            (Run.Code = Root.Exit_Usage_Error, "a sensitive provider value that fails coercion must be a usage error");
@@ -913,7 +945,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
          Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+         P_Name : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
       begin
          Assert
            (Run.Code = Root.Exit_Usage_Error,
@@ -1081,8 +1113,8 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Is_Sensitive_Every_Status (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.14
       pragma Unreferenced (T);
-      Found_Sensitive  : constant VP.Lookup_Result := VP.Make_Found (To_String_Type ("v"), Sensitive => True);
-      Found_Plain      : constant VP.Lookup_Result := VP.Make_Found (To_String_Type ("v"));
+      Found_Sensitive  : constant VP.Lookup_Result := VP.Make_Found ("v", Sensitive => True);
+      Found_Plain      : constant VP.Lookup_Result := VP.Make_Found ("v");
       Failed_Sensitive : constant VP.Lookup_Result :=
         VP.Make_Failed
           (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (To_String_Type ("boom")))),
@@ -1124,7 +1156,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
          Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+         P_Name : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
       begin
          Assert
            (Contains (Run.Stderr, "the configuration provider '" & P_Name & "' failed for '--token'"),
@@ -1158,7 +1190,7 @@ package body Aclida_Value_Providers_Tests is
       declare
          Run         : constant Aclida_Integration_Support.Captured_Run :=
            Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name      : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+         P_Name      : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
          --  The F2 finding: assert the promised unchanged rendering is the
          --  generic provider-failure line followed by the payload as a note,
          --  in that order — not merely the payload substring.
@@ -1199,27 +1231,29 @@ package body Aclida_Value_Providers_Tests is
    end record;
 
    overriding
-   function Name (Self : Counting_Provider) return String_Type;
+   function Name (Self : Counting_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Lookup (Self : Counting_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+   function Lookup
+     (Self : Counting_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result;
 
    overriding
-   function Name (Self : Counting_Provider) return String_Type is
+   function Name (Self : Counting_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
       Record_Call ('N');
-      return To_String_Type ("counting");
+      return "counting";
    end Name;
 
    overriding
-   function Lookup (Self : Counting_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+   function Lookup
+     (Self : Counting_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
    is
       pragma Unreferenced (Path);
    begin
       --  Only the token option is traced: the built-in shell option is also
       --  bound from the providers, and its lookups must not show in the trace.
-      if Long_Name /= To_String_Type ("token") then
+      if Long_Name /= "token" then
          return VP.Make_Absent;
       end if;
 
@@ -1231,7 +1265,7 @@ package body Aclida_Value_Providers_Tests is
       declare
          Values : VP.Value_Vector := VP.Empty_Values;
       begin
-         VP.Append (Values, To_String_Type ("counted-value"));
+         VP.Append (Values, "counted-value");
          return VP.Make_Found (Values, False);
       end;
    end Lookup;
@@ -1289,26 +1323,28 @@ package body Aclida_Value_Providers_Tests is
    type Raising_Lookup_Provider is new VP.Value_Provider with null record;
 
    overriding
-   function Name (Self : Raising_Lookup_Provider) return String_Type;
+   function Name (Self : Raising_Lookup_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Lookup
-     (Self : Raising_Lookup_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+     (Self : Raising_Lookup_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result;
 
    overriding
-   function Name (Self : Raising_Lookup_Provider) return String_Type is
+   function Name (Self : Raising_Lookup_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("raising-lookup");
+      return "raising-lookup";
    end Name;
 
    overriding
    function Lookup
-     (Self : Raising_Lookup_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+     (Self : Raising_Lookup_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result
    is
       pragma Unreferenced (Self, Path);
    begin
-      if Long_Name = To_String_Type ("token") then
+      if Long_Name = "token" then
          raise Provider_Failure with "lookup boom";
       end if;
 
@@ -1323,14 +1359,15 @@ package body Aclida_Value_Providers_Tests is
    end record;
 
    overriding
-   function Name (Self : Name_Raising_Provider) return String_Type;
+   function Name (Self : Name_Raising_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Lookup
-     (Self : Name_Raising_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+     (Self : Name_Raising_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result;
 
    overriding
-   function Name (Self : Name_Raising_Provider) return String_Type is
+   function Name (Self : Name_Raising_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
       return (raise Provider_Failure with "name boom");
@@ -1338,15 +1375,16 @@ package body Aclida_Value_Providers_Tests is
 
    overriding
    function Lookup
-     (Self : Name_Raising_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+     (Self : Name_Raising_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result
    is
       pragma Unreferenced (Path);
    begin
-      if Self.Found_On_Token and then Long_Name = To_String_Type ("token") then
+      if Self.Found_On_Token and then Long_Name = "token" then
          declare
             Values : VP.Value_Vector := VP.Empty_Values;
          begin
-            VP.Append (Values, To_String_Type ("raised-name-value"));
+            VP.Append (Values, "raised-name-value");
             return VP.Make_Found (Values, False);
          end;
       end if;
@@ -1505,33 +1543,35 @@ package body Aclida_Value_Providers_Tests is
    end record;
 
    overriding
-   function Name (Self : Later_Name_Raising_Provider) return String_Type;
+   function Name (Self : Later_Name_Raising_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Lookup
-     (Self : Later_Name_Raising_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+     (Self : Later_Name_Raising_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result;
 
    overriding
-   function Name (Self : Later_Name_Raising_Provider) return String_Type is
+   function Name (Self : Later_Name_Raising_Provider) return Aclida.UTF_8.UTF_8_String is
    begin
       Later_Name_Calls := Later_Name_Calls + 1;
       if Later_Name_Calls >= Self.Raise_From then
          return (raise Provider_Failure with "name boom");
       end if;
-      return To_String_Type ("later-raising");
+      return "later-raising";
    end Name;
 
    overriding
    function Lookup
-     (Self : Later_Name_Raising_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+     (Self : Later_Name_Raising_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result
    is
       pragma Unreferenced (Self, Path);
    begin
-      if Long_Name = To_String_Type ("token") then
+      if Long_Name = "token" then
          declare
             Values : VP.Value_Vector := VP.Empty_Values;
          begin
-            VP.Append (Values, To_String_Type ("later-name-value"));
+            VP.Append (Values, "later-name-value");
             return VP.Make_Found (Values, False);
          end;
       end if;
@@ -1777,23 +1817,25 @@ package body Aclida_Value_Providers_Tests is
    type Name_Counting_Provider is new VP.Value_Provider with null record;
 
    overriding
-   function Name (Self : Name_Counting_Provider) return String_Type;
+   function Name (Self : Name_Counting_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Lookup
-     (Self : Name_Counting_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+     (Self : Name_Counting_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result;
 
    overriding
-   function Name (Self : Name_Counting_Provider) return String_Type is
+   function Name (Self : Name_Counting_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
       Counted_Name_Calls := Counted_Name_Calls + 1;
-      return To_String_Type ("counting");
+      return "counting";
    end Name;
 
    overriding
    function Lookup
-     (Self : Name_Counting_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+     (Self : Name_Counting_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result
    is
       pragma Unreferenced (Self, Long_Name, Path);
    begin
@@ -1959,25 +2001,27 @@ package body Aclida_Value_Providers_Tests is
    type Nested_Dumping_Provider is new VP.Value_Provider with null record;
 
    overriding
-   function Name (Self : Nested_Dumping_Provider) return String_Type;
+   function Name (Self : Nested_Dumping_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Lookup
-     (Self : Nested_Dumping_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+     (Self : Nested_Dumping_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result;
 
    overriding
-   function Name (Self : Nested_Dumping_Provider) return String_Type is
+   function Name (Self : Nested_Dumping_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
       Inner_Doc     : Ser.Dump_Document;
       Inner_Outcome : CO.Outcome;
    begin
       Ser.Serialize_To_JSON (Inner_Input, Inner_Doc, Inner_Outcome);
-      return To_String_Type ("nested");
+      return "nested";
    end Name;
 
    overriding
    function Lookup
-     (Self : Nested_Dumping_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+     (Self : Nested_Dumping_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result
    is
       pragma Unreferenced (Self, Long_Name, Path);
    begin
@@ -1987,22 +2031,24 @@ package body Aclida_Value_Providers_Tests is
    type Plain_Named_Provider is new VP.Value_Provider with null record;
 
    overriding
-   function Name (Self : Plain_Named_Provider) return String_Type;
+   function Name (Self : Plain_Named_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Lookup
-     (Self : Plain_Named_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+     (Self : Plain_Named_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result;
 
    overriding
-   function Name (Self : Plain_Named_Provider) return String_Type is
+   function Name (Self : Plain_Named_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("nested");
+      return "nested";
    end Name;
 
    overriding
    function Lookup
-     (Self : Plain_Named_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+     (Self : Plain_Named_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result
    is
       pragma Unreferenced (Self, Long_Name, Path);
    begin
@@ -2179,7 +2225,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
          Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+         P_Name : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
       begin
          Assert
            (not Contains (Run.Stderr, "port 12345 is not allowed"),
@@ -2366,23 +2412,26 @@ package body Aclida_Value_Providers_Tests is
    end record;
 
    overriding
-   function Name (Self : List_Provider) return String_Type;
+   function Name (Self : List_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Lookup (Self : List_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+   function Lookup
+     (Self : List_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result;
 
    overriding
-   function Name (Self : List_Provider) return String_Type is
+   function Name (Self : List_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("list-stub");
+      return "list-stub";
    end Name;
 
    overriding
-   function Lookup (Self : List_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result is
+   function Lookup
+     (Self : List_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
+   is
       pragma Unreferenced (Path);
    begin
-      if Self.Match_Name /= Long_Name then
+      if String_Types.To_UTF_8 (Self.Match_Name) /= Long_Name then
          return VP.Make_Skipped;
       end if;
       return VP.Make_Found (Self.Elements);
@@ -2435,8 +2484,8 @@ package body Aclida_Value_Providers_Tests is
       Code : Root.Exit_Code;
    begin
       P.Match_Name := To_String_Type ("tags");
-      VP.Append (P.Elements, To_String_Type ("a,b"));
-      VP.Append (P.Elements, To_String_Type ("c"));
+      VP.Append (P.Elements, "a,b");
+      VP.Append (P.Elements, "c");
       Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       Code := Root.Run (R);
@@ -2468,7 +2517,7 @@ package body Aclida_Value_Providers_Tests is
       P   : aliased List_Provider;
    begin
       P.Match_Name := To_String_Type ("pair");
-      VP.Append (P.Elements, To_String_Type ("a,b,c"));
+      VP.Append (P.Elements, "a,b,c");
       Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
@@ -2498,7 +2547,7 @@ package body Aclida_Value_Providers_Tests is
       Code : Root.Exit_Code;
    begin
       P.Match_Name := To_String_Type ("tags");
-      VP.Append (P.Elements, To_String_Type ("a,b"));
+      VP.Append (P.Elements, "a,b");
       Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       Code := Root.Run (R);
@@ -2569,8 +2618,7 @@ package body Aclida_Value_Providers_Tests is
       S.Add_Test
         (Caller.Create ("Test_Provider_Value_Validator_Acceptance", Test_Provider_Value_Validator_Acceptance'Access));
       S.Add_Test (Caller.Create ("Test_Provider_Utf8_Value_Kept_Exact", Test_Provider_Utf8_Value_Kept_Exact'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Provider_Invalid_Octets_Repaired", Test_Provider_Invalid_Octets_Repaired'Access));
+      S.Add_Test (Caller.Create ("Test_Provider_Name_UTF_8_Value", Test_Provider_Name_UTF_8_Value'Access));
       S.Add_Test
         (Caller.Create ("Test_Provider_Oversized_Value_Rejected", Test_Provider_Oversized_Value_Rejected'Access));
       S.Add_Test

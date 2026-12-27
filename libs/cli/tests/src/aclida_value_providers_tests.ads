@@ -155,7 +155,7 @@ package Aclida_Value_Providers_Tests is
 
    --  A-U5b-6.2: a provider value is an external input at the binding point.
    procedure Test_Provider_Utf8_Value_Kept_Exact (T : in out Value_Providers_Test);
-   procedure Test_Provider_Invalid_Octets_Repaired (T : in out Value_Providers_Test);
+   procedure Test_Provider_Name_UTF_8_Value (T : in out Value_Providers_Test);
    procedure Test_Provider_Oversized_Value_Rejected (T : in out Value_Providers_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite;

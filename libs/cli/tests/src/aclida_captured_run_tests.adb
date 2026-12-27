@@ -1875,28 +1875,28 @@ package body Aclida_Captured_Run_Tests is
    type Raising_Provider is new Aclida.CLI.Value_Providers.Value_Provider with null record;
 
    overriding
-   function Name (Self : Raising_Provider) return String_Type;
+   function Name (Self : Raising_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Lookup
-     (Self : Raising_Provider; Long_Name : String_Type; Path : Aclida.CLI.Value_Providers.Command_Path)
+     (Self : Raising_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : Aclida.CLI.Value_Providers.Command_Path)
       return Aclida.CLI.Value_Providers.Lookup_Result;
 
    overriding
-   function Name (Self : Raising_Provider) return String_Type is
+   function Name (Self : Raising_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"raising-provider";
+      return "raising-provider";
    end Name;
 
    overriding
    function Lookup
-     (Self : Raising_Provider; Long_Name : String_Type; Path : Aclida.CLI.Value_Providers.Command_Path)
+     (Self : Raising_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : Aclida.CLI.Value_Providers.Command_Path)
       return Aclida.CLI.Value_Providers.Lookup_Result
    is
       pragma Unreferenced (Self, Path);
    begin
-      if Long_Name = +"other" then
+      if Long_Name = "other" then
          raise Program_Error with "provider check";
       end if;
       return Aclida.CLI.Value_Providers.Make_Skipped;
@@ -2280,24 +2280,26 @@ package body Aclida_Captured_Run_Tests is
    type Raising_All_Provider is new Aclida.CLI.Value_Providers.Value_Provider with null record;
 
    overriding
-   function Name (Self : Raising_All_Provider) return String_Type;
+   function Name (Self : Raising_All_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
    function Lookup
-     (Self : Raising_All_Provider; Long_Name : String_Type; Path : Aclida.CLI.Value_Providers.Command_Path)
-      return Aclida.CLI.Value_Providers.Lookup_Result;
+     (Self      : Raising_All_Provider;
+      Long_Name : Aclida.UTF_8.UTF_8_String;
+      Path      : Aclida.CLI.Value_Providers.Command_Path) return Aclida.CLI.Value_Providers.Lookup_Result;
 
    overriding
-   function Name (Self : Raising_All_Provider) return String_Type is
+   function Name (Self : Raising_All_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"raising-all-provider";
+      return "raising-all-provider";
    end Name;
 
    overriding
    function Lookup
-     (Self : Raising_All_Provider; Long_Name : String_Type; Path : Aclida.CLI.Value_Providers.Command_Path)
-      return Aclida.CLI.Value_Providers.Lookup_Result
+     (Self      : Raising_All_Provider;
+      Long_Name : Aclida.UTF_8.UTF_8_String;
+      Path      : Aclida.CLI.Value_Providers.Command_Path) return Aclida.CLI.Value_Providers.Lookup_Result
    is
       pragma Unreferenced (Self, Long_Name, Path);
    begin

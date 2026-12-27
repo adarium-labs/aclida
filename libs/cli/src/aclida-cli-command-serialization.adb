@@ -665,10 +665,10 @@ is
         (Provider : Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access) return Aclida.UTF_8.UTF_8_String
       is
          --  The callback dispatch still carries String_Type (its own migration).
-         Name        : String_Types.String_Type;
+         Name        : VPC.Callback_Text;
          Name_Raised : Boolean;
-         Exc_Name    : String_Types.String_Type;
-         Exc_Message : String_Types.String_Type;
+         Exc_Name    : VPC.Callback_Text;
+         Exc_Message : VPC.Callback_Text;
       begin
          if Provider_Raised then
             return "";
@@ -681,11 +681,11 @@ is
             Exc_Name,
             Exc_Message);
          if Name_Raised then
-            Note_Raise (Seam.To_UTF_8_Text (Exc_Name), Seam.To_UTF_8_Text (Exc_Message));
+            Note_Raise (VPC.Value (Exc_Name), VPC.Value (Exc_Message));
             return "";
          end if;
 
-         return Seam.To_UTF_8_Text (Name);
+         return VPC.Value (Name);
       end Value_Name_Of;
 
       --  Name of a shortcut provider, through the Callbacks dispatch (B-CB-1).
@@ -916,12 +916,11 @@ is
          end if;
          --  Environment resolution still takes String_Type (its own migration).
          return
-           Seam.To_UTF_8_Text
-             (Env.Resolve_Effective_Name
-                (Long_Name       => String_Types.To_String_Type (Args.Get_Long_Name (Handle)),
-                 Prefix          => String_Types.To_String_Type (Text_Of (Walk_Input.Env_Prefix)),
-                 Env_Name        => String_Types.To_String_Type (Args.Get_Env_Name (Handle)),
-                 Env_Is_Explicit => Args.Is_Env_Explicit (Handle)));
+           Env.Resolve_Effective_Name
+             (Long_Name       => Args.Get_Long_Name (Handle),
+              Prefix          => Text_Of (Walk_Input.Env_Prefix),
+              Env_Name        => Args.Get_Env_Name (Handle),
+              Env_Is_Explicit => Args.Is_Env_Explicit (Handle));
       end Feed_Env_Name;
 
       --  The space-separated path of command Id below the dump's root

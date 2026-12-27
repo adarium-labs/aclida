@@ -548,11 +548,12 @@ is
       is (Args.Is_Sensitive (Arg)
           and then (Arg.all in Args.Environment_Variable'Class
                     or else Aclida.CLI.Text_Seam.Message_Text_Of
-                              (Env.Resolve_Effective_Name
-                                 (Long_Name       => String_Types.To_String_Type (Args.Get_Long_Name (Arg)),
-                                  Prefix          => String_Types.To_String_Type (Env_Prefix),
-                                  Env_Name        => String_Types.To_String_Type (Args.Get_Env_Name (Arg)),
-                                  Env_Is_Explicit => Args.Is_Env_Explicit (Arg)))
+                              (String_Types.To_String_Type
+                                 (Env.Resolve_Effective_Name
+                                    (Long_Name       => Args.Get_Long_Name (Arg),
+                                     Prefix          => Env_Prefix,
+                                     Env_Name        => Args.Get_Env_Name (Arg),
+                                     Env_Is_Explicit => Args.Is_Env_Explicit (Arg))))
                             /= ""));
    begin
       --  1. Arity annotation
@@ -660,11 +661,12 @@ is
       declare
          Effective : constant Aclida.UTF_8.UTF_8_String :=
            Aclida.CLI.Text_Seam.Message_Text_Of
-             (Env.Resolve_Effective_Name
-                (Long_Name       => String_Types.To_String_Type (Args.Get_Long_Name (Arg)),
-                 Prefix          => String_Types.To_String_Type (Env_Prefix),
-                 Env_Name        => String_Types.To_String_Type (Args.Get_Env_Name (Arg)),
-                 Env_Is_Explicit => Args.Is_Env_Explicit (Arg)));
+             (String_Types.To_String_Type
+                (Env.Resolve_Effective_Name
+                   (Long_Name       => Args.Get_Long_Name (Arg),
+                    Prefix          => Env_Prefix,
+                    Env_Name        => Args.Get_Env_Name (Arg),
+                    Env_Is_Explicit => Args.Is_Env_Explicit (Arg))));
       begin
          if Effective'Length > 0 then
             declare
@@ -1360,11 +1362,12 @@ is
                         --  @relation(REQ-ENVPREF-002) @relation(REQ-ENVPREF-001)
                         Effective : constant Aclida.UTF_8.UTF_8_String :=
                           Aclida.CLI.Text_Seam.Message_Text_Of
-                            (Env.Resolve_Effective_Name
-                               (Long_Name       => String_Types.To_String_Type (Args.Get_Long_Name (A)),
-                                Prefix          => String_Types.To_String_Type (Env_Prefix),
-                                Env_Name        => String_Types.To_String_Type (Args.Get_Env_Name (A)),
-                                Env_Is_Explicit => Args.Is_Env_Explicit (A)));
+                            (String_Types.To_String_Type
+                               (Env.Resolve_Effective_Name
+                                  (Long_Name       => Args.Get_Long_Name (A),
+                                   Prefix          => Env_Prefix,
+                                   Env_Name        => Args.Get_Env_Name (A),
+                                   Env_Is_Explicit => Args.Is_Env_Explicit (A))));
                      begin
                         if Effective'Length > 0 then
                            declare

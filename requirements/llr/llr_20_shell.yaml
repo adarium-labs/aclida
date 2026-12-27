@@ -280,7 +280,8 @@ description:
       - hlr_7_cli_shell.1
     verification:
       - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+        justification: "review of the no-propagation contract and of the Run boundary; the UTF-8 text of Name is tested by Test_Provider_Name_UTF_8_Value (O-U5e-5)"
+      - method: test
     implemented_by:
       - Aclida.CLI.Value_Providers.Value_Provider
       - Aclida.CLI.Value_Providers.Lookup
@@ -292,6 +293,8 @@ description:
       priority: must
       status: implemented
       decision: >-
+        O-U5e-5 (U5e E1): the text of Name is UTF-8 by type (Callback_Text.Value on the callback path);
+        Test_Provider_Name_UTF_8_Value cites this statement. The review stays for the other clauses.
         human decision 2026-11-06: the no-propagation clause of this statement is kept as the
         provider contract; an exception a provider raises anyway is caught at the dispatch
         boundary and reported as callback-error during Run (llr_20_shell.54, .55, .57). The

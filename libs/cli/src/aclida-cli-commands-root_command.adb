@@ -4698,15 +4698,12 @@ package body Aclida.CLI.Commands.Root_Command is
 
    function Env_Cursor (Reading : Env.Env_Reading; Arg_Count : Natural) return Natural is
    begin
-      return
-        Env_Internal.Cursor_From_Env (Env_Class_Of (Reading.Source), String_Types.To_UTF_8 (Reading.Value), Arg_Count);
+      return Env_Internal.Cursor_From_Env (Env_Class_Of (Reading.Source), Reading.Value, Arg_Count);
    end Env_Cursor;
 
    function Env_Shell_Name (Reading : Env.Env_Reading) return String_Type is
    begin
-      return
-        To_String_Type
-          (Env_Internal.Shell_Name_From_Env (Env_Class_Of (Reading.Source), String_Types.To_UTF_8 (Reading.Value)));
+      return To_String_Type (Env_Internal.Shell_Name_From_Env (Env_Class_Of (Reading.Source), Reading.Value));
    end Env_Shell_Name;
 
    --  A value from a standalone environment entity that failed custom
@@ -6352,7 +6349,8 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Presence_Means : constant Boolean :=
                     Booleans.Get_Presence_Means (Booleans.Boolean_Presence_Environment_Variable (Entity.all));
-                  Lookup         : constant Env_Reader.Raw_Reading := Env_Reader.Read_Raw (Env_Name, Limit);
+                  Lookup         : constant Env_Reader.Raw_Reading :=
+                    Env_Reader.Read_Raw (String_Types.To_UTF_8 (Env_Name), Limit);
                   Reading        : constant Env.Env_Reading := Env_Reader.Reading_Of (Lookup);
                   Action         : constant Env_Internal.Binding_Action :=
                     Env_Internal.Binding_Of_Read
@@ -6364,7 +6362,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Action = Env_Internal.Reject_Failed then
                      Append_Reserved
                        (Diags,
-                        Aclida.CLI.Env_Diagnostics.Read_Failed (Env_Name, Lookup.Code),
+                        Aclida.CLI.Env_Diagnostics.Read_Failed (String_Types.To_UTF_8 (Env_Name), Lookup.Code),
                         Aclida.CLI.Recording.Take_Sequence);
                      Env_Rejected := True;
                   elsif Action = Env_Internal.Bind then
@@ -6374,7 +6372,10 @@ package body Aclida.CLI.Commands.Root_Command is
                      begin
                         Args.Add_Value_From_String (Entity.all, (if Presence_Means then "true" else "false"), Outcome);
                         if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
-                           Append_Reserved (Diags, Env_Value_Error (Entity, Env_Name, Reading.Value, Outcome), Reserve);
+                           Append_Reserved
+                             (Diags,
+                              Env_Value_Error (Entity, Env_Name, To_String_Type (Reading.Value), Outcome),
+                              Reserve);
                         else
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
                            Bound := True;
@@ -6384,7 +6385,8 @@ package body Aclida.CLI.Commands.Root_Command is
                end;
             else
                declare
-                  Lookup  : constant Env_Reader.Raw_Reading := Env_Reader.Read_Raw (Env_Name, Limit);
+                  Lookup  : constant Env_Reader.Raw_Reading :=
+                    Env_Reader.Read_Raw (String_Types.To_UTF_8 (Env_Name), Limit);
                   Reading : constant Env.Env_Reading := Env_Reader.Reading_Of (Lookup);
                   Action  : constant Env_Internal.Binding_Action :=
                     Env_Internal.Binding_Of_Read
@@ -6396,7 +6398,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Action = Env_Internal.Reject_Failed then
                      Append_Reserved
                        (Diags,
-                        Aclida.CLI.Env_Diagnostics.Read_Failed (Env_Name, Lookup.Code),
+                        Aclida.CLI.Env_Diagnostics.Read_Failed (String_Types.To_UTF_8 (Env_Name), Lookup.Code),
                         Aclida.CLI.Recording.Take_Sequence);
                      Env_Rejected := True;
                   elsif Action = Env_Internal.Reject_Oversized then
@@ -6420,7 +6422,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                    (Entity.all, Values (J), Aclida.CLI.Env_Fields.Field_Raw (Lookup.Raw, J), Outcome);
                                  if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                                     Append_Reserved
-                                      (Diags, Env_Value_Error (Entity, Env_Name, Reading.Value, Outcome), Reserve);
+                                      (Diags,
+                                       Env_Value_Error (Entity, Env_Name, To_String_Type (Reading.Value), Outcome),
+                                       Reserve);
                                  else
                                     Stored := True;
                                  end if;
@@ -6436,11 +6440,13 @@ package body Aclida.CLI.Commands.Root_Command is
                            Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                            Outcome : Aclida.CLI.Types.Validation_Result;
                         begin
-                           Note_Sensitive_Value (Entity, Reading.Value);
+                           Note_Sensitive_Value (Entity, To_String_Type (Reading.Value));
                            Args.Add_Value_From_Ingress (Entity.all, Lookup.Text, Lookup.Raw, Outcome);
                            if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                               Append_Reserved
-                                (Diags, Env_Value_Error (Entity, Env_Name, Reading.Value, Outcome), Reserve);
+                                (Diags,
+                                 Env_Value_Error (Entity, Env_Name, To_String_Type (Reading.Value), Outcome),
+                                 Reserve);
                            else
                               Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
                               Bound := True;
@@ -6508,7 +6514,9 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Re-emit outermost-first to honour the documented segment order.
       for J in reverse 1 .. Natural (String_Type_Vectors.Length (Segments)) loop
          Path :=
-           VP.Append_Segment (Path, String_Type_Vectors.Element (Segments, String_Type_Vectors.Extended_Index (J)));
+           VP.Append_Segment
+             (Path,
+              String_Types.To_UTF_8 (String_Type_Vectors.Element (Segments, String_Type_Vectors.Extended_Index (J))));
       end loop;
 
       return Path;
@@ -6744,13 +6752,17 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Raised; the caller leaves the consultation (exit when Raised).
       procedure Read_Name (Handle : Value_Provider_Handle; Name : out String_Type) is
          Name_Raised : Boolean;
-         Exc_Name    : String_Type := Empty_String;
-         Exc_Message : String_Type := Empty_String;
+         Name_Text   : VPC.Callback_Text;
+         Exc_Name    : VPC.Callback_Text;
+         Exc_Message : VPC.Callback_Text;
       begin
-         VPC.Try_Name (Handle.Ptr, Name, Name_Raised, Exc_Name, Exc_Message);
+         VPC.Try_Name (Handle.Ptr, Name_Text, Name_Raised, Exc_Name, Exc_Message);
+         Name := To_String_Type (VPC.Value (Name_Text));
          if Name_Raised then
             Raised := True;
-            Raised_Message := Value_Provider_Raised_Message (Exc_Name, Exc_Message);
+            Raised_Message :=
+              Value_Provider_Raised_Message
+                (To_String_Type (VPC.Value (Exc_Name)), To_String_Type (VPC.Value (Exc_Message)));
          end if;
       end Read_Name;
    begin
@@ -6783,8 +6795,8 @@ package body Aclida.CLI.Commands.Root_Command is
                           Value_Provider_Vectors.Element (Root_Cmd.Value_Providers, P);
                         Result        : VP.Lookup_Result;
                         Lookup_Raised : Boolean := False;
-                        Exc_Name      : String_Type := Empty_String;
-                        Exc_Message   : String_Type := Empty_String;
+                        Exc_Name      : VPC.Callback_Text;
+                        Exc_Message   : VPC.Callback_Text;
                         --  Name is called where the binding always called it (T3-5 review P1):
                         --  Name_Param and Name_Default for a note or diagnostic, Name_Source for
                         --  the source label, Name_Run for the run's provider name.
@@ -6793,10 +6805,19 @@ package body Aclida.CLI.Commands.Root_Command is
                         Name_Source   : String_Type := Empty_String;
                         Name_Run      : String_Type := Empty_String;
                      begin
-                        VPC.Try_Lookup (Handle.Ptr, Long_Name, Path, Result, Lookup_Raised, Exc_Name, Exc_Message);
+                        VPC.Try_Lookup
+                          (Handle.Ptr,
+                           String_Types.To_UTF_8 (Long_Name),
+                           Path,
+                           Result,
+                           Lookup_Raised,
+                           Exc_Name,
+                           Exc_Message);
                         if Lookup_Raised then
                            Raised := True;
-                           Raised_Message := Value_Provider_Raised_Message (Exc_Name, Exc_Message);
+                           Raised_Message :=
+                             Value_Provider_Raised_Message
+                               (To_String_Type (VPC.Value (Exc_Name)), To_String_Type (VPC.Value (Exc_Message)));
                            exit;
                         end if;
                         if VP.Is_Found (Result) then
@@ -6842,15 +6863,14 @@ package body Aclida.CLI.Commands.Root_Command is
                                         & Quoted (Name_Default)));
                               --  A value is an external input, as an argv value is at the ingress (A-U5b-6.2):
                               --  above the limit it is rejected, and nothing is bound; within it, its text is
-                              --  repaired to well-formed UTF-8 (U+FFFD) and its raw octets are kept beside it.
+                              --  well-formed UTF-8 by type, and its raw octets are that text (ADR-0045 section 4).
                               for K in 1 .. VP.Length (Vals) loop
                                  declare
-                                    Value : constant String_Type := VP.Element (Vals, K);
+                                    Value : constant Aclida.UTF_8.UTF_8_String := VP.Element (Vals, K);
                                  begin
-                                    if Aclida.CLI.Ingress.Length_OK (Length (Value), Limit) then
-                                       Text_Element_Vectors.Append
-                                         (Elements, Aclida.CLI.Text_Seam.To_UTF_8_Text (Value));
-                                       Raw_Element_Vectors.Append (Raws, To_UTF_8 (Value));
+                                    if Aclida.CLI.Ingress.Length_OK (Value'Length, Limit) then
+                                       Text_Element_Vectors.Append (Elements, Value);
+                                       Raw_Element_Vectors.Append (Raws, Value);
                                     else
                                        Too_Long := True;
                                     end if;
@@ -6990,15 +7010,17 @@ package body Aclida.CLI.Commands.Root_Command is
             if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Unset then
                declare
                   Effective : constant String_Type :=
-                    Env.Resolve_Effective_Name
-                      (Long_Name       => To_String_Type (Args.Get_Long_Name (Entity)),
-                       Prefix          => Get_Env_Prefix (Root_Cmd),
-                       Env_Name        => To_String_Type (Args.Get_Env_Name (Entity)),
-                       Env_Is_Explicit => Args.Is_Env_Explicit (Entity));
+                    String_Types.To_String_Type
+                      (Env.Resolve_Effective_Name
+                         (Long_Name       => Args.Get_Long_Name (Entity),
+                          Prefix          => String_Types.To_UTF_8 (Get_Env_Prefix (Root_Cmd)),
+                          Env_Name        => Args.Get_Env_Name (Entity),
+                          Env_Is_Explicit => Args.Is_Env_Explicit (Entity)));
                begin
                   if Length (Effective) > 0 then
                      declare
-                        Lookup  : constant Env_Reader.Raw_Reading := Env_Reader.Read_Raw (Effective, Limit);
+                        Lookup  : constant Env_Reader.Raw_Reading :=
+                          Env_Reader.Read_Raw (String_Types.To_UTF_8 (Effective), Limit);
                         Reading : constant Env.Env_Reading := Env_Reader.Reading_Of (Lookup);
                         Action  : constant Env_Internal.Binding_Action :=
                           Env_Internal.Binding_Of_Read
@@ -7012,7 +7034,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         if Action = Env_Internal.Reject_Failed then
                            Append_Reserved
                              (Diags,
-                              Aclida.CLI.Env_Diagnostics.Read_Failed (Effective, Lookup.Code),
+                              Aclida.CLI.Env_Diagnostics.Read_Failed (String_Types.To_UTF_8 (Effective), Lookup.Code),
                               Aclida.CLI.Recording.Take_Sequence);
                            Env_Rejected := True;
                         elsif Action = Env_Internal.Reject_Oversized then
@@ -7040,7 +7062,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Aclida.CLI.Value_Source.Environment,
                                  Env_Note (Effective),
                                  Env_Var      => Effective,
-                                 Env_Value    => Reading.Value,
+                                 Env_Value    => To_String_Type (Reading.Value),
                                  Element_Raws => Env_Element_Raws (Lookup.Raw, Multi => True),
                                  Stamp_Always => True,
                                  Diags        => Diags);
@@ -7059,7 +7081,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                     Aclida.CLI.Value_Source.Environment,
                                     Env_Note (Effective),
                                     Env_Var      => Effective,
-                                    Env_Value    => Reading.Value,
+                                    Env_Value    => To_String_Type (Reading.Value),
                                     Element_Raws => Env_Element_Raws (Lookup.Raw, Multi => False),
                                     Stamp_Always => False,
                                     Diags        => Diags);
@@ -9194,11 +9216,12 @@ package body Aclida.CLI.Commands.Root_Command is
                               Reg_Arg      : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                               Given_On_CLI : Boolean := False;
                               Env_Name     : constant String_Type :=
-                                Env.Resolve_Effective_Name
-                                  (Long_Name       => To_String_Type (Args.Get_Long_Name (Reg_Arg)),
-                                   Prefix          => Get_Env_Prefix (Root_Cmd),
-                                   Env_Name        => To_String_Type (Args.Get_Env_Name (Reg_Arg)),
-                                   Env_Is_Explicit => Args.Is_Env_Explicit (Reg_Arg));
+                                String_Types.To_String_Type
+                                  (Env.Resolve_Effective_Name
+                                     (Long_Name       => Args.Get_Long_Name (Reg_Arg),
+                                      Prefix          => String_Types.To_UTF_8 (Get_Env_Prefix (Root_Cmd)),
+                                      Env_Name        => Args.Get_Env_Name (Reg_Arg),
+                                      Env_Is_Explicit => Args.Is_Env_Explicit (Reg_Arg)));
                            begin
                               --  (a) Positional arity.  A conversion error on
                               --  the argument is enough (KI-023).
@@ -10658,7 +10681,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  array (binary name included); +1 yields a 1-based index into Words,
          --  whose index 1 is the binary name, matching the full native array.
          declare
-            Cword_Name : constant String_Type := To_String_Type ("ACLIDA_COMP_CWORD");
+            Cword_Name : constant Aclida.UTF_8.UTF_8_String := "ACLIDA_COMP_CWORD";
          begin
             --  Q-U3-3 (A3): an oversized value keeps the default cursor, as an unparsable one does.
             Cursor := Env_Cursor (Env.Read (Cword_Name), Arg_Count);
@@ -10680,7 +10703,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  result too; fall back to the first registered backend (today:
          --  Bash) when the variable is unset or names no backend.
          declare
-            Shell_Name : constant String_Type := To_String_Type ("ACLIDA_COMPLETE_SHELL");
+            Shell_Name : constant Aclida.UTF_8.UTF_8_String := "ACLIDA_COMPLETE_SHELL";
             Selected   : Shell_Backend.Nullable_Shell_Backend_Access;
          begin
             Shell_Registry.Find

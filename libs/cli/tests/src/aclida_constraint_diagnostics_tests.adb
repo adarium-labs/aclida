@@ -123,12 +123,15 @@ package body Aclida_Constraint_Diagnostics_Tests is
    end record;
 
    overriding
-   function Name (Self : Age_Provider) return String_Type
-   is (+"age-stub");
+   function Name (Self : Age_Provider) return Aclida.UTF_8.UTF_8_String
+   is ("age-stub");
 
    overriding
-   function Lookup (Self : Age_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
-   is (if Self.Match_Name = Long_Name then VP.Make_Found (Self.Answer) else VP.Make_Skipped);
+   function Lookup
+     (Self : Age_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
+   is (if String_Types.To_UTF_8 (Self.Match_Name) = Long_Name
+       then VP.Make_Found (String_Types.To_UTF_8 (Self.Answer))
+       else VP.Make_Skipped);
 
    function New_Plain_App return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access := New_App;

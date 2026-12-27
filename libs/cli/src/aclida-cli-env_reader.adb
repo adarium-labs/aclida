@@ -14,7 +14,7 @@ is
 
    function Raw_Of_Outcome (Outcome : Aclida.CLI.Env_Text.Outcomes.Result; Limit : Natural) return Raw_Reading is
       Unset_Reading : constant Aclida.CLI.Environment.Env_Reading :=
-        (Source => Aclida.CLI.Environment.Unset, Value => String_Types.Empty_String);
+        (Length => 0, Source => Aclida.CLI.Environment.Unset, Value => "");
    begin
       if Aclida.CLI.Env_Text.Outcomes.Is_Failure (Outcome) then
          return
@@ -33,7 +33,7 @@ is
                  (Failed      => False,
                   Length      => 0,
                   Text_Length => 0,
-                  Reading     => (Source => Aclida.CLI.Environment.Empty, Value => String_Types.Empty_String),
+                  Reading     => (Length => 0, Source => Aclida.CLI.Environment.Empty, Value => ""),
                   Raw         => "",
                   Text        => "");
 
@@ -42,7 +42,7 @@ is
                  (Failed      => False,
                   Length      => 0,
                   Text_Length => 0,
-                  Reading     => (Source => Aclida.CLI.Environment.Oversized, Value => String_Types.Empty_String),
+                  Reading     => (Length => 0, Source => Aclida.CLI.Environment.Oversized, Value => ""),
                   Raw         => "",
                   Text        => "");
 
@@ -55,8 +55,7 @@ is
                     (Failed      => False,
                      Length      => Octets'Length,
                      Text_Length => Text'Length,
-                     Reading     =>
-                       (Source => Aclida.CLI.Environment.Present, Value => String_Types.To_String_Type (Text)),
+                     Reading     => (Length => Text'Length, Source => Aclida.CLI.Environment.Present, Value => Text),
                      Raw         => Octets,
                      Text        => Text);
                end;
@@ -64,8 +63,8 @@ is
       end;
    end Raw_Of_Outcome;
 
-   function Read_Raw (Name : String_Types.String_Type; Limit : Natural) return Raw_Reading is
-      Key     : constant String := String_Types.To_UTF_8 (Name);
+   function Read_Raw (Name : Aclida.UTF_8.UTF_8_String; Limit : Natural) return Raw_Reading is
+      Key     : constant String := Name;
       Outcome : constant Aclida.OS_Ingress.Environment_Results.Result := Aclida.CLI.Env_Read_Seam.Read (Key);
    begin
       --  One OS read; the class, the text and the raw octets come from that snapshot only. A failure of
@@ -73,8 +72,8 @@ is
       return Raw_Of_Outcome (Outcome, Limit);
    end Read_Raw;
 
-   function Read_With_Limit (Name : String_Types.String_Type; Limit : Natural) return Aclida.CLI.Environment.Env_Reading
-   is
+   function Read_With_Limit
+     (Name : Aclida.UTF_8.UTF_8_String; Limit : Natural) return Aclida.CLI.Environment.Env_Reading is
    begin
       --  The public reading has no failure case: a failed read is projected on Unset here, the only place
       --  that does it (A-U3w-11).

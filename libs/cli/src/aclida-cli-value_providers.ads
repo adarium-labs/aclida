@@ -59,7 +59,7 @@
 --    - FUNC-SHELL-003-D: Failed payload aggregated, not raised @relation(FUNC-SHELL-003-D)
 --    - FUNC-SHELL-003-E: Sensitive flag on Found values and Failed messages
 --      @relation(FUNC-SHELL-003-E)
---    - FUNC-SHELL-003-F: Raw String_Type values reuse the coercion pipeline @relation(FUNC-SHELL-003-F)
+--    - FUNC-SHELL-003-F: Raw UTF-8 values reuse the coercion pipeline @relation(FUNC-SHELL-003-F)
 --
 --  Architecture:
 --    - ADR-0006: anystrings - interface, not implementation
@@ -72,8 +72,10 @@
 --    dispatch on Lookup is user code outside the proof boundary)
 
 with Aclida.Errors;
+with Aclida.UTF_8;
 with SPARK.Containers.Formal.Unbounded_Vectors;
-with String_Types; use String_Types;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Value_Providers
   with SPARK_Mode => On
@@ -105,7 +107,7 @@ is
    --  **Preconditions:**
    --    - Index <= Length (Path)
    --  @relation(FUNC-SHELL-003-A)
-   function Segment (Path : Command_Path; Index : Positive) return String_Type
+   function Segment (Path : Command_Path; Index : Positive) return Aclida.UTF_8.UTF_8_String
    with Pre => Index <= Length (Path);
 
    --  Returns a new path with Segment appended after the existing segments.
@@ -117,14 +119,14 @@ is
    --  **Postconditions:**
    --    - Length (result) = Length (Path) + 1
    --  @relation(FUNC-SHELL-003-A)
-   function Append_Segment (Path : Command_Path; Segment : String_Type) return Command_Path
+   function Append_Segment (Path : Command_Path; Segment : Aclida.UTF_8.UTF_8_String) return Command_Path
    with Pre => Length (Path) < Natural'Last, Post => Length (Append_Segment'Result) = Length (Path) + 1;
 
    ---------------------------------------------------------------------------
    --  Value_Vector - Ordered Multi-Value Container
    ---------------------------------------------------------------------------
 
-   --  An ordered container of String_Type values carried by a Found result.
+   --  An ordered container of UTF-8 values carried by a Found result.
    --  Multi-valued results flow unchanged into the existing delimiter-decode
    --  and arity pipeline (FUNC-SHELL-003-F).
    --  @relation(FUNC-SHELL-003-A)
@@ -143,7 +145,7 @@ is
    --  **Preconditions:**
    --    - Index <= Length (Values)
    --  @relation(FUNC-SHELL-003-A)
-   function Element (Values : Value_Vector; Index : Positive) return String_Type
+   function Element (Values : Value_Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String
    with Pre => Index <= Length (Values);
 
    --  Appends Value to the end of the vector, preserving order.
@@ -154,7 +156,7 @@ is
    --  **Postconditions:**
    --    - Length (Values) = Length (Values)'Old + 1
    --  @relation(FUNC-SHELL-003-A)
-   procedure Append (Values : in out Value_Vector; Value : String_Type)
+   procedure Append (Values : in out Value_Vector; Value : Aclida.UTF_8.UTF_8_String)
    with Pre => Length (Values) < Natural'Last, Post => Length (Values) = Length (Values)'Old + 1;
 
    ---------------------------------------------------------------------------
@@ -197,7 +199,7 @@ is
    --                   redacted from all framework-emitted output.
    --  @return A Lookup_Result with Status => Found carrying exactly one value.
    --  @relation(FUNC-SHELL-003-A) @relation(FUNC-SHELL-003-E)
-   function Make_Found (Value : String_Type; Sensitive : Boolean := False) return Lookup_Result
+   function Make_Found (Value : Aclida.UTF_8.UTF_8_String; Sensitive : Boolean := False) return Lookup_Result
    with Post => Make_Found'Result.Status = Found;
 
    --  Constructs an Absent result: no value here, resolution continues with
@@ -308,7 +310,7 @@ is
    --
    --  @return The provider's diagnostic name.
    --  @relation(FUNC-SHELL-003-A) @relation(FUNC-SHELL-003-D) @relation(FUNC-SHELL-003-F)
-   function Name (Self : Value_Provider) return String_Type is abstract;
+   function Name (Self : Value_Provider) return Aclida.UTF_8.UTF_8_String is abstract;
 
    --  Resolves exactly one argument or option per call, keyed by its long name
    --  together with the command path under which it was declared.
@@ -324,13 +326,17 @@ is
    --  @param Path      The declared command scope of the target argument.
    --  @return A four-state Lookup_Result.
    --  @relation(FUNC-SHELL-003-A)
-   function Lookup (Self : Value_Provider; Long_Name : String_Type; Path : Command_Path) return Lookup_Result
+   function Lookup
+     (Self : Value_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : Command_Path) return Lookup_Result
    is abstract;
 
 private
 
    package Segment_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type   => Positive,
+        Element_Type => Aclida.UTF_8_Storage.Stored_String,
+        "="          => Aclida.UTF_8_Storage."=");
 
    type Command_Path is record
       Segments : Segment_Vectors.Vector;

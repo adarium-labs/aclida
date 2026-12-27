@@ -9,8 +9,9 @@
 --
 --  Environment access goes through the SPARK ingress seam (Aclida.CLI.Env_Reader,
 --  Aclida.OS_Ingress).  Aclida never calls Ada.Environment_Variables directly, so
---  all env names and values stay in `String_Type` throughout the resolution pipeline.
+--  all env names stay in UTF-8 throughout the resolution pipeline.
 
+with Ada.Containers;
 with Aclida.CLI.Env_Reader;
 with Aclida.CLI.Ingress;
 
@@ -22,35 +23,27 @@ is
    --  Derive_Env_Name
    ---------------------------------------------------------------------------
 
-   function Derive_Env_Name (Long_Name : String_Type; Prefix : String_Type) return String_Type is
-      Dash       : constant Character_Type := Character_Type'Val (Character'Pos ('-'));
-      Underscore : constant Character_Type := Character_Type'Val (Character'Pos ('_'));
-      Upper_Name : constant String_Type := To_Upper (Long_Name);
-      Result     : String_Type := Empty_String;
+   function Derive_Env_Name
+     (Long_Name : Aclida.UTF_8.UTF_8_String; Prefix : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
+      --  Full Unicode upper-case mapping of the name (llr_18_env_prefix_binding: straße -> STRASSE).
+      Upper_Name : String := Aclida.UTF_8.Case_Mapping.Case_Map (Long_Name, True);
    begin
-      if Is_Empty (Long_Name) then
-         return Empty_String;
+      if Long_Name'Length = 0 then
+         return "";
       end if;
 
-      --  Replace '-' with '_' code-point by code-point.  To_Upper
-      --  already handles the letter-casing.
-      for I in 1 .. Length (Upper_Name) loop
-         pragma Loop_Invariant (Length (Result) = I - 1);
-         declare
-            C : constant Character_Type := Element (Upper_Name, I);
-         begin
-            if C = Dash then
-               Result := Result & Underscore;
-            else
-               Result := Result & C;
-            end if;
-         end;
+      --  Replace '-' with '_' octet by octet: '-' is ASCII, so it never belongs to a multi-byte sequence.
+      for I in Upper_Name'Range loop
+         if Upper_Name (I) = '-' then
+            Upper_Name (I) := '_';
+         end if;
       end loop;
 
-      if Is_Empty (Prefix) then
-         return Result;
+      if Prefix'Length = 0 then
+         return Upper_Name;
       else
-         return Prefix & To_String_Type ("_") & Result;
+         return Prefix & "_" & Upper_Name;
       end if;
    end Derive_Env_Name;
 
@@ -58,7 +51,7 @@ is
    --  Read
    ---------------------------------------------------------------------------
 
-   function Read (Name : String_Type) return Env_Reading is
+   function Read (Name : Aclida.UTF_8.UTF_8_String) return Env_Reading is
    begin
       --  The ingress limit of the process (Aclida.CLI.Ingress.Argv_Limit): Aclida.CLI.Env_Reader.
       return Aclida.CLI.Env_Reader.Read_With_Limit (Name, Aclida.CLI.Ingress.Argv_Limit);
@@ -68,28 +61,41 @@ is
    --  Decode_Multi_Value
    ---------------------------------------------------------------------------
 
-   function Decode_Multi_Value (Raw : String_Type; Delimiter : Character_Type) return String_Type_Vectors.Vector is
-      use String_Type_Vectors;
-      Result : Vector;
-      Start  : Positive := 1;
-      N      : constant Natural := Length (Raw);
-
-      function Segment (From : Positive; To : Natural) return String_Type
-      is (if To < From then Empty_String else Slice (Raw, From, To))
-      with Pre => From - 1 <= N and then To <= N;
+   function Delimiter_Octets (Delimiter : Character) return Aclida.UTF_8.UTF_8_String is
    begin
-      --  Stub: delimiter-based splitting (no shell whitespace, no ++ semantics).
-      --  Walk the String_Type code-point by code-point so the function
-      --  stays Standard.String-free.
-      for I in 1 .. N loop
-         if Element (Raw, I) = Delimiter then
-            Append (Result, Segment (Start, I - 1));
-            Start := I + 1;
+      --  The UTF-8 encoding of the code point: one octet below 128, two octets for Latin-1 128 .. 255.
+      if Character'Pos (Delimiter) < 16#80# then
+         return [1 => Delimiter];
+      else
+         return
+           [1 => Character'Val (16#C0# + Character'Pos (Delimiter) / 16#40#),
+            2 => Character'Val (16#80# + Character'Pos (Delimiter) mod 16#40#)];
+      end if;
+   end Delimiter_Octets;
+
+   function Decode_Multi_Value
+     (Raw : Aclida.UTF_8.UTF_8_String; Delimiter : Character) return Aclida.Containers.String_Vectors.Vector
+   is
+      Delim  : constant Aclida.UTF_8.UTF_8_String := Delimiter_Octets (Delimiter);
+      Width  : constant Positive := Delim'Length;
+      Result : Aclida.Containers.String_Vectors.Vector :=
+        Aclida.Containers.String_Vectors.Empty_Vector (Ada.Containers.Count_Type (Raw'Length + 1));
+      Start  : Positive := Raw'First;
+      I      : Positive := Raw'First;
+   begin
+      --  The delimiter is matched as its whole UTF-8 sequence. Its lead octet is never a continuation
+      --  octet, so a match starts a sequence of Raw and each cut lies on a sequence boundary: every
+      --  segment is well-formed UTF-8.
+      while I <= Raw'Last loop
+         if I + (Width - 1) <= Raw'Last and then Raw (I .. I + (Width - 1)) = Delim then
+            Aclida.Containers.String_Vectors.Append (Result, Raw (Start .. I - 1));
+            I := I + Width;
+            Start := I;
+         else
+            I := I + 1;
          end if;
-         pragma Loop_Invariant (Start in 1 .. I + 1);
-         pragma Loop_Invariant (Natural (Length (Result)) <= I);
       end loop;
-      Append (Result, Segment (Start, N));
+      Aclida.Containers.String_Vectors.Append (Result, Raw (Start .. Raw'Last));
       return Result;
    end Decode_Multi_Value;
 
@@ -98,15 +104,17 @@ is
    ---------------------------------------------------------------------------
 
    function Resolve_Effective_Name
-     (Long_Name : String_Type; Prefix : String_Type; Env_Name : String_Type; Env_Is_Explicit : Boolean)
-      return String_Type is
+     (Long_Name       : Aclida.UTF_8.UTF_8_String;
+      Prefix          : Aclida.UTF_8.UTF_8_String;
+      Env_Name        : Aclida.UTF_8.UTF_8_String;
+      Env_Is_Explicit : Boolean) return Aclida.UTF_8.UTF_8_String is
    begin
       if Env_Is_Explicit then
          return Env_Name;
       end if;
 
-      if Is_Empty (Long_Name) or else Is_Empty (Prefix) then
-         return Empty_String;
+      if Long_Name'Length = 0 or else Prefix'Length = 0 then
+         return "";
       end if;
 
       return Derive_Env_Name (Long_Name, Prefix);

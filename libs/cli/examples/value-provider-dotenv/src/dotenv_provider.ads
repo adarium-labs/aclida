@@ -27,6 +27,7 @@
 --
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
 with Aclida.CLI.Value_Providers;
 with String_Types; use String_Types;
 
@@ -48,7 +49,7 @@ package Dotenv_Provider is
 
    --  Diagnostic name surfaced by the framework in provider-sourced errors.
    overriding
-   function Name (Self : Dotenv_Provider) return String_Type;
+   function Name (Self : Dotenv_Provider) return Aclida.UTF_8.UTF_8_String;
 
    --  Resolve one argument keyed by its long name and declared command scope.
    --
@@ -61,7 +62,8 @@ package Dotenv_Provider is
    --  Never raises across the package boundary (documented contract).
    --  @relation(FUNC-SHELL-003-A)
    overriding
-   function Lookup (Self : Dotenv_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+   function Lookup
+     (Self : Dotenv_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result;
 
 private
 

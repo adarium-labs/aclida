@@ -12,14 +12,14 @@ package body Dotenv_Provider is
 
    --  Map an argument long name to a .env KEY:  upper-case and '-' -> '_'.
    --  e.g.  "db-pass"  ->  "DB_PASS".
-   function To_Key (Long_Name : String_Type) return String_Type is
-      Upper : constant String := To_Latin_1 (To_Upper (Long_Name));
+   function To_Key (Long_Name : Aclida.UTF_8.UTF_8_String) return String is
+      Upper : constant String := To_Latin_1 (To_Upper (To_String_Type (Long_Name)));
       Buf   : String (Upper'Range);
    begin
       for I in Upper'Range loop
          Buf (I) := (if Upper (I) = '-' then '_' else Upper (I));
       end loop;
-      return To_String_Type (Buf);
+      return Buf;
    end To_Key;
 
    --  Strip leading/trailing ASCII spaces and tabs from a plain String.
@@ -50,10 +50,10 @@ package body Dotenv_Provider is
    ----------
 
    overriding
-   function Name (Self : Dotenv_Provider) return String_Type is
+   function Name (Self : Dotenv_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("dotenv provider");
+      return "dotenv provider";
    end Name;
 
    ------------
@@ -61,8 +61,10 @@ package body Dotenv_Provider is
    ------------
 
    overriding
-   function Lookup (Self : Dotenv_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result is
-      Want : constant String := To_Latin_1 (To_Key (Long_Name));
+   function Lookup
+     (Self : Dotenv_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
+   is
+      Want : constant String := To_Key (Long_Name);
       Doc  : constant String := To_Latin_1 (Self.Content);
 
       Line_Start : Integer := Doc'First;
@@ -110,7 +112,7 @@ package body Dotenv_Provider is
                         --  so the framework redacts it everywhere.  The
                         --  single-value Make_Found overload avoids building a
                         --  Value_Vector by hand.  @relation(FUNC-SHELL-003-E)
-                        return VP.Make_Found (To_String_Type (Val), Sensitive => Key = "DB_PASS");
+                        return VP.Make_Found (Val, Sensitive => Key = "DB_PASS");
                      end if;
                   end;
                end if;

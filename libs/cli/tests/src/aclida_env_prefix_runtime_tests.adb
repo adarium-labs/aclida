@@ -7,6 +7,7 @@
 
 --  Requirements Verification: see package spec for the coverage map.
 
+with Aclida.UTF_8;
 with Aclida.CLI.Native_Vectors;
 with Aclida_Registry_Test_Support;
 with Ada.Environment_Variables;
@@ -76,6 +77,10 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  Configured application prefix for every fixture in this suite (matches
    --  the prefix used by the example app and the other env suites).
    App_Prefix : constant String := "MYAPP";
+
+   --  Test seam: the effective name as String_Type (the test code keeps String_Type locals).
+   function Resolve_Name (Long_Name, Prefix, Env_Name : String; Env_Is_Explicit : Boolean) return String_Type
+   is (To_String_Type (Env.Resolve_Effective_Name (Long_Name, Prefix, Env_Name, Env_Is_Explicit)));
 
    ---------------------------------------------------------------------------
    --  Shared helpers (fixture + environment handling)
@@ -167,27 +172,31 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    end record;
 
    overriding
-   function Name (Self : Stub_Provider) return String_Type;
+   function Name (Self : Stub_Provider) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Lookup (Self : Stub_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+   function Lookup
+     (Self : Stub_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result;
 
    overriding
-   function Name (Self : Stub_Provider) return String_Type is
+   function Name (Self : Stub_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"env-prefix-stub";
+      return "env-prefix-stub";
    end Name;
 
    overriding
-   function Lookup (Self : Stub_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result is
+   function Lookup
+     (Self : Stub_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
+   is
       pragma Unreferenced (Path);
-      Matches : constant Boolean := Length (Self.Match_Name) = 0 or else Self.Match_Name = Long_Name;
+      Matches : constant Boolean :=
+        Length (Self.Match_Name) = 0 or else String_Types.To_UTF_8 (Self.Match_Name) = Long_Name;
    begin
       if not Matches then
          return VP.Make_Skipped;
       end if;
-      return VP.Make_Found (Self.Canned_Value);
+      return VP.Make_Found (String_Types.To_UTF_8 (Self.Canned_Value));
    end Lookup;
 
    ---------------------------------------------------------------------------
@@ -774,11 +783,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --  Single-point-of-truth effective name for the message contract check
       --  below (the same name the runtime binder resolves and reports).
       Effective : constant String_Type :=
-        Env.Resolve_Effective_Name
-          (Long_Name       => To_String_Type ("aclida-secret"),
-           Prefix          => +App_Prefix,
-           Env_Name        => To_String_Type (""),
-           Env_Is_Explicit => False);
+        Resolve_Name (Long_Name => "aclida-secret", Prefix => App_Prefix, Env_Name => "", Env_Is_Explicit => False);
    begin
       Reset_Handler_Counter;
       Ensure_Env_Absent (Env_Var);
@@ -1270,11 +1275,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --  Expected annotations computed through the shared resolution function
       --  itself (REQ-ENVPREF-002 surface (b): help renders what it resolves).
       Effective_Derived : constant String_Type :=
-        Env.Resolve_Effective_Name
-          (Long_Name       => To_String_Type ("output-dir"),
-           Prefix          => +App_Prefix,
-           Env_Name        => To_String_Type (""),
-           Env_Is_Explicit => False);
+        Resolve_Name (Long_Name => "output-dir", Prefix => App_Prefix, Env_Name => "", Env_Is_Explicit => False);
    begin
       Root.Set_Env_Prefix (App, +App_Prefix);
       Root.Add_Option (App, Derived_Opt);
@@ -1314,17 +1315,10 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --  The names the section pass must display, through the shared
       --  resolution function (REQ-ENVPREF-002 surface (b), FUNC-HELP-010).
       Effective_Derived  : constant String_Type :=
-        Env.Resolve_Effective_Name
-          (Long_Name       => To_String_Type ("output-dir"),
-           Prefix          => +App_Prefix,
-           Env_Name        => To_String_Type (""),
-           Env_Is_Explicit => False);
+        Resolve_Name (Long_Name => "output-dir", Prefix => App_Prefix, Env_Name => "", Env_Is_Explicit => False);
       Effective_Explicit : constant String_Type :=
-        Env.Resolve_Effective_Name
-          (Long_Name       => To_String_Type ("aclida-token"),
-           Prefix          => +App_Prefix,
-           Env_Name        => To_String_Type ("APP_TOKEN"),
-           Env_Is_Explicit => True);
+        Resolve_Name
+          (Long_Name => "aclida-token", Prefix => App_Prefix, Env_Name => "APP_TOKEN", Env_Is_Explicit => True);
    begin
       Root.Set_Env_Prefix (App, +App_Prefix);
       Root.Add_Option (App, Derived_Opt);
@@ -1376,17 +1370,10 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --  Expected facets computed through the shared function (never golden
       --  bytes — the guard is cross-surface agreement, REQ-ENVPREF-002 (c)).
       Expect_Explicit : constant String_Type :=
-        Env.Resolve_Effective_Name
-          (Long_Name       => To_String_Type ("aclida-token"),
-           Prefix          => +App_Prefix,
-           Env_Name        => To_String_Type ("APP_TOKEN"),
-           Env_Is_Explicit => True);
+        Resolve_Name
+          (Long_Name => "aclida-token", Prefix => App_Prefix, Env_Name => "APP_TOKEN", Env_Is_Explicit => True);
       Expect_Derived  : constant String_Type :=
-        Env.Resolve_Effective_Name
-          (Long_Name       => To_String_Type ("database-url"),
-           Prefix          => +App_Prefix,
-           Env_Name        => To_String_Type (""),
-           Env_Is_Explicit => False);
+        Resolve_Name (Long_Name => "database-url", Prefix => App_Prefix, Env_Name => "", Env_Is_Explicit => False);
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
 
@@ -1422,17 +1409,10 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Result_With_Prefix : constant String_Type :=
-        Env.Resolve_Effective_Name
-          (Long_Name       => To_String_Type ("aclida-token"),
-           Prefix          => +App_Prefix,
-           Env_Name        => To_String_Type ("APP_TOKEN"),
-           Env_Is_Explicit => True);
+        Resolve_Name
+          (Long_Name => "aclida-token", Prefix => App_Prefix, Env_Name => "APP_TOKEN", Env_Is_Explicit => True);
       Result_No_Prefix   : constant String_Type :=
-        Env.Resolve_Effective_Name
-          (Long_Name       => To_String_Type ("aclida-token"),
-           Prefix          => To_String_Type (""),
-           Env_Name        => To_String_Type ("APP_TOKEN"),
-           Env_Is_Explicit => True);
+        Resolve_Name (Long_Name => "aclida-token", Prefix => "", Env_Name => "APP_TOKEN", Env_Is_Explicit => True);
    begin
       Assert
         (To_Latin_1 (Result_With_Prefix) = "APP_TOKEN",
@@ -1447,11 +1427,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Result : constant String_Type :=
-        Env.Resolve_Effective_Name
-          (Long_Name       => To_String_Type ("output-dir"),
-           Prefix          => To_String_Type (""),
-           Env_Name        => To_String_Type (""),
-           Env_Is_Explicit => False);
+        Resolve_Name (Long_Name => "output-dir", Prefix => "", Env_Name => "", Env_Is_Explicit => False);
    begin
       Assert (Length (Result) = 0, "With an empty prefix and no explicit mapping the effective name must be """);
    end Test_Resolve_Empty_Prefix_Disabled_Unit;
@@ -1462,11 +1438,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Result : constant String_Type :=
-        Env.Resolve_Effective_Name
-          (Long_Name       => To_String_Type (""),
-           Prefix          => +App_Prefix,
-           Env_Name        => To_String_Type (""),
-           Env_Is_Explicit => False);
+        Resolve_Name (Long_Name => "", Prefix => App_Prefix, Env_Name => "", Env_Is_Explicit => False);
    begin
       Assert (Length (Result) = 0, "An entity without a long name cannot be derived: effective name must be """);
    end Test_Resolve_Empty_Long_Name_Disabled_Unit;
@@ -1477,17 +1449,9 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Hyphenated : constant String_Type :=
-        Env.Resolve_Effective_Name
-          (Long_Name       => To_String_Type ("database-url"),
-           Prefix          => +App_Prefix,
-           Env_Name        => To_String_Type (""),
-           Env_Is_Explicit => False);
+        Resolve_Name (Long_Name => "database-url", Prefix => App_Prefix, Env_Name => "", Env_Is_Explicit => False);
       Mixed_Case : constant String_Type :=
-        Env.Resolve_Effective_Name
-          (Long_Name       => To_String_Type ("Output-Dir"),
-           Prefix          => +App_Prefix,
-           Env_Name        => To_String_Type (""),
-           Env_Is_Explicit => False);
+        Resolve_Name (Long_Name => "Output-Dir", Prefix => App_Prefix, Env_Name => "", Env_Is_Explicit => False);
    begin
       Assert
         (To_Latin_1 (Hyphenated) = "MYAPP_DATABASE_URL",

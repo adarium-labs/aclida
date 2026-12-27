@@ -440,10 +440,10 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    begin
       Set_All;
       Assert
-        (Aclida.CLI.Env_Reader.Read_With_Limit (String_Types.To_String_Type (Len5_Name), 5).Source = Present,
+        (Aclida.CLI.Env_Reader.Read_With_Limit (Len5_Name, 5).Source = Present,
          "a 5-octet value at the limit 5 is read Present");
       Assert
-        (Aclida.CLI.Env_Reader.Read_With_Limit (String_Types.To_String_Type (Len5_Name), 4).Source = Oversized,
+        (Aclida.CLI.Env_Reader.Read_With_Limit (Len5_Name, 4).Source = Oversized,
          "a 5-octet value at the limit 4 is read Oversized");
       Clear_All;
    end Test_Reader_At_Limit;

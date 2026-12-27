@@ -11,6 +11,7 @@
 --    @relation(FUNC-SHELL-002-H) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-030)
 --    @relation(FUNC-HELP-020) @relation(FUNC-SHELL-002-F)
 
+with Aclida.UTF_8;
 with Aclida.CLI.Native_Vectors;
 with Ada.Assertions;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -65,22 +66,25 @@ package body Aclida_Option_Arity_Tests is
    end record;
 
    overriding
-   function Name (Self : List_Provider) return String_Type;
+   function Name (Self : List_Provider) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Lookup (Self : List_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+   function Lookup
+     (Self : List_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result;
 
    overriding
-   function Name (Self : List_Provider) return String_Type is
+   function Name (Self : List_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"occurrence-stub";
+      return "occurrence-stub";
    end Name;
 
    overriding
-   function Lookup (Self : List_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result is
+   function Lookup
+     (Self : List_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
+   is
       pragma Unreferenced (Path);
    begin
-      if Self.Match_Name /= Long_Name then
+      if String_Types.To_UTF_8 (Self.Match_Name) /= Long_Name then
          return VP.Make_Skipped;
       end if;
       return VP.Make_Found (Self.Values);
@@ -911,7 +915,7 @@ package body Aclida_Option_Arity_Tests is
          P   : aliased List_Provider;
       begin
          P.Match_Name := +"pair";
-         VP.Append (P.Values, +"a");
+         VP.Append (P.Values, "a");
          Root.Add_Option (App, New_Opt ("pair", Arity_In => Ari.Exactly (2), Policy => Occ.Single));
          Root.Register_Value_Provider (App, P'Unchecked_Access);
          Assert_Arity_Usage_Error (Root.Run (App, Argv ("")), "024-AC10 provider [a]");
@@ -923,8 +927,8 @@ package body Aclida_Option_Arity_Tests is
          P    : aliased List_Provider;
       begin
          P.Match_Name := +"pair";
-         VP.Append (P.Values, +"a");
-         VP.Append (P.Values, +"b");
+         VP.Append (P.Values, "a");
+         VP.Append (P.Values, "b");
          Root.Add_Option (App, Pair);
          Root.Register_Value_Provider (App, P'Unchecked_Access);
          Assert_Ok (Root.Run (App, Argv ("")), "024-AC10 provider [a, b]");
@@ -959,9 +963,9 @@ package body Aclida_Option_Arity_Tests is
          P   : aliased List_Provider;
       begin
          P.Match_Name := +"tag";
-         VP.Append (P.Values, +"a");
-         VP.Append (P.Values, +"b");
-         VP.Append (P.Values, +"c");
+         VP.Append (P.Values, "a");
+         VP.Append (P.Values, "b");
+         VP.Append (P.Values, "c");
          Root.Add_Option (App, Tag);
          Root.Register_Value_Provider (App, P'Unchecked_Access);
          Assert_Ok (Root.Run (App, Argv ("")), "024-AC11 provider [a, b, c]");
@@ -1031,7 +1035,7 @@ package body Aclida_Option_Arity_Tests is
       P      : aliased List_Provider;
    begin
       P.Match_Name := +"output";
-      VP.Append (P.Values, +"z");
+      VP.Append (P.Values, "z");
       Root.Set_Env_Prefix (App, +ENV_PREFIX);
       Root.Add_Option (App, Output);
       Root.Register_Value_Provider (App, P'Unchecked_Access);

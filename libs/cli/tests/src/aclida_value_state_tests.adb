@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.UTF_8;
 with Aclida.CLI.Native_Vectors;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -50,18 +51,21 @@ package body Aclida_Value_State_Tests is
    type Fixed_Provider is new VP.Value_Provider with null record;
 
    overriding
-   function Name (Self : Fixed_Provider) return String_Type
-   is (To_String_Type ("fixed"));
+   function Name (Self : Fixed_Provider) return Aclida.UTF_8.UTF_8_String
+   is ("fixed");
 
    overriding
-   function Lookup (Self : Fixed_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+   function Lookup
+     (Self : Fixed_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result;
 
    overriding
-   function Lookup (Self : Fixed_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result is
+   function Lookup
+     (Self : Fixed_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
+   is
       pragma Unreferenced (Self, Path);
    begin
-      if Long_Name = To_String_Type ("opt") then
-         return VP.Make_Found (To_String_Type ("from-provider"));
+      if Long_Name = "opt" then
+         return VP.Make_Found ("from-provider");
       end if;
       return VP.Make_Absent;
    end Lookup;
@@ -81,17 +85,20 @@ package body Aclida_Value_State_Tests is
    type Empty_Provider is new VP.Value_Provider with null record;
 
    overriding
-   function Name (Self : Empty_Provider) return String_Type
-   is (To_String_Type ("empty"));
+   function Name (Self : Empty_Provider) return Aclida.UTF_8.UTF_8_String
+   is ("empty");
 
    overriding
-   function Lookup (Self : Empty_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+   function Lookup
+     (Self : Empty_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result;
 
    overriding
-   function Lookup (Self : Empty_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result is
+   function Lookup
+     (Self : Empty_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
+   is
       pragma Unreferenced (Self, Path);
    begin
-      if Long_Name = To_String_Type ("opt") then
+      if Long_Name = "opt" then
          return VP.Make_Found (VP.Empty_Values);
       end if;
       return VP.Make_Absent;

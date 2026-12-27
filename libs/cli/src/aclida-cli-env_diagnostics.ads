@@ -14,7 +14,7 @@
 
 with Aclida.CLI.Diagnostics;
 with Aclida.OS_Ingress;
-with String_Types;
+with Aclida.UTF_8;
 
 private package Aclida.CLI.Env_Diagnostics is
 
@@ -24,7 +24,7 @@ private package Aclida.CLI.Env_Diagnostics is
    --  never read, so nothing of it (sensitive or not) can appear. It carries no explicit exit code:
    --  the root maps it to the usage exit code, as for a rejected value.
    function Read_Failed
-     (Var_Name : String_Types.String_Type; Code : Aclida.OS_Ingress.OS_Error_Code)
+     (Var_Name : Aclida.UTF_8.UTF_8_String; Code : Aclida.OS_Ingress.OS_Error_Code)
       return Aclida.CLI.Diagnostics.Diagnostic;
 
 end Aclida.CLI.Env_Diagnostics;

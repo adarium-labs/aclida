@@ -21,15 +21,16 @@ is
    --  Command_Path
    ---------------------------------------------------------------------------
 
-   function Segment (Path : Command_Path; Index : Positive) return String_Type is
+   function Segment (Path : Command_Path; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Segment_Vectors.Element (Path.Segments, Segment_Vectors.Extended_Index (Index));
+      return
+        Aclida.UTF_8_Storage.Value (Segment_Vectors.Element (Path.Segments, Segment_Vectors.Extended_Index (Index)));
    end Segment;
 
-   function Append_Segment (Path : Command_Path; Segment : String_Type) return Command_Path is
+   function Append_Segment (Path : Command_Path; Segment : Aclida.UTF_8.UTF_8_String) return Command_Path is
       Result : Command_Path := Path;
    begin
-      Segment_Vectors.Append (Result.Segments, Segment);
+      Segment_Vectors.Append (Result.Segments, Aclida.UTF_8_Storage.To_Stored (Segment));
       return Result;
    end Append_Segment;
 
@@ -37,14 +38,15 @@ is
    --  Value_Vector
    ---------------------------------------------------------------------------
 
-   function Element (Values : Value_Vector; Index : Positive) return String_Type is
+   function Element (Values : Value_Vector; Index : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Segment_Vectors.Element (Values.Items, Segment_Vectors.Extended_Index (Index));
+      return
+        Aclida.UTF_8_Storage.Value (Segment_Vectors.Element (Values.Items, Segment_Vectors.Extended_Index (Index)));
    end Element;
 
-   procedure Append (Values : in out Value_Vector; Value : String_Type) is
+   procedure Append (Values : in out Value_Vector; Value : Aclida.UTF_8.UTF_8_String) is
    begin
-      Segment_Vectors.Append (Values.Items, Value);
+      Segment_Vectors.Append (Values.Items, Aclida.UTF_8_Storage.To_Stored (Value));
    end Append;
 
    ---------------------------------------------------------------------------
@@ -56,7 +58,7 @@ is
       return (Status => Found, Found_Values => Values, Sensitive => Sensitive);
    end Make_Found;
 
-   function Make_Found (Value : String_Type; Sensitive : Boolean := False) return Lookup_Result is
+   function Make_Found (Value : Aclida.UTF_8.UTF_8_String; Sensitive : Boolean := False) return Lookup_Result is
       Single : Value_Vector := Empty_Values;
    begin
       Append (Single, Value);

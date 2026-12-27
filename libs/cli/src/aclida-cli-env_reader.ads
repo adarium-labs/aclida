@@ -22,7 +22,6 @@ with Aclida.CLI.Env_Text;
 with Aclida.CLI.Ingress;
 with Aclida.OS_Ingress;
 with Aclida.UTF_8;
-with String_Types;
 
 private package Aclida.CLI.Env_Reader
   with SPARK_Mode
@@ -31,7 +30,8 @@ is
    --  The reading as the public Aclida.CLI.Environment.Read gives it: an OS failure of the read is
    --  projected on Unset (the public Env_Source has no failure case, so a direct call follows the
    --  convention "absent"). The bindings do not use it: they read through Read_Raw and reject the failure.
-   function Read_With_Limit (Name : String_Types.String_Type; Limit : Natural) return Aclida.CLI.Environment.Env_Reading
+   function Read_With_Limit
+     (Name : Aclida.UTF_8.UTF_8_String; Limit : Natural) return Aclida.CLI.Environment.Env_Reading
    with Volatile_Function, Pre => Limit <= Aclida.CLI.Ingress.Argv_Limit;
 
    --  The one outcome of a lookup (A-U3w-11): exactly one of
@@ -48,7 +48,7 @@ is
    is record
       case Failed is
          when False =>
-            Reading : Aclida.CLI.Environment.Env_Reading;
+            Reading : Aclida.CLI.Environment.Env_Reading (Text_Length);
             Raw     : String (1 .. Length);
             Text    : Aclida.UTF_8.UTF_8_String (1 .. Text_Length);
 
@@ -58,7 +58,7 @@ is
    end record;
 
    --  The lookup of Name: one OS read (Aclida.CLI.Env_Read_Seam.Read), then its classification.
-   function Read_Raw (Name : String_Types.String_Type; Limit : Natural) return Raw_Reading
+   function Read_Raw (Name : Aclida.UTF_8.UTF_8_String; Limit : Natural) return Raw_Reading
    with Volatile_Function, Pre => Limit <= Aclida.CLI.Ingress.Argv_Limit;
 
    --  The classification of an outcome: a snapshot is classified at Limit, a failure keeps its code.
@@ -71,8 +71,6 @@ is
 
    --  The reading of a lookup that did not fail; Unset for a failure (callers test Is_Failed first).
    function Reading_Of (Lookup : Raw_Reading) return Aclida.CLI.Environment.Env_Reading
-   is (if Lookup.Failed
-       then (Source => Aclida.CLI.Environment.Unset, Value => String_Types.Empty_String)
-       else Lookup.Reading);
+   is (if Lookup.Failed then (Length => 0, Source => Aclida.CLI.Environment.Unset, Value => "") else Lookup.Reading);
 
 end Aclida.CLI.Env_Reader;

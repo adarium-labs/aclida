@@ -21,7 +21,7 @@
 --    * Decode a raw environment variable string into multiple logical values
 --      using delimiter-based splitting compatible with FUNC-PARSE-015
 --      semantics (FUNC-SHELL-002-H).
---    * Keep all variable names and values in `String_Type` so they remain on
+--    * Keep all variable names and values in UTF-8 (`Aclida.UTF_8.UTF_8_String`) so they remain on
 --      the project-standard string boundary throughout the Aclida framework.
 --
 --  Design Notes:
@@ -49,8 +49,9 @@
 
 pragma SPARK_Mode (On);
 
-with String_Types; use String_Types;
-with SPARK.Containers.Formal.Unbounded_Vectors;
+with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8;
+with Aclida.UTF_8.Case_Mapping;
 
 package Aclida.CLI.Environment is
 
@@ -70,15 +71,6 @@ package Aclida.CLI.Environment is
    --  binding), or counts it as present (a presence-only binding).
    --
    --  @relation(FUNC-SHELL-002-F)
-   ---------------------------------------------------------------------------
-   --  String Vector Type
-   ---------------------------------------------------------------------------
-
-   --  Local vector of String_Type values, the result of Decode_Multi_Value.
-   --  Kept on String_Type: this unit belongs to the U5e lot (A-U5b-27).
-   package String_Type_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
-
    type Env_Source is (Unset, Empty, Present, Oversized);
 
    ---------------------------------------------------------------------------
@@ -87,15 +79,16 @@ package Aclida.CLI.Environment is
 
    --  Wrapped result of a single environment variable lookup.
    --
-   --  When Source = Unset, Value is Empty_String.
-   --  When Source = Empty, Value is Empty_String.
-   --  When Source = Present, Value holds the variable's content as a
-   --  String_Type without any further transformation.
+   --  Length is the number of octets of Value. It is 0 unless Source = Present:
+   --  when Source is Unset, Empty or Oversized, Value is empty and Length = 0.
+   --  When Source = Present, Value holds the variable's content as UTF-8 text
+   --  (lower bound 1) without any further transformation. The discriminant has
+   --  no default: an Env_Reading object is always constructed with its Length.
    --
    --  @relation(FUNC-SHELL-002-F)
-   type Env_Reading is record
+   type Env_Reading (Length : Natural) is record
       Source : Env_Source := Unset;
-      Value  : String_Type := Empty_String;
+      Value  : Aclida.UTF_8.UTF_8_String (1 .. Length);
    end record;
 
    ---------------------------------------------------------------------------
@@ -124,9 +117,12 @@ package Aclida.CLI.Environment is
    --  @return Derived env variable name, or Empty_String if Long_Name is empty.
    --
    --  @relation(FUNC-SHELL-002-B)
-   function Derive_Env_Name (Long_Name : String_Type; Prefix : String_Type) return String_Type
+   function Derive_Env_Name
+     (Long_Name : Aclida.UTF_8.UTF_8_String; Prefix : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    with
-     Pre => Full_Upper_Length (Long_Name) <= Long_Long_Integer (Natural'Last) - Long_Long_Integer (Length (Prefix)) - 1;
+     Pre =>
+       Aclida.UTF_8.Case_Mapping.Case_Length (Long_Name, True) + Long_Long_Integer (Prefix'Length) + 1
+       <= Long_Long_Integer (Natural'Last);
 
    ---------------------------------------------------------------------------
    --  Environment Lookup
@@ -143,7 +139,7 @@ package Aclida.CLI.Environment is
    --
    --  @relation(FUNC-SHELL-002-A)
    --  @relation(FUNC-SHELL-002-F)
-   function Read (Name : String_Type) return Env_Reading
+   function Read (Name : Aclida.UTF_8.UTF_8_String) return Env_Reading
    with Volatile_Function;  --  the process environment changes asynchronously (OS_State)
 
    ---------------------------------------------------------------------------
@@ -164,15 +160,16 @@ package Aclida.CLI.Environment is
    --      (the caller is responsible for applying Allow_Empty_Env logic before
    --      calling this function).
    --
-   --  The returned vector uses the String_Type_Vectors type of this package.
+   --  The returned vector is an Aclida.Containers.String_Vectors.Vector of capacity Raw'Length + 1.
    --
    --  @param Raw        Raw string value from the environment variable.
    --  @param Delimiter  Character used to split multiple values (e.g., ':').
-   --  @return Vector of String_Type values in appearance order.
+   --  @return Vector of UTF-8 values in appearance order.
    --
    --  @relation(FUNC-SHELL-002-H)
-   function Decode_Multi_Value (Raw : String_Type; Delimiter : Character_Type) return String_Type_Vectors.Vector
-   with Pre => Length (Raw) < Natural'Last;
+   function Decode_Multi_Value
+     (Raw : Aclida.UTF_8.UTF_8_String; Delimiter : Character) return Aclida.Containers.String_Vectors.Vector
+   with Pre => Raw'Length < Natural'Last;
 
    ---------------------------------------------------------------------------
    --  Effective Name Resolution
@@ -206,14 +203,16 @@ package Aclida.CLI.Environment is
    --  @relation(REQ-ENVPREF-002)
    --  @relation(REQ-ENVPREF-001)
    function Resolve_Effective_Name
-     (Long_Name : String_Type; Prefix : String_Type; Env_Name : String_Type; Env_Is_Explicit : Boolean)
-      return String_Type
+     (Long_Name       : Aclida.UTF_8.UTF_8_String;
+      Prefix          : Aclida.UTF_8.UTF_8_String;
+      Env_Name        : Aclida.UTF_8.UTF_8_String;
+      Env_Is_Explicit : Boolean) return Aclida.UTF_8.UTF_8_String
    with
      Pre =>
        Env_Is_Explicit
-       or else Is_Empty (Long_Name)
-       or else Is_Empty (Prefix)
-       or else Full_Upper_Length (Long_Name)
-               <= Long_Long_Integer (Natural'Last) - Long_Long_Integer (Length (Prefix)) - 1;
+       or else Long_Name'Length = 0
+       or else Prefix'Length = 0
+       or else Aclida.UTF_8.Case_Mapping.Case_Length (Long_Name, True) + Long_Long_Integer (Prefix'Length) + 1
+               <= Long_Long_Integer (Natural'Last);
 
 end Aclida.CLI.Environment;

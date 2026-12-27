@@ -105,11 +105,12 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    type Stub_Provider is new VP.Value_Provider with null record;
 
    overriding
-   function Name (Self : Stub_Provider) return String_Type
-   is (To_String_Type ("test.provider"));
+   function Name (Self : Stub_Provider) return Aclida.UTF_8.UTF_8_String
+   is ("test.provider");
 
    overriding
-   function Lookup (Self : Stub_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+   function Lookup
+     (Self : Stub_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
    is (VP.Make_Absent);
 
    Provider : aliased Stub_Provider;

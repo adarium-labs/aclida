@@ -9,6 +9,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-VAL-016)
 
+with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -50,23 +51,25 @@ package body Aclida_Radix_Literal_Tests is
    end record;
 
    overriding
-   function Name (Self : One_Value_Provider) return String_Type;
+   function Name (Self : One_Value_Provider) return Aclida.UTF_8.UTF_8_String;
    overriding
-   function Lookup (Self : One_Value_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+   function Lookup
+     (Self : One_Value_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result;
 
    overriding
-   function Name (Self : One_Value_Provider) return String_Type is
+   function Name (Self : One_Value_Provider) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
    begin
-      return +"radix-stub";
+      return "radix-stub";
    end Name;
 
    overriding
-   function Lookup (Self : One_Value_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+   function Lookup
+     (Self : One_Value_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
    is
       pragma Unreferenced (Path);
    begin
-      if Self.Match_Name /= Long_Name then
+      if String_Types.To_UTF_8 (Self.Match_Name) /= Long_Name then
          return VP.Make_Skipped;
       end if;
       return VP.Make_Found (Self.Values);
@@ -229,7 +232,7 @@ package body Aclida_Radix_Literal_Tests is
          P   : aliased One_Value_Provider;
       begin
          P.Match_Name := +"checksum";
-         VP.Append (P.Values, +"0xCAFEBABE");
+         VP.Append (P.Values, "0xCAFEBABE");
          Root.Add_Option (App, Opt);
          Root.Register_Value_Provider (App, P'Unchecked_Access);
          Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "AC8: a provider value 0xCAFEBABE must be accepted");
