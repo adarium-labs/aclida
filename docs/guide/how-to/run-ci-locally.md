@@ -110,7 +110,8 @@ proven here and are the residual risk of the first real push.
 
 Triggers: see the [CI pipeline reference](../reference/ci-pipeline.md). Two of
 them depend on the plan step's read-only API calls, which `act` cannot make (no
-token): `act push` always takes the "no open pull request" branch, and
+token): `act push` of a commit that selects jobs always takes the "no open pull
+request" branch (a docs-only last commit selects none, with or without one), and
 `act schedule` always takes the "branch moved" branch. Validate the decision
 itself with `gmake ci-local-plan`, which runs `tools/ci/ci_plan.sh` without a
 container and without network. `gmake test-ci-plan` checks the same decisions

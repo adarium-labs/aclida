@@ -11,8 +11,8 @@ started job at a 1-minute minimum:
 
 | Push | Runs | Billable minutes |
 |---|---|---|
-| no path changed, or only ignored ones (`tools/ci/paths_ignore.txt`) | `plan` only (`mode=docs-only`) | **≥ 1** |
-| to a branch with an open pull request | `plan` + the five subset jobs (`mode=none`) | **≥ 6**, ~30 observed |
+| last commit changes no path, or only ignored ones (`tools/ci/paths_ignore.txt`); open PR or not | `plan` only (`mode=docs-only`) | **≥ 1** |
+| last commit changes other paths, to a branch with an open PR | `plan` + the five subset jobs (`mode=none`) | **≥ 6**, ~30 observed |
 | any other | `plan` + the five subset jobs (`mode=fast`) | **≥ 6**, ~30 observed |
 
 A doc-only push starts the run because the `push` trigger carries no
@@ -157,15 +157,18 @@ One case selects no job, so the run ends at `plan`:
 
 - **push whose last commit changes nothing, or only ignored paths**
   (`mode=docs-only`) — the diff of the pushed commit against its first parent
-  (the empty tree for a root commit) has no gated file. No API call: the
+  (the empty tree for a root commit) has no gated file. This is decided first,
+  so it holds with or without an open pull request, as main's push trigger
+  (`paths-ignore`) starts no run for such a commit. No API call: the
   decision reads the clone. An unreadable diff (the parent is not in the clone,
   a git error) keeps the push subset: it never selects no job.
 
 Two cases are reported as `mode=none`, and their job sets are not empty. They
 are kept as main decides them:
 
-- **push to a branch with an open pull request** (`mode=none`, jobs = the push
-  subset). The pull request run tests the same commit with the full matrix. One
+- **push whose last commit changes other paths, to a branch with an open pull
+  request** (`mode=none`, jobs = the push subset). The pull request run tests
+  the same commit with the full matrix. One
   read-only call decides it (`GET /repos/{repo}/pulls?state=open&head=owner:branch`).
   If the call fails, the answer is "no open pull request", which costs an extra
   subset run rather than a missed gate.

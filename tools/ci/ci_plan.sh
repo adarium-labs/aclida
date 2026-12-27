@@ -33,10 +33,12 @@
 #
 # Outputs ($GITHUB_OUTPUT when set, else `key=value` lines on stdout):
 #   mode    fast | full | none | docs-only
-#           none: a push with an open pull request (jobs = the push subset, which
-#           the pull request's run duplicates), or a scheduled run already green
-#           (jobs = the full set, which is what main also emits there).
-#           docs-only: a push whose last commit selects no job (jobs = empty).
+#           none: a push with an open pull request whose last commit selects jobs
+#           (jobs = the push subset, which the pull request's run duplicates), or
+#           a scheduled run already green (jobs = the full set, which is what main
+#           also emits there).
+#           docs-only: a push whose last commit selects no job, open pull request
+#           or not (jobs = empty). Decided before the open-pull-request test.
 #   jobs    the dependency-closed job set, comma-delimited with sentinels:
 #           ",text-io-gates,requirements,..."
 #   reason  one line explaining the decision
@@ -274,14 +276,18 @@ emit () {
 
 case "$EVENT" in
    push)
-      if [ -n "$DEFAULT_BRANCH" ] && [ "$REF_NAME" != "$DEFAULT_BRANCH" ] \
+      # The last commit decides first: a last commit that selects no job selects
+      # none, open pull request or not, as main's push trigger (paths-ignore) does.
+      push_paths_decision
+      if [ "$MODE" = docs-only ]; then
+         JOBS=,
+      elif [ -n "$DEFAULT_BRANCH" ] && [ "$REF_NAME" != "$DEFAULT_BRANCH" ] \
          && has_open_pull_request "$REF_NAME"; then
          MODE=none
          REASON="push to $REF_NAME: an open pull request already runs the full matrix for this commit"
          set_jobs "${FAST_JOBS[@]}"
       else
-         push_paths_decision
-         if [ "$MODE" = docs-only ]; then JOBS=,; else set_jobs "${FAST_JOBS[@]}"; fi
+         set_jobs "${FAST_JOBS[@]}"
       fi
       ;;
    pull_request)

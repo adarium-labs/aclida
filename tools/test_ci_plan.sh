@@ -86,7 +86,7 @@ expect () {
    else
       failures=$((failures + 1))
       echo "KO   $name: want $want, got rc=$RUN_RC mode=$GOT_MODE jobs=$GOT_JOBS"
-      [ -n "$ERR" ] && echo "     stderr: $ERR"
+      if [ -n "$ERR" ]; then echo "     stderr: $ERR"; fi
    fi
 }
 
@@ -207,6 +207,8 @@ expect "push: open pull request wins over code" pr-open "$ra" "$ra_code" \
    "$stub_path" SKIP_API=0 REPO=o/r GITHUB_TOKEN=t 'STUB_PULLS=[{"number":7}]'
 expect "push: no open pull request, code commit" fast "$ra" "$ra_code" \
    "$stub_path" SKIP_API=0 REPO=o/r GITHUB_TOKEN=t STUB_PULLS='[]'
+expect "push: open pull request, docs-only commit" docs-only "$ra" "$ra_docs" \
+   "$stub_path" SKIP_API=0 REPO=o/r GITHUB_TOKEN=t 'STUB_PULLS=[{"number":7}]'
 expect "schedule: default branch unchanged" skip-green "$ra" "$ra_code" \
    EVENT=schedule "$stub_path" SKIP_API=0 REPO=o/r GITHUB_TOKEN=t "STUB_RUN_SHA=$ra_code"
 expect "schedule: default branch moved" full "$ra" "$ra_code" \
@@ -214,17 +216,65 @@ expect "schedule: default branch moved" full "$ra" "$ra_code" \
 
 # --- the event table: main's decision beside this tree's ---------------------
 
-# main's ci_plan.sh (21c368d2) is the baseline of every row. An `eq` row must
-# emit main's mode and jobs exactly. A `push` row (a push with no open pull
-# request) is checked against its expected selection; main's output is printed
-# beside it, because main decides that push differently (it always runs the push
-# subset, and has no docs-only selection).
+# main (21c368d2) is the baseline of every row. Its push trigger is part of the
+# baseline too: main's ci.yml gives `push` a paths-ignore list, so a push whose
+# files are all covered starts no run at all, open pull request or not. An `eq`
+# row must emit main's mode and jobs exactly. A `push` row is checked against its
+# expected selection; its main column is main's push trigger: "docs-only ,"
+# (no run, empty job set) when main_push_runs says no, else main's ci_plan.sh.
 main_ref=21c368d2
 main_plan="$work/main-ci_plan.sh"
 if ! git -C "$here/.." show "$main_ref:tools/ci/ci_plan.sh" >"$main_plan" 2>/dev/null; then
    echo "KO   baseline: $main_ref:tools/ci/ci_plan.sh is not in this clone"
    exit 1
 fi
+main_wf="$work/main-ci.yml"
+if ! git -C "$here/.." show "$main_ref:.github/workflows/ci.yml" >"$main_wf" 2>/dev/null; then
+   echo "KO   baseline: $main_ref:.github/workflows/ci.yml is not in this clone"
+   exit 1
+fi
+# The push trigger's paths-ignore entries of main's workflow (the `- '...'` lines
+# between `push:` and `pull_request:`).
+main_push_ignore=()
+while IFS= read -r pattern; do
+   main_push_ignore+=("$pattern")
+done < <(awk '/^  push:/{f=1;next} /^  pull_request:/{f=0} f' "$main_wf" \
+   | sed -n "s/^      - '\(.*\)'\$/\1/p")
+if [ "${#main_push_ignore[@]}" -eq 0 ]; then
+   echo "KO   baseline: no paths-ignore under push in $main_ref:.github/workflows/ci.yml"
+   exit 1
+fi
+
+# main_push_covers FILE: 0 when main's push paths-ignore list covers FILE.
+main_push_covers () {
+   local file="$1" pattern dir
+   for pattern in "${main_push_ignore[@]}"; do
+      case "$pattern" in
+         *'/**')
+            dir="${pattern%'/**'}"
+            case "$file" in "$dir"/*) return 0 ;; esac ;;
+         *)
+            [ "$file" = "$pattern" ] && return 0 ;;
+      esac
+   done
+   return 1
+}
+
+# main_push_runs DIR SHA: 0 when main's push trigger starts a run for SHA, i.e.
+# when some file SHA changes against its first parent (the empty tree for a root
+# commit) is not covered by the list. The same last-commit scope as ci_plan.sh.
+main_push_runs () {
+   local dir="$1" sha="$2" base file
+   if git -C "$dir" rev-parse -q --verify "$sha^" >/dev/null 2>&1; then
+      base="$sha^"
+   else
+      base="$(git hash-object -t tree /dev/null)"
+   fi
+   while IFS= read -r -d '' file; do
+      main_push_covers "$file" || return 0
+   done < <(git -C "$dir" diff --no-renames --name-only -z "$base" "$sha")
+   return 1
+}
 
 # plan_at SCRIPT DIR SHA [VAR=VALUE...]: prints "MODE JOBS" that SCRIPT emits for
 # the event; prints "rc=N" and returns 1 when it fails.
@@ -245,7 +295,9 @@ row () {
    local label="$1" kind="$2" want="$3" dir="$4" sha="$5" main_out head_out check
    shift 5
    cases=$((cases + 1))
-   if ! main_out="$(plan_at "$main_plan" "$dir" "$sha" "$@")"; then
+   if [ "$kind" = push ] && ! main_push_runs "$dir" "$sha"; then
+      main_out="docs-only ,"
+   elif ! main_out="$(plan_at "$main_plan" "$dir" "$sha" "$@")"; then
       failures=$((failures + 1)); echo "KO   $label: main's plan failed: $main_out"; return 0
    fi
    if ! head_out="$(plan_at "$plan" "$dir" "$sha" "$@")"; then
@@ -271,7 +323,7 @@ row 'push: docs-only commit after code, no PR' push "docs-only ," "$ra" "$ra_doc
 row 'push: docs-only root commit, no PR' push "docs-only ," "$rh" "$rh_root"
 row 'push: code root commit, no PR' push "fast $FAST_LIST" "$rg" "$rg_root"
 row 'push: code commit, open PR' eq '' "$ra" "$ra_code" "$stub_pr" $api_env "$pr_open"
-row 'push: docs-only commit, open PR' eq '' "$ra" "$ra_docs" "$stub_pr" $api_env "$pr_open"
+row 'push: docs-only commit, open PR' push "docs-only ," "$ra" "$ra_docs" "$stub_pr" $api_env "$pr_open"
 row 'pull_request' eq '' "$ra" "$ra_code" EVENT=pull_request
 row 'schedule: default branch unchanged' eq '' "$ra" "$ra_code" EVENT=schedule "$stub_pr" \
    $api_env "STUB_RUN_SHA=$ra_code"

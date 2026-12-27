@@ -75,9 +75,10 @@
 # docs/guide/reference/ci-pipeline.md has the trigger-to-jobs table):
 #   * push — the push subset: requirements, text-io-gates, build-crates,
 #     unit-tests, prove-flow (~29 billable minutes, against ~370 for the full
-#     matrix). A push to a branch that has an open pull request runs the same
-#     push subset (plan `mode=none`): that pull request runs the full matrix for
-#     the same commit.
+#     matrix). A push whose last commit selects jobs, to a branch that has an
+#     open pull request, runs the same push subset (plan `mode=none`): that pull
+#     request runs the full matrix for the same commit. A docs-only last commit
+#     selects no job, with or without an open pull request.
 #   * pull_request to main — the full matrix, including fork pull requests.
 #   * workflow_dispatch — the full matrix by default; input `full=false` runs
 #     the push subset, input `only` narrows to the jobs it names plus their
@@ -222,8 +223,10 @@ jobs:
     #   * a push selecting the push subset (regular, or under an open pull
     #     request) -> at least 6 (this job + five subset jobs, each billed at
     #     a 1-minute minimum), ~30 observed;
-    #   * a push whose last commit touches only ignored paths -> 1 (this job
-    #     alone: mode=docs-only, every other job is skipped).
+    #   * a push whose last commit touches only ignored paths -> 1, with or
+    #     without an open pull request (this job alone: mode=docs-only, every
+    #     other job is skipped). The last commit is judged before the
+    #     open-pull-request test.
     # Keep it that cheap: a sparse checkout of tools/ci only (ci_plan.sh reads
     # nothing else — bash, curl and python3 are on the image), two commits of
     # history (the pushed commit and its first parent, the diff the plan
