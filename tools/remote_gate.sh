@@ -102,6 +102,7 @@
 # Preset
 #   closing        the full project closing line, in this order, one table row per step (the
 #                  line `preset closing ...` of tools/gate_steps.txt). Give it alone.
+#   fast           ci-local-fast then coverage (the line `preset fast ...`). Give it alone.
 #
 # Environment (ops and test overrides)
 #   REMOTE_GATE_SSH              ssh executable (default: ssh; a path without spaces)
@@ -205,7 +206,7 @@ EOF
    for p in "${PRESET_NAMES[@]}"; do
       echo "  $p  ${P_STEPS[$p]}"
    done
-   echo "                 closing is the full project closing line"
+   echo "                 closing is the full project closing line; fast is ci-local-fast then coverage"
 }
 
 # ---------------------------------------------------------------------------

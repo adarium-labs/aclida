@@ -18,6 +18,11 @@ build-style-release|yes||cd libs/style && alr build --release
 build-release|yes||cd libs/cli && alr build --release
 build-all-crates|yes||tools/ci/build_all_crates.sh
 test-cli|yes||gmake test-cli
+test|yes||gmake test
+check-client|yes||gmake check-client
+probe-help-surface|yes||libs/cli/tests/scripts/check_help_surface.sh
+probe-framework-only|yes||libs/cli/tests/scripts/check_framework_only.sh
+probe-execution-context|yes||libs/cli/tests/scripts/check_execution_context.sh
 e2e|yes||tools/run_e2e.sh
 prove|yes||tools/prove_cold.sh -- -k
 prove-diff|no||gmake prove-diff
@@ -36,4 +41,5 @@ dco|no||tools/ci/check_dco.sh main HEAD
 pre-review|yes|BASE,PRE_REVIEW_ALLOW|gmake pre-review
 ci-local-fast|yes||gmake ci-local-fast
 
-preset closing build-dev build-style-dev build-style-release build-release build-all-crates test-cli e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review:BASE=main
+preset closing build-dev build-style-dev build-style-release build-release build-all-crates test-cli test check-client probe-help-surface probe-framework-only probe-execution-context e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review:BASE=main
+preset fast ci-local-fast coverage

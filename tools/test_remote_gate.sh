@@ -648,7 +648,22 @@ check "env: COLORFGBG absent, REMOTE_GATE_STATE set, REMOTE_GATE_SLUG the state 
 CLOSING_PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run tester@fakehost tools/remote-gate closing)
 ORDER=$(sed -n 's/^  \([a-z0-9-]*\) *heavy=.*/\1/p' <<<"$CLOSING_PLAN" | tr '\n' ' ')
 check "closing expands to the closing line, in order (2c rows included)" \
-   [ "$ORDER" = "build-dev build-style-dev build-style-release build-release build-all-crates test-cli e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review " ]
+   [ "$ORDER" = "build-dev build-style-dev build-style-release build-release build-all-crates test-cli test check-client probe-help-surface probe-framework-only probe-execution-context e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review " ]
+FAST_PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run tester@fakehost tools/remote-gate fast)
+FAST_ORDER=$(sed -n 's/^  \([a-z0-9-]*\) *heavy=.*/\1/p' <<<"$FAST_PLAN" | tr '\n' ' ')
+check "fast expands to ci-local-fast then coverage, in order" \
+   [ "$FAST_ORDER" = "ci-local-fast coverage " ]
+check "closing: probe rows run the CI scripts, heavy" \
+   grep -Eq 'probe-execution-context +heavy=yes libs/cli/tests/scripts/check_execution_context.sh$' <<<"$CLOSING_PLAN"
+REAL_HELP=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --help 2>&1)
+check "help (real table): lists the fast preset" \
+   grep -q "^  fast  ci-local-fast coverage" <<<"$REAL_HELP"
+check "help (real table): lists the test step" \
+   grep -Eq "^  test +heavy=yes gmake test$" <<<"$REAL_HELP"
+check "help (real table): lists a probe step, heavy" \
+   grep -Eq "^  probe-execution-context +heavy=yes" <<<"$REAL_HELP"
+check "closing: check-client runs gmake check-client, heavy" \
+   grep -Eq 'check-client +heavy=yes gmake check-client$' <<<"$CLOSING_PLAN"
 check "closing: style builds run alr build and alr build --release" \
    grep -Eq 'build-style-dev +heavy=yes cd libs/style && alr build$' <<<"$CLOSING_PLAN"
 check "closing: style release build" \

@@ -255,9 +255,22 @@ rm -f "$DEV/untracked.txt"
 CLOSING_PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run closing)
 ORDER=$(sed -n 's/^  \([a-z0-9-]*\) *heavy=.*/\1/p' <<<"$CLOSING_PLAN" | tr '\n' ' ')
 check "closing (real table) expands in order" \
-   [ "$ORDER" = "build-dev build-style-dev build-style-release build-release build-all-crates test-cli e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review " ]
+   [ "$ORDER" = "build-dev build-style-dev build-style-release build-release build-all-crates test-cli test check-client probe-help-surface probe-framework-only probe-execution-context e2e prove prove-diff-common prove-diff-style prove-diff-reflow prove-diff-layout prove-diff-aclida-terminal prove-diff-cli prove-diff-docgen flow coverage reqs pot dco pre-review " ]
 check "closing (real table) pre-review gets BASE=main" \
    grep -Eq 'pre-review +heavy=yes gmake pre-review BASE=main$' <<<"$CLOSING_PLAN"
+FAST_PLAN=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --dry-run fast)
+FAST_ORDER=$(sed -n 's/^  \([a-z0-9-]*\) *heavy=.*/\1/p' <<<"$FAST_PLAN" | tr '\n' ' ')
+check "fast (real table) expands to ci-local-fast then coverage" \
+   [ "$FAST_ORDER" = "ci-local-fast coverage " ]
+REAL_HELP=$(cd "$DEV" && env -u REMOTE_GATE_STEP_TABLE bash "$SCRIPT" --help 2>&1)
+check "help (real table): lists the fast preset" \
+   grep -q "^  fast  ci-local-fast coverage" <<<"$REAL_HELP"
+check "help (real table): lists the test step" \
+   grep -Eq "^  test +heavy=yes gmake test$" <<<"$REAL_HELP"
+check "help (real table): lists a probe step, heavy" \
+   grep -Eq "^  probe-execution-context +heavy=yes" <<<"$REAL_HELP"
+check "closing (real table) probe row runs its CI script, heavy" \
+   grep -Eq 'probe-framework-only +heavy=yes libs/cli/tests/scripts/check_framework_only.sh$' <<<"$CLOSING_PLAN"
 check "driver and remote gate read the same table" \
    bash -c "grep -q gate_steps.txt '$SCRIPT' && grep -q gate_steps.txt '$HERE/remote_gate.sh'"
 
