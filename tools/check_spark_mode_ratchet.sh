@@ -6,8 +6,9 @@
 # tree: the sources are read at REV, the listed files are also read at BASE for the reintroduction rule.
 # The reader is tools/spark_mode.awk, shared with tools/pre_review.sh.
 #
-# The list is tools/spark_mode_baseline.txt, read from the working tree (not committed yet: decision TG1,
-# the human commits it alone). One repository-relative path per line, sorted
+# The list is tools/spark_mode_baseline.txt, read as the git blob of the scanned revision (REV, HEAD by
+# default), like the sources: a modified but uncommitted list has no effect on the verdict. A list absent
+# or unreadable at REV is a repository error (exit 2). One repository-relative path per line, sorted
 # (LC_ALL=C), unique. Blank lines and lines starting with '#' are ignored. Any other form is a FAIL.
 #
 # Output: one line per file, then a summary:
@@ -143,10 +144,9 @@ emit() {
 
 list_sources "$REV_SHA" > "$WORK/src-rev"
 list_sources "$BASE_SHA" > "$WORK/src-base"
-# The list is read from the working tree (the file under review; it is not yet committed, see the lot's
-# decision TG1). A missing or unreadable list is a repository error: the check never passes without it.
-TOP="$(git rev-parse --show-toplevel)"
-cp "$TOP/$LIST_PATH" "$WORK/list" 2>/dev/null || die "cannot read $LIST_PATH in the working tree"
+# The list is read from the blob at REV (decision O-TG-1), never from the working tree. A missing or
+# unreadable list is a repository error: the check never passes without it.
+git cat-file blob "$REV_SHA:$LIST_PATH" > "$WORK/list" 2>/dev/null || die "cannot read $LIST_PATH at $REV"
 
 # The list: valid entries, in order. A bad line is a BASELINE FAIL and is not an entry.
 declare -A LISTED=()

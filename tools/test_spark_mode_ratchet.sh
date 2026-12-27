@@ -4,7 +4,8 @@
 # Self-test of tools/check_spark_mode_ratchet.sh. Each case builds a throw-away git repository under a
 # temporary directory (the repository of this checkout is never read or written), commits a base on main
 # with a feature branch on top, runs the ratchet against main and checks the output lines and the exit
-# status. The list tools/spark_mode_baseline.txt is read from the working tree of each fixture.
+# status. The list tools/spark_mode_baseline.txt is read as the blob of the scanned revision (HEAD by
+# default), so the cases below also check that an uncommitted change of the list has no effect.
 #
 # Usage: tools/test_spark_mode_ratchet.sh
 # Exit:  0 when every case passes; 1 otherwise.
@@ -201,13 +202,13 @@ run_ratchet --base main
 expect "duplicate entry: BASELINE, FAIL" 1 \
    '^SPARK-MODE BASELINE tools/spark_mode_baseline.txt:3: duplicate entry: libs/demo/src/demo.adb$'
 
-# 13. A list that cannot be read in the working tree is a repository error (exit 2), never a pass.
+# 13. A list absent at the scanned revision (HEAD) is a repository error (exit 2), never a pass.
 new_repo
 rm -f "$REPO/tools/spark_mode_baseline.txt"
-commit_all "chore(demo): drop the list (not committed)"
+commit_all "chore(demo): drop the list"
 run_ratchet --base main
-expect "list not readable: exit 2" 2 \
-   '^check_spark_mode_ratchet: cannot read tools/spark_mode_baseline.txt in the working tree$'
+expect "list absent at HEAD: exit 2" 2 \
+   '^check_spark_mode_ratchet: cannot read tools/spark_mode_baseline.txt at HEAD$'
 
 # 14. An unknown base is a usage error (exit 2).
 new_repo
@@ -215,6 +216,27 @@ commit_all "test: no change"
 run_ratchet --base no-such-ref
 expect "unknown base: exit 2" 2 \
    "^check_spark_mode_ratchet: 'no-such-ref' is not a commit$"
+
+# 15. An uncommitted change of the list has no effect: the list is read at HEAD, so demo.adb stays listed
+# (an emptied working-tree list would make it NEW).
+new_repo
+commit_all "test: no change"
+printf '# fixture list, emptied in the working tree only\n' > "$REPO/tools/spark_mode_baseline.txt"
+run_ratchet --base main
+expect "uncommitted list change ignored: LISTED, PASS" 0 \
+   '^SPARK-MODE LISTED libs/demo/src/demo.adb: package body, line 1' \
+   "$(summary 1 1 0 0 PASS)"
+
+# 16. A list absent at the scanned revision (--rev main, where it was never committed) is exit 2; the
+# message names that revision.
+new_repo
+git -C "$REPO" checkout -q main
+git -C "$REPO" rm -q tools/spark_mode_baseline.txt
+git -C "$REPO" commit -q -s -m "chore(demo): drop the list on main"
+git -C "$REPO" checkout -q feature
+run_ratchet --base main --rev main
+expect "list absent at --rev main: exit 2" 2 \
+   '^check_spark_mode_ratchet: cannot read tools/spark_mode_baseline.txt at main$'
 
 if [[ $failures -ne 0 ]]; then
    echo "test_spark_mode_ratchet: $failures of $case_no case(s) failed" >&2
