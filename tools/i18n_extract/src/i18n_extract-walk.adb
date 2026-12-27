@@ -170,7 +170,8 @@ package body I18n_Extract.Walk is
 
    function Classification (Name : String) return Consultation_Kind;
    --  Map a canonical callee name onto the consultation it is, when it is
-   --  one of the four Call_Sites helpers.
+   --  one of the Call_Sites consultations: Tr, Tr_Template (or Tr_Text) and
+   --  Tr_Plural (or Tr_Text_Plural).
    --  @param Name The canonical callee name
    --  @return The consultation, or R_None
 
