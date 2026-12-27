@@ -18,9 +18,9 @@
 --    @relation(FUNC-HOOK-007) -- Hook composition and deterministic ordering
 
 with Aclida.CLI.Diagnostics;
+with String_Types;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Recording;
-with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Translator_Failure;
 
 package body Aclida.CLI.Hooks is
@@ -29,6 +29,14 @@ package body Aclida.CLI.Hooks is
 
    use type Hook_Handle.Invocation_Status;
    use type Ctx.Write_Count;
+
+   Empty_Text : constant Callback_Text := (Stored => Aclida.UTF_8_Storage.To_Stored (""));
+
+   function Text_Of (Text : Aclida.UTF_8.UTF_8_String) return Callback_Text
+   is (Stored => Aclida.UTF_8_Storage.To_Stored (Text));
+
+   function Value (Item : Callback_Text) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Stored));
 
    ---------------------------------------------------------------------------
    --  Hook_Vector Operations
@@ -165,8 +173,8 @@ package body Aclida.CLI.Hooks is
       Hook_Ctx          : in out Hook_Context;
       Result            : out Hook_Result;
       Raised            : out Boolean;
-      Exception_Name    : out String_Type;
-      Exception_Message : out String_Type)
+      Exception_Name    : out Aclida.UTF_8_Storage.Stored_String;
+      Exception_Message : out Aclida.UTF_8_Storage.Stored_String)
    with SPARK_Mode => Off
    is
       Status           : Hook_Handle.Invocation_Status;
@@ -195,8 +203,9 @@ package body Aclida.CLI.Hooks is
       case E.Kind is
          when Legacy_Pre_Hook  =>
             Legacy_Pre_Hook_Handle.Callbacks.Run (E.Legacy_Pre, Context, Legacy_Raised, Raw_Pre_Name, Raw_Pre_Message);
-            Exception_Name := To_String_Type (Legacy_Pre_Hook_Handle.Callbacks.Value (Raw_Pre_Name));
-            Exception_Message := To_String_Type (Legacy_Pre_Hook_Handle.Callbacks.Value (Raw_Pre_Message));
+            Exception_Name := Aclida.UTF_8_Storage.To_Stored (Legacy_Pre_Hook_Handle.Callbacks.Value (Raw_Pre_Name));
+            Exception_Message :=
+              Aclida.UTF_8_Storage.To_Stored (Legacy_Pre_Hook_Handle.Callbacks.Value (Raw_Pre_Message));
             if Legacy_Raised then
                Raised := True;
                Result := Hook_Error;
@@ -207,8 +216,9 @@ package body Aclida.CLI.Hooks is
          when Legacy_Post_Hook =>
             Legacy_Post_Hook_Handle.Callbacks.Run
               (E.Legacy_Post, Context, Legacy_Raised, Raw_Post_Name, Raw_Post_Message);
-            Exception_Name := To_String_Type (Legacy_Post_Hook_Handle.Callbacks.Value (Raw_Post_Name));
-            Exception_Message := To_String_Type (Legacy_Post_Hook_Handle.Callbacks.Value (Raw_Post_Message));
+            Exception_Name := Aclida.UTF_8_Storage.To_Stored (Legacy_Post_Hook_Handle.Callbacks.Value (Raw_Post_Name));
+            Exception_Message :=
+              Aclida.UTF_8_Storage.To_Stored (Legacy_Post_Hook_Handle.Callbacks.Value (Raw_Post_Message));
             if Legacy_Raised then
                Raised := True;
                Result := Hook_Error;
@@ -216,8 +226,8 @@ package body Aclida.CLI.Hooks is
 
          when Named_Hook       =>
             Hook_Handle.Callbacks.Invoke (E.Hook, Context, Hook_Ctx, Result, Status, Raw_Hook_Name, Raw_Hook_Message);
-            Exception_Name := To_String_Type (Hook_Handle.Callbacks.Value (Raw_Hook_Name));
-            Exception_Message := To_String_Type (Hook_Handle.Callbacks.Value (Raw_Hook_Message));
+            Exception_Name := Aclida.UTF_8_Storage.To_Stored (Hook_Handle.Callbacks.Value (Raw_Hook_Name));
+            Exception_Message := Aclida.UTF_8_Storage.To_Stored (Hook_Handle.Callbacks.Value (Raw_Hook_Message));
             Raised := Status = Hook_Handle.Raised;
       end case;
 
@@ -267,74 +277,59 @@ package body Aclida.CLI.Hooks is
    end Hook_Point_Name_Text;
 
    --  Diagnostic for a rejection whose hook set no message: a generic one
-   --  naming the point.  SPARK_Mode Off: it builds an unbounded String_Type
-   --  through the anystrings seam and consults the translation seam.
-   function Default_Hook_Error_Message (Point : Hook_Point_Name) return String_Type
+   --  naming the point.  SPARK_Mode Off: it consults the translation seam.
+   function Default_Hook_Error_Message (Point : Hook_Point_Name) return Aclida.UTF_8.UTF_8_String
    with SPARK_Mode => Off;
 
-   function Default_Hook_Error_Message (Point : Hook_Point_Name) return String_Type is
-      Point_Name : constant String_Type := To_String_Type (Hook_Point_Name_Text (Point));
+   function Default_Hook_Error_Message (Point : Hook_Point_Name) return Aclida.UTF_8.UTF_8_String is
+      Point_Name : constant String := Hook_Point_Name_Text (Point);
    begin
       return
-        String_Types.To_String_Type
-          (I18n_Calls.Tr_Template
-             (Msgid   => "a hook stopped the run at {0}",
-              Ctxt    => "error",
-              Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Point_Name))],
-              Default =>
-                Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type ("a hook stopped the run at ") & Point_Name)));
+        I18n_Calls.Tr_Template
+          (Msgid   => "a hook stopped the run at {0}",
+           Ctxt    => "error",
+           Params  => [1 => I18n_Calls.To_Param (Point_Name)],
+           Default => "a hook stopped the run at " & Point_Name);
    end Default_Hook_Error_Message;
 
    --  Message of a hook that propagated an exception (ADR-0042, § 3): the
    --  point, the exception name and its message.  The caller reports it as
    --  the callback-error internal error with exit code 3.  SPARK_Mode Off: it
-   --  builds an unbounded String_Type through the translation seam.
+   --  goes through the translation seam.
    function Raised_Hook_Message
-     (Point : Hook_Point_Name; Exception_Name, Exception_Message : String_Type) return String_Type
+     (Point : Hook_Point_Name; Exception_Name, Exception_Message : Aclida.UTF_8.UTF_8_String)
+      return Aclida.UTF_8.UTF_8_String
    with SPARK_Mode => Off;
 
    function Raised_Hook_Message
-     (Point : Hook_Point_Name; Exception_Name, Exception_Message : String_Type) return String_Type
+     (Point : Hook_Point_Name; Exception_Name, Exception_Message : Aclida.UTF_8.UTF_8_String)
+      return Aclida.UTF_8.UTF_8_String
    is
-      Point_Name : constant String_Type := To_String_Type (Hook_Point_Name_Text (Point));
+      Point_Name : constant String := Hook_Point_Name_Text (Point);
    begin
       return
-        String_Types.To_String_Type
-          (I18n_Calls.Tr_Template
-             (Msgid   => "the hook at {0} raised the exception '{1}': {2}",
-              Ctxt    => "error",
-              Params  =>
-                [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Point_Name)),
-                 2 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Name)),
-                 3 =>
-                   I18n_Calls.To_Param
-                     (Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Message)))],
-              Default =>
-                Aclida.CLI.Text_Seam.Message_Text_Of
-                  (To_String_Type ("the hook at ")
-                   & Point_Name
-                   & To_String_Type (" raised the exception '")
-                   & Exception_Name
-                   & To_String_Type ("': ")
-                   & Exception_Message)));
+        I18n_Calls.Tr_Template
+          (Msgid   => "the hook at {0} raised the exception '{1}': {2}",
+           Ctxt    => "error",
+           Params  =>
+             [1 => I18n_Calls.To_Param (Point_Name),
+              2 => I18n_Calls.To_Param (Exception_Name),
+              3 => I18n_Calls.To_Param (Aclida.CLI.I18n.Call_Sites.Opaque (Exception_Message))],
+           Default =>
+             "the hook at " & Point_Name & " raised the exception '" & Exception_Name & "': " & Exception_Message);
    end Raised_Hook_Message;
 
    --  The text of a rejection or a short-circuit at a point (review of c51982c, point 2): the message the hook
    --  supplied during its own invocation (it wrote an error, which moved the write count), else the default text of
    --  the point. A message of an earlier hook or of the run is never reported as this hook's.
    function Rejection_Text
-     (Context : Ctx.Execution_Context; Writes_Before : Ctx.Write_Count; Hook_Point : Hook_Point_Name) return String_Type
-   is
-      Text : String_Type := Empty_String;
+     (Context : Ctx.Execution_Context; Writes_Before : Ctx.Write_Count; Hook_Point : Hook_Point_Name)
+      return Aclida.UTF_8.UTF_8_String is
    begin
-      if Ctx.Error_Write_Count (Context) /= Writes_Before then
-         Text := To_String_Type (Ctx.Get_Last_Error_Message (Context));
+      if Ctx.Error_Write_Count (Context) /= Writes_Before and then Ctx.Get_Last_Error_Message (Context)'Length > 0 then
+         return Ctx.Get_Last_Error_Message (Context);
       end if;
-
-      if Length (Text) = 0 then
-         Text := Default_Hook_Error_Message (Hook_Point);
-      end if;
-      return Text;
+      return Default_Hook_Error_Message (Hook_Point);
    end Rejection_Text;
 
    procedure Execute_Hooks_At_Point
@@ -343,13 +338,13 @@ package body Aclida.CLI.Hooks is
       Command_Id : Cmd.Command_Id;
       Context    : in out Ctx.Execution_Context;
       Outcome    : out Hook_Outcome;
-      Error_Msg  : out String_Type;
+      Error_Msg  : out Callback_Text;
       Scope      : Hook_Scope := All_Scopes)
    is
       Category : constant Hook_Point_Category := Hook_Point_Descriptors (Hook_Point).Category;
    begin
       Outcome := Outcome_Continue;
-      Error_Msg := Empty_String;
+      Error_Msg := Empty_Text;
 
       --  One Hook_Context for the whole point, shared by every hook, and
       --  discarded when the point completes (llr_3_hooks.5).
@@ -357,8 +352,8 @@ package body Aclida.CLI.Hooks is
          Hook_Ctx      : Hook_Context := Hook_Context_Vectors.Empty_Vector (Max_Hook_Context_Entries);
          Result        : Hook_Result;
          Raised        : Boolean;
-         Exc_Name      : String_Type;
-         Exc_Msg       : String_Type;
+         Exc_Name      : Aclida.UTF_8_Storage.Stored_String;
+         Exc_Msg       : Aclida.UTF_8_Storage.Stored_String;
          --  Whether a failure was recorded before this hook ran (first failure wins).
          Failed_Before : Boolean;
          --  The error write count before this hook ran (see Rejection_Text).
@@ -392,7 +387,10 @@ package body Aclida.CLI.Hooks is
                --  never a normal Hook_Error path (ADR-0042, § 3).
                if Raised then
                   Outcome := Outcome_Callback_Raised;
-                  Error_Msg := Raised_Hook_Message (Hook_Point, Exc_Name, Exc_Msg);
+                  Error_Msg :=
+                    Text_Of
+                      (Raised_Hook_Message
+                         (Hook_Point, Aclida.UTF_8_Storage.Value (Exc_Name), Aclida.UTF_8_Storage.Value (Exc_Msg)));
                   return;
                end if;
 
@@ -405,11 +403,13 @@ package body Aclida.CLI.Hooks is
                         if Failed_Before then
                            Outcome := Outcome_Rejected_After_Failure;
                            --  The rejection's text is reported once, after the recorded failure.
-                           Ctx.Append_Failure_Text (Context, Rejection_Text (Context, Writes_Before, Hook_Point));
+                           Ctx.Append_Failure_Text
+                             (Context,
+                              String_Types.To_String_Type (Rejection_Text (Context, Writes_Before, Hook_Point)));
                         else
                            Outcome := Outcome_Error;
                         end if;
-                        Error_Msg := Rejection_Text (Context, Writes_Before, Hook_Point);
+                        Error_Msg := Text_Of (Rejection_Text (Context, Writes_Before, Hook_Point));
                         return;
                      elsif Result = Hook_Short_Circuit then
                         --  A terminating Short_Circuit always carries a
@@ -417,7 +417,7 @@ package body Aclida.CLI.Hooks is
                         --  it set one, else the generic point message
                         --  (Q11-a, llr_3_hooks.4/.14).
                         Outcome := Outcome_Short_Circuit;
-                        Error_Msg := Rejection_Text (Context, Writes_Before, Hook_Point);
+                        Error_Msg := Text_Of (Rejection_Text (Context, Writes_Before, Hook_Point));
                         return;
                      end if;
 
@@ -428,14 +428,14 @@ package body Aclida.CLI.Hooks is
                      --  reports it as a warning, llr_3_hooks.12).
                      if Result = Hook_Error and then Outcome = Outcome_Continue then
                         Outcome := Outcome_Error;
-                        Error_Msg := Rejection_Text (Context, Writes_Before, Hook_Point);
+                        Error_Msg := Text_Of (Rejection_Text (Context, Writes_Before, Hook_Point));
                      end if;
 
                   when Guaranteed        =>
                      --  Stop only on Hook_Error; Short_Circuit = Continue
                      if Result = Hook_Error then
                         Outcome := Outcome_Error;
-                        Error_Msg := Rejection_Text (Context, Writes_Before, Hook_Point);
+                        Error_Msg := Text_Of (Rejection_Text (Context, Writes_Before, Hook_Point));
                         return;
                      end if;
                end case;

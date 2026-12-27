@@ -243,7 +243,7 @@ is
       Command_Id : Cmd.Command_Id;
       Context    : in out Ctx.Execution_Context;
       Outcome    : out Hks.Hook_Outcome;
-      Error_Msg  : out String_Type;
+      Error_Msg  : out Hks.Callback_Text;
       Scope      : Hks.Hook_Scope := Hks.All_Scopes)
    with Pre => Ctx.Has_Command (Context);
 

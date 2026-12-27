@@ -16,7 +16,9 @@ with Aclida.CLI.Handler_Handle.Callbacks;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Recording;
 with Aclida.CLI.Translator_Failure;
-with String_Types;
+with Aclida.UTF_8;
+with Aclida.UTF_8.Substitution;
+with Aclida.UTF_8_Storage;
 
 package body Aclida.CLI.Middleware_Chain.Callbacks
   with SPARK_Mode => Off
@@ -30,6 +32,12 @@ is
    use type Mach.Observed;
    use type Mach.Restore_Choice;
 
+   --  The stored text of an exception name or message. Octets that are not UTF-8 are repaired by Message_Text
+   --  (within the conversion limit); nothing raises.
+   function Stored_Text (Octets : String) return Aclida.UTF_8_Storage.Stored_String
+   is (Aclida.UTF_8_Storage.To_Stored
+         (Aclida.CLI.Text_Seam.Message_Text (Octets, Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)));
+
    function To_Handle (Middleware : Middleware_Procedure) return Handle is
    begin
       return Handle (Middleware);
@@ -38,55 +46,51 @@ is
    --  The message of a middleware that raised: the command, and the exception
    --  name and message (the predicate and hook messages have the same shape).
    function Middleware_Raised_Text
-     (Context : Ctx.Execution_Context; Exception_Name, Exception_Message : String_Type) return String_Type
+     (Context : Ctx.Execution_Context; Exception_Name, Exception_Message : Aclida.UTF_8.UTF_8_String)
+      return Aclida.UTF_8.UTF_8_String
    is
-      Command_Name : constant String_Type := To_String_Type (Cmd.Get_Name (Context.Command_Definition));
+      Command_Name : constant Aclida.UTF_8.UTF_8_String := Cmd.Get_Name (Context.Command_Definition);
    begin
       return
-        String_Types.To_String_Type
-          (I18n_Calls.Tr_Template
-             (Msgid   => "the middleware of the command '{0}' raised the exception '{1}': {2}",
-              Ctxt    => "error",
-              Params  =>
-                [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Command_Name)),
-                 I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Name)),
-                 I18n_Calls.To_Param
-                   (Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Message)))],
-              Default =>
-                Aclida.CLI.Text_Seam.Message_Text_Of
-                  (To_String_Type ("the middleware of the command '")
-                   & Command_Name
-                   & To_String_Type ("' raised the exception '")
-                   & Exception_Name
-                   & To_String_Type ("': ")
-                   & Exception_Message)));
+        I18n_Calls.Tr_Template
+          (Msgid   => "the middleware of the command '{0}' raised the exception '{1}': {2}",
+           Ctxt    => "error",
+           Params  =>
+             [I18n_Calls.To_Param (Command_Name),
+              I18n_Calls.To_Param (Exception_Name),
+              I18n_Calls.To_Param (Aclida.CLI.I18n.Call_Sites.Opaque (Exception_Message))],
+           Default =>
+             "the middleware of the command '"
+             & Command_Name
+             & "' raised the exception '"
+             & Exception_Name
+             & "': "
+             & Exception_Message);
    end Middleware_Raised_Text;
 
    --  The message of a handler that raised: the command, and the exception
    --  name and message (ADR-0042, layer 4).
    function Handler_Raised_Text
-     (Context : Ctx.Execution_Context; Exception_Name, Exception_Message : String_Type) return String_Type
+     (Context : Ctx.Execution_Context; Exception_Name, Exception_Message : Aclida.UTF_8.UTF_8_String)
+      return Aclida.UTF_8.UTF_8_String
    is
-      Command_Name : constant String_Type := To_String_Type (Cmd.Get_Name (Context.Command_Definition));
+      Command_Name : constant Aclida.UTF_8.UTF_8_String := Cmd.Get_Name (Context.Command_Definition);
    begin
       return
-        String_Types.To_String_Type
-          (I18n_Calls.Tr_Template
-             (Msgid   => "the handler of the command '{0}' raised the exception '{1}': {2}",
-              Ctxt    => "error",
-              Params  =>
-                [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Command_Name)),
-                 I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Name)),
-                 I18n_Calls.To_Param
-                   (Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.CLI.Text_Seam.Message_Text_Of (Exception_Message)))],
-              Default =>
-                Aclida.CLI.Text_Seam.Message_Text_Of
-                  (To_String_Type ("the handler of the command '")
-                   & Command_Name
-                   & To_String_Type ("' raised the exception '")
-                   & Exception_Name
-                   & To_String_Type ("': ")
-                   & Exception_Message)));
+        I18n_Calls.Tr_Template
+          (Msgid   => "the handler of the command '{0}' raised the exception '{1}': {2}",
+           Ctxt    => "error",
+           Params  =>
+             [I18n_Calls.To_Param (Command_Name),
+              I18n_Calls.To_Param (Exception_Name),
+              I18n_Calls.To_Param (Aclida.CLI.I18n.Call_Sites.Opaque (Exception_Message))],
+           Default =>
+             "the handler of the command '"
+             & Command_Name
+             & "' raised the exception '"
+             & Exception_Name
+             & "': "
+             & Exception_Message);
    end Handler_Raised_Text;
 
    --  The driver's own calls to the machine, to the observation and to the chain. A contract of one of them that the
@@ -191,8 +195,8 @@ is
       Before_Diag    : Diag.Diagnostic_List;
       Before_Guard   : Boolean;
       Is_Handler     : Boolean;
-      Exception_Name : String_Type;
-      Exception_Text : String_Type)
+      Exception_Name : Aclida.UTF_8_Storage.Stored_String;
+      Exception_Text : Aclida.UTF_8_Storage.Stored_String)
    is
       Restore : Mach.Restore_Choice;
       First   : constant Boolean := not Next.Run.Raised;
@@ -213,9 +217,21 @@ is
       if First then
          Next.Recording := True;
          if Is_Handler then
-            Next.Raised_Message := Handler_Raised_Text (Context, Exception_Name, Exception_Text);
+            Next.Raised_Message :=
+              (Stored =>
+                 Aclida.UTF_8_Storage.To_Stored
+                   (Handler_Raised_Text
+                      (Context,
+                       Aclida.UTF_8_Storage.Value (Exception_Name),
+                       Aclida.UTF_8_Storage.Value (Exception_Text))));
          else
-            Next.Raised_Message := Middleware_Raised_Text (Context, Exception_Name, Exception_Text);
+            Next.Raised_Message :=
+              (Stored =>
+                 Aclida.UTF_8_Storage.To_Stored
+                   (Middleware_Raised_Text
+                      (Context,
+                       Aclida.UTF_8_Storage.Value (Exception_Name),
+                       Aclida.UTF_8_Storage.Value (Exception_Text))));
          end if;
          Next.Raised_State := Context.State;
          Next.Recording := False;
@@ -232,8 +248,8 @@ is
       Before_Diag  : constant Diag.Diagnostic_List := Diag.Reported;
       Before_Guard : constant Boolean := Aclida.CLI.Translator_Failure.Translator_Disabled;
       Failed       : Boolean := False;
-      Name         : String_Type := Empty_String;
-      Text         : String_Type := Empty_String;
+      Name         : Aclida.UTF_8_Storage.Stored_String;
+      Text         : Aclida.UTF_8_Storage.Stored_String;
    begin
       begin
          Middleware.all (Context, Next);
@@ -256,8 +272,8 @@ is
             end if;
             pragma Annotate (Xcov, Exempt_Off);
             Failed := True;
-            Name := To_String_Type (Ada.Exceptions.Exception_Name (Error));
-            Text := To_String_Type (Ada.Exceptions.Exception_Message (Error));
+            Name := Stored_Text (Ada.Exceptions.Exception_Name (Error));
+            Text := Stored_Text (Ada.Exceptions.Exception_Message (Error));
       end;
 
       if Failed then
@@ -276,8 +292,8 @@ is
       Before_Diag  : constant Diag.Diagnostic_List := Diag.Reported;
       Before_Guard : constant Boolean := Aclida.CLI.Translator_Failure.Translator_Disabled;
       Failed       : Boolean := False;
-      Name         : String_Type := Empty_String;
-      Text         : String_Type := Empty_String;
+      Name         : Aclida.UTF_8_Storage.Stored_String;
+      Text         : Aclida.UTF_8_Storage.Stored_String;
    begin
       begin
          Handler_Handle.Callbacks.Invoke (Next.Handler, Context);
@@ -286,8 +302,8 @@ is
             raise;
          when Error : others =>
             Failed := True;
-            Name := To_String_Type (Ada.Exceptions.Exception_Name (Error));
-            Text := To_String_Type (Ada.Exceptions.Exception_Message (Error));
+            Name := Stored_Text (Ada.Exceptions.Exception_Name (Error));
+            Text := Stored_Text (Ada.Exceptions.Exception_Message (Error));
       end;
 
       if Failed then

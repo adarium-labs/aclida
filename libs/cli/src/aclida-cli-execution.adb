@@ -178,7 +178,7 @@ is
       Command_Id : Cmd.Command_Id;
       Context    : in out Ctx.Execution_Context;
       Outcome    : out Hks.Hook_Outcome;
-      Error_Msg  : out String_Type;
+      Error_Msg  : out Hks.Callback_Text;
       Scope      : Hks.Hook_Scope := Hks.All_Scopes) is
    begin
       Hks.Execute_Hooks_At_Point (Engine.Hooks, Hook_Point, Command_Id, Context, Outcome, Error_Msg, Scope);
@@ -459,7 +459,7 @@ is
 
          if Mw_Chain.Has_Raised (Chain) then
             Mw_Raised := True;
-            Mw_Message := Chain.Raised_Message;
+            Mw_Message := To_String_Type (Mw_Chain.Value (Chain.Raised_Message));
             Mw_Result := Raised_Outcome (Context, Chain.Raised_State, Mw_Message);
             Adopt_Raised_State (Context, Chain.Raised_State, Mw_Result);
          end if;
@@ -552,8 +552,9 @@ is
 
       --  The pre-handler hooks. A rejection after a failure keeps the failure; a raising hook is the run's raise.
       procedure Pre_Hooks is
-         Outcome : Hks.Hook_Outcome;
-         Msg     : String_Type;
+         Outcome      : Hks.Hook_Outcome;
+         Msg          : String_Type;
+         Hook_Message : Hks.Callback_Text;
       begin
          Ctx.Set_Phase (Context, Ctx.Phase_Pre_Hooks);
          --  The hook flag of the context is the machine's indication (llr_1_cmd.46): set before the hooks run.
@@ -564,7 +565,8 @@ is
             Command_Id => Command_Id,
             Context    => Context,
             Outcome    => Outcome,
-            Error_Msg  => Msg);
+            Error_Msg  => Hook_Message);
+         Msg := To_String_Type (Hks.Value (Hook_Message));
          Mw_Callbacks.Drive_Report_Hooks
            (Chain.Run, Machine_Outcome (Outcome), Obs.Observe (Context), Length (Msg) > 0);
 
@@ -603,8 +605,9 @@ is
       --  The post-handler hooks, then the end of the run. The status is the machine's; the messages are the
       --  driver's (the raise, the hook, the failure recorded below).
       procedure Post_Hooks is
-         Outcome : Hks.Hook_Outcome;
-         Msg     : String_Type;
+         Outcome      : Hks.Hook_Outcome;
+         Msg          : String_Type;
+         Hook_Message : Hks.Callback_Text;
       begin
          --  The hook flag of the context is the machine's indication (llr_1_cmd.46): set before the hooks run.
          Context.State.In_Hook := Chain.Run.In_Hook;
@@ -614,7 +617,8 @@ is
             Command_Id => Command_Id,
             Context    => Context,
             Outcome    => Outcome,
-            Error_Msg  => Msg);
+            Error_Msg  => Hook_Message);
+         Msg := To_String_Type (Hks.Value (Hook_Message));
          Mw_Callbacks.Drive_Report_Hooks
            (Chain.Run, Machine_Outcome (Outcome), Obs.Observe (Context), Length (Msg) > 0);
 

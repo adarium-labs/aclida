@@ -823,6 +823,13 @@ package body Aclida.CLI.Commands.Root_Command is
       Raised.all := True;
    end Report_Raised_Hook;
 
+   --  The same, for the text a hook point returned.
+   procedure Report_Raised_Hook (Error_Msg : Hks.Callback_Text; Raised : access Boolean) is
+   begin
+      Emit_Diagnostic (Diag.Error ("callback-error", Hks.Value (Error_Msg)));
+      Raised.all := True;
+   end Report_Raised_Hook;
+
    --  Render every diagnostic of List, sorted by position, on the active
    --  stderr sink.  @relation(FUNC-DIAG-006)
    procedure Emit_Diagnostics (List : Diag.Diagnostic_List) is
@@ -1005,6 +1012,12 @@ package body Aclida.CLI.Commands.Root_Command is
       Emit_Diagnostic (Diag.Error ("hook-error", Aclida.CLI.Text_Seam.Message_Text_Of (Error_Msg)));
    end Emit_Hook_Rejection;
 
+   --  The same, for the text a hook point returned.
+   procedure Emit_Hook_Rejection (Error_Msg : Hks.Callback_Text) is
+   begin
+      Emit_Diagnostic (Diag.Error ("hook-error", Hks.Value (Error_Msg)));
+   end Emit_Hook_Rejection;
+
    --  The current run's argument vector, space-joined (program name first),
    --  as exposed to error hooks under metadata key "argument-vector"
    --  (ADR-0030: a diagnostic is data for a second consumer).
@@ -1026,8 +1039,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  On_Command_Not_Found, On_Finalize): a warning naming the point and the
    --  hook's message, while every hook keeps running and the exit code is
    --  unchanged (llr_3_hooks.12, Q11-c).
-   procedure Emit_Hook_Point_Warning (Point : Hks.Hook_Point_Name; Error_Msg : String_Type) is
-      Point_Name : constant String_Type := To_String_Type (Hks.Hook_Point_Name_Text (Point));
+   procedure Emit_Hook_Point_Warning (Point : Hks.Hook_Point_Name; Error_Msg : Hks.Callback_Text) is
+      Point_Name : constant String := Hks.Hook_Point_Name_Text (Point);
    begin
       Emit_Diagnostic
         (Diag.Warning
@@ -1036,14 +1049,9 @@ package body Aclida.CLI.Commands.Root_Command is
               (Msgid   => "a hook at {0} reported an error: {1}",
                Ctxt    => "warning",
                Params  =>
-                 [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Point_Name)),
-                  2 => I18n_Calls.To_Param (I18n_Calls.Opaque (Aclida.CLI.Text_Seam.Message_Text_Of (Error_Msg)))],
-               Default =>
-                 Aclida.CLI.Text_Seam.Message_Text_Of
-                   (To_String_Type ("a hook at ")
-                    & Point_Name
-                    & To_String_Type (" reported an error: ")
-                    & Error_Msg))));
+                 [1 => I18n_Calls.To_Param (Point_Name),
+                  2 => I18n_Calls.To_Param (I18n_Calls.Opaque (Hks.Value (Error_Msg)))],
+               Default => "a hook at " & Point_Name & " reported an error: " & Hks.Value (Error_Msg))));
    end Emit_Hook_Point_Warning;
 
    function Find_Category_Priority_Index
@@ -7865,7 +7873,7 @@ package body Aclida.CLI.Commands.Root_Command is
             then Ctx.Create_Context (Cmd.Command_Id (Command_Id), Path)
             else Ctx.Create_Context);
          Outcome      : Hks.Hook_Outcome;
-         Outcome_Msg  : String_Type;
+         Outcome_Msg  : Hks.Callback_Text;
       begin
          --  The context is fresh (Metadata_Count = 0 < Max_Metadata): the argument vector is stored first,
          --  while the count is known from its creation.
@@ -8115,7 +8123,7 @@ package body Aclida.CLI.Commands.Root_Command is
       declare
          Init_Context : aliased Ctx.Execution_Context := Ctx.Create_Context;
          Outcome      : Hks.Hook_Outcome;
-         Error_Msg    : String_Type;
+         Error_Msg    : Hks.Callback_Text;
       begin
          Ctx.Set_Command_Name (Init_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
          Hks.Execute_Hooks_At_Point
@@ -8575,7 +8583,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Resolved_Cmd_Id /= Root_Cmd.Root_Id then
                         declare
                            Init_Outcome   : Hks.Hook_Outcome;
-                           Init_Error_Msg : String_Type;
+                           Init_Error_Msg : Hks.Callback_Text;
                         begin
                            Hks.Execute_Hooks_At_Point
                              (Hooks      => Root_Cmd.Engine.Hooks,
@@ -8752,7 +8760,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-003)
                         declare
                            Outcome   : Hks.Hook_Outcome;
-                           Error_Msg : String_Type;
+                           Error_Msg : Hks.Callback_Text;
                         begin
                            Hks.Execute_Hooks_At_Point
                              (Hooks      => Root_Cmd.Engine.Hooks,
@@ -8763,10 +8771,14 @@ package body Aclida.CLI.Commands.Root_Command is
                               Error_Msg  => Error_Msg);
                            if Outcome = Hks.Outcome_Callback_Raised then
                               Pending_Failure :=
-                                (Post_Parse_Hook_Raised, Error_Msg, Aclida.CLI.Recording.Take_Sequence);
+                                (Post_Parse_Hook_Raised,
+                                 To_String_Type (Hks.Value (Error_Msg)),
+                                 Aclida.CLI.Recording.Take_Sequence);
                            elsif Outcome /= Hks.Outcome_Continue then
                               Pending_Failure :=
-                                (Post_Parse_Hook_Rejected, Error_Msg, Aclida.CLI.Recording.Take_Sequence);
+                                (Post_Parse_Hook_Rejected,
+                                 To_String_Type (Hks.Value (Error_Msg)),
+                                 Aclida.CLI.Recording.Take_Sequence);
                            end if;
                         end;
                      end if;
@@ -9495,7 +9507,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  On_Validation_Failure hooks (FUNC-HOOK-003)
                         declare
                            Outcome   : Hks.Hook_Outcome;
-                           Error_Msg : String_Type;
+                           Error_Msg : Hks.Callback_Text;
                         begin
                            Hks.Execute_Hooks_At_Point
                              (Hooks      => Root_Cmd.Engine.Hooks,
@@ -9525,7 +9537,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  On_Validation_Success hooks (FUNC-HOOK-002)
                      declare
                         Outcome   : Hks.Hook_Outcome;
-                        Error_Msg : String_Type;
+                        Error_Msg : Hks.Callback_Text;
                      begin
                         Hks.Execute_Hooks_At_Point
                           (Hooks      => Root_Cmd.Engine.Hooks,
@@ -9575,7 +9587,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Fires on all paths after handler completes
                      declare
                         Outcome   : Hks.Hook_Outcome;
-                        Error_Msg : String_Type;
+                        Error_Msg : Hks.Callback_Text;
                      begin
                         --  Claim finalization before invoking the hooks
                         --  (RRD-F1): a raising hook must not let Run_With_Argv
@@ -9776,7 +9788,7 @@ package body Aclida.CLI.Commands.Root_Command is
             declare
                Fin_Context : Ctx.Execution_Context := Ctx.Create_Context;
                Outcome     : Hks.Hook_Outcome;
-               Error_Msg   : String_Type;
+               Error_Msg   : Hks.Callback_Text;
             begin
                Ctx.Set_Command_Name (Fin_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
                --  This context is built from the run's exit code and last error, because

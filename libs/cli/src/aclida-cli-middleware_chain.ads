@@ -37,12 +37,14 @@
 --  SPARK Status:     Spec and value operations analysed; the full view of
 --                    Handle is Off.
 
-with String_Types; use String_Types;
 with Aclida.CLI.Context;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Execution_Machine;
 with Aclida.CLI.Handler_Handle;
+with Aclida.UTF_8;
 with Aclida_Cli_Config;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Middleware_Chain
   with SPARK_Mode
@@ -71,6 +73,17 @@ is
 
    Empty_Snapshot : constant Diagnostic_Snapshot;
 
+   --  Raised_Text - The message of the first raise of a run (ADR-0045 A9). Its
+   --  full view is one Stored_String. There is no public constructor: the
+   --  driver fills it, and Value reads it.
+   type Raised_Text is private;
+
+   No_Raised_Text : constant Raised_Text;
+
+   --  The UTF-8 text of Item, a copy of its octets.
+   function Value (Item : Raised_Text) return Aclida.UTF_8.UTF_8_String
+   with Global => null;
+
    --  The continuation of one run. Run is the machine of the run; Mws, Count and
    --  Handler are the middleware and the handler of the stage running now; the
    --  rest are the driver's: the message and the state of the first raise, and
@@ -84,7 +97,7 @@ is
       --  built, then the machine records the raise). A failure in there is not a
       --  middleware failure: every enclosing frame re-raises it (ADR-0042, layer 4).
       Recording        : Boolean := False;
-      Raised_Message   : String_Type := Empty_String;
+      Raised_Message   : Raised_Text := No_Raised_Text;
       --  The state of the first raise, as the raising frame restored it: the
       --  outcome of the raise is decided on it (first failure wins, llr_1_cmd.22).
       Raised_State     : Ctx.Execution_State :=
@@ -134,6 +147,15 @@ private
 
    function Is_Null (Item : Handle) return Boolean
    is (Item = null);
+
+   type Raised_Text is record
+      Stored : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   No_Raised_Text : constant Raised_Text := (Stored => Aclida.UTF_8_Storage.To_Stored (""));
+
+   function Value (Item : Raised_Text) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Stored));
 
    type Diagnostic_Snapshot is new Diag.Diagnostic_List;
 

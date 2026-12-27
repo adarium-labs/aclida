@@ -805,7 +805,7 @@ package body Aclida_CLI_Hooks_Tests is
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
-      Err_Msg  : String_Type;
+      Err_Msg  : Hks.Callback_Text;
    begin
       Clear_Order_Log;
       --  Register hooks with priorities 10, 1, 100
@@ -837,7 +837,7 @@ package body Aclida_CLI_Hooks_Tests is
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
-      Err_Msg  : String_Type;
+      Err_Msg  : Hks.Callback_Text;
    begin
       Clear_Order_Log;
       Hks.Register_Global_Hook_In_Vector
@@ -867,7 +867,7 @@ package body Aclida_CLI_Hooks_Tests is
       Hooks_B  : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
-      Err_Msg  : String_Type;
+      Err_Msg  : Hks.Callback_Text;
    begin
       --  Global after per-command, same priority: the global hook must be
       --  inserted before the already-registered per-command hook.
@@ -930,7 +930,7 @@ package body Aclida_CLI_Hooks_Tests is
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
-      Err_Msg  : String_Type;
+      Err_Msg  : Hks.Callback_Text;
    begin
       Reset_Hook_Call_Count;
       Hks.Register_Global_Hook_In_Vector
@@ -960,7 +960,7 @@ package body Aclida_CLI_Hooks_Tests is
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
-      Err_Msg  : String_Type;
+      Err_Msg  : Hks.Callback_Text;
    begin
       Reset_Hook_Call_Count;
       Hks.Register_Global_Hook_In_Vector
@@ -991,7 +991,7 @@ package body Aclida_CLI_Hooks_Tests is
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
-      Err_Msg  : String_Type;
+      Err_Msg  : Hks.Callback_Text;
    begin
       Reset_Hook_Call_Count;
       --  On_Validation_Failure is an Event point
@@ -1021,7 +1021,7 @@ package body Aclida_CLI_Hooks_Tests is
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
-      Err_Msg  : String_Type;
+      Err_Msg  : Hks.Callback_Text;
    begin
       Reset_Hook_Call_Count;
       --  On_Initialize is Guaranteed: Short_Circuit = Continue
@@ -1165,7 +1165,7 @@ package body Aclida_CLI_Hooks_Tests is
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
-      Err_Msg  : String_Type;
+      Err_Msg  : Hks.Callback_Text;
    begin
       Reset_Entry_Kind_Calls;
       Hks.Register_Global_Hook_In_Vector
@@ -1631,7 +1631,7 @@ package body Aclida_CLI_Hooks_Tests is
       Repeated : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Context  : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
-      Err_Msg  : String_Type;
+      Err_Msg  : Hks.Callback_Text;
    begin
       Hook_Context_Seen := To_String_Type ("sentinel");
       Hook_Metadata_Seen := Empty_String;

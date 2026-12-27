@@ -19,7 +19,7 @@ is
       Item.Count := 0;
       Item.Handler := Handler;
       Item.Recording := False;
-      Item.Raised_Message := Empty_String;
+      Item.Raised_Message := No_Raised_Text;
    end Begin_Stage;
 
    procedure Add (Item : in out Chain; Middleware : Handle) is

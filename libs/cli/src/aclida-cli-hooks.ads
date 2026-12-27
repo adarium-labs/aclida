@@ -67,7 +67,7 @@
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 with Aclida_Cli_Config;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command;
@@ -78,6 +78,8 @@ with Aclida.CLI.Legacy_Pre_Hook_Handle;
 with Aclida.CLI.Legacy_Pre_Hook_Handle.Callbacks;
 with Aclida.CLI.Legacy_Post_Hook_Handle;
 with Aclida.CLI.Legacy_Post_Hook_Handle.Callbacks;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Hooks
   with SPARK_Mode
@@ -105,6 +107,15 @@ is
    --  Capacity Constants (canonical declarations in Aclida_Cli_Config)
    --  @relation(FUNC-CONF-001)
    ---------------------------------------------------------------------------
+
+   --  Callback_Text - The diagnostic text of a hook point (ADR-0045 A9). Its
+   --  full view is one Stored_String. There is no public constructor:
+   --  Execute_Hooks_At_Point fills it, and Value reads it.
+   type Callback_Text is private;
+
+   --  The UTF-8 text of Item, a copy of its octets.
+   function Value (Item : Callback_Text) return Aclida.UTF_8.UTF_8_String
+   with Global => null;
 
    --  Maximum number of hooks registered at a single named point.
    --  (canonical: Aclida_Cli_Config.Max_Hooks_Per_Point)
@@ -466,7 +477,7 @@ is
       Command_Id : Cmd.Command_Id;
       Context    : in out Ctx.Execution_Context;
       Outcome    : out Hook_Outcome;
-      Error_Msg  : out String_Type;
+      Error_Msg  : out Callback_Text;
       Scope      : Hook_Scope := All_Scopes);
 
    ---------------------------------------------------------------------------
@@ -507,6 +518,10 @@ is
      (Hooks : Hook_Vector; Hook_Point : Hook_Point_Name; Hook : Hook_Procedure) return Boolean;
 
 private
+
+   type Callback_Text is record
+      Stored : Aclida.UTF_8_Storage.Stored_String;
+   end record;
 
    --  Kind of a registry entry: a named hook, or one of the two legacy
    --  adapters.  The discriminant is defaulted so the type is definite for
