@@ -283,7 +283,11 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   `docs-only` (jobs vides) pour le push dont le dernier commit est ignoré ; table événement → jobs vs ci_plan.sh de
   21c368d2 (39 cas) ; autotest dans `pre-review` (Makefile) + étape `make test-ci-plan` du job CI text-io-gates.
   Écarts : push docs-only avec PR ouverte → HEAD FAST (~6 min) alors que main ne lançait rien (paths-ignore) ;
-  oracle figé sur 21c368d2. Terra r2 à lancer.
+  oracle figé sur 21c368d2.
+- TG4 Terra r2 21369235 : DO NOT SHIP (refus TG4 = 1) P1 docs-only + PR ouverte → FAST ; autotest ne modélisait pas
+  paths-ignore de main. Fix Haiku 11ba734a → 305594e7 + 11da0298 (docs-only avant test PR ; référence main modélisée ;
+  échec prouvé sur b4cf0b71). Terra r3 672a19ca SHIPS 0 finding. TG4 oracle-passed (local).
+- TG6a codeur Haiku 6046643a (retrait R_Tr_Template_ST) lancé 2026-12-27. TG6b (capture normalisée, A-TG-3) ensuite.
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).

@@ -9,9 +9,9 @@ Décisions : notes.md (O-TG-1..8). Questions ouvertes : questions.md.
 | TG1 | Ratchet KI-052 : awk partagé, outil, liste mesurée (commit liste = accord humain), Makefile, pre-review, CI | codeur Haiku 110903e8 ; Terra r1 SHIPS | oracle-passed (local ; VPS à la clôture) | 0 | b9175c31, 27721bba (A-TG-5), ffd1ece8 ; Terra SHIPS ×2 |
 | TG2 | Crates de test : cible Make paramétrée, test-cli = 3 suites, GPR abstrait partagé, config troncature | codeur Haiku ef2cfe9c ; Terra r1 (F1 réfuté, accepté) | oracle-passed (local) | 0 | e66c6dfe..fcaf47e7, test-cli/test RC 0 |
 | TG3 | Étapes de gate test / check-client / 3 sondes dans closing ; preset `fast` = `ci-local-fast coverage` (A-TG-1) ; self-tests | codeur Haiku 034ebd2e ; Terra r1 SHIPS | oracle-passed (local) | 0 | 57802a7e |
-| TG4 | CI plan : dernier commit d'un push (CI GitHub sinon inchangée, A-TG-1) | codeur Haiku | todo | 0 | |
+| TG4 | CI plan : dernier commit d'un push (CI GitHub sinon inchangée, A-TG-1) | Haiku d4ba13e5, d3bc1437, 11ba734a ; Terra r1 SHIPS, r2 DNS, r3 SHIPS | oracle-passed (local) | 1 | c8e0b282, b4cf0b71, 305594e7, 11da0298 |
 | TG5 | Natural'Image Zsh/Fish/PowerShell + tests de régression + golden __complete | Haiku 4e88c740, 71db8bac ; Sonnet 803f30bb ; Terra r1/r2 DNS, r3 SHIPS | in-progress (VPS prove/coverage) | 2 | 1d94edd9, c09ce7f9, 17725b3b | |
-| TG6 | Retrait R_Tr_Template_ST (i18n_extract), POT identique ; capture de preuve normalisée à l'écriture, aucune baseline (A-TG-3) | codeur Haiku | todo | 0 | |
+| TG6 | Retrait R_Tr_Template_ST (i18n_extract), POT identique ; capture de preuve normalisée à l'écriture, aucune baseline (A-TG-3) | Haiku 6046643a (TG6a) | in-progress | 0 | |
 | TG7 | Retrait probe_conversion_seam + libs/cli/probe + scénario aclida_cli.gpr + suffixes + réf. doc (A-TG-2), commit dédié, build + preuve VPS ; local_gate tolère .serena/project.yml signalé (A-TG-4) | codeur Haiku | todo | 0 | |
 | TG8 | Clôture : closing complet + ci-local-fast au VPS, report.md, prêt à merger | runner Haiku | todo | 0 | |
 Clos sans code : U5b-6 (52ab9876), U5b-13 (O-TG-7), exemples alire/config (O-TG-7).
