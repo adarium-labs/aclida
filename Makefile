@@ -94,11 +94,14 @@ CODE_CRATES := \
 # gate. Every test routine of a listed crate must carry a `--@covers` tag.
 # libs/cli/tests/env_read_failure runs on the test build of aclida_cli (ENV_READ_FAILURE_CRATE).
 # libs/cli/tests/validation_truncation runs on a test build of aclida_cli with Max_Collected_Errors = 1 (A-U5b-53-15).
-TEST_CRATES := libs/cli/tests libs/cli/tests/env_read_failure libs/cli/tests/validation_truncation \
+# The three AUnit suites of libs/cli (test-cli): the library's tests crate and the two test builds of aclida_cli.
+CLI_TEST_CRATES := libs/cli/tests libs/cli/tests/env_read_failure libs/cli/tests/validation_truncation
+TEST_CRATES := $(CLI_TEST_CRATES) \
                libs/docgen/tests libs/style/tests libs/reflow/tests libs/aclida_terminal/tests libs/common/tests
 # Test crates `test` builds and runs.
 ALL_TEST_CRATES := $(TEST_CRATES)
 
+.PHONY: test-cli run-test-crates check-truncation-config
 .PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review check-spark-mode test-spark-mode-ratchet test-prove-tools test-prove-cold test-run-detached check-client check-readme-example check-unicode-version \
         test-build-all-crates \
         ci-local-fast ci-local-full ci-local-plan remote-gate remote-gate-wait local-gate-wait \
@@ -246,14 +249,28 @@ ACLIDA_CI_BUILD_SWITCHES ?= -s -m -m2
 CI_GPRBUILD_SWITCHES := $(if $(strip $(ACLIDA_CI_BUILD_SWITCHES)),-- $(ACLIDA_CI_BUILD_SWITCHES))
 
 test: ## Build and run every library's AUnit suite
-	for crate in $(ALL_TEST_CRATES); do
+	$(MAKE) run-test-crates TEST_RUN_CRATES="$(ALL_TEST_CRATES)"
+	$(MAKE) check-client
+
+test-cli: ## Build and run the three AUnit suites of libs/cli (tests, env_read_failure, validation_truncation)
+	$(MAKE) run-test-crates TEST_RUN_CRATES="$(CLI_TEST_CRATES)"
+	$(MAKE) check-truncation-config
+
+# Builds, then runs, the AUnit suite of each crate of TEST_RUN_CRATES in order (no ## line: not a public target).
+# The suite runs as bin/<project name>, directly, not through `alr run`; only the style crate runs detached.
+run-test-crates:
+	test -n "$(TEST_RUN_CRATES)"
+	for crate in $(TEST_RUN_CRATES); do
 	  name=$$(basename "$$(ls $$crate/*.gpr | head -1)" .gpr)
 	  echo "== $$crate"
 	  (cd "$$crate" && $(ALR) build $(CI_GPRBUILD_SWITCHES))
 	  launch=""; [ "$$crate" = "$(DETACHED_TEST_CRATE)" ] && launch="$(DETACH_CMD)"; \
 	  (cd "$$crate" && $(TEST_ENV) $$launch "bin/$$name")
 	done
-	$(MAKE) check-client
+
+# The validation_truncation configuration copy must be the generated one with one substitution (A-U5b-53-15).
+check-truncation-config:
+	bash tools/check_truncation_config.sh
 
 e2e: ## Run the bbt end-to-end scenarios (tools/run_e2e.sh; E2E_ARGS)
 	tools/run_e2e.sh $(E2E_ARGS)
