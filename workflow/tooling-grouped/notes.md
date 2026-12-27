@@ -310,6 +310,11 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   + acfce8c2 (local_gate tolère .serena/project.yml seul, avertissement, 4 cas ; AGENTS.md). test-cli 3349+13+3,
   build_all_crates 7 crates, autotests 234/283. Premier test-cli OOM (gnat1 Killed) pendant un build U5e : relancé -j2.
   Terra r1 b098e433 SHIPS 0 finding. TG7 oracle-passed (local).
+- A-TG-8 humain : baseline cli normalisée commitée b34c69d9 (blob 396b4044…6489) ; d1b48e2e.
+- Parent 2026-12-27 (planification) : si le runner TG5 4d3e2a62 atteint son plafond sans RC → ne PAS le relancer ;
+  le preset closing sur la tête vaut gate VPS de TG5 ; lancer la clôture dès le VPS libre (même slug : un second run
+  serait refusé tant que le premier vit) ; RC TG5 obtenus avant = preuve intermédiaire. Prévenir le parent au
+  lancement du closing.
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
