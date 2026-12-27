@@ -1357,7 +1357,15 @@ Eight `libs/cli` bodies already have an `Off` spec (`Completion.Shells.Builtins`
 **Plan.**
 
 1. Tooling lot (before the U5e closing): a ratchet on the set of files without an
-   explicit mode, so that no new omission enters and the set only shrinks.
+   explicit mode, so that no new omission enters and the set only shrinks. Delivered by
+   `tools/check_spark_mode_ratchet.sh` (`gmake check-spark-mode BASE=main`, run by
+   `gmake pre-review` as check `SPARK-MODE` and by the CI job `text-io-gates`). The list
+   is `tools/spark_mode_baseline.txt` (79 units at 21c368d2). Rules: a unit without a
+   mode that is not listed fails (NEW); a listed unit that states a mode again on the
+   base fails (REINTRODUCED); an entry added to the list for a unit absent on the base
+   fails (ADDED); a listed unit that gains a mode, or whose file disappears, is FIXED and
+   passes. The reader is `tools/spark_mode.awk`, shared with the MASKING check. Self-test:
+   `gmake test-spark-mode-ratchet`.
 2. U5e and U6: each lot sets the mode of the files it touches, in separate,
    measured commits (`Root_Command`, `Hooks`, …); a mode change on `Aclida` or
    `Aclida.CLI` is measured for its effect on the children first.

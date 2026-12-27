@@ -99,7 +99,7 @@ TEST_CRATES := libs/cli/tests libs/cli/tests/env_read_failure libs/cli/tests/val
 # Test crates `test` builds and runs.
 ALL_TEST_CRATES := $(TEST_CRATES)
 
-.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review test-prove-tools test-prove-cold test-run-detached check-client check-readme-example check-unicode-version \
+.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review check-spark-mode test-spark-mode-ratchet test-prove-tools test-prove-cold test-run-detached check-client check-readme-example check-unicode-version \
         test-build-all-crates \
         ci-local-fast ci-local-full ci-local-plan remote-gate remote-gate-wait local-gate-wait \
         test-remote-gate test-gate-detach \
@@ -182,6 +182,13 @@ pre-review: ## Pre-review checks on BASE...HEAD before independent review (BASE=
 
 test-pre-review: ## Self-test of the pre-review gate (throw-away git repositories)
 	bash tools/test_pre_review.sh
+
+check-spark-mode: BASE ?= main
+check-spark-mode: ## SPARK_Mode ratchet on libs/*/src: no new unit without a mode (BASE=<ref>, default main)
+	bash tools/check_spark_mode_ratchet.sh --base "$(BASE)"
+
+test-spark-mode-ratchet: ## Self-test of the SPARK_Mode ratchet (throw-away git repositories)
+	bash tools/test_spark_mode_ratchet.sh
 
 test-prove-tools: ## Self-test of the proof result-directory selection (fixture obj/ trees)
 	bash tools/test_prove_tools.sh

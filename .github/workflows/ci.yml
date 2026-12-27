@@ -289,10 +289,15 @@ jobs:
     name: ADR-0019 Text_IO gates
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history: the SPARK_Mode ratchet compares the tree with origin/main.
+          fetch-depth: 0
       - name: Forbid Ada.Text_IO across libs/*/src
         run: bash scripts/check-no-ada-text-io.sh
       - name: Restrict String_Types.Text_IO to Aclida.Terminal body
         run: bash scripts/check-string-types-text-io.sh
+      - name: SPARK_Mode ratchet on libs/*/src (KI-052)
+        run: make check-spark-mode BASE=origin/main
 
   requirements:
     needs: plan

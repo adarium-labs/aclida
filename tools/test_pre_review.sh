@@ -56,6 +56,8 @@ new_repo() {
    printf 'package Demo is\nend Demo;\n' > "$REPO/libs/demo/src/demo.ads"
    printf '%s\n' "$DEMO_BASE" > "$REPO/libs/demo/src/demo.adb"
    printf '{}\n' > "$REPO/tools/coverage_baseline.json"
+   # The SPARK_Mode ratchet (SPARK-MODE) reads this list: both fixture units state no mode, so both are listed.
+   printf 'libs/demo/src/demo.adb\nlibs/demo/src/demo.ads\n' > "$REPO/tools/spark_mode_baseline.txt"
    git -C "$REPO" add -A
    git -C "$REPO" commit -q -s -m "chore: base"
    git -C "$REPO" checkout -q -b feature
@@ -1402,8 +1404,8 @@ REAL_AWK="$(command -v awk)"
 {
    cat <<'SHIM_BODY'
 #!/usr/bin/env bash
-case "$1" in
-   *emit_undet*) exit 2 ;;
+case "$*" in
+   *spark_mode.awk*) exit 2 ;;
 esac
 SHIM_BODY
    printf 'exec %q "$@"\n' "$REAL_AWK"
@@ -1615,6 +1617,8 @@ expect "TRACE FAIL: make validate-reqs fails" 1 \
 new_repo
 mkdir -p "$REPO/tools/ci"
 cp "$GATE" "$REPO/tools/pre_review.sh"
+cp "$REPO_ROOT/tools/spark_mode.awk" "$REPO/tools/spark_mode.awk"
+cp "$REPO_ROOT/tools/check_spark_mode_ratchet.sh" "$REPO/tools/check_spark_mode_ratchet.sh"
 cp "$REPO_ROOT/tools/format_selection.sh" "$REPO/tools/format_selection.sh"
 cp "$REPO_ROOT/tools/ci/check_dco.sh" "$REPO/tools/ci/check_dco.sh"
 commit
