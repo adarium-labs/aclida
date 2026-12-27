@@ -113,6 +113,8 @@ et style se reprouvent d'abord).
 30. (brief U5e) SPARK way : ni raise, ni clamp, ni garde inatteignable, ni Assume/Annotate/budget/Assertion_Policy ;
     pièges UTF-8 : accumulateur `UTF_8_String := ""` à longueur figée, fonction à effets en partie déclarative,
     Unbounded_String interdit même en test.
+35. (A-U5e-5) Patron Callback_Text privé + Value par paquet pour les `out` texte des frontières de callbacks E2 :
+    accord permanent, à recopier dans le packet E2 ; tout autre forme = question.
 31. (brief U5e) Pas de branche-repère avec worktree VPS sans la signaler ; disque VPS > 85 % → prévenir le parent ;
     rien ne se supprime sur les hôtes sans accord humain (sauf corbeille > 85 %).
 
@@ -121,13 +123,15 @@ et style se reprouvent d'abord).
   notes U5d règles, KI-052, handoff parent 2026-12-27, mémoire). Fichiers d'état créés. Inventaire délégué.
 
 ## Agents en vol
-- Inventaire : fini (rapport ci-dessous).
-- Astra 38372773 : fini, archivé (accord).
-- Plan envoyé au parent 2026-12-27 (notifyOnFinish=false).
-- Sous-lot C : codeur Haiku 9e9956dd-2d71-44ce-843f-d2492d40b41f (Paseo, srv_tKppX7rQUaTw), refus 0.
+- C : commit aca84da4 (codeur 9e9956dd archivé ; build/test 3348/3348/trace/reqs RC 0). Make_Example reste public
+  (constructeur vivant : Root_Command.Add_Example, root_command.adb:3433,10250) — hors décision C, pas de question.
+  Revue Terra r1 247fd27b SHIPS (archivé). Runner 5e1e38e9 (archivé) : run 0887d839, 1a64196d, prove/prove-diff-cli/coverage RC 0 vérifiés par moi (ssh .rc+.meta). C ORACLE-PASSED. Disque VPS 52 %.
+- E1 : commit b6baa2cd (codeur 845f32d4 archivé ; gate a–f RC 0, cli 3349/3349, toutes crates OK ; fichiers interdits : aucun, vérifié). Revue Terra r1 à lancer.
+- Docs : 24b35698 (U5f dans migration-plan), 1a64196d (état U5e).
+- Leçon : `gprbuild -j0` tué par OOM → packets avec ACLIDA_CI_BUILD_SWITCHES="-s -m -m2 -j2".
 
 ## Prochaine action
-Après retour codeur C : vérifier preuve, éditer+commiter migration-plan.md (U5f), état U5e (commit docs), revue Terra C, puis E1.
+Retour E1 partiel → revue Terra ; réponses Q-U5e-2/3 → reprise Env_Reading. Runner C → C oracle-passed.
 
 ## Inventaire (Explore, 21c368d2) — faits clés
 - 699 refs hors completion-shells-* (28). root_command 278 (.adb 226/11 218 l., .ads 52), aucun SPARK_Mode unité.
@@ -162,3 +166,63 @@ recommandée). U5e n'en dépend pas.
 34. TG1 : ratchet KI-052 (fichiers libs/*/src sans SPARK_Mode, mesuré à 21c368d2 ; un fichier corrigé passe) —
     compatible avec nos commits SPARK_Mode. TG3 : nouveau preset `fast` = ci-local-fast + coverage.
 Ces règles 32-33 sont à recopier dans CHAQUE packet codeur.
+
+## Position Q-U5e-E1 (4 points du codeur E1 845f32d4, écrite AVANT l'avis Astra)
+- Q1 `Environment.Env_Reading.Value` (champ public String_Type ; Stored_String privé inutilisable en spec publique) :
+  PAS de discriminant avec défaut (`Length : Natural := 0` → objet mutable taille max → Storage_Error, précédent
+  O-U5d-6). Préférence : discriminant SANS défaut (objets constants issus de `Read`), si les usages le permettent ;
+  sinon type privé + lecteurs → nouveaux sous-programmes publics → question humaine.
+- Q2 KI-052 Env_Diagnostics : On impossible (appelle I18n.Call_Sites et Diagnostics, specs Off) ; Off = décision
+  humaine → ne rien poser, lister au rapport (famille Track 3). Pas de question.
+- Q3 `Value_Vector` (value_providers, SPARK On) : `Aclida.Containers.String_Vectors.Vector` (O-U5b-3), sous
+  réserve que ce soit SPARK-compatible ; pas de nouveau type.
+- Q4 `Derive_Env_Name` To_Upper : majuscule ASCII seule sur octets (< 128), jamais Ada.Characters.Handling sur
+  octets UTF-8 (casse les octets Latin-1 ≥ 16#E0#) ; réutiliser `Completion.Shells.Ascii_Text.Upper` en `with`
+  (lecture seule, fichier du lot outillage) si public et SPARK, sinon helper local de corps.
+
+## Avis Astra 7f9c033e (Q-U5e-E1, aveugle, lu APRÈS ma position) — archivé
+- Q1 : discriminant SANS défaut `Env_Reading (Length : Natural)`, Value public ; Length 0 pour Unset/Empty/Oversized ;
+  construit dans Reading_Of depuis Raw_Reading.Text. Accord sur la forme, mais type devenu indéfini = point de contrôle
+  API humain → Q-U5e-2 (option A recommandée).
+- Q2 : Astra = Off explicite spec+corps (profil renvoie Diagnostics.Diagnostic, type Off) ; moi = rien poser →
+  DIVERGENCE + frontière Off humaine → Q-U5e-3.
+- Q3 : Value_Vector/Command_Path déjà PRIVÉS (le codeur disait public) → stockage interne Stored_String, API
+  inchangée. J'adopte (même principe O-U5b-3, fait corrigé) → O-U5e-2.
+- Q4 : Case_Map Unicode complet exigé par llr_18_env_prefix_binding.yaml:81-87,102 (straße → STRASSE) ; mon ASCII
+  seul était faux (exigence écrite) → O-U5e-3.
+
+## Décisions
+- O-U5e-1 : Make_Example reste public (constructeur vivant, Root_Command.Add_Example) — hors décision C.
+- O-U5e-2 : Value_Vector/Command_Path privés, vecteur formel privé sur Stored_String (Astra 7f9c033e).
+- O-U5e-3 : Derive_Env_Name via Aclida.UTF_8.Case_Mapping.Case_Map (llr_18 ; Astra 7f9c033e).
+- A-U5e-2 (humain) : Env_Reading discriminant sans défaut → à envoyer au codeur E1 (file d'attente). Rapport : § API publique.
+- A-U5e-3 (humain) : Env_Diagnostics sans SPARK_Mode → rapport § backlog Track 3 (famille Diagnostics/I18n).
+
+## Position Q-U5e-E1b (4 points codeur E1, écrite AVANT l'avis Astra)
+1. Test_Provider_Invalid_Octets_Repaired rouge : avec des profils UTF_8_String, un fournisseur ne peut plus livrer
+   d'octets mal formés (prédicat) ; la réparation U+FFFD côté framework devient inatteignable. A (réparer dans le stub)
+   ne teste plus le framework → rejeté. Préférence B : un fournisseur qui viole le contrat UTF-8 (prédicat levé dans
+   son code, corps Off) est rapporté en callback-error par la frontière ; test réécrit en ce sens ; LLR qui exigeait
+   la réparation des valeurs de fournisseur à ajuster (sous HLR existante → consensus ; si HLR/CONOPS → humain).
+2. Suppression de l'instance publique `Environment.String_Type_Vectors` (seul Decode_Multi_Value l'utilisait,
+   remplacée par Aclida.Containers.String_Vectors) : OK, précédent O-U5b-3 (Arguments.String_Type_Vectors supprimé).
+3. Délimiteur de Decode `Character_Type` (anystrings) → `Character` : OK, traduction directe (retrait d'anystrings).
+4. Nouveau test Test_Provider_Name_UTF_8_Value en `--@covers none` : préférable de tracer ; clause sous la HLR
+   existante des fournisseurs/callbacks (consensus règle 28) si aucune clause existante ne couvre Try_Name.
+- Parent (rappel E1b) : retrait de String_Type_Vectors public et type du délimiteur (si public) = API publique →
+  couverts seulement si migration-plan/ADR les prévoit (citer la ligne), sinon question humaine même avec consensus.
+  Réparation → callback-error : LLR sous HLR existante = consensus ; HLR/CONOPS = humain ; citer l'exigence.
+  Regrouper en une question.
+
+## Avis Astra afa5bfac (Q-U5e-E1b, aveugle, lu APRÈS ma position) — archivé
+1. Retirer le test (callback-error déjà couvert :2132) ; LLR normatives déjà conformes (llr_20_shell:266,296 ;
+   llr_8_parse:1225 .60 ; ADR-0045:274) ; chemin de réparation de liaison inatteignable (root_command.adb:6863-6891)
+   à supprimer, garder contrôle de longueur ; addendum humain à A-U5b-6.2 → Q-U5e-6 point 1. Accord (moi : réécrire
+   le test ; Astra : le retirer, car déjà couvert — j'adopte).
+2. Retrait String_Type_Vectors : A-U5b-27 (décision ORCHESTRATEUR) l'avait déclaré temporaire → selon rappel parent,
+   question humaine → Q-U5e-6 point 2.
+3. `subtype Character_Type is Character` (anystrings standard string_types.ads:32) → aucun changement d'API ; défaut
+   latent : comparaison octet du délimiteur non ASCII → tranche mal formée → comparer l'encodage complet. O-U5e-4.
+4. `--@covers llr_20_shell.10` (clause Name : UTF_8_String) + màj TEST-GAP :283. O-U5e-5.
+- O-U5e-4 : délimiteur Character + comparaison par encodage UTF-8 complet, test « aéb ».
+- O-U5e-5 : Test_Provider_Name_UTF_8_Value → llr_20_shell.10.

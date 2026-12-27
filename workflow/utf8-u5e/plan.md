@@ -8,8 +8,8 @@ mesurés par le prove-diff du sous-lot. Statuts : todo / in-progress / oracle-pa
 
 | Id | Contenu | Refs | Statut |
 |---|---|---|---|
-| C | Décision humaine C : Make_Annotation, Make_Env_Annotation, Make_Definition_Entry en partie privée de Help ; tests via Help.Test_Seam | — | in-progress (codeur 9e9956dd) |
-| E1 | environment, env_reader, env_diagnostics, value_providers(+handle-callbacks) ; conversions env (env_reader:59, environment:53, env_diagnostics:34) | 57 | todo |
+| C | Décision humaine C : Make_Annotation, Make_Env_Annotation, Make_Definition_Entry en partie privée de Help ; tests via Help.Test_Seam | — | oracle-passed (aca84da4 ; SHIPS r1 ; VPS run 0887d839 sur 1a64196d : prove 0, prove-diff-cli NEW 0 (66=baseline), coverage 0 91.07 %) |
+| E1 | environment, env_reader, env_diagnostics, value_providers(+handle-callbacks) ; conversions env (env_reader:59, environment:53, env_diagnostics:34) | 57 | in-progress (b6baa2cd ; revue r1) |
 | E2 | execution, hooks, hook_types, hook/legacy/predicate handle callbacks, middleware_chain(+callbacks), callback_outcome | 64 | todo |
 | E3 | arity (To_Wide ×5), code_point_slice (To_Wide), suggestions | 47 | todo |
 | E4 | types-* restes (constrained-strings.adb 36, floats/fixed/integers/modular, numeric_conversions), validation-concrete_effects, validation.adb, prerequisites-predicates (+ Directories anystrings) | 97 | todo |
