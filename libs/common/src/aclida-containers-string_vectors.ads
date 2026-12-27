@@ -43,14 +43,14 @@ is
    --  A bounded vector of UTF-8 texts, with Capacity as its discriminant.
    type Vector (Capacity : Capacity_Range) is private;
 
-   --  An empty vector of the given capacity.
-   function Empty_Vector (Capacity : Capacity_Range) return Vector
-   with Global => null;
-
    --  The number of texts; completed in the private part with the
    --  expression of the formal vector, so that proof sees its length.
    function Length (Container : Vector) return Capacity_Range
    with Global => null;
+
+   --  An empty vector of the given capacity.
+   function Empty_Vector (Capacity : Capacity_Range) return Vector
+   with Global => null, Post => Empty_Vector'Result.Capacity = Capacity and then Length (Empty_Vector'Result) = 0;
 
    function Capacity (Container : Vector) return Capacity_Range
    with Global => null, Post => Capacity'Result = Container.Capacity;
@@ -70,7 +70,10 @@ is
 
    --  Appends New_Item. The vector must not be full.
    procedure Append (Container : in out Vector; New_Item : Aclida.UTF_8.UTF_8_String)
-   with Global => null, Pre => Length (Container) < Container.Capacity;
+   with
+     Global => null,
+     Pre    => Length (Container) < Container.Capacity,
+     Post   => Length (Container) = Length (Container)'Old + 1;
 
    procedure Clear (Container : in out Vector)
    with Global => null, Post => Length (Container) = 0;
