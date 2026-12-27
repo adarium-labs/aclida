@@ -688,3 +688,13 @@ Ce n'est pas un problème de requirements : `validate-reqs` passe (RC 0), et les
 - **B.** Garder `--@covers none: …` (la convention des autres tests de ce fichier, l.168-192) : les tests ne vérifient alors aucune exigence. Coût : nul, mais la couverture UTF-8 de ces constructeurs n'est plus tracée.
 
 **Sans réponse.** `trace-check` reste rouge sur la branche ; le reste (`validate-reqs`, pot) est fait. Le commit pot `17e4e9c7` est indépendant.
+
+## Réponse humaine postérieure au merge (2026-12-27, via le parent)
+
+- **Make_Annotation (question jointe au merge)** : réponse initiale A (garder publique), RÉVISÉE en **C** après
+  contexte complet : retirer de l'API publique les trois constructeurs `Make_Annotation`, `Make_Env_Annotation` et
+  `Make_Definition_Entry` (aucun consommateur public : `Help_Document` est en lecture seule, `Append_Group_Entry` est
+  une seam privée ; usage limité aux tests). Révise A-U5d-D2-1 (3). Les lecteurs (`Text_Of`, `Env_Name_Of`,
+  `Left_Column_Of`, `Right_Column_Of`) restent publics. Exécution : premier sous-lot de U5e, tests via la seam.
+  Motif : pas de code public mort ; un futur lot de mise en page de l'aide (3 à 5 colonnes, tableaux sans bordures)
+  redessinera l'API de construction avant 1.0.
