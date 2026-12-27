@@ -64,3 +64,10 @@ AVANT commit.
 A-TG-5 — 2026-12-27 — humain (via parent 2ccd117a) : A — liste de référence tools/spark_mode_baseline.txt telle que
 proposée (85 lignes, 79 chemins, sha256 909615a3ce895b60ed80bbaf4f62b9774517ab29d070442bba7233a63437512a), commit dédié
 « chore(tools): record the SPARK_Mode ratchet reference list » sans modification ; l'outil lit la liste depuis le blob git.
+
+## Q-TG-6 — 2026-12-27 — orchestrateur TG — sélection `none` du plan CI qui ne vide pas la liste des jobs
+Sur main, tools/ci/ci_plan.sh garde FAST_JOBS (push sur branche avec PR ouverte) ou FULL_JOBS (schedule déjà vert)
+quand MODE=none (confirmé par Terra r1 TG4). A laisser ; B mini-lot dédié plus tard, table avant/après.
+
+A-TG-6 — 2026-12-27 — humain (via parent 2ccd117a) : B — backlog, mini-lot dédié APRÈS ce lot, avec table
+événement → jobs avant/après ; rien dans TG.

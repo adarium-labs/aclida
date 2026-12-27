@@ -273,6 +273,17 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   escalade Sonnet 5.5 neuf 803f30bb → 17725b3b (un seul shall ; validate-reqs 20 → 19 W- ; pre-review PASS) ; Terra r3
   03ba0548 SHIPS 0 finding. Reste : runner VPS 4d3e2a62 (prove, prove-diff-cli, coverage sur 1ff5d9c7 ; le delta
   17725b3b ne touche que requirements/ → résultat valable pour le code).
+- TG4 codeur Haiku d4ba13e5 (archivé) → c8e0b282 (autotest 26 cas, actionlint, ci-local-plan RC 0). Écart : `mode=none`
+  vidé (hors demande). Terra r1 90c05ca1 en cours. Parent 2026-12-27 : schedule et toute PR doivent lancer EXACTEMENT ce
+  qu'ils lançaient sur main ; si `none` vidé réduit un job → revert de cette partie (ou question humaine avec preuve de
+  bug) ; table événement → jobs avant/après prouvée par l'autotest au rapport ; autotest branché dans une étape
+  existante (pre-review ou test-tools), pas orphelin.
+- Terra r1 TG4 : SHIPS (P2 autotest orphelin ; confirme que `none` gardait FAST/FULL sur main). A-TG-6 humain : défaut
+  `none` → backlog mini-lot (report.md). Fix codeur Haiku d3bc1437 (archivé) → b4cf0b71 : set_jobs = main ; nouveau mode
+  `docs-only` (jobs vides) pour le push dont le dernier commit est ignoré ; table événement → jobs vs ci_plan.sh de
+  21c368d2 (39 cas) ; autotest dans `pre-review` (Makefile) + étape `make test-ci-plan` du job CI text-io-gates.
+  Écarts : push docs-only avec PR ouverte → HEAD FAST (~6 min) alors que main ne lançait rien (paths-ignore) ;
+  oracle figé sur 21c368d2. Terra r2 à lancer.
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
