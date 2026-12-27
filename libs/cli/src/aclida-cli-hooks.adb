@@ -169,16 +169,23 @@ package body Aclida.CLI.Hooks is
       Exception_Message : out String_Type)
    with SPARK_Mode => Off
    is
-      Status          : Hook_Handle.Invocation_Status;
-      Legacy_Raised   : Boolean;
+      Status           : Hook_Handle.Invocation_Status;
+      Legacy_Raised    : Boolean;
       --  The hook flag of the caller, restored after the hook (see In_Hook).
-      In_Hook_Before  : constant Boolean := Context.State.In_Hook;
+      In_Hook_Before   : constant Boolean := Context.State.In_Hook;
       --  The run's outcome (phase, error, exit code) before the hook ran: a
       --  hook that raises has its effects on it discarded (llr_3_hooks.18).
-      Outcome_Before  : constant Ctx.Execution_State := Context.State;
-      Reported_Before : constant Aclida.CLI.Diagnostics.Diagnostic_List := Aclida.CLI.Diagnostics.Reported;
+      Outcome_Before   : constant Ctx.Execution_State := Context.State;
+      Reported_Before  : constant Aclida.CLI.Diagnostics.Diagnostic_List := Aclida.CLI.Diagnostics.Reported;
       --  The translator guard is rolled back with the reported list (T3-11, ADR-0042 3.4).
-      Guard_Before    : constant Boolean := Aclida.CLI.Translator_Failure.Translator_Disabled;
+      Guard_Before     : constant Boolean := Aclida.CLI.Translator_Failure.Translator_Disabled;
+      --  Raw texts of each callback package: one private Callback_Text type per package (A-U5d-1).
+      Raw_Pre_Name     : Legacy_Pre_Hook_Handle.Callbacks.Callback_Text;
+      Raw_Pre_Message  : Legacy_Pre_Hook_Handle.Callbacks.Callback_Text;
+      Raw_Post_Name    : Legacy_Post_Hook_Handle.Callbacks.Callback_Text;
+      Raw_Post_Message : Legacy_Post_Hook_Handle.Callbacks.Callback_Text;
+      Raw_Hook_Name    : Hook_Handle.Callbacks.Callback_Text;
+      Raw_Hook_Message : Hook_Handle.Callbacks.Callback_Text;
    begin
       Raised := False;
       --  A hook cannot change the exit code once a failure is recorded (human decision 2026-11-07).
@@ -187,8 +194,9 @@ package body Aclida.CLI.Hooks is
 
       case E.Kind is
          when Legacy_Pre_Hook  =>
-            Legacy_Pre_Hook_Handle.Callbacks.Run
-              (E.Legacy_Pre, Context, Legacy_Raised, Exception_Name, Exception_Message);
+            Legacy_Pre_Hook_Handle.Callbacks.Run (E.Legacy_Pre, Context, Legacy_Raised, Raw_Pre_Name, Raw_Pre_Message);
+            Exception_Name := To_String_Type (Legacy_Pre_Hook_Handle.Callbacks.Value (Raw_Pre_Name));
+            Exception_Message := To_String_Type (Legacy_Pre_Hook_Handle.Callbacks.Value (Raw_Pre_Message));
             if Legacy_Raised then
                Raised := True;
                Result := Hook_Error;
@@ -198,14 +206,18 @@ package body Aclida.CLI.Hooks is
 
          when Legacy_Post_Hook =>
             Legacy_Post_Hook_Handle.Callbacks.Run
-              (E.Legacy_Post, Context, Legacy_Raised, Exception_Name, Exception_Message);
+              (E.Legacy_Post, Context, Legacy_Raised, Raw_Post_Name, Raw_Post_Message);
+            Exception_Name := To_String_Type (Legacy_Post_Hook_Handle.Callbacks.Value (Raw_Post_Name));
+            Exception_Message := To_String_Type (Legacy_Post_Hook_Handle.Callbacks.Value (Raw_Post_Message));
             if Legacy_Raised then
                Raised := True;
                Result := Hook_Error;
             end if;
 
          when Named_Hook       =>
-            Hook_Handle.Callbacks.Invoke (E.Hook, Context, Hook_Ctx, Result, Status, Exception_Name, Exception_Message);
+            Hook_Handle.Callbacks.Invoke (E.Hook, Context, Hook_Ctx, Result, Status, Raw_Hook_Name, Raw_Hook_Message);
+            Exception_Name := To_String_Type (Hook_Handle.Callbacks.Value (Raw_Hook_Name));
+            Exception_Message := To_String_Type (Hook_Handle.Callbacks.Value (Raw_Hook_Message));
             Raised := Status = Hook_Handle.Raised;
       end case;
 

@@ -22,7 +22,9 @@
 
 with Aclida.CLI.Context;
 with Aclida.CLI.User_Code;
-with String_Types;
+with Aclida.UTF_8;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Legacy_Post_Hook_Handle.Callbacks
   with SPARK_Mode
@@ -38,6 +40,15 @@ is
    function To_Handle (Hook : Legacy_Post_Run_Hook) return Legacy_Post_Hook_Handle.Handle
    with Post => not Legacy_Post_Hook_Handle.Is_Null (To_Handle'Result);
 
+   --  Callback_Text - Text returned by a hook call (ADR-0045 A9). Its full
+   --  view is one Stored_String. There is no public constructor: Run fills
+   --  it, and Value reads it.
+   type Callback_Text is private;
+
+   --  The UTF-8 text of Item, a copy of its octets.
+   function Value (Item : Callback_Text) return Aclida.UTF_8.UTF_8_String
+   with Global => null;
+
    --  Call the hook behind Item with Context. Item must not be No_Handle. An
    --  exception raised by the hook is caught: Raised is True, and
    --  Exception_Name and Exception_Message carry its name and message. For a
@@ -46,8 +57,14 @@ is
      (Item              : Legacy_Post_Hook_Handle.Handle;
       Context           : in out Aclida.CLI.Context.Execution_Context;
       Raised            : out Boolean;
-      Exception_Name    : out String_Types.String_Type;
-      Exception_Message : out String_Types.String_Type)
+      Exception_Name    : out Callback_Text;
+      Exception_Message : out Callback_Text)
    with Pre => not Legacy_Post_Hook_Handle.Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
+
+private
+
+   type Callback_Text is record
+      Stored : Aclida.UTF_8_Storage.Stored_String;
+   end record;
 
 end Aclida.CLI.Legacy_Post_Hook_Handle.Callbacks;

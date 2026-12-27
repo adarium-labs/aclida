@@ -8,7 +8,6 @@
 with Ada.Exceptions;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-with String_Types;
 with Aclida.CLI.Context;
 with Aclida.CLI.Predicate_Handle;
 with Aclida.CLI.Predicate_Handle.Callbacks;
@@ -21,7 +20,6 @@ package body Aclida_Predicate_Handle_Tests is
 
    use type Hdl.Handle;
    use type Hdl.Predicate_Status;
-   use type String_Types.String_Type;
 
    function Always_Satisfied (Context : Ctx.Execution_Context) return Boolean;
    function Never_Satisfied (Context : Ctx.Execution_Context) return Boolean;
@@ -67,8 +65,8 @@ package body Aclida_Predicate_Handle_Tests is
       Satisfied   : constant Hdl.Handle := Cbk.To_Handle (Always_Satisfied'Access);
       Unsatisfied : constant Hdl.Handle := Cbk.To_Handle (Never_Satisfied'Access);
       Status      : Hdl.Predicate_Status;
-      Name        : String_Types.String_Type;
-      Message     : String_Types.String_Type;
+      Name        : Cbk.Callback_Text;
+      Message     : Cbk.Callback_Text;
    begin
       Assert (not Hdl.Is_Null (Satisfied), "A handle made from a predicate should not be null");
 
@@ -103,14 +101,14 @@ package body Aclida_Predicate_Handle_Tests is
       Context : Ctx.Execution_Context;
       Item    : constant Hdl.Handle := Cbk.To_Handle (Raising'Access);
       Status  : Hdl.Predicate_Status;
-      Name    : String_Types.String_Type;
-      Message : String_Types.String_Type;
+      Name    : Cbk.Callback_Text;
+      Message : Cbk.Callback_Text;
    begin
       Cbk.Evaluate (Item, Context, Status, Name, Message);
 
       Assert (Status = Hdl.Raised, "A predicate that raises should be reported as Raised");
       Assert
-        (Name = String_Types.To_String_Type (Ada.Exceptions.Exception_Name (Program_Error'Identity)),
+        (Cbk.Value (Name) = Ada.Exceptions.Exception_Name (Program_Error'Identity),
          "Raised should carry the propagated exception name");
    end Test_Raising_Handle_Reports_Raised;
 

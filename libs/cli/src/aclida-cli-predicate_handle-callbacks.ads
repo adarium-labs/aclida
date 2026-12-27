@@ -30,7 +30,9 @@
 
 with Aclida.CLI.Context;
 with Aclida.CLI.User_Code;
-with String_Types;
+with Aclida.UTF_8;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Predicate_Handle.Callbacks
   with SPARK_Mode
@@ -43,6 +45,15 @@ is
    --  Turn a predicate into the handle a prerequisite record stores.
    function To_Handle (Predicate : Predicate_Function) return Predicate_Handle.Handle;
 
+   --  Callback_Text - Text returned by a predicate call (ADR-0045 A9). Its full
+   --  view is one Stored_String. There is no public constructor: Evaluate fills
+   --  it, and Value reads it.
+   type Callback_Text is private;
+
+   --  The UTF-8 text of Item, a copy of its octets.
+   function Value (Item : Callback_Text) return Aclida.UTF_8.UTF_8_String
+   with Global => null;
+
    --  Call the predicate behind Item with Context. Item must not be
    --  No_Handle (the caller checks it). An exception raised by the predicate
    --  is caught: Status is Raised, Exception_Name and Exception_Message carry
@@ -52,8 +63,14 @@ is
      (Item              : Predicate_Handle.Handle;
       Context           : Aclida.CLI.Context.Execution_Context;
       Status            : out Predicate_Status;
-      Exception_Name    : out String_Types.String_Type;
-      Exception_Message : out String_Types.String_Type)
+      Exception_Name    : out Callback_Text;
+      Exception_Message : out Callback_Text)
    with Pre => not Predicate_Handle.Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
+
+private
+
+   type Callback_Text is record
+      Stored : Aclida.UTF_8_Storage.Stored_String;
+   end record;
 
 end Aclida.CLI.Predicate_Handle.Callbacks;

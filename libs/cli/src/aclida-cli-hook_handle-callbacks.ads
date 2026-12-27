@@ -31,7 +31,9 @@
 with Aclida.CLI.Context;
 with Aclida.CLI.Hook_Types;
 with Aclida.CLI.User_Code;
-with String_Types;
+with Aclida.UTF_8;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Hook_Handle.Callbacks
   with SPARK_Mode
@@ -44,6 +46,15 @@ is
        (Context  : in out Aclida.CLI.Context.Execution_Context;
         Hook_Ctx : in out Aclida.CLI.Hook_Types.Hook_Context;
         Result   : out Aclida.CLI.Hook_Types.Hook_Result);
+
+   --  Callback_Text - Text returned by a hook call (ADR-0045 A9). Its full
+   --  view is one Stored_String. There is no public constructor: Invoke fills
+   --  it, and Value reads it.
+   type Callback_Text is private;
+
+   --  The UTF-8 text of Item, a copy of its octets.
+   function Value (Item : Callback_Text) return Aclida.UTF_8.UTF_8_String
+   with Global => null;
 
    --  Turn a hook into the handle a registry entry stores.
    --  Trusted contract of boundary B-CB-1 (docs/proof/boundaries.md): the body
@@ -62,8 +73,14 @@ is
       Hook_Ctx          : in out Aclida.CLI.Hook_Types.Hook_Context;
       Result            : out Aclida.CLI.Hook_Types.Hook_Result;
       Status            : out Invocation_Status;
-      Exception_Name    : out String_Types.String_Type;
-      Exception_Message : out String_Types.String_Type)
+      Exception_Name    : out Callback_Text;
+      Exception_Message : out Callback_Text)
    with Pre => not Hook_Handle.Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
+
+private
+
+   type Callback_Text is record
+      Stored : Aclida.UTF_8_Storage.Stored_String;
+   end record;
 
 end Aclida.CLI.Hook_Handle.Callbacks;

@@ -7,9 +7,25 @@
 
 with Ada.Exceptions;
 
+with Aclida.CLI.Text_Seam;
+with Aclida.UTF_8.Substitution;
+
 package body Aclida.CLI.Predicate_Handle.Callbacks
   with SPARK_Mode => Off
 is
+
+   --  The empty text, the value of every output on a call that did not raise.
+   Empty_Text : constant Callback_Text := (Stored => Aclida.UTF_8_Storage.To_Stored (""));
+
+   --  The text of an exception name or message. Octets that are not UTF-8 are
+   --  repaired by Message_Text (within the conversion limit); nothing raises.
+   function Text_Of (Octets : String) return Callback_Text
+   is (Stored =>
+         Aclida.UTF_8_Storage.To_Stored
+           (Aclida.CLI.Text_Seam.Message_Text (Octets, Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)));
+
+   function Value (Item : Callback_Text) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Stored));
 
    function To_Handle (Predicate : Predicate_Function) return Predicate_Handle.Handle is
    begin
@@ -20,11 +36,11 @@ is
      (Item              : Predicate_Handle.Handle;
       Context           : Aclida.CLI.Context.Execution_Context;
       Status            : out Predicate_Status;
-      Exception_Name    : out String_Types.String_Type;
-      Exception_Message : out String_Types.String_Type) is
+      Exception_Name    : out Callback_Text;
+      Exception_Message : out Callback_Text) is
    begin
-      Exception_Name := String_Types.Empty_String;
-      Exception_Message := String_Types.Empty_String;
+      Exception_Name := Empty_Text;
+      Exception_Message := Empty_Text;
 
       if Item.all (Context) then
          Status := Holds;
@@ -38,8 +54,8 @@ is
       --  prerequisite (ADR-0042).
       when Error : others =>
          Status := Raised;
-         Exception_Name := String_Types.To_String_Type (Ada.Exceptions.Exception_Name (Error));
-         Exception_Message := String_Types.To_String_Type (Ada.Exceptions.Exception_Message (Error));
+         Exception_Name := Text_Of (Ada.Exceptions.Exception_Name (Error));
+         Exception_Message := Text_Of (Ada.Exceptions.Exception_Message (Error));
    end Evaluate;
 
 end Aclida.CLI.Predicate_Handle.Callbacks;

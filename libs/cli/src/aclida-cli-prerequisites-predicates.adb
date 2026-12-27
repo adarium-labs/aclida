@@ -305,8 +305,16 @@ is
                return;
             end if;
 
-            Aclida.CLI.Predicate_Handle.Callbacks.Evaluate
-              (Predicate_Of (Item), Context, Status, Exception_Name, Exception_Message);
+            declare
+               Raw_Name    : Aclida.CLI.Predicate_Handle.Callbacks.Callback_Text;
+               Raw_Message : Aclida.CLI.Predicate_Handle.Callbacks.Callback_Text;
+            begin
+               Aclida.CLI.Predicate_Handle.Callbacks.Evaluate
+                 (Predicate_Of (Item), Context, Status, Raw_Name, Raw_Message);
+               Exception_Name := String_Types.To_String_Type (Aclida.CLI.Predicate_Handle.Callbacks.Value (Raw_Name));
+               Exception_Message :=
+                 String_Types.To_String_Type (Aclida.CLI.Predicate_Handle.Callbacks.Value (Raw_Message));
+            end;
 
             case Status is
                when Aclida.CLI.Predicate_Handle.Holds     =>
