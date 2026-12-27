@@ -1,7 +1,7 @@
 # utf8-u5d — rapport de lot (prêt à merger)
 
 **Statut : Prêt à merger.** Tous les sous-lots sont `oracle-passed` (notes.md § Journal) ; la clôture D6 est verte sur
-le VPS et en local au SHA abe83a7a (§ b). Reste une ligne « à remplir » : le run léger final sur la tête documentaire.
+le VPS et en local au SHA abe83a7a (§ b). Le run léger final sur la tête documentaire 1f3fea07 est vert (§ b).
 
 **But du lot.** Migrer en `UTF_8_String` les unités `help*`, `completion*`, `command-serialization*` et `shortcuts*`
 de `libs/cli`, avec tests et traces `requirements/` (ADR-0045). Remplacer les 6 sites `Conversion_Boundary.To_Wide`
@@ -100,12 +100,19 @@ vérifié par l'orchestrateur (notes.md, entrée « Runner VPS bae963aa »).
 env_read_failure 13, validation_truncation 3, docgen 313, style 208, reflow 111, terminal 56, common 179.
 `check_client_no_ada2022: ok`, dernière commande de la recette (journal /tmp/u5d-closing-gmake-test.log).
 
-**Commits postérieurs à abe83a7a.** Seul `docs(workflow)` : abe83a7a est suivi de c2411759 (notes) et de ce rapport.
-Aucun fichier de code ni de test ne change. Un run léger final les couvrira :
+**Commits postérieurs à abe83a7a.** c2411759 (notes), 19c5030d (ce rapport), 729a97d7 (`docs(cli)` : commentaires
+seulement dans help-list_layout.ads et help-layout.ads), 1f3fea07 (notes). Aucune ligne de code ni de test ne change.
+Run léger final au VPS, run a35faf892cba4feba97321beb638f62a, `state=ok gate_rc=0` (vérifié par l'orchestrateur :
+`final.rc` et table) :
 
 | Étape (run final) | RC | SHA testé |
 |---|---|---|
-| pre-review, dco, reqs (VPS) | à remplir | à remplir |
+| build-dev | 0 | 1f3fea07 |
+| pre-review BASE=main (sans dérogation : TREE, COMMITS 122, MASKING, TESTS, TRACE, FORMAT PASS) | 0 | 1f3fea07 |
+| dco (122 commits signés) | 0 | 1f3fea07 |
+| reqs (55 fichiers, 0 erreur) | 0 | 1f3fea07 |
+
+Le commit qui remplit ce tableau ne touche que workflow/utf8-u5d/report.md.
 
 ## c. Décisions
 
