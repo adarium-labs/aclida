@@ -132,7 +132,7 @@ et style se reprouvent d'abord).
   (constructeur vivant : Root_Command.Add_Example, root_command.adb:3433,10250) — hors décision C, pas de question.
   Revue Terra r1 247fd27b SHIPS (archivé). Runner 5e1e38e9 (archivé) : run 0887d839, 1a64196d, prove/prove-diff-cli/coverage RC 0 vérifiés par moi (ssh .rc+.meta). C ORACLE-PASSED. Disque VPS 52 %.
 - E1 : b6baa2cd + fix 3f6be959 ; r2 SHIPS. VPS run 94b110ac (3f6be959) : prove 0, coverage 0 (91.08 %), prove-diff-cli FAIL 19 NEW (environment.adb ×16, parameter_checks via value_providers.ads ×3). Réparation : Sonnet c568b411-a2b6-4722-869f-f0818f58b054 dans worktree utf8-u5e-proof, branche fix/utf8-u5e-e1-proof (depuis 3f6be959), à cherry-pick ; signalé au parent (worktree hôte aclida-fix-utf8-u5e-e1-proof à retirer plus tard, accord humain).
-- E2 : commits e65feb1d 1a95d9ff e71e99e5 3a78f22d b297504b ae73b64e 5b5e4600 ; codeurs archivés. Astra 72d85510-789a-4060-ac25-727d0d3b735a : formes Hooks.Callback_Text / Middleware_Chain.Raised_Text. Puis question humaine, revue Terra E2, VPS.
+- E2 : e65feb1d..50bea18b. r1 DO NOT SHIP (test Raised_Text), r2 5c1fce41 DO NOT SHIP (tests non-ASCII des autres lecteurs : Outcome, Callback_Text ×5, Hook_Context covers none) → REFUS E2 = 2 → ESCALADE Sonnet d08eb469 (archivé) : bfbf679f, 7 tests non-ASCII (cli 3358). Terra r3 7be4a2a1 SHIPS (archivé). Run VPS E2 détaché cd0be5df11ab43cdb325c47761bc8f31 sur bfbf679f (runner 8c44c7f2 archivé ; à relire par un runner neuf : remote-gate-wait RUN=cd0be5df11ab43cdb325c47761bc8f31). VPS : clôture TG en cours → AUCUN nouveau run avant feu vert parent. Leçon : la règle « test non-ASCII par lecteur public » doit être DANS le packet codeur dès le départ.
 - Docs : 24b35698 (U5f dans migration-plan), 1a64196d (état U5e).
 - Leçon : `gprbuild -j0` tué par OOM → packets avec ACLIDA_CI_BUILD_SWITCHES="-s -m -m2 -j2".
 
@@ -294,3 +294,4 @@ par la bibliothèque/tests seulement (moins de churn) ; sinon A-U5e-7.2 strict. 
 ## Avis Astra 72d85510 (Q-U5e-E2c, aveugle, lu APRÈS ma position) — archivé
 (a) garder Hooks.Callback_Text, approbation humaine (extension A-U5e-5) ; (b) garder Raised_Text, Chain privé
 déborde A-U5e-7.2 (Run/Count mutés, contrats) → approbation humaine. Accord. Q-U5e-9 envoyée.
+- E2 : ajouter test non-ASCII Raised_Text (A-U5e-9.2) avant VPS E2 ; à joindre aux corrections de la revue r1.

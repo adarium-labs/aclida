@@ -85,3 +85,7 @@ la fin.
 ## Q-U5e-9 (orchestrateur, 2026-12-27) — régularisation E-U5e-1
 (1) Hooks.Callback_Text + Value (out Error_Msg d'Execute_Hooks_At_Point) ; (2) Middleware_Chain.Raised_Text +
 No_Raised_Text + Value (composant Chain.Raised_Message). Recommandé A/A (garder), accord Astra 72d85510. Envoyée.
+
+**A-U5e-9.1 (humain via parent, 2026-12-27) : A.** Hooks.Callback_Text + Value approuvés (extension d'A-U5e-5 à Hooks).
+**A-U5e-9.2 (humain via parent, 2026-12-27) : A.** Middleware_Chain.Raised_Text + No_Raised_Text + Value approuvés
+(porteur privé, Chain reste public). Test non-ASCII de Raised_Text à ajouter AVANT le gate VPS d'E2.

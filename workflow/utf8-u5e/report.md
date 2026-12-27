@@ -5,4 +5,4 @@
   humaine — `Aclida.CLI.Hooks.Callback_Text` (+ `Value`, commit 3a78f22d/ae73b64e) et
   `Aclida.CLI.Middleware_Chain.Raised_Text` (+ `No_Raised_Text`, `Value`, commit 3a78f22d). Cause : packet E2b
   (orchestrateur) qui disait « STOP, QUESTION » sans « avant commit » pour la partie committable. Correction : règle 37
-  (packets), question groupée Q-U5e-9 dès l'avis Astra ; commit de correction si refus humain.
+  (packets), question groupée Q-U5e-9 ; RÉGULARISÉ par A-U5e-9.1 et A-U5e-9.2 (humain, 2026-12-27), aucun commit de correction.
