@@ -6,8 +6,8 @@ Décisions : notes.md (O-TG-1..8). Questions ouvertes : questions.md.
 |---|-------|--------------|--------|-------|--------|
 | 0 | Inventaire backlog (lecture seule) | Explore aa6096f2 | oracle-passed | 0 | notes.md |
 | 0b | Avis de conception aveugle | Astra f781030a | oracle-passed | – | notes.md |
-| TG1 | Ratchet KI-052 : awk partagé, outil, liste mesurée (commit liste = accord humain), Makefile, pre-review, CI | codeur Haiku | todo | 0 | |
-| TG2 | Crates de test : cible Make paramétrée, test-cli = 3 suites, GPR abstrait partagé, config troncature | codeur Haiku | todo | 0 | |
+| TG1 | Ratchet KI-052 : awk partagé, outil, liste mesurée (commit liste = accord humain), Makefile, pre-review, CI | codeur Haiku 110903e8 ; Terra r1 SHIPS | in-progress (TG1b : lecture liste par blob) | 0 | b9175c31, liste 27721bba (A-TG-5) |
+| TG2 | Crates de test : cible Make paramétrée, test-cli = 3 suites, GPR abstrait partagé, config troncature | codeur Haiku ef2cfe9c | in-progress (revue) | 0 | e66c6dfe..fcaf47e7, test-cli/test RC 0 |
 | TG3 | Étapes de gate test / check-client / 3 sondes dans closing ; preset `fast` = `ci-local-fast coverage` (A-TG-1) ; self-tests | codeur Haiku | todo | 0 | |
 | TG4 | CI plan : dernier commit d'un push (CI GitHub sinon inchangée, A-TG-1) | codeur Haiku | todo | 0 | |
 | TG5 | Natural'Image Zsh/Fish/PowerShell + tests de régression + golden __complete | codeur Haiku | todo | 0 | |

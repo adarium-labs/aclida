@@ -125,7 +125,8 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
 
 ## Journal
 - 2026-12-27 : lancement. Lectures (skills, règles U5d, KI-052, handoff parent 2026-12-27). Fichiers d'état créés.
-  Inventaire backlog délégué (agent Explore lecture seule).
+  Inventaire backlog délégué (agent Explore lecture seule). Avis Astra. Plan + questions envoyés au parent. TG1 lancé.
+- 2026-12-27 : réponses humaines A-TG-1..4 (questions.md, 8365c17b), plan ajusté (708c57dd).
 
 ## Inventaire (Explore aa6096f2, HEAD 21c368d2) — faits clés
 - gate_steps.txt : seul preset `closing` (l.45) ; aucune étape `test` ; test-cli (l.31) = libs/cli/tests seul ;
@@ -231,4 +232,17 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   réponse) → TG5 Natural'Image → TG6 i18n_extract → TG7 retrait sonde (si accord) → TG8 clôture.
 
 ## Agents en vol
-(aucun)
+- TG1 codeur Haiku 110903e8-2f86-4e63-a53d-51a1d0c434be : livré b9175c31 (gates 1-5 RC 0 ; check-spark-mode 79/79 PASS ;
+  pre-review seul FAIL = TREE, liste non suivie). Gardé vivant pour le round de findings. Refus TG1 : 0.
+- TG1 relecteur Terra r1 6c3d3e13 : SHIPS, 0 finding (2026-12-27). Codeur et relecteur TG1 archivés. TG1 reste ouvert
+  jusqu'à l'accord humain sur la liste (puis : commit de la liste + lecture par blob, codeur neuf).
+- A-TG-5 (humain) : liste approuvée ; commitée 27721bba, sha256 blob 909615a3…512a identique ; parent informé.
+  Reste TG1b : lecture de la liste par blob git (codeur neuf après TG2).
+- TG2 codeur Haiku ef2cfe9c (archivé) : e66c6dfe, 78315b60, fcaf47e7 ; test-cli 3348+13+3 ; gmake test complet RC 0 ;
+  switches identiques (gprbuild -n) ; troncature : config.values réécrit libs/cli/config (pin partagé) → copie gardée +
+  tools/check_truncation_config.sh (une seule substitution). Prove reste par seam (GPR interdit l'extension d'un importé).
+  Refus TG2 : 0. Revue Terra r1 à lancer.
+- Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
+  après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
+- Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
+- Parent informé du plan + Q-TG-1..4 (2026-12-27).
