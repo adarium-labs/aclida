@@ -231,17 +231,40 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
 - O-TG-8 (planification) : ordre TG1 ratchet → TG2 crates de test → TG3 étapes de gate → TG4 CI plan (+ rapide selon
   réponse) → TG5 Natural'Image → TG6 i18n_extract → TG7 retrait sonde (si accord) → TG8 clôture.
 
+- O-TG-9 (consensus moi + Terra r1, règle 28) : F1 → `Img (Img'First + 1 .. Img'Last)` inconditionnel dans zsh/fish/
+  powershell ; F2 → nouvelle LLR llr_20_shell.<n> sous la même HLR que llr_20_shell.37 (directives) : « la ligne 1 de la
+  sortie __complete est l'entier décimal de la directive, sans espace ni signe, suivi de LF » ; test retaggé sur elle.
+
 ## Agents en vol
 - TG1 codeur Haiku 110903e8-2f86-4e63-a53d-51a1d0c434be : livré b9175c31 (gates 1-5 RC 0 ; check-spark-mode 79/79 PASS ;
   pre-review seul FAIL = TREE, liste non suivie). Gardé vivant pour le round de findings. Refus TG1 : 0.
 - TG1 relecteur Terra r1 6c3d3e13 : SHIPS, 0 finding (2026-12-27). Codeur et relecteur TG1 archivés. TG1 reste ouvert
   jusqu'à l'accord humain sur la liste (puis : commit de la liste + lecture par blob, codeur neuf).
 - A-TG-5 (humain) : liste approuvée ; commitée 27721bba, sha256 blob 909615a3…512a identique ; parent informé.
-  Reste TG1b : lecture de la liste par blob git (codeur neuf après TG2).
+  TG1b : codeur c9b431b0 → ffd1ece8 (liste lue par blob ; autotest 16/16 ; pre-review PASS) ; Terra a47177e2 SHIPS 0 finding.
+  TG1 oracle-passed localement (gate VPS à la clôture).
 - TG2 codeur Haiku ef2cfe9c (archivé) : e66c6dfe, 78315b60, fcaf47e7 ; test-cli 3348+13+3 ; gmake test complet RC 0 ;
   switches identiques (gprbuild -n) ; troncature : config.values réécrit libs/cli/config (pin partagé) → copie gardée +
   tools/check_truncation_config.sh (une seule substitution). Prove reste par seam (GPR interdit l'extension d'un importé).
-  Refus TG2 : 0. Revue Terra r1 à lancer.
+  Revue Terra r1 75c0a4e3 : DO NOT SHIP F1 P1 (boucle avalerait un échec) → REFUTED (Makefile:7-9 .ONESHELL + -eu
+  pipefail) → F1 ACCEPTED par le même relecteur → aucun P0/P1 restant = SHIPS. Refus TG2 : 0. TG2 oracle-passed (local).
+- TG5 codeur Haiku 4e88c740-1ea4-41ea-b26a-7915b1f6c240 (Natural'Image), lancé 2026-12-27 (TG3 attend le verdict TG2 :
+  mêmes fichiers gate_steps/test_local_gate). Refus TG5 : 0. Livré 1d94edd9 (3 corps, 7 attendus, test directive 24 4 backends
+  --@covers llr_20_shell.33, e2e completion_demo zsh/fish, CHANGELOG ; tests 3349, e2e RC 0). Codeur archivé.
+- Position TG5 (écrite AVANT la revue Terra, règle 20) : la garde `if Img'Length > 0 and then Img (Img'First) = ' '
+  ... else Append (Img)` copiée de Bash a une branche else inatteignable (RM 3.5(32) : 'Image d'un entier non négatif
+  commence par un espace) = code défensif, violation MC/DC probable ; forme voulue : tranche inconditionnelle
+  `Img (Img'First + 1 .. Img'Last)` dans les 4 corps (Bash compris, même famille completion-shells-*, à signaler au
+  parent). LLR : la LLR qui décrit la ligne 1 (directive décimale) doit dire « sans espace initial » (clause sous LLR
+  existante, règle 28 ; requirements/ hors périmètre fichiers → parent).
+- Parent 2026-12-27 (TG5) : avant oracle-passed → VPS prove + prove-diff-cli + check-coverage sur la branche poussée
+  (règles 5, 27) ; correction de la branche else par la forme, jamais d'exemption ; Bash NON modifié (backlog au
+  rapport) ; LLR « sans espace » par consensus (règle 28) si clause sous HLR existante.
+- TG5 Terra r1 63c2f738 : DO NOT SHIP (refus TG5 = 1). F1 P1 garde else inatteignable ×3 → tranche inconditionnelle ;
+  F2 P1 --@covers llr_20_shell.33 ne trace pas « directive décimale nue + LF » ; aucune LLR ne fixe la ligne 1.
+  Scripts générés : forme nue acceptée (zsh/bash arithmétique, PowerShell [int], fish ignore). Bash : même motif l.94
+  (consigne parent révisée 2026-12-27 : Bash INCLUS dans la correction TG5, même forme, sortie inchangée, test existant). TG3 codeur Haiku 034ebd2e → 57802a7e (5 étapes, closing,
+  fast ; test RC 0, check-client, 3 sondes RC 0 ; autotests 225/283). Archivé. Revue Terra r1 à lancer. Refus TG3 : 0.
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
