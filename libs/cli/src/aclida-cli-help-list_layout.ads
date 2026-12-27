@@ -25,8 +25,8 @@
 --    through the seam's layout fixture.
 --
 --    Both functions operate within bounded loops.  The definition list keeps
---    its String_Type fields (Aclida.CLI.Help, sub-lot D3); Render_Definition_List
---    returns Aclida.UTF_8.UTF_8_String (ADR-0045).  Measure_Definition_Width is
+--    its text in private UTF-8 Stored_String fields (Aclida.CLI.Help, ADR-0045);
+--    Render_Definition_List returns Aclida.UTF_8.UTF_8_String.  Measure_Definition_Width is
 --    pure; Render_Definition_List styles its output through the detecting
 --    Aclida.Style.Render form and so fills the termicap capability cache and
 --    the style background-detection cache (Side_Effects, KI-039).

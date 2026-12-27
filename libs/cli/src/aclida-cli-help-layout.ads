@@ -8,15 +8,15 @@
 --  Package: Aclida.CLI.Help.Layout
 --
 --  Purpose:
---    Public String_Type wrapping and padding primitives used by
+--    Public UTF-8 wrapping and padding primitives used by
 --    Help.Renderer and available to custom section renderers.
 --
 --  Responsibilities:
 --    * Compute a percentage of a width (Percent_Of)
---    * Word-wrap a String_Type with configurable indent (Word_Wrap)
+--    * Word-wrap a UTF_8_String with configurable indent (Word_Wrap)
 --    * Word-wrap a cell starting at a given column (Hanging_Wrap)
 --    * Wrap free text line by line (Wrap_Lines)
---    * Right-pad a String_Type to a fixed width (Pad_Right)
+--    * Right-pad a UTF_8_String to a fixed width (Pad_Right)
 --
 --  Design Notes:
 --    All five functions are pure and operate within bounded loops.  They
@@ -29,7 +29,7 @@
 --    Aclida.CLI.Help.List_Layout by the help extension contract v2
 --    (ADR-0036, design-gate answer A2, llr_12_help.28): they take a 47-121 KB
 --    Definition_List, which must not stay on the public surface.  This
---    package keeps only the String_Type primitives an application may use.
+--    package keeps only the UTF-8 primitives an application may use.
 --
 --  External Effects: None (pure functions)
 --  Thread Safety: Not applicable (pure functions)
@@ -78,7 +78,7 @@ is
    --  @param Text    The text to wrap (UTF_8_String per ADR-0045)
    --  @param Width   Maximum line length
    --  @param Indent  Continuation-line indent (default 0)
-   --  @return        Wrapped text as String_Type
+   --  @return        Wrapped text as UTF_8_String
    ---------------------------------------------------------------------------
 
    function Word_Wrap
@@ -97,7 +97,7 @@ is
    --  @param Text    The text to wrap
    --  @param Width   Total line width
    --  @param Indent  Column where the cell starts (the continuation indent)
-   --  @return        Wrapped text as String_Type
+   --  @return        Wrapped text as UTF_8_String
    ---------------------------------------------------------------------------
 
    function Hanging_Wrap
@@ -115,7 +115,7 @@ is
    --
    --  @param Text   The text to wrap
    --  @param Width  Maximum line width in display columns
-   --  @return       Wrapped text as String_Type
+   --  @return       Wrapped text as UTF_8_String
    ---------------------------------------------------------------------------
 
    function Wrap_Lines (Text : Aclida.UTF_8.UTF_8_String; Width : Positive) return Aclida.UTF_8.UTF_8_String;
