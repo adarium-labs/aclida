@@ -269,6 +269,10 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   4 backends sans garde ; llr_20_shell.62 sous hlr_7_cli_shell.5 ; tests 3349, e2e, validate-reqs/trace-check RC 0 ;
   docs/requirements-migration-map.md régénéré par validate-reqs). Archivé. Suite : Terra r2 delta + VPS prove,
   prove-diff-cli, coverage sur la branche poussée (runner).
+- TG5 Terra r2 cb1a391c : F1/F2 fermés ; DO NOT SHIP F3 P1 (llr_20_shell.62 deux « shall », W-RS3) → refus TG5 = 2 →
+  escalade Sonnet 5.5 neuf 803f30bb → 17725b3b (un seul shall ; validate-reqs 20 → 19 W- ; pre-review PASS) ; Terra r3
+  03ba0548 SHIPS 0 finding. Reste : runner VPS 4d3e2a62 (prove, prove-diff-cli, coverage sur 1ff5d9c7 ; le delta
+  17725b3b ne touche que requirements/ → résultat valable pour le code).
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
