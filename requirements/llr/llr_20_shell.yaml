@@ -1578,10 +1578,10 @@ description:
       decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): llr_20_shell.19 records a Failed provider's error and is review-only; the exit code and the handler outcome of a Failed shortcut without a raise are stated here (root_command.adb 7345-7351)."
   62:
     text: |-
-      The framework shall write, as the first line of the output of the `__complete`
-      protocol of each shell backend (Bash, Zsh, Fish and PowerShell), the completion
-      directive as a decimal integer with no leading space and no sign, followed by a
-      line feed, and shall write the candidates after that line.
+      The framework shall write the output of the `__complete` protocol of each shell
+      backend (Bash, Zsh, Fish and PowerShell) as a first line holding the completion
+      directive as a decimal integer with no leading space and no sign, then a line feed,
+      then the candidates.
     parent_req:
       - hlr_7_cli_shell.5
     verification: test
