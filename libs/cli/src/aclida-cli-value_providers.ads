@@ -332,11 +332,16 @@ is
 
 private
 
+   --  Equality of the stored texts: an equivalence by construction, for the formal vector
+   --  (as Aclida.CLI.Stored_String_Vectors does).
+   function Same_Text (Left, Right : Aclida.UTF_8_Storage.Stored_String) return Boolean
+   is (Aclida.UTF_8_Storage.Value (Left) = Aclida.UTF_8_Storage.Value (Right));
+
    package Segment_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors
        (Index_Type   => Positive,
         Element_Type => Aclida.UTF_8_Storage.Stored_String,
-        "="          => Aclida.UTF_8_Storage."=");
+        "="          => Same_Text);
 
    type Command_Path is record
       Segments : Segment_Vectors.Vector;
