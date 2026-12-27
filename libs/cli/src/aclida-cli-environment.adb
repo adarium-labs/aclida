@@ -86,12 +86,21 @@ is
       --  The delimiter is matched as its whole UTF-8 sequence. Its lead octet is never a continuation
       --  octet, so a match starts a sequence of Raw and each cut lies on a sequence boundary: every
       --  segment is well-formed UTF-8.
-      while I <= Raw'Last loop
-         if I + (Width - 1) <= Raw'Last and then Raw (I .. I + (Width - 1)) = Delim then
+      --  Index arithmetic never leaves Raw'First .. Raw'Last: the remaining width is Raw'Last - I, and the
+      --  successor is taken only below Raw'Last, so no index overflows even when Raw'Last = Positive'Last.
+      loop
+         exit when Raw'Last - I < Width - 1;
+         if Raw (I .. I + (Width - 1)) = Delim then
             Aclida.Containers.String_Vectors.Append (Result, Raw (Start .. I - 1));
+            if Raw'Last - I = Width - 1 then
+               --  The delimiter ends Raw: the value after it is empty.
+               Aclida.Containers.String_Vectors.Append (Result, "");
+               return Result;
+            end if;
             I := I + Width;
             Start := I;
          else
+            exit when I = Raw'Last;
             I := I + 1;
          end if;
       end loop;

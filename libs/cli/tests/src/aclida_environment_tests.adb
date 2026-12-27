@@ -503,6 +503,9 @@ package body Aclida_Environment_Tests is
    procedure Test_Decode_Multi_Value_Adjacent_Delimiters_Produce_Empty_Segments
      (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(FUNC-SHELL-002-H)
+   procedure Test_Decode_Multi_Value_High_Index_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Multi_Value_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -540,6 +543,10 @@ package body Aclida_Environment_Tests is
          (Test_Decode_Multi_Value_Adjacent_Delimiters_Produce_Empty_Segments'Access,
           AUnit.Format
             ("Decode_Multi_Value: adjacent delimiters produce empty segments"))); --  @relation(FUNC-SHELL-002-H)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Decode_Multi_Value_High_Index_Bounds'Access,
+          AUnit.Format ("Decode_Multi_Value: index bounds ending at Positive'Last")));
    end Register_Tests;
 
    --  -------------------------------------------------------------------------
@@ -648,6 +655,35 @@ package body Aclida_Environment_Tests is
         (To_Latin_1 (To_String_Type (Aclida.Containers.String_Vectors.Get_String (Result, 3))) = "b",
          "Third must be 'b'");
    end Test_Decode_Multi_Value_Adjacent_Delimiters_Produce_Empty_Segments;
+
+   --  -------------------------------------------------------------------------
+
+   procedure Test_Decode_Multi_Value_High_Index_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.8
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      --  The last index is Positive'Last: the decoder must neither step past it nor overflow.
+      subtype High_Text is Aclida.UTF_8.UTF_8_String (Positive'Last - 2 .. Positive'Last);
+      Mid_Cut      : constant High_Text := ['a', ':', 'b'];
+      Final_Cut    : constant High_Text := ['a', 'b', ':'];
+      Two_Octet    : constant High_Text := ['a', Character'Val (16#C3#), Character'Val (16#A9#)];
+      Mid_Result   : constant Aclida.Containers.String_Vectors.Vector :=
+        Env.Decode_Multi_Value (Raw => Mid_Cut, Delimiter => ':');
+      Final_Result : constant Aclida.Containers.String_Vectors.Vector :=
+        Env.Decode_Multi_Value (Raw => Final_Cut, Delimiter => ':');
+      Octet_Result : constant Aclida.Containers.String_Vectors.Vector :=
+        Env.Decode_Multi_Value (Raw => Two_Octet, Delimiter => Character'Val (16#E9#));
+   begin
+      Assert (Natural (Length (Mid_Result)) = 2, "a non-final delimiter at Positive'Last - 1 must split in two");
+      Assert (Get_String (Mid_Result, 1) = "a", "First element must be 'a'");
+      Assert (Get_String (Mid_Result, 2) = "b", "Second element must be 'b'");
+      Assert (Natural (Length (Final_Result)) = 2, "a final delimiter at Positive'Last must end with an empty element");
+      Assert (Get_String (Final_Result, 1) = "ab", "First element must be 'ab'");
+      Assert (Get_String (Final_Result, 2) = "", "Trailing element must be empty");
+      Assert (Natural (Length (Octet_Result)) = 2, "a two-octet final delimiter must end with an empty element");
+      Assert (Get_String (Octet_Result, 1) = "a", "First element must be 'a'");
+      Assert (Get_String (Octet_Result, 2) = "", "Trailing element must be empty");
+   end Test_Decode_Multi_Value_High_Index_Bounds;
 
    ---------------------------------------------------------------------------
    --  Suite Registration
