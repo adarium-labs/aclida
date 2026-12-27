@@ -214,7 +214,7 @@ is
    --  Every Left of the chained assembly starts with a literal, so it is never empty.
    function Join (Left, Right : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    with
-     Pre  => Left'Length > 0 and then Left'Length <= Max_Joined_Length and then Right'Length <= Max_Joined_Length,
+     Pre  => Left'Length <= Max_Joined_Length and then Right'Length <= Max_Joined_Length and then Left'Length > 0,
      Post => Join'Result'Length = Left'Length + Right'Length;
 
    procedure Lemma_Join (Left : Aclida.UTF_8.UTF_8_String; Rebased : String; Right : Aclida.UTF_8.UTF_8_String)
