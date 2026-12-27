@@ -268,6 +268,47 @@ EOF
 diff_expect "--update-baseline on a clean capture records it and exits 0 (guard)" 0 "baseline rewritten" "$B5" \
    --update-baseline common
 
+#  -- (b2) the baseline a rewrite records is the normalised form of the capture --
+
+#  The bodies (`#` header dropped) of a baseline are exactly the normalised findings of its capture,
+#  sorted: no source position, no prover status, no counter-example hint.
+baseline_body_is() { # BASELINE EXPECTED
+   diff <(grep -v '^#' "$1") "$2" >/dev/null
+}
+W1="$WORK/diff-w1"
+diff_repo "$W1"
+write_capture "$W1" common <<'EOF'
+libs/common/src/aclida-x.adb:12:3: medium: assertion might fail (e.g. when X = 1) [provers gave up]
+libs/common/src/aclida-x.adb:40:3: medium: postcondition might fail (step limit reached)
+libs/common/src/aclida-x.adb:41:3: high: precondition might fail [provers reached step limit]
+Summary logged in /tmp/gnatprove.out
+EOF
+printf '%s\n' \
+   'common|aclida-x.adb|check|medium|assertion might fail' \
+   'common|aclida-x.adb|check|medium|postcondition might fail' \
+   'common|aclida-x.adb|check|high|precondition might fail' | sort >"$W1/expected.txt"
+diff_expect "--update-baseline on a decorated capture records it" 0 "baseline rewritten" "$W1" \
+   --update-baseline common
+ensure "the baseline written from a decorated capture is its normalised findings, sorted" \
+   baseline_body_is "$W1/tools/proof_baseline/common.txt" "$W1/expected.txt"
+ensure "the baseline written from a decorated capture carries no status or hint" \
+   bash -c '! grep -v "^#" "$1" | grep -qE "provers|e\.g\. when|limit reached|:[0-9]"' _ \
+   "$W1/tools/proof_baseline/common.txt"
+diff_expect "prove-diff against the baseline it just wrote: no NEW" 0 "no new finding in common" "$W1" common
+
+#  A decorated baseline as committed before normalisation, against the same findings captured now:
+#  still no NEW (both sides go through the same normaliser).
+W2="$WORK/diff-w2"
+diff_repo "$W2"
+write_baseline "$W2" common <<'EOF'
+common|aclida-x.adb|check|medium|assertion might fail (e.g. when X = 1) [provers reached step limit]
+EOF
+write_capture "$W2" common <<'EOF'
+libs/common/src/aclida-x.adb:12:3: medium: assertion might fail [provers gave up]
+Summary logged in /tmp/gnatprove.out
+EOF
+diff_expect "a decorated baseline against its plain capture: no NEW" 0 "no new finding in common" "$W2" common
+
 #  -- (c) the prover status of an unproved check is not part of its identity ----
 
 #  Same check, different prover status between the baseline run and this one.
@@ -277,7 +318,7 @@ write_baseline "$C1" common <<'EOF'
 common|aclida-x.adb|check|medium|assertion might fail [provers reached step limit before completing the proof]
 EOF
 write_capture "$C1" common <<'EOF'
-libs/common/src/aclida-x.adb:12:3: medium: assertion might fail [provers gave up before completing the proof]
+libs/common/src/aclida-x.adb:12:3: medium: assertion might fail [provers gave up]
 Summary logged in /tmp/gnatprove.out
 EOF
 diff_expect "status 'gave up' vs 'reached step limit' is the same check: no NEW" 0 "no new finding in common" \
@@ -361,7 +402,7 @@ write_baseline "$C6" common <<'EOF'
 common|aclida-x.adb|check|medium|assertion might fail [provers reached step limit before completing the proof]
 EOF
 write_capture "$C6" common <<'EOF'
-libs/common/src/aclida-x.adb:12:3: medium: assertion might fail [provers gave up before completing the proof]
+libs/common/src/aclida-x.adb:12:3: medium: assertion might fail [provers gave up]
 libs/common/src/aclida-x.adb:40:3: medium: assertion might fail (step limit reached)
 Summary logged in /tmp/gnatprove.out
 EOF
@@ -644,7 +685,7 @@ write_baseline "$U4" common <<'EOF'
 common|a.adb|check|medium|assertion might fail
 EOF
 px_diag "$U4" common a <<'EOF'
-libs/common/src/a.adb:3:4: medium: assertion might fail [provers gave up before completing the proof]
+libs/common/src/a.adb:3:4: medium: assertion might fail [provers gave up]
 libs/common/src/a.adb:9:4: medium: index check might fail (step limit reached)
 EOF
 px_expect "U4: one known and one new finding: NEW 1 (1 known)" \
