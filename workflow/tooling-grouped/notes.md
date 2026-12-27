@@ -318,6 +318,10 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
 - Runner TG5 4d3e2a62 : HANDOFF au plafond (~65 waits), run 2a6c7da839244aaaaf1ab600e351d94f toujours running ; archivé.
 - Runner clôture 70ce99ba lancé : attend 2a6c…, puis closing (DETACH, branche, tête eb5d1b82), puis ci-local-fast.
   Parent prévenu.
+- DÉLÉGATION HUMAINE nuit 2026-12-27 (via parent) : questions humaines (hors merge/push/baseline/exemption/CONOPS/ADR/
+  suppression sur hôte) tranchées par consensus ma position + Codex aveugle + accord parent → « A-TG-n (délégué,
+  consensus) » ; divergence → attendre le réveil. Merge/push : humain. À la fin du closing vert : préparer le message
+  « prêt à merger » complet (tableau RC, SHA testé, diff SHA testé..tête) et prévenir le parent de la libération du VPS.
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
