@@ -12,7 +12,6 @@
 --    @relation(FUNC-PARSE-027)
 
 with Aclida.CLI.Arity;
-with String_Types; use String_Types;
 with Aclida.CLI.Diagnostic_Token_Cuts;
 
 package body Aclida.CLI.Parsing.Parser
@@ -683,9 +682,7 @@ is
                                     declare
                                        Taken : Natural :=
                                          Ari.Field_Count_Up_To
-                                           (To_String_Type (Tok.Get_Value (Next_Tok)),
-                                            To_String_Type (Delimiters (Opt_Def)),
-                                            Opt_Def.Max_Values);
+                                           (Tok.Get_Value (Next_Tok), Delimiters (Opt_Def), Opt_Def.Max_Values);
                                     begin
                                        while Taken < Opt_Def.Max_Values
                                          and then Context.Current_Index < Tok.Last_Index (Tokens)
@@ -714,8 +711,8 @@ is
                                              declare
                                                 Added : constant Natural :=
                                                   Ari.Field_Count_Up_To
-                                                    (To_String_Type (Tok.Get_Value (Lookahead)),
-                                                     To_String_Type (Delimiters (Opt_Def)),
+                                                    (Tok.Get_Value (Lookahead),
+                                                     Delimiters (Opt_Def),
                                                      Opt_Def.Max_Values);
                                              begin
                                                 --  Saturating addition: no overflow obligation for the prover. The

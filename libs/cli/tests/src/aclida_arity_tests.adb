@@ -15,8 +15,30 @@ with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
 with Aclida.CLI.Arity; use Aclida.CLI.Arity;
 with Aclida.CLI.Validation;
+with Aclida.UTF_8.Substitution;
 
 package body Aclida_Arity_Tests is
+
+   ---------------------------------------------------------------------------
+   --  Test adapters: the arity API reads and takes UTF-8 text (A-U5e-7.2);
+   --  these read and build the String_Type texts the tests compare with.
+   --  Test-only, one line each, at the call.
+   ---------------------------------------------------------------------------
+
+   function Is_Valid (Result : Arity_Result) return Boolean
+   is (Is_Valid_Of (Result));
+
+   function Error_Message (Result : Arity_Result) return String_Type
+   is (To_String_Type (Error_Message_Of (Result)));
+
+   function Get_Value (List : Value_List; Index : Positive) return String_Type
+   is (To_String_Type (Aclida.CLI.Arity.Get_Value (List, Index)));
+
+   function Describe_Arity (Spec : Arity) return String_Type
+   is (To_String_Type (Aclida.CLI.Arity.Describe_Arity (Spec)));
+
+   function Split_By_Delimiter (Input : String_Type; Spec : Delimiter_Spec) return Value_List
+   is (Aclida.CLI.Arity.Split_By_Delimiter (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Input)), Spec));
 
    ---------------------------------------------------------------------------
    --  Test Case: Arity Constructors
@@ -143,7 +165,7 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := Exactly (2);
       Result : constant Arity_Result := Validate_Arity (Spec, 2);
    begin
-      Assert (Result.Is_Valid, "Exactly(2) should accept 2 values");
+      Assert (Is_Valid (Result), "Exactly(2) should accept 2 values");
    end Test_Exactly_Match;
 
    procedure Test_Exactly_Too_Few (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -152,9 +174,9 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := Exactly (2);
       Result : constant Arity_Result := Validate_Arity (Spec, 1);
    begin
-      Assert (not Result.Is_Valid, "Exactly(2) should reject 1 value");
-      Assert (Index (Result.Error_Message, String'("exactly 2")) > 0, "Error should mention 'exactly 2'");
-      Assert (Index (Result.Error_Message, String'("got 1")) > 0, "Error should mention 'got 1'");
+      Assert (not Is_Valid (Result), "Exactly(2) should reject 1 value");
+      Assert (Index (Error_Message (Result), String'("exactly 2")) > 0, "Error should mention 'exactly 2'");
+      Assert (Index (Error_Message (Result), String'("got 1")) > 0, "Error should mention 'got 1'");
    end Test_Exactly_Too_Few;
 
    procedure Test_Exactly_Too_Many (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -163,8 +185,8 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := Exactly (2);
       Result : constant Arity_Result := Validate_Arity (Spec, 3);
    begin
-      Assert (not Result.Is_Valid, "Exactly(2) should reject 3 values");
-      Assert (Index (Result.Error_Message, String'("got 3")) > 0, "Error should mention 'got 3'");
+      Assert (not Is_Valid (Result), "Exactly(2) should reject 3 values");
+      Assert (Index (Error_Message (Result), String'("got 3")) > 0, "Error should mention 'got 3'");
    end Test_Exactly_Too_Many;
 
    procedure Test_Exactly_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -173,9 +195,9 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := Exactly (1);
       Result : constant Arity_Result := Validate_Arity (Spec, 0);
    begin
-      Assert (not Result.Is_Valid, "Exactly(1) should reject 0 values");
+      Assert (not Is_Valid (Result), "Exactly(1) should reject 0 values");
       Assert
-        (Index (Result.Error_Message, String'("exactly 1 value")) > 0,
+        (Index (Error_Message (Result), String'("exactly 1 value")) > 0,
          "Error should mention 'exactly 1 value' (singular)");
    end Test_Exactly_One;
 
@@ -217,7 +239,7 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := At_Least (2);
       Result : constant Arity_Result := Validate_Arity (Spec, 2);
    begin
-      Assert (Result.Is_Valid, "At_Least(2) should accept 2 values");
+      Assert (Is_Valid (Result), "At_Least(2) should accept 2 values");
    end Test_At_Least_Minimum;
 
    procedure Test_At_Least_Above_Min (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -226,7 +248,7 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := At_Least (2);
       Result : constant Arity_Result := Validate_Arity (Spec, 5);
    begin
-      Assert (Result.Is_Valid, "At_Least(2) should accept 5 values");
+      Assert (Is_Valid (Result), "At_Least(2) should accept 5 values");
    end Test_At_Least_Above_Min;
 
    procedure Test_At_Least_Below_Min (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -235,8 +257,8 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := At_Least (2);
       Result : constant Arity_Result := Validate_Arity (Spec, 1);
    begin
-      Assert (not Result.Is_Valid, "At_Least(2) should reject 1 value");
-      Assert (Index (Result.Error_Message, String'("at least 2")) > 0, "Error should mention 'at least 2'");
+      Assert (not Is_Valid (Result), "At_Least(2) should reject 1 value");
+      Assert (Index (Error_Message (Result), String'("at least 2")) > 0, "Error should mention 'at least 2'");
    end Test_At_Least_Below_Min;
 
    procedure Test_At_Least_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -245,8 +267,9 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := At_Least (1);
       Result : constant Arity_Result := Validate_Arity (Spec, 0);
    begin
-      Assert (not Result.Is_Valid, "At_Least(1) should reject 0 values");
-      Assert (Index (Result.Error_Message, String'("at least 1 value")) > 0, "Error should mention 'at least 1 value'");
+      Assert (not Is_Valid (Result), "At_Least(1) should reject 0 values");
+      Assert
+        (Index (Error_Message (Result), String'("at least 1 value")) > 0, "Error should mention 'at least 1 value'");
    end Test_At_Least_One;
 
    ---------------------------------------------------------------------------
@@ -287,7 +310,7 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := At_Most (3);
       Result : constant Arity_Result := Validate_Arity (Spec, 3);
    begin
-      Assert (Result.Is_Valid, "At_Most(3) should accept 3 values");
+      Assert (Is_Valid (Result), "At_Most(3) should accept 3 values");
    end Test_At_Most_Maximum;
 
    procedure Test_At_Most_Below_Max (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -296,7 +319,7 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := At_Most (3);
       Result : constant Arity_Result := Validate_Arity (Spec, 1);
    begin
-      Assert (Result.Is_Valid, "At_Most(3) should accept 1 value");
+      Assert (Is_Valid (Result), "At_Most(3) should accept 1 value");
    end Test_At_Most_Below_Max;
 
    procedure Test_At_Most_Zero (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -305,7 +328,7 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := At_Most (0);
       Result : constant Arity_Result := Validate_Arity (Spec, 0);
    begin
-      Assert (Result.Is_Valid, "At_Most(0) should accept 0 values");
+      Assert (Is_Valid (Result), "At_Most(0) should accept 0 values");
    end Test_At_Most_Zero;
 
    procedure Test_At_Most_Exceeded (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -314,9 +337,9 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := At_Most (3);
       Result : constant Arity_Result := Validate_Arity (Spec, 5);
    begin
-      Assert (not Result.Is_Valid, "At_Most(3) should reject 5 values");
-      Assert (Index (Result.Error_Message, String'("at most 3")) > 0, "Error should mention 'at most 3'");
-      Assert (Index (Result.Error_Message, String'("got 5")) > 0, "Error should mention 'got 5'");
+      Assert (not Is_Valid (Result), "At_Most(3) should reject 5 values");
+      Assert (Index (Error_Message (Result), String'("at most 3")) > 0, "Error should mention 'at most 3'");
+      Assert (Index (Error_Message (Result), String'("got 5")) > 0, "Error should mention 'got 5'");
    end Test_At_Most_Exceeded;
 
    ---------------------------------------------------------------------------
@@ -359,7 +382,7 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := In_Range (1, 5);
       Result : constant Arity_Result := Validate_Arity (Spec, 3);
    begin
-      Assert (Result.Is_Valid, "Range(1,5) should accept 3 values");
+      Assert (Is_Valid (Result), "Range(1,5) should accept 3 values");
    end Test_Range_Within;
 
    procedure Test_Range_At_Min (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -368,7 +391,7 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := In_Range (1, 5);
       Result : constant Arity_Result := Validate_Arity (Spec, 1);
    begin
-      Assert (Result.Is_Valid, "Range(1,5) should accept 1 value");
+      Assert (Is_Valid (Result), "Range(1,5) should accept 1 value");
    end Test_Range_At_Min;
 
    procedure Test_Range_At_Max (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -377,7 +400,7 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := In_Range (1, 5);
       Result : constant Arity_Result := Validate_Arity (Spec, 5);
    begin
-      Assert (Result.Is_Valid, "Range(1,5) should accept 5 values");
+      Assert (Is_Valid (Result), "Range(1,5) should accept 5 values");
    end Test_Range_At_Max;
 
    procedure Test_Range_Below (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -386,8 +409,8 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := In_Range (2, 5);
       Result : constant Arity_Result := Validate_Arity (Spec, 0);
    begin
-      Assert (not Result.Is_Valid, "Range(2,5) should reject 0 values");
-      Assert (Index (Result.Error_Message, String'("2 to 5")) > 0, "Error should mention '2 to 5'");
+      Assert (not Is_Valid (Result), "Range(2,5) should reject 0 values");
+      Assert (Index (Error_Message (Result), String'("2 to 5")) > 0, "Error should mention '2 to 5'");
    end Test_Range_Below;
 
    procedure Test_Range_Above (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -396,7 +419,7 @@ package body Aclida_Arity_Tests is
       Spec   : constant Arity := In_Range (1, 5);
       Result : constant Arity_Result := Validate_Arity (Spec, 7);
    begin
-      Assert (not Result.Is_Valid, "Range(1,5) should reject 7 values");
+      Assert (not Is_Valid (Result), "Range(1,5) should reject 7 values");
    end Test_Range_Above;
 
    ---------------------------------------------------------------------------
@@ -552,7 +575,7 @@ package body Aclida_Arity_Tests is
       Result : constant Value_List := Split_By_Delimiter (Fields (Max_Values - 1), Comma_Delimiter);
    begin
       Assert (Value_Count (Result) = Max_Values - 1, "every field is kept");
-      Assert (not Result.Truncated, "nothing is truncated");
+      Assert (not Truncated_Of (Result), "nothing is truncated");
    end Test_Split_Capacity_Minus_One;
 
    procedure Test_Split_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -561,7 +584,7 @@ package body Aclida_Arity_Tests is
       Result : constant Value_List := Split_By_Delimiter (Fields (Max_Values), Comma_Delimiter);
    begin
       Assert (Value_Count (Result) = Max_Values, "every field is kept");
-      Assert (not Result.Truncated, "nothing is truncated");
+      Assert (not Truncated_Of (Result), "nothing is truncated");
    end Test_Split_Capacity;
 
    procedure Test_Split_Capacity_Plus_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -570,7 +593,7 @@ package body Aclida_Arity_Tests is
       Result : constant Value_List := Split_By_Delimiter (Fields (Max_Values + 1), Comma_Delimiter);
    begin
       Assert (Value_Count (Result) = Max_Values, "the first Max_Values fields are kept");
-      Assert (Result.Truncated, "the loss is reported");
+      Assert (Truncated_Of (Result), "the loss is reported");
    end Test_Split_Capacity_Plus_One;
 
    procedure Test_Comma_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -658,12 +681,12 @@ package body Aclida_Arity_Tests is
       Values : Value_List;
       Result : Arity_Result;
    begin
-      Result := Parse_And_Validate (Empty_String, Comma_Delimiter, One_Plus, Values);
+      Result := Parse_And_Validate ("", Comma_Delimiter, One_Plus, Values);
       Assert
         (Value_Count (Values) = 1,
          "llr_8_parse.49: an empty raw value SHALL split to one empty value, got" & Value_Count (Values)'Image);
       Assert (To_Latin_1 (Get_Value (Values, 1)) = "", "llr_8_parse.49: the single value SHALL be empty");
-      Assert (Result.Is_Valid, "llr_8_parse.49: one empty value SHALL satisfy a One_Or_More arity");
+      Assert (Is_Valid (Result), "llr_8_parse.49: one empty value SHALL satisfy a One_Or_More arity");
    end Test_Empty_Raw_Counts_One_Value;
 
    ---------------------------------------------------------------------------
@@ -710,11 +733,11 @@ package body Aclida_Arity_Tests is
    begin
       Result :=
         Parse_And_Validate
-          (Input      => To_String_Type ("file1.txt,file2.txt,file3.txt"),
+          (Input      => "file1.txt,file2.txt,file3.txt",
            Delim      => Comma_Delimiter,
            Arity_Spec => In_Range (1, 5),
            Values     => Values);
-      Assert (Result.Is_Valid, "Should validate successfully");
+      Assert (Is_Valid (Result), "Should validate successfully");
       Assert (Value_Count (Values) = 3, "Should have 3 files");
    end Test_Parse_And_Validate_Success;
 
@@ -726,12 +749,9 @@ package body Aclida_Arity_Tests is
    begin
       Result :=
         Parse_And_Validate
-          (Input      => To_String_Type ("a,b,c,d,e,f"),
-           Delim      => Comma_Delimiter,
-           Arity_Spec => At_Most (3),
-           Values     => Values);
-      Assert (not Result.Is_Valid, "Should fail validation");
-      Assert (Index (Result.Error_Message, To_String_Type ("at most 3")) > 0, "Error should mention limit");
+          (Input => "a,b,c,d,e,f", Delim => Comma_Delimiter, Arity_Spec => At_Most (3), Values => Values);
+      Assert (not Is_Valid (Result), "Should fail validation");
+      Assert (Index (Error_Message (Result), To_String_Type ("at most 3")) > 0, "Error should mention limit");
    end Test_Parse_And_Validate_Failure;
 
    procedure Test_Value_List_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -740,13 +760,13 @@ package body Aclida_Arity_Tests is
       Values : Value_List := Empty_Value_List;
       Result : Arity_Result;
    begin
-      Append (Values, To_String_Type ("item1"));
-      Append (Values, To_String_Type ("item2"));
+      Append (Values, ("item1"));
+      Append (Values, ("item2"));
       Result := Validate_Value_List (Values, Exactly (2));
-      Assert (Result.Is_Valid, "List with 2 items should match Exactly(2)");
+      Assert (Is_Valid (Result), "List with 2 items should match Exactly(2)");
 
       Result := Validate_Value_List (Values, Exactly (3));
-      Assert (not Result.Is_Valid, "List with 2 items should fail Exactly(3)");
+      Assert (not Is_Valid (Result), "List with 2 items should fail Exactly(3)");
    end Test_Value_List_Validation;
 
    procedure Test_Integration_With_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -874,8 +894,8 @@ package body Aclida_Arity_Tests is
       Assert (Maximum_Allowed (Plus) = Natural'Last, "inherited Maximum_Allowed, unbounded");
       Assert (Satisfies_Arity (Two_Four, 3), "inherited Satisfies_Arity (3 in 2..4)");
       Assert (not Satisfies_Arity (Two_Four, 5), "inherited Satisfies_Arity (5 not in 2..4)");
-      Assert (not Validate_Arity (Two_Four, 1).Is_Valid, "inherited Validate_Arity rejects 1 value");
-      Assert (As_UTF_8 (Describe_Arity (Two_Four)) = "2 to 4", "inherited Describe_Arity");
+      Assert (not Is_Valid (Validate_Arity (Two_Four, 1)), "inherited Validate_Arity rejects 1 value");
+      Assert (As_UTF_8 (Describe_Arity (Arity (Two_Four))) = "2 to 4", "inherited Describe_Arity");
    end Test_Option_Arity_Inherited_Queries;
 
    --  AC2 (second sentence): an option arity whose minimum is 0 fails the
@@ -921,6 +941,101 @@ package body Aclida_Arity_Tests is
    --  Suite Construction
    ---------------------------------------------------------------------------
 
+   ---------------------------------------------------------------------------
+   --  Test Case: non-ASCII values (UTF-8 values, truncation at Max_Values)
+   ---------------------------------------------------------------------------
+   type UTF_8_Values_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : UTF_8_Values_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out UTF_8_Values_Test_Case);
+
+   procedure Test_Non_ASCII_Values_Truncated_At_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : UTF_8_Values_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Arity UTF-8 Value Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out UTF_8_Values_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Non_ASCII_Values_Truncated_At_Capacity'Access,
+          AUnit.Format ("257 two-octet values keep 256 as UTF-8 and report the truncation")));
+   end Register_Tests;
+
+   procedure Test_Non_ASCII_Values_Truncated_At_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.54
+      pragma Unreferenced (T);
+      --  "é" is C3 A9: 257 of them, separated by commas, give 770 octets.
+      E_Acute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Text    : String (1 .. 770);
+      Pos     : Natural := 0;
+   begin
+      for Index in 1 .. 257 loop
+         Text (Pos + 1 .. Pos + 2) := E_Acute;
+         Pos := Pos + 2;
+         if Index < 257 then
+            Text (Pos + 1) := ',';
+            Pos := Pos + 1;
+         end if;
+      end loop;
+
+      declare
+         Values : constant Value_List := Aclida.CLI.Arity.Split_By_Delimiter (Text, Comma_Delimiter);
+      begin
+         Assert (Value_Count (Values) = Max_Values, "the list keeps Max_Values values");
+         Assert (Truncated_Of (Values), "the 257th value is reported as truncated");
+         Assert
+           (Aclida.CLI.Arity.Get_Value (Values, Max_Values) = E_Acute, "the last kept value keeps its octets C3 A9");
+      end;
+   end Test_Non_ASCII_Values_Truncated_At_Capacity;
+
+   procedure Test_Non_ASCII_Field_Spans (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the field spans are code-point ranges of the raw value (study section 3.8)
+      pragma Unreferenced (T);
+      --  "café,✓": the comma is code point 5 and the check mark is code point 6.
+      Accented : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Check    : constant String := Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#);
+      Pieces   : constant Delimited_Split :=
+        Aclida.CLI.Arity.Split_Delimited (Accented & "," & Check, ",", Positive'Last);
+      Second   : constant Delimited_Field := Aclida.CLI.Arity.Delimited_Field_Vectors.Element (Pieces.Fields, 2);
+      Span     : constant Field_Span := Aclida.CLI.Arity.Delimited_Fields.Span_Of (Second);
+   begin
+      Assert (Natural (Aclida.CLI.Arity.Delimited_Field_Vectors.Length (Pieces.Fields)) = 2, "two fields");
+      Assert
+        (Aclida.CLI.Arity.Delimited_Fields.Value_Of (Second) = Check, "the second field keeps the octets E2 9C 93");
+      Assert (Span.First = 6 and then Span.Last = 6, "the second field is code point 6 of the raw value");
+   end Test_Non_ASCII_Field_Spans;
+
+   type UTF_8_Spans_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : UTF_8_Spans_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out UTF_8_Spans_Test_Case);
+
+   overriding
+   function Name (T : UTF_8_Spans_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Arity UTF-8 Span Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out UTF_8_Spans_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Non_ASCII_Field_Spans'Access, AUnit.Format ("field spans count code points of non-ASCII text")));
+   end Register_Tests;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
@@ -933,6 +1048,8 @@ package body Aclida_Arity_Tests is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Delimiter_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Combined_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Option_Arity_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new UTF_8_Values_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new UTF_8_Spans_Test_Case));
       return Result;
    end Suite;
 

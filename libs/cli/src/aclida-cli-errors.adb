@@ -120,7 +120,7 @@ package body Aclida.CLI.Errors is
    --  (the name is converted with the total seam conversion).
    function Adapt (Item : Sug.Suggestion) return Error_Suggestion is
    begin
-      return Make_Suggestion (Aclida.CLI.Text_Seam.Message_Text_Of (Item.Name), Item.Distance);
+      return Make_Suggestion (Sug.Name_Of (Item), Sug.Distance_Of (Item));
    end Adapt;
 
    --  Store every suggestion of Suggestions in Result. The caller bounds the
@@ -373,9 +373,11 @@ package body Aclida.CLI.Errors is
       return Result;
    end Make_Error;
 
-   function Unknown_Command_Error (Input : UTF_8; Valid_Commands : Sug.String_Array) return CLI_Error is
+   function Unknown_Command_Error
+     (Input : UTF_8; Valid_Commands : Aclida.Containers.String_Vectors.Vector) return CLI_Error
+   is
       Suggestions : constant Sug.Suggestion_Array :=
-        Sug.Suggest_Command (To_String_Type (Input), Valid_Commands, Sug.Default_Suggestion_Policy);
+        Sug.Suggest_Command (Input, Valid_Commands, Sug.Default_Suggestion_Policy);
       --  §4.6.H: contextual factory template (ctxt "error"), D4 identity.
       Result      : CLI_Error :=
         Make_Error
@@ -391,9 +393,11 @@ package body Aclida.CLI.Errors is
       return Result;
    end Unknown_Command_Error;
 
-   function Unknown_Option_Error (Input : UTF_8; Valid_Options : Sug.String_Array) return CLI_Error is
+   function Unknown_Option_Error
+     (Input : UTF_8; Valid_Options : Aclida.Containers.String_Vectors.Vector) return CLI_Error
+   is
       Suggestions : constant Sug.Suggestion_Array :=
-        Sug.Suggest_Option (To_String_Type (Input), Valid_Options, Sug.Default_Suggestion_Policy);
+        Sug.Suggest_Option (Input, Valid_Options, Sug.Default_Suggestion_Policy);
       --  §4.6.H: contextual factory template (ctxt "error"), D4 identity.
       Result      : CLI_Error :=
         Make_Error

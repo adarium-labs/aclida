@@ -32,6 +32,8 @@
 --    @relation(FUNC-HELP-004)
 
 with Aclida_Registry_Test_Support;
+with Aclida_Candidate_Words;
+with Aclida.Containers.String_Vectors;
 with Aclida_Execution_Mirror;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -57,7 +59,6 @@ with Aclida.CLI.Types.Constrained.Strings;
 
 --  Phase 6 UX packages
 with Aclida.CLI.Errors; use Aclida.CLI.Errors;
-with Aclida.CLI.Suggestions;
 
 with Aclida_Value_Support;
 
@@ -109,7 +110,6 @@ package body Aclida_Integration_Tests is
    use type Args.Flag_Access;
    package Val renames Aclida.CLI.Validation;
    package Err renames Aclida.CLI.Errors;
-   package Sug renames Aclida.CLI.Suggestions;
 
    --  Helper for string array creation
    function "+" (S : String) return String_Type renames To_String_Type;
@@ -876,8 +876,8 @@ package body Aclida_Integration_Tests is
       --@covers none: formats a legacy Aclida.CLI.Errors value built directly by the test; the parser's choice of the
       --  unknown-command diagnostic (llr_8_parse.27) is not exercised and suggestions are review-verified (llr_9_val.5)
       pragma Unreferenced (T);
-      Valid_Commands : constant Sug.String_Array :=
-        [1 => To_String_Type ("serve"), 2 => To_String_Type ("config"), 3 => To_String_Type ("help")];
+      Valid_Commands : constant Aclida.Containers.String_Vectors.Vector :=
+        Aclida_Candidate_Words.Words ("serve config help");
       Error          : constant Err.CLI_Error := Err.Unknown_Command_Error (("serv"), Valid_Commands);
       Formatted      : constant String := Err.Format_Error (Error);
    begin
@@ -891,8 +891,8 @@ package body Aclida_Integration_Tests is
       --@covers none: formats a legacy Aclida.CLI.Errors value built directly by the test; no occurrence is parsed under
       --  an unknown-parameter mode (llr_8_parse.40) and suggestions are review-verified (llr_9_val.5)
       pragma Unreferenced (T);
-      Valid_Options : constant Sug.String_Array :=
-        [1 => To_String_Type ("--port"), 2 => To_String_Type ("--daemon"), 3 => To_String_Type ("--output")];
+      Valid_Options : constant Aclida.Containers.String_Vectors.Vector :=
+        Aclida_Candidate_Words.Words ("--port --daemon --output");
       Error         : constant Err.CLI_Error := Err.Unknown_Option_Error (("--por"), Valid_Options);
       Formatted     : constant String := Err.Format_Error (Error);
    begin

@@ -41,6 +41,7 @@
 
 with Aclida.CLI.Suggestions;
 with Aclida.CLI.Validation;
+with Aclida.Containers.String_Vectors;
 with Aclida.Style;
 with Aclida.UTF_8;
 with Aclida.Defaults;
@@ -129,7 +130,7 @@ package Aclida.CLI.Errors is
    --  @param Valid_Commands Array of valid command names for suggestions
    --  @return CLI_Error with category Unknown_Command and suggestions
    function Unknown_Command_Error
-     (Input : Aclida.UTF_8.UTF_8_String; Valid_Commands : Sug.String_Array) return CLI_Error;
+     (Input : Aclida.UTF_8.UTF_8_String; Valid_Commands : Aclida.Containers.String_Vectors.Vector) return CLI_Error;
 
    --  Create unknown option error with suggestions
    --  Suggestions are computed with the default suggestion policy
@@ -137,7 +138,8 @@ package Aclida.CLI.Errors is
    --  @param Input The unknown option entered by user
    --  @param Valid_Options Array of valid option names for suggestions
    --  @return CLI_Error with category Unknown_Option and suggestions
-   function Unknown_Option_Error (Input : Aclida.UTF_8.UTF_8_String; Valid_Options : Sug.String_Array) return CLI_Error;
+   function Unknown_Option_Error
+     (Input : Aclida.UTF_8.UTF_8_String; Valid_Options : Aclida.Containers.String_Vectors.Vector) return CLI_Error;
 
    --  Create missing required argument/option error
    --  @param Argument_Name Name of the missing argument/option

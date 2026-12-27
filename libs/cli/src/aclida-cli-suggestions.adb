@@ -9,11 +9,14 @@
 --    @relation(FUNC-VAL-004)
 
 with Aclida.CLI.Damerau_Levenshtein;
+with Aclida.UTF_8.Case_Mapping;
 with Aclida_Cli_Config;
 
 package body Aclida.CLI.Suggestions
   with SPARK_Mode
 is
+
+   use type Aclida.UTF_8_Storage.Stored_String;
 
    ---------------------------------------------------------------------------
    --  Internal types and constants
@@ -24,6 +27,72 @@ is
    subtype Suggestion_Buffer is Suggestion_Array (1 .. Suggestion_Count'Last);
 
    Empty_Buffer : constant Suggestion_Buffer := [others => No_Suggestion];
+
+   function Name_Of (Item : Suggestion) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Name));
+
+   function Distance_Of (Item : Suggestion) return Natural
+   is (Item.Distance);
+
+   ---------------------------------------------------------------------------
+   --  UTF-8 code points (SPARK): the count, the code point at an octet offset,
+   --  and the code points of a whole text.  The text is well formed
+   --  (Aclida.UTF_8.UTF_8_String), so each Sequence_Width_At is 1 to 4.
+   ---------------------------------------------------------------------------
+
+   --  The number of code points of Text.
+   function Code_Point_Count (Text : Aclida.UTF_8.UTF_8_String) return Natural is
+      Offset : Natural := 0;
+      Count  : Natural := 0;
+   begin
+      while Offset < Text'Length loop
+         Offset := Offset + Aclida.UTF_8.Sequence_Width_At (Text, Offset);
+         Count := Count + 1;
+      end loop;
+      return Count;
+   end Code_Point_Count;
+
+   --  The code point whose sequence starts at Offset (zero-based octet offset).
+   function Code_Point_At (Text : Aclida.UTF_8.UTF_8_String; Offset : Natural) return Natural is
+      First : constant Natural := Aclida.UTF_8.Octet_At (Text, Offset);
+   begin
+      case Aclida.UTF_8.Sequence_Width_At (Text, Offset) is
+         when 1      =>
+            return First;
+
+         when 2      =>
+            return (First - 16#C0#) * 16#40# + (Aclida.UTF_8.Octet_At (Text, Offset + 1) - 16#80#);
+
+         when 3      =>
+            return
+              (First - 16#E0#)
+              * 16#1000#
+              + (Aclida.UTF_8.Octet_At (Text, Offset + 1) - 16#80#) * 16#40#
+              + (Aclida.UTF_8.Octet_At (Text, Offset + 2) - 16#80#);
+
+         when others =>
+            return
+              (First - 16#F0#)
+              * 16#4_0000#
+              + (Aclida.UTF_8.Octet_At (Text, Offset + 1) - 16#80#) * 16#1000#
+              + (Aclida.UTF_8.Octet_At (Text, Offset + 2) - 16#80#) * 16#40#
+              + (Aclida.UTF_8.Octet_At (Text, Offset + 3) - 16#80#);
+      end case;
+   end Code_Point_At;
+
+   --  The code points of Text, one Wide_Wide_Character each.
+   function To_Wide_Text (Text : Aclida.UTF_8.UTF_8_String) return Wide_Wide_String is
+      Result : Wide_Wide_String (1 .. Code_Point_Count (Text));
+      Offset : Natural := 0;
+      Index  : Natural := 0;
+   begin
+      while Offset < Text'Length loop
+         Index := Index + 1;
+         Result (Index) := Wide_Wide_Character'Val (Code_Point_At (Text, Offset));
+         Offset := Offset + Aclida.UTF_8.Sequence_Width_At (Text, Offset);
+      end loop;
+      return Result;
+   end To_Wide_Text;
 
    ---------------------------------------------------------------------------
    --  Internal procedures
@@ -51,7 +120,7 @@ is
       --  position found: the item is not kept.
       for I in Buffer'Range loop
          if Item.Distance < Buffer (I).Distance
-           or else (Item.Distance = Buffer (I).Distance and then Item.Name < Buffer (I).Name)
+           or else (Item.Distance = Buffer (I).Distance and then Name_Of (Item) < Name_Of (Buffer (I)))
          then
             for K in reverse Buffer'First + 1 .. Buffer'Last loop
                exit when K <= I;
@@ -63,32 +132,28 @@ is
       end loop;
    end Insert_Sorted;
 
-   --  Strip option prefix ("--" or "-") from an option string.  Preserves
-   --  String_Type representation end-to-end; no byte-level re-encoding.
-   --  SPARK-provable: only Length / Element / Slice, no third-party call.
-   function Strip_Prefix (Option : String_Type) return String_Type is
-      Len : constant Natural := Length (Option);
+   --  Strip option prefix ("--" or "-") from an option text.  The result is
+   --  a slice of Option, so no octet is re-encoded.
+   function Strip_Prefix (Option : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
-      if Len >= 2 and then Element (Option, 1) = '-' and then Element (Option, 2) = '-' then
-         return Slice (Option, 3, Len);
-      elsif Len >= 1 and then Element (Option, 1) = '-' then
-         return Slice (Option, 2, Len);
+      if Option'Length >= 2 and then Option (Option'First) = '-' and then Option (Option'First + 1) = '-' then
+         return Option (Option'First + 2 .. Option'Last);
+      elsif Option'Length >= 1 and then Option (Option'First) = '-' then
+         return Option (Option'First + 1 .. Option'Last);
       else
          return Option;
       end if;
    end Strip_Prefix;
 
-   --  Get prefix ("--" or "-") from an option string; Empty_String otherwise.
-   --  SPARK-provable: only Length / Element / To_String_Type, no third-party call.
-   function Get_Prefix (Option : String_Type) return String_Type is
-      Len : constant Natural := Length (Option);
+   --  Get prefix ("--" or "-") from an option text; "" otherwise.
+   function Get_Prefix (Option : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
-      if Len >= 2 and then Element (Option, 1) = '-' and then Element (Option, 2) = '-' then
-         return To_String_Type ("--");
-      elsif Len >= 1 and then Element (Option, 1) = '-' then
-         return To_String_Type ("-");
+      if Option'Length >= 2 and then Option (Option'First) = '-' and then Option (Option'First + 1) = '-' then
+         return "--";
+      elsif Option'Length >= 1 and then Option (Option'First) = '-' then
+         return "-";
       else
-         return Empty_String;
+         return "";
       end if;
    end Get_Prefix;
 
@@ -96,14 +161,14 @@ is
    --  Core distance functions
    ---------------------------------------------------------------------------
 
-   --  Lengths are taken on the String_Type first (code points on every
-   --  backend), so an over-cap input is never converted: the conversion
-   --  below only runs for inputs within Max_Suggestion_Input_Length.  The
-   --  post-conversion test repeats the cap for the prover; the two counts
-   --  agree because the conversion maps one code point to one character.
-   function Edit_Distance (Left, Right : String_Type) return Natural is
-      L_Len : constant Natural := Code_Point_Length (Left);
-      R_Len : constant Natural := Code_Point_Length (Right);
+   --  Lengths are taken in code points first, so an over-cap input is never
+   --  decoded: the decoding below only runs for inputs within
+   --  Max_Suggestion_Input_Length.  The post-decoding test repeats the cap for
+   --  the prover; the two counts agree because a code point decodes to one
+   --  Wide_Wide_Character.
+   function Edit_Distance (Left, Right : Aclida.UTF_8.UTF_8_String) return Natural is
+      L_Len : constant Natural := Code_Point_Count (Left);
+      R_Len : constant Natural := Code_Point_Count (Right);
    begin
       if L_Len = 0 then
          return R_Len;
@@ -119,8 +184,8 @@ is
       end if;
 
       declare
-         WW_Left  : constant Wide_Wide_String := To_Wide_Wide_String (Left);
-         WW_Right : constant Wide_Wide_String := To_Wide_Wide_String (Right);
+         WW_Left  : constant Wide_Wide_String := To_Wide_Text (Left);
+         WW_Right : constant Wide_Wide_String := To_Wide_Text (Right);
       begin
          if WW_Left'Length > Aclida_Cli_Config.Max_Suggestion_Input_Length
            or else WW_Right'Length > Aclida_Cli_Config.Max_Suggestion_Input_Length
@@ -131,9 +196,9 @@ is
       end;
    end Edit_Distance;
 
-   function Edit_Distance_Case_Insensitive (Left, Right : String_Type) return Natural is
-      L_Len : constant Natural := Code_Point_Length (Left);
-      R_Len : constant Natural := Code_Point_Length (Right);
+   function Edit_Distance_Case_Insensitive (Left, Right : Aclida.UTF_8.UTF_8_String) return Natural is
+      L_Len : constant Natural := Code_Point_Count (Left);
+      R_Len : constant Natural := Code_Point_Count (Right);
    begin
       if L_Len = 0 then
          return R_Len;
@@ -148,8 +213,12 @@ is
       end if;
 
       declare
-         WW_Left  : constant Wide_Wide_String := To_Wide_Wide_String (Simple_To_Lower (Left));
-         WW_Right : constant Wide_Wide_String := To_Wide_Wide_String (Simple_To_Lower (Right));
+         --  Simple_Lower keeps the bounds and the length of its argument, and
+         --  maps well-formed text to well-formed text.
+         WW_Left  : constant Wide_Wide_String :=
+           To_Wide_Text (Aclida.UTF_8.UTF_8_String (Aclida.UTF_8.Case_Mapping.Simple_Lower (Left)));
+         WW_Right : constant Wide_Wide_String :=
+           To_Wide_Text (Aclida.UTF_8.UTF_8_String (Aclida.UTF_8.Case_Mapping.Simple_Lower (Right)));
       begin
          if WW_Left'Length > Aclida_Cli_Config.Max_Suggestion_Input_Length
            or else WW_Right'Length > Aclida_Cli_Config.Max_Suggestion_Input_Length
@@ -163,10 +232,9 @@ is
    --  The greatest distance kept for an input: a third of its length in code
    --  points, at least 1, at most Max_Distance (KI-035 point 3).  A
    --  Max_Distance of 0 is handled by the callers before this is reached.
-   --  Reads the length only, so no input-sized conversion is made here.
    --  @relation(FUNC-DIAG-008)
-   function Distance_Limit (Input : String_Type; Max_Distance : Suggestion_Distance) return Natural
-   is (Natural'Min (Max_Distance, Natural'Max (1, Code_Point_Length (Input) / 3)));
+   function Distance_Limit (Input : Aclida.UTF_8.UTF_8_String; Max_Distance : Suggestion_Distance) return Natural
+   is (Natural'Min (Max_Distance, Natural'Max (1, Code_Point_Count (Input) / 3)));
 
    ---------------------------------------------------------------------------
    --  Private collection helpers
@@ -174,15 +242,15 @@ is
    --  The bodies are SPARK (policy filtering, bounded-buffer insertion and
    --  counting) and prove their Count bound directly.  The edit distance
    --  (Edit_Distance_Case_Insensitive) is SPARK and delegates to the proved
-   --  Aclida.CLI.Damerau_Levenshtein.  Both loop over two bounded arrays,
-   --  hence Always_Terminates.
+   --  Aclida.CLI.Damerau_Levenshtein.  Both loop over the candidates, hence
+   --  Always_Terminates.
    ---------------------------------------------------------------------------
 
    --  Collect the candidates of Valid kept for Input into Buffer, nearest
    --  first; Count is the number of candidates kept.
    procedure Collect_Command
-     (Input        : String_Type;
-      Valid        : String_Array;
+     (Input        : Aclida.UTF_8.UTF_8_String;
+      Valid        : Aclida.Containers.String_Vectors.Vector;
       Max_Distance : Suggestion_Distance;
       Buffer       : out Suggestion_Buffer;
       Count        : out Natural)
@@ -191,16 +259,16 @@ is
    --  Same for option names, comparing the bare names and charging one
    --  edit for a prefix mismatch.
    procedure Collect_Option
-     (Input        : String_Type;
-      Valid        : String_Array;
+     (Input        : Aclida.UTF_8.UTF_8_String;
+      Valid        : Aclida.Containers.String_Vectors.Vector;
       Max_Distance : Suggestion_Distance;
       Buffer       : out Suggestion_Buffer;
       Count        : out Natural)
    with Always_Terminates, Post => Count <= Suggestion_Count'Last;
 
    procedure Collect_Command
-     (Input        : String_Type;
-      Valid        : String_Array;
+     (Input        : Aclida.UTF_8.UTF_8_String;
+      Valid        : Aclida.Containers.String_Vectors.Vector;
       Max_Distance : Suggestion_Distance;
       Buffer       : out Suggestion_Buffer;
       Count        : out Natural)
@@ -210,11 +278,16 @@ is
    begin
       Buffer := Empty_Buffer;
       Count := 0;
-      for I in Valid'Range loop
-         Distance := Edit_Distance_Case_Insensitive (Input, Valid (I));
-         if Distance <= Limit then
-            Insert_Sorted (Buffer, (Name => Valid (I), Distance => Distance), Max_Distance);
-         end if;
+      for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Valid)) loop
+         declare
+            Candidate : constant Aclida.UTF_8.UTF_8_String := Aclida.Containers.String_Vectors.Element (Valid, I);
+         begin
+            Distance := Edit_Distance_Case_Insensitive (Input, Candidate);
+            if Distance <= Limit then
+               Insert_Sorted
+                 (Buffer, (Name => Aclida.UTF_8_Storage.To_Stored (Candidate), Distance => Distance), Max_Distance);
+            end if;
+         end;
       end loop;
       for I in Buffer'Range loop
          pragma Loop_Invariant (Count <= I - Buffer'First);
@@ -225,31 +298,32 @@ is
    end Collect_Command;
 
    procedure Collect_Option
-     (Input        : String_Type;
-      Valid        : String_Array;
+     (Input        : Aclida.UTF_8.UTF_8_String;
+      Valid        : Aclida.Containers.String_Vectors.Vector;
       Max_Distance : Suggestion_Distance;
       Buffer       : out Suggestion_Buffer;
       Count        : out Natural)
    is
       Distance     : Natural;
-      Input_Bare   : constant String_Type := Strip_Prefix (Input);
-      Input_Prefix : constant String_Type := Get_Prefix (Input);
+      Input_Bare   : constant Aclida.UTF_8.UTF_8_String := Strip_Prefix (Input);
+      Input_Prefix : constant Aclida.UTF_8.UTF_8_String := Get_Prefix (Input);
       Limit        : constant Natural := Distance_Limit (Input_Bare, Max_Distance);
    begin
       Buffer := Empty_Buffer;
       Count := 0;
-      for I in Valid'Range loop
+      for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Valid)) loop
          declare
-            Option_Bare   : constant String_Type := Strip_Prefix (Valid (I));
-            Option_Prefix : constant String_Type := Get_Prefix (Valid (I));
+            Option        : constant Aclida.UTF_8.UTF_8_String := Aclida.Containers.String_Vectors.Element (Valid, I);
+            Option_Bare   : constant Aclida.UTF_8.UTF_8_String := Strip_Prefix (Option);
+            Option_Prefix : constant Aclida.UTF_8.UTF_8_String := Get_Prefix (Option);
          begin
             Distance := Edit_Distance_Case_Insensitive (Input_Bare, Option_Bare);
             if Distance <= Limit then
-               if Input_Prefix /= Option_Prefix and then Length (Input_Prefix) > 0 and then Length (Option_Prefix) > 0
-               then
+               if Input_Prefix /= Option_Prefix and then Input_Prefix'Length > 0 and then Option_Prefix'Length > 0 then
                   Distance := Distance + 1;
                end if;
-               Insert_Sorted (Buffer, (Name => Valid (I), Distance => Distance), Max_Distance);
+               Insert_Sorted
+                 (Buffer, (Name => Aclida.UTF_8_Storage.To_Stored (Option), Distance => Distance), Max_Distance);
             end if;
          end;
       end loop;
@@ -266,8 +340,9 @@ is
    ---------------------------------------------------------------------------
 
    function Suggest_Command
-     (Input : String_Type; Valid_Commands : String_Array; Policy : Suggestion_Policy := Default_Suggestion_Policy)
-      return Suggestion_Array
+     (Input          : Aclida.UTF_8.UTF_8_String;
+      Valid_Commands : Aclida.Containers.String_Vectors.Vector;
+      Policy         : Suggestion_Policy := Default_Suggestion_Policy) return Suggestion_Array
    is
       Buffer : Suggestion_Buffer;
       Count  : Natural;
@@ -284,8 +359,9 @@ is
    ---------------------------------------------------------------------------
 
    function Suggest_Option
-     (Input : String_Type; Valid_Options : String_Array; Policy : Suggestion_Policy := Default_Suggestion_Policy)
-      return Suggestion_Array
+     (Input         : Aclida.UTF_8.UTF_8_String;
+      Valid_Options : Aclida.Containers.String_Vectors.Vector;
+      Policy        : Suggestion_Policy := Default_Suggestion_Policy) return Suggestion_Array
    is
       Buffer : Suggestion_Buffer;
       Count  : Natural;

@@ -26,8 +26,11 @@
 --      Suggest_Command ("comit", Valid_Commands);
 --    --  Returns: (("commit", 1), ...)
 
-with String_Types; use String_Types;
+with Aclida.Containers.String_Vectors;
 with Aclida.Defaults;
+with Aclida.UTF_8;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Suggestions
   with SPARK_Mode
@@ -59,20 +62,21 @@ is
    --  Types
    ---------------------------------------------------------------------------
 
-   --  A single suggestion with its computed distance
-   type Suggestion is record
-      Name     : String_Type := Empty_String;
-      Distance : Natural := Natural'Last;
-   end record;
+   --  A single suggestion with its computed distance.  Private: read it with
+   --  Name_Of and Distance_Of (A-U5e-7.2).
+   type Suggestion is private;
+
+   --  The suggested name, as UTF-8 text.
+   function Name_Of (Item : Suggestion) return Aclida.UTF_8.UTF_8_String;
+
+   --  The distance of the suggestion (Natural'Last for No_Suggestion).
+   function Distance_Of (Item : Suggestion) return Natural;
 
    --  Array of suggestions, sorted by distance (closest first)
    type Suggestion_Array is array (Positive range <>) of Suggestion;
 
-   --  Array of valid names to match against
-   type String_Array is array (Positive range <>) of String_Type;
-
    --  Empty suggestion constant
-   No_Suggestion : constant Suggestion := (Name => Empty_String, Distance => Natural'Last);
+   No_Suggestion : constant Suggestion;
 
    ---------------------------------------------------------------------------
    --  Core Functions
@@ -84,13 +88,13 @@ is
    --  @param Left First string
    --  @param Right Second string
    --  @return Edit distance (0 = identical, higher = more different)
-   function Edit_Distance (Left, Right : String_Type) return Natural;
+   function Edit_Distance (Left, Right : Aclida.UTF_8.UTF_8_String) return Natural;
 
    --  Calculate edit distance with case-insensitive comparison.
    --  @param Left First string
    --  @param Right Second string
    --  @return Edit distance using lowercase comparison
-   function Edit_Distance_Case_Insensitive (Left, Right : String_Type) return Natural;
+   function Edit_Distance_Case_Insensitive (Left, Right : Aclida.UTF_8.UTF_8_String) return Natural;
 
    ---------------------------------------------------------------------------
    --  Utility Functions
@@ -125,8 +129,9 @@ is
    --  @param Policy         The suggestion policy (defaults to Default_Suggestion_Policy)
    --  @return Array of at most Policy.Max_Count closest matches
    function Suggest_Command
-     (Input : String_Type; Valid_Commands : String_Array; Policy : Suggestion_Policy := Default_Suggestion_Policy)
-      return Suggestion_Array
+     (Input          : Aclida.UTF_8.UTF_8_String;
+      Valid_Commands : Aclida.Containers.String_Vectors.Vector;
+      Policy         : Suggestion_Policy := Default_Suggestion_Policy) return Suggestion_Array
    with
      --@covers llr_19_config.8
      Post => Suggest_Command'Result'First = 1 and then Suggest_Command'Result'Length <= Policy.Max_Count;
@@ -145,10 +150,21 @@ is
    --  @param Policy        The suggestion policy (defaults to Default_Suggestion_Policy)
    --  @return Array of at most Policy.Max_Count closest matches
    function Suggest_Option
-     (Input : String_Type; Valid_Options : String_Array; Policy : Suggestion_Policy := Default_Suggestion_Policy)
-      return Suggestion_Array
+     (Input         : Aclida.UTF_8.UTF_8_String;
+      Valid_Options : Aclida.Containers.String_Vectors.Vector;
+      Policy        : Suggestion_Policy := Default_Suggestion_Policy) return Suggestion_Array
    with
      --@covers llr_19_config.8
      Post => Suggest_Option'Result'First = 1 and then Suggest_Option'Result'Length <= Policy.Max_Count;
+
+private
+
+   --  The name is stored as UTF-8 text (Stored_String), the distance as a count.
+   type Suggestion is record
+      Name     : Aclida.UTF_8_Storage.Stored_String;
+      Distance : Natural := Natural'Last;
+   end record;
+
+   No_Suggestion : constant Suggestion := (Name => Aclida.UTF_8_Storage.To_Stored (""), Distance => Natural'Last);
 
 end Aclida.CLI.Suggestions;

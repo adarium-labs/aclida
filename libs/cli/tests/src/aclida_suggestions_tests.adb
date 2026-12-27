@@ -6,6 +6,8 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
+with Aclida.Containers.String_Vectors;
+with Aclida.UTF_8.Substitution;
 with AUnit.Assertions;       use AUnit.Assertions;
 with String_Types;           use String_Types;
 with Aclida.CLI.Suggestions; use Aclida.CLI.Suggestions;
@@ -15,6 +17,40 @@ package body Aclida_Suggestions_Tests is
 
    --  Helper function for creating string arrays
    function "+" (S : String) return String_Type renames To_String_Type;
+
+   --  The UTF-8 text of a String_Type (ill-formed octets become U+FFFD).
+   function Utf8 (Text : String_Type) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)));
+
+   --  The test data are String_Type texts; the suggestion API takes UTF-8 text
+   --  and a vector.  These adapters convert at the call (test-only).
+   type String_Array is array (Positive range <>) of String_Type;
+
+   function Candidates (Items : String_Array) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector :=
+        Aclida.Containers.String_Vectors.Empty_Vector (Aclida.Containers.String_Vectors.Capacity_Range (Items'Length));
+   begin
+      for I in Items'Range loop
+         Aclida.Containers.String_Vectors.Append (Result, Utf8 (Items (I)));
+      end loop;
+      return Result;
+   end Candidates;
+
+   function Suggest_Command
+     (Input : String_Type; Valid_Commands : String_Array; Policy : Suggestion_Policy := Default_Suggestion_Policy)
+      return Suggestion_Array
+   is (Aclida.CLI.Suggestions.Suggest_Command (Utf8 (Input), Candidates (Valid_Commands), Policy));
+
+   function Suggest_Option
+     (Input : String_Type; Valid_Options : String_Array; Policy : Suggestion_Policy := Default_Suggestion_Policy)
+      return Suggestion_Array
+   is (Aclida.CLI.Suggestions.Suggest_Option (Utf8 (Input), Candidates (Valid_Options), Policy));
+
+   function Edit_Distance (Left, Right : String_Type) return Natural
+   is (Aclida.CLI.Suggestions.Edit_Distance (Utf8 (Left), Utf8 (Right)));
+
+   function Edit_Distance_Case_Insensitive (Left, Right : String_Type) return Natural
+   is (Aclida.CLI.Suggestions.Edit_Distance_Case_Insensitive (Utf8 (Left), Utf8 (Right)));
 
    ---------------------------------------------------------------------------
    --  Test Case: Edit Distance Calculation
@@ -195,9 +231,8 @@ package body Aclida_Suggestions_Tests is
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("comit"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for 'comit'");
-      Assert
-        (To_Latin_1 (Best_Suggestion (Suggestions).Name) = "commit", "Best suggestion for 'comit' should be 'commit'");
-      Assert (Best_Suggestion (Suggestions).Distance = 1, "Distance from 'comit' to 'commit' should be 1");
+      Assert (Name_Of (Best_Suggestion (Suggestions)) = "commit", "Best suggestion for 'comit' should be 'commit'");
+      Assert (Distance_Of (Best_Suggestion (Suggestions)) = 1, "Distance from 'comit' to 'commit' should be 1");
    end Test_Command_Typo_Comit;
 
    procedure Test_Command_Typo_Statsu (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -207,9 +242,8 @@ package body Aclida_Suggestions_Tests is
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("statsu"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for 'statsu'");
-      Assert
-        (To_Latin_1 (Best_Suggestion (Suggestions).Name) = "status", "Best suggestion for 'statsu' should be 'status'");
-      Assert (Best_Suggestion (Suggestions).Distance <= 2, "Distance from 'statsu' to 'status' should be <= 2");
+      Assert (Name_Of (Best_Suggestion (Suggestions)) = "status", "Best suggestion for 'statsu' should be 'status'");
+      Assert (Distance_Of (Best_Suggestion (Suggestions)) <= 2, "Distance from 'statsu' to 'status' should be <= 2");
    end Test_Command_Typo_Statsu;
 
    procedure Test_Command_Exact_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -219,7 +253,7 @@ package body Aclida_Suggestions_Tests is
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("commit"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Exact match should return suggestion");
-      Assert (Best_Suggestion (Suggestions).Distance = 0, "Exact match should have distance 0");
+      Assert (Distance_Of (Best_Suggestion (Suggestions)) = 0, "Exact match should have distance 0");
    end Test_Command_Exact_Match;
 
    procedure Test_Command_No_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -240,7 +274,7 @@ package body Aclida_Suggestions_Tests is
    begin
       Assert (Suggestions'Length >= 2, "Should have multiple suggestions for 'test'");
       --  All should have distance 1
-      Assert (Best_Suggestion (Suggestions).Distance = 1, "Best match should have distance 1");
+      Assert (Distance_Of (Best_Suggestion (Suggestions)) = 1, "Best match should have distance 1");
    end Test_Command_Multiple_Matches;
 
    procedure Test_Command_Distance_Threshold (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -310,7 +344,7 @@ package body Aclida_Suggestions_Tests is
         (Has_Suggestions (Suggest_Command (Six_E, [1 => Repeat (E_Acute, 4)])),
          "distance 2 from a 6 code-point command must be kept");
       Assert
-        (Best_Suggestion (Suggest_Command (Six_E, [1 => Repeat (E_Acute, 4)])).Distance = 2,
+        (Distance_Of (Best_Suggestion (Suggest_Command (Six_E, [1 => Repeat (E_Acute, 4)]))) = 2,
          "the kept candidate must report distance 2");
       --  3 code points: limit 1.  U+1F600 is 2 UTF-16 units (limit 2 there).
       Assert
@@ -384,8 +418,7 @@ package body Aclida_Suggestions_Tests is
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for '--verbos'");
       Assert
-        (To_Latin_1 (Best_Suggestion (Suggestions).Name) = "--verbose",
-         "Best suggestion for '--verbos' should be '--verbose'");
+        (Name_Of (Best_Suggestion (Suggestions)) = "--verbose", "Best suggestion for '--verbos' should be '--verbose'");
    end Test_Option_Long_Typo;
 
    procedure Test_Option_Short_Typo (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -396,7 +429,7 @@ package body Aclida_Suggestions_Tests is
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for '-hlp'");
       --  "-hlp" stripped is "hlp", "--help" stripped is "help" -> distance 1
-      Assert (Best_Suggestion (Suggestions).Distance <= 2, "Should find close match for '-hlp'");
+      Assert (Distance_Of (Best_Suggestion (Suggestions)) <= 2, "Should find close match for '-hlp'");
    end Test_Option_Short_Typo;
 
    procedure Test_Option_No_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -481,7 +514,7 @@ package body Aclida_Suggestions_Tests is
    begin
       Assert (Suggestions'Length = 3, "Should keep 3 candidates");
       for S of Suggestions loop
-         Assert (S.Distance <= 1, "every kept candidate is within the policy limit");
+         Assert (Distance_Of (S) <= 1, "every kept candidate is within the policy limit");
       end loop;
    end Test_Result_Holds_Only_Kept_Candidates;
 
@@ -555,6 +588,66 @@ package body Aclida_Suggestions_Tests is
    end Test_Over_Cap_Valid_Name_Is_Not_Suggested;
 
    ---------------------------------------------------------------------------
+   --  Test Case: non-ASCII names (UTF-8 names, distances in code points)
+   ---------------------------------------------------------------------------
+   type UTF_8_Name_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : UTF_8_Name_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out UTF_8_Name_Test_Case);
+
+   procedure Test_Non_ASCII_Name_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : UTF_8_Name_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Suggestion UTF-8 Name Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out UTF_8_Name_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Non_ASCII_Name_Round_Trip'Access, AUnit.Format ("a non-ASCII name is suggested as its octets")));
+   end Register_Tests;
+
+   procedure Test_Non_ASCII_Name_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+      --  "café" (C3 A9) and "✓-check" (E2 9C 93): six and eight code points.
+      Accented : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Checked  : constant String := Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#) & "-check";
+      Valid    : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
+   begin
+      Aclida.Containers.String_Vectors.Append (Valid, Accented);
+      Aclida.Containers.String_Vectors.Append (Valid, Checked);
+
+      declare
+         Found : constant Aclida.CLI.Suggestions.Suggestion_Array :=
+           Aclida.CLI.Suggestions.Suggest_Command ("cafe", Valid);
+      begin
+         Assert (Found'Length = 1, "only the accented name is within one edit of 'cafe'");
+         Assert (Name_Of (Found (1)) = Accented, "the suggested name keeps its octets C3 A9");
+         Assert (Distance_Of (Found (1)) = 1, "é against e is one substitution in code points");
+      end;
+
+      declare
+         Exact : constant Aclida.CLI.Suggestions.Suggestion_Array :=
+           Aclida.CLI.Suggestions.Suggest_Command (Accented, Valid);
+      begin
+         Assert (Exact'Length = 1 and then Distance_Of (Exact (1)) = 0, "the exact non-ASCII name is distance 0");
+         Assert (Name_Of (Exact (1)) = Accented, "the exact name comes back byte for byte");
+      end;
+
+      Assert
+        (Aclida.CLI.Suggestions.Edit_Distance (Accented, "cafe") = 1,
+         "Edit_Distance counts the accented letter as one code point");
+   end Test_Non_ASCII_Name_Round_Trip;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
 
@@ -566,6 +659,7 @@ package body Aclida_Suggestions_Tests is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Option_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Utility_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Length_Cap_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new UTF_8_Name_Test_Case));
       return Result;
    end Suite;
 

@@ -22,6 +22,7 @@ with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Diagnostics;
@@ -160,20 +161,31 @@ package body Aclida_Conversion_Golden_Tests is
    --  Splitting and parsing dumps
    ---------------------------------------------------------------------------
 
+   --  The arity layer takes UTF-8 text: the String_Type input of a golden is converted here (test-only).
+   function Utf8_Of (Text : String_Type) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)));
+
    procedure Put_Values (Out_Text : in out UB.Unbounded_String; Values : Ari.Value_List) is
    begin
-      for I in 1 .. Values.Count loop
-         UB.Append (Out_Text, "  [" & Enc.Encode (To_Wide_Wide_String (Values.Values (I))) & "]" & LF);
+      for I in 1 .. Ari.Value_Count (Values) loop
+         UB.Append
+           (Out_Text, "  [" & Enc.Encode (To_Wide_Wide_String (To_String_Type (Ari.Get_Value (Values, I)))) & "]" & LF);
       end loop;
    end Put_Values;
 
    procedure Dump_Split (Out_Text : in out UB.Unbounded_String; Label : String; Input : WWS; Spec : Ari.Delimiter_Spec)
    is
-      Parsed : constant Ari.Value_List := Ari.Split_By_Delimiter (Str (Input), Spec);
+      Parsed : constant Ari.Value_List := Ari.Split_By_Delimiter (Utf8_Of (Str (Input)), Spec);
    begin
       UB.Append
         (Out_Text,
-         "split " & Label & " count=" & Img (Parsed.Count) & " truncated=" & Boolean'Image (Parsed.Truncated) & LF);
+         "split "
+         & Label
+         & " count="
+         & Img (Ari.Value_Count (Parsed))
+         & " truncated="
+         & Boolean'Image (Ari.Truncated_Of (Parsed))
+         & LF);
       Put_Values (Out_Text, Parsed);
    end Dump_Split;
 
@@ -181,21 +193,21 @@ package body Aclida_Conversion_Golden_Tests is
      (Out_Text : in out UB.Unbounded_String; Label : String; Input : WWS; Delim : Ari.Delimiter_Spec; Spec : Ari.Arity)
    is
       Parsed : Ari.Value_List;
-      Result : constant Ari.Arity_Result := Ari.Parse_And_Validate (Str (Input), Delim, Spec, Parsed);
+      Result : constant Ari.Arity_Result := Ari.Parse_And_Validate (Utf8_Of (Str (Input)), Delim, Spec, Parsed);
    begin
       UB.Append
         (Out_Text,
          "parse "
          & Label
          & " valid="
-         & Boolean'Image (Result.Is_Valid)
+         & Boolean'Image (Ari.Is_Valid_Of (Result))
          & " error=["
-         & Enc.Encode (To_Wide_Wide_String (Result.Error_Message))
+         & Enc.Encode (To_Wide_Wide_String (To_String_Type (Ari.Error_Message_Of (Result))))
          & "]"
          & " count="
-         & Img (Parsed.Count)
+         & Img (Ari.Value_Count (Parsed))
          & " truncated="
-         & Boolean'Image (Parsed.Truncated)
+         & Boolean'Image (Ari.Truncated_Of (Parsed))
          & LF);
       Put_Values (Out_Text, Parsed);
    end Dump_Parse;
@@ -339,14 +351,14 @@ package body Aclida_Conversion_Golden_Tests is
 
    --  The fields of Input split on Delim, joined with '|', as code points.
    procedure Check_Custom_Split (Label : String; Input : WWS; Delim : Character_Type; Expected : WWS) is
-      Parsed : constant Ari.Value_List := Ari.Split_By_Delimiter (Str (Input), Ari.Custom_Delimiter (Delim));
+      Parsed : constant Ari.Value_List := Ari.Split_By_Delimiter (Utf8_Of (Str (Input)), Ari.Custom_Delimiter (Delim));
       Acc    : UB.Unbounded_String;
    begin
-      for I in 1 .. Parsed.Count loop
+      for I in 1 .. Ari.Value_Count (Parsed) loop
          if I > 1 then
             UB.Append (Acc, '|');
          end if;
-         UB.Append (Acc, Enc.Encode (To_Wide_Wide_String (Parsed.Values (I))));
+         UB.Append (Acc, Enc.Encode (To_Wide_Wide_String (To_String_Type (Ari.Get_Value (Parsed, I)))));
       end loop;
       Assert
         (UB.To_String (Acc) = Enc.Encode (Expected),

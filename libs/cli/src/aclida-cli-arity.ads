@@ -50,8 +50,11 @@
 --  @see Aclida.CLI.Validation for validation framework integration
 
 with Aclida.CLI.Validation;
+with Aclida.UTF_8;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with String_Types; use String_Types;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Arity
   with SPARK_Mode
@@ -145,13 +148,17 @@ is
    ---------------------------------------------------------------------------
 
    --  Result of arity validation
-   type Arity_Result is record
-      Is_Valid      : Boolean := True;
-      Error_Message : String_Type := Empty_String;
-   end record;
+   --  Private (A-U5e-7.2): read it with Is_Valid_Of and Error_Message_Of.
+   type Arity_Result is private;
+
+   --  True for a successful validation.
+   function Is_Valid_Of (Result : Arity_Result) return Boolean;
+
+   --  The error message of a failed validation (empty when valid).
+   function Error_Message_Of (Result : Arity_Result) return Aclida.UTF_8.UTF_8_String;
 
    --  Successful arity validation
-   Valid_Arity : constant Arity_Result := (Is_Valid => True, Error_Message => Empty_String);
+   Valid_Arity : constant Arity_Result;
 
    ---------------------------------------------------------------------------
    --  Arity Validation Functions
@@ -200,7 +207,7 @@ is
 
    --  Returns a human-readable description of an arity specification.
    --  Examples: "exactly 2", "at least 1", "0 to 3", "any number"
-   function Describe_Arity (Spec : Arity) return String_Type
+   function Describe_Arity (Spec : Arity) return Aclida.UTF_8.UTF_8_String
    with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
@@ -268,7 +275,7 @@ is
    --  Adds an arity validation result to an aggregate result.  A failed
    --  result needs a free place (O-U5b-26: the precondition of Add_Error).
    procedure Add_Arity_Result (Aggregate : in out Aclida.CLI.Validation.Aggregate_Result; Result : Arity_Result)
-   with Pre => Result.Is_Valid or else Aclida.CLI.Validation.Error_Count (Aggregate) < Aggregate.Max_Errors;
+   with Pre => Is_Valid_Of (Result) or else Aclida.CLI.Validation.Error_Count (Aggregate) < Aggregate.Max_Errors;
 
    ---------------------------------------------------------------------------
    --  Delimiter Specification
@@ -313,8 +320,6 @@ is
    ---------------------------------------------------------------------------
 
    --  Array of values after parsing/splitting
-   type Value_Array is array (Positive range <>) of String_Type;
-
    --  Number of values held by a Value_List: never more than the capacity,
    --  so Count is a valid index of Values for every object (SPARK range check).
    subtype Value_Total is Natural range 0 .. Max_Values;
@@ -322,11 +327,8 @@ is
    --  Fixed-size value list with count.  Truncated is set by the splitters
    --  when the input held more than Max_Values fields: the first Max_Values
    --  are kept and the loss is reported, never silent (llr_8_parse.54).
-   type Value_List is record
-      Values    : Value_Array (1 .. Max_Values);
-      Count     : Value_Total := 0;
-      Truncated : Boolean := False;
-   end record;
+   --  Private (A-U5e-7.2): read it with Value_Count, Get_Value and Truncated_Of.
+   type Value_List is private;
 
    --  Empty value list constant
    Empty_Value_List : constant Value_List;
@@ -352,13 +354,13 @@ is
    --  ill-formed.  A delimiter is a Character_Type value: on standard it is
    --  Latin-1 only (Character'Last is U+00FF), on wide_string it is in the BMP,
    --  and on wide_wide_string, vss and uxstring it is any code point.
-   function Split_By_Delimiter (Input : String_Type; Spec : Delimiter_Spec) return Value_List;
+   function Split_By_Delimiter (Input : Aclida.UTF_8.UTF_8_String; Spec : Delimiter_Spec) return Value_List;
 
    --  Splits by a single character delimiter (convenience function).
    --  An empty Input yields exactly one empty value (FUNC-PARSE-030 /
    --  llr_8_parse.49).  More than Max_Values fields keep the first Max_Values
    --  and set Value_List.Truncated (llr_8_parse.54).
-   function Split_By_Char (Input : String_Type; Delimiter : Character_Type) return Value_List;
+   function Split_By_Char (Input : Aclida.UTF_8.UTF_8_String; Delimiter : Character_Type) return Value_List;
 
    ---------------------------------------------------------------------------
    --  Code-Point Field Splitting (FUNC-PARSE-015, FUNC-PARSE-030)
@@ -377,10 +379,33 @@ is
    end record;
 
    --  One field of a split: its text and its code-point range inside Raw.
-   type Delimited_Field is record
-      Value : String_Type;
-      Span  : Field_Span;
-   end record;
+   --  Private (A-U5e-7.2): the field is nested so that its element type is
+   --  visible to the vector instance below.  Read it with Value_Of and Span_Of;
+   --  Make_Field is the constructor used by Split_Delimited.
+   package Delimited_Fields is
+      type Delimited_Field is private;
+
+      function Value_Of (Item : Delimited_Field) return Aclida.UTF_8.UTF_8_String;
+
+      function Span_Of (Item : Delimited_Field) return Field_Span;
+
+      function Make_Field (Value : Aclida.UTF_8.UTF_8_String; Span : Field_Span) return Delimited_Field;
+
+      --  Equality of the fields (text and span): needed by the formal vector
+      --  instance below, whose element type must have "=" (as Stored_String).
+      overriding
+      function "=" (Left, Right : Delimited_Field) return Boolean;
+   private
+      type Delimited_Field is record
+         Value : Aclida.UTF_8_Storage.Stored_String;
+         Span  : Field_Span;
+      end record;
+   end Delimited_Fields;
+
+   subtype Delimited_Field is Delimited_Fields.Delimited_Field;
+
+   --  Makes the equality of the fields directly visible to the vector instance.
+   use type Delimited_Fields.Delimited_Field;
 
    package Delimited_Field_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Delimited_Field);
@@ -402,7 +427,8 @@ is
    --  @param Limit The largest number of fields kept
    --  @return The kept fields and the truncation flag
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
-   function Split_Delimited (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Delimited_Split
+   function Split_Delimited
+     (Raw : Aclida.UTF_8.UTF_8_String; Delimiters : Aclida.UTF_8.UTF_8_String; Limit : Positive) return Delimited_Split
    with SPARK_Mode => Off;
 
    --  min (Total, Limit): the number of fields Split_Delimited keeps, computed
@@ -414,7 +440,8 @@ is
    --  @param Limit The largest count the caller needs
    --  @return min (Total, Limit), at least 1
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
-   function Field_Count_Up_To (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Positive
+   function Field_Count_Up_To
+     (Raw : Aclida.UTF_8.UTF_8_String; Delimiters : Aclida.UTF_8.UTF_8_String; Limit : Positive) return Positive
    with Post => Field_Count_Up_To'Result <= Limit;
 
    ---------------------------------------------------------------------------
@@ -429,13 +456,17 @@ is
    function Is_Empty (List : Value_List) return Boolean
    with Inline;
 
+   --  Returns True if the input held more than Max_Values fields (the list
+   --  keeps the first Max_Values; llr_8_parse.54).
+   function Truncated_Of (List : Value_List) return Boolean;
+
    --  Returns a specific value by index (1-based).
-   function Get_Value (List : Value_List; Index : Positive) return String_Type
-   with Pre => Index <= List.Count;
+   function Get_Value (List : Value_List; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   with Pre => Index <= Value_Count (List);
 
    --  Adds a value to the list.
-   procedure Append (List : in out Value_List; Value : String_Type)
-   with Pre => List.Count < Max_Values;
+   procedure Append (List : in out Value_List; Value : Aclida.UTF_8.UTF_8_String)
+   with Pre => Value_Count (List) < Max_Values;
 
    --  Validates a value list against an arity specification.
    function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result
@@ -452,16 +483,36 @@ is
    --  @param Values Output: the parsed values
    --  @return Arity_Result indicating validation success/failure
    function Parse_And_Validate
-     (Input : String_Type; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List) return Arity_Result
+     (Input : Aclida.UTF_8.UTF_8_String; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List)
+      return Arity_Result
    with SPARK_Mode => Off;
 
 private
 
-   Empty_Value_List : constant Value_List := (Values => [others => Empty_String], Count => 0, Truncated => False);
+   --  The stored result: a failed validation keeps its message as UTF-8 text.
+   type Arity_Result is record
+      Is_Valid      : Boolean := True;
+      Error_Message : Aclida.UTF_8_Storage.Stored_String;
+   end record;
 
-   --  The SPARK core of Split_By_Char (KI-046 L5, decision 1 of round 3): the
-   --  split of a value already converted to code points, with the same result
-   --  as Split_By_Char.  Not API: the only caller is the body of Split_By_Char.
-   function Split_Code_Points (Wide : Wide_Wide_String; Delimiter : Wide_Wide_Character) return Value_List;
+   Valid_Arity : constant Arity_Result := (Is_Valid => True, Error_Message => Aclida.UTF_8_Storage.To_Stored (""));
+
+   --  The values of a list, each one stored as UTF-8 text.
+   type Value_Array is array (Positive range <>) of Aclida.UTF_8_Storage.Stored_String;
+
+   type Value_List is record
+      Values    : Value_Array (1 .. Max_Values);
+      Count     : Value_Total := 0;
+      Truncated : Boolean := False;
+   end record;
+
+   Empty_Value_List : constant Value_List :=
+     (Values => [others => Aclida.UTF_8_Storage.To_Stored ("")], Count => 0, Truncated => False);
+
+   --  The SPARK core of Split_By_Char: the split of UTF-8 text at every
+   --  occurrence of Delimiter (its UTF-8 octets, one or two), with the same
+   --  result as Split_By_Char.  Not API: the only caller is the body of
+   --  Split_By_Char.
+   function Split_Octets (Text : Aclida.UTF_8.UTF_8_String; Delimiter : Aclida.UTF_8.UTF_8_String) return Value_List;
 
 end Aclida.CLI.Arity;

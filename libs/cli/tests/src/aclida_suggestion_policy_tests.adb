@@ -6,11 +6,12 @@
 -------------------------------------------------------------------------------
 
 with Aclida.UTF_8;
+with Aclida.Containers.String_Vectors;
+with Aclida_Candidate_Words;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
 
 with Ada.Strings.Fixed;
-with String_Types; use String_Types;
 
 with Aclida.Defaults;
 with Aclida.CLI.Arguments;
@@ -36,13 +37,11 @@ package body Aclida_Suggestion_Policy_Tests is
 
    LF : constant String := Integ.LF;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
 
-   function Equidistant_Commands return Sug.String_Array
-   is ([+"stat1", +"stat2", +"stat3", +"stat4"]);
+   function Equidistant_Commands return Aclida.Containers.String_Vectors.Vector
+   is (Aclida_Candidate_Words.Words ("stat1 stat2 stat3 stat4"));
 
    --  A root "app" with four equidistant sub-commands.
    function Root_With_Commands return Root.Root_Command_Access is
@@ -101,21 +100,21 @@ package body Aclida_Suggestion_Policy_Tests is
    procedure Test_Suggest_Respects_Max_Count (T : in out Suggestion_Policy_Test) is
       --@covers llr_19_config.8
       pragma Unreferenced (T);
-      Valid : constant Sug.String_Array := Equidistant_Commands;
+      Valid : constant Aclida.Containers.String_Vectors.Vector := Equidistant_Commands;
    begin
       declare
-         S : constant Sug.Suggestion_Array := Sug.Suggest_Command (+"stat", Valid, (Max_Count => 0, others => <>));
+         S : constant Sug.Suggestion_Array := Sug.Suggest_Command ("stat", Valid, (Max_Count => 0, others => <>));
       begin
          Assert (S'Length = 0, "Max_Count 0 yields no candidate, got" & S'Length'Image);
       end;
       declare
-         S : constant Sug.Suggestion_Array := Sug.Suggest_Command (+"stat", Valid, (Max_Count => 2, others => <>));
+         S : constant Sug.Suggestion_Array := Sug.Suggest_Command ("stat", Valid, (Max_Count => 2, others => <>));
       begin
          Assert (S'Length = 2, "Max_Count 2 yields two candidates, got" & S'Length'Image);
          Assert (S'First = 1, "the result is indexed from 1");
       end;
       declare
-         S : constant Sug.Suggestion_Array := Sug.Suggest_Command (+"stat", Valid, (Max_Count => 16, others => <>));
+         S : constant Sug.Suggestion_Array := Sug.Suggest_Command ("stat", Valid, (Max_Count => 16, others => <>));
       begin
          Assert (S'Length = 4, "Max_Count 16 keeps all four candidates, got" & S'Length'Image);
          Assert (S'First = 1, "the result is indexed from 1");
@@ -125,15 +124,15 @@ package body Aclida_Suggestion_Policy_Tests is
    procedure Test_Suggest_Max_Distance_Zero_Yields_None (T : in out Suggestion_Policy_Test) is
       --@covers llr_19_config.8 llr_9_val.5
       pragma Unreferenced (T);
-      Valid : constant Sug.String_Array := [+"status", +"start"];
+      Valid : constant Aclida.Containers.String_Vectors.Vector := Aclida_Candidate_Words.Words ("status start");
    begin
       declare
-         S : constant Sug.Suggestion_Array := Sug.Suggest_Command (+"statuz", Valid, (Max_Distance => 0, others => <>));
+         S : constant Sug.Suggestion_Array := Sug.Suggest_Command ("statuz", Valid, (Max_Distance => 0, others => <>));
       begin
          Assert (S'Length = 0, "distance 0 yields no suggestion for a typo");
       end;
       declare
-         S : constant Sug.Suggestion_Array := Sug.Suggest_Command (+"status", Valid, (Max_Distance => 0, others => <>));
+         S : constant Sug.Suggestion_Array := Sug.Suggest_Command ("status", Valid, (Max_Distance => 0, others => <>));
       begin
          Assert (S'Length = 0, "distance 0 yields no suggestion even for an exact match");
       end;
@@ -144,17 +143,17 @@ package body Aclida_Suggestion_Policy_Tests is
       pragma Unreferenced (T);
       --  "abcdefghijkl" (L = 12, L / 3 = 4); the candidate differs in four
       --  positions, so it sits exactly at distance 4.
-      Valid : constant Sug.String_Array := [+"aXcXeXgXijkl"];
+      Valid : constant Aclida.Containers.String_Vectors.Vector := Aclida_Candidate_Words.Words ("aXcXeXgXijkl");
    begin
       declare
          Kept : constant Sug.Suggestion_Array :=
-           Sug.Suggest_Command (+"abcdefghijkl", Valid, (Max_Distance => 4, others => <>));
+           Sug.Suggest_Command ("abcdefghijkl", Valid, (Max_Distance => 4, others => <>));
       begin
          Assert (Kept'Length = 1, "a distance-4 candidate is kept with Max_Distance 4");
-         Assert (To_Latin_1 (Kept (Kept'First).Name) = "aXcXeXgXijkl", "the kept candidate is the distance-4 one");
+         Assert (Sug.Name_Of (Kept (Kept'First)) = "aXcXeXgXijkl", "the kept candidate is the distance-4 one");
       end;
       declare
-         Dropped : constant Sug.Suggestion_Array := Sug.Suggest_Command (+"abcdefghijkl", Valid, (others => <>));
+         Dropped : constant Sug.Suggestion_Array := Sug.Suggest_Command ("abcdefghijkl", Valid, (others => <>));
       begin
          Assert (Dropped'Length = 0, "the same candidate is dropped with the default distance 3");
       end;
@@ -241,7 +240,7 @@ package body Aclida_Suggestion_Policy_Tests is
    procedure Test_Errors_Factories_Use_Default_Policy (T : in out Suggestion_Policy_Test) is
       --@covers llr_19_config.8
       pragma Unreferenced (T);
-      One : constant Errs.CLI_Error := Errs.Unknown_Command_Error ("statuz", [+"status"]);
+      One : constant Errs.CLI_Error := Errs.Unknown_Command_Error ("statuz", Aclida_Candidate_Words.Words ("status"));
    begin
       Assert (Errs.Get_Suggestion_Count (One) = 1, "unknown command 'statuz' suggests 'status'");
       declare

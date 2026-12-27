@@ -6,21 +6,18 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
+with Aclida_Candidate_Words;
+with Aclida.Containers.String_Vectors;
 with AUnit.Assertions;  use AUnit.Assertions;
 with Ada.Strings.Fixed;
-with String_Types;      use String_Types;
 with Aclida.CLI.Errors; use Aclida.CLI.Errors;
-with Aclida.CLI.Suggestions;
 with Aclida.UTF_8;
 with Aclida.CLI.Validation;
 
 package body Aclida_Error_Tests is
 
-   package Sug renames Aclida.CLI.Suggestions;
    package Val renames Aclida.CLI.Validation;
 
-   --  Helper for string array creation
-   function "+" (S : String) return String_Type renames To_String_Type;
    --  The UTF-8 text of a literal (the octets are unchanged).
    function Utf8 (S : String) return Aclida.UTF_8.UTF_8_String
    is (S);
@@ -159,7 +156,8 @@ package body Aclida_Error_Tests is
    procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid     : constant Sug.String_Array := [1 => +"commit", 2 => +"checkout", 3 => +"push"];
+      Valid     : constant Aclida.Containers.String_Vectors.Vector :=
+        Aclida_Candidate_Words.Words ("commit checkout push");
       Err       : constant CLI_Error := Unknown_Command_Error (Utf8 ("comit"), Valid);
       Formatted : constant String := Plain (Format_Error (Err));
    begin
@@ -174,7 +172,7 @@ package body Aclida_Error_Tests is
    procedure Test_Unknown_Command_No_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid     : constant Sug.String_Array := [1 => +"commit", 2 => +"push"];
+      Valid     : constant Aclida.Containers.String_Vectors.Vector := Aclida_Candidate_Words.Words ("commit push");
       Err       : constant CLI_Error := Unknown_Command_Error (Utf8 ("xyz123abc"), Valid);
       Formatted : constant String := Plain (Format_Error (Err));
    begin
@@ -187,7 +185,8 @@ package body Aclida_Error_Tests is
    procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid     : constant Sug.String_Array := [1 => +"--verbose", 2 => +"--version", 3 => +"--help"];
+      Valid     : constant Aclida.Containers.String_Vectors.Vector :=
+        Aclida_Candidate_Words.Words ("--verbose --version --help");
       Err       : constant CLI_Error := Unknown_Option_Error (Utf8 ("--verbos"), Valid);
       Formatted : constant String := Plain (Format_Error (Err));
    begin
@@ -201,7 +200,7 @@ package body Aclida_Error_Tests is
       pragma Unreferenced (T);
       --  "test" (L = 4, length-derived limit 1): all four candidates are at
       --  distance 1; the default policy keeps at most Max_Count = 3.
-      Valid : constant Sug.String_Array := [1 => +"tests", 2 => +"text", 3 => +"best", 4 => +"rest"];
+      Valid : constant Aclida.Containers.String_Vectors.Vector := Aclida_Candidate_Words.Words ("tests text best rest");
       Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("test"), Valid);
    begin
       Assert
@@ -218,7 +217,7 @@ package body Aclida_Error_Tests is
       --  "abcdef" (L = 6, limit 2): distances 0/1/2 while the name order is the
       --  reverse of the distance order, so only a distance-then-name sort
       --  yields the asserted list.
-      Valid : constant Sug.String_Array := [1 => +"abcd", 2 => +"abcde", 3 => +"abcdef"];
+      Valid : constant Aclida.Containers.String_Vectors.Vector := Aclida_Candidate_Words.Words ("abcd abcde abcdef");
       Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("abcdef"), Valid);
    begin
       Assert (Get_Suggestion_Count (Err) = 3, "all three candidates are kept");
@@ -239,7 +238,7 @@ package body Aclida_Error_Tests is
       --  and are supplied in reverse name order, so "then by name" must yield
       --  abce, abcf, bbcd.  The names are all lower case, so the comparison's
       --  case sensitivity is irrelevant.
-      Valid : constant Sug.String_Array := [1 => +"bbcd", 2 => +"abcf", 3 => +"abce"];
+      Valid : constant Aclida.Containers.String_Vectors.Vector := Aclida_Candidate_Words.Words ("bbcd abcf abce");
       Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("abcd"), Valid);
    begin
       Assert (Get_Suggestion_Count (Err) = 3, "all three equal-distance candidates are kept");
@@ -259,7 +258,7 @@ package body Aclida_Error_Tests is
    begin
       --  "ab" (L = 2): limit = max (1, 2 / 3) = 1; distance 1 kept, 2 dropped.
       declare
-         Valid : constant Sug.String_Array := [1 => +"abc", 2 => +"abcd"];
+         Valid : constant Aclida.Containers.String_Vectors.Vector := Aclida_Candidate_Words.Words ("abc abcd");
          Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("ab"), Valid);
       begin
          Assert (Get_Suggestion_Count (Err) = 1, "the short input keeps only the distance-1 candidate");
@@ -268,7 +267,7 @@ package body Aclida_Error_Tests is
       --  "abcdef" (L = 6): limit = 2, below the policy maximum 3; distance 2
       --  kept, distance 3 dropped.
       declare
-         Valid : constant Sug.String_Array := [1 => +"abcd", 2 => +"abc"];
+         Valid : constant Aclida.Containers.String_Vectors.Vector := Aclida_Candidate_Words.Words ("abcd abc");
          Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("abcdef"), Valid);
       begin
          Assert (Get_Suggestion_Count (Err) = 1, "the long input keeps only the distance-2 candidate");
@@ -279,7 +278,7 @@ package body Aclida_Error_Tests is
    procedure Test_Suggest_Case_Insensitive_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid : constant Sug.String_Array := [1 => +"commit"];
+      Valid : constant Aclida.Containers.String_Vectors.Vector := Aclida_Candidate_Words.Words ("commit");
       Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("COMMIT"), Valid);
    begin
       Assert (Get_Suggestion_Count (Err) = 1, "a case-only difference is still a suggestion");
@@ -291,7 +290,7 @@ package body Aclida_Error_Tests is
       pragma Unreferenced (T);
       --  "stats" (L = 5, limit 1): "status" is at distance 1 and is listed
       --  twice, so deduplication must yield exactly one candidate.
-      Valid : constant Sug.String_Array := [1 => +"status", 2 => +"status"];
+      Valid : constant Aclida.Containers.String_Vectors.Vector := Aclida_Candidate_Words.Words ("status status");
       Err   : constant CLI_Error := Unknown_Command_Error (Utf8 ("stats"), Valid);
    begin
       Assert (Get_Suggestion_Count (Err) = 1, "a duplicated valid name yields one candidate");

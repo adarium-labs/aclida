@@ -760,9 +760,6 @@ package body Aclida.CLI.Arguments is
    end Captures_Following_Words;
 
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-030, FUNC-SHELL-002-H, FUNC-SHELL-003-F)
-   --  The text of the arity layer (String_Type) as UTF-8: the total path (ADR-0045).
-   function Arity_Text (Item : String_Type) return Aclida.UTF_8.UTF_8_String
-   is (Aclida.CLI.Text_Seam.Message_Text (String_Types.To_UTF_8 (Item), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
 
    function Split_Option_Value
      (Argument_Instance : Argument_Access; Raw : Aclida.UTF_8.UTF_8_String)
@@ -780,7 +777,7 @@ package body Aclida.CLI.Arguments is
       end if;
       declare
          Pieces : constant Aclida.CLI.Arity.Delimited_Split :=
-           Aclida.CLI.Arity.Split_Delimited (To_String_Type (Raw), To_String_Type (Delimiters), Limit => Positive'Last);
+           Aclida.CLI.Arity.Split_Delimited (Raw, Delimiters, Limit => Positive'Last);
          Count  : constant Natural := Natural (Aclida.CLI.Arity.Delimited_Field_Vectors.Length (Pieces.Fields));
          Result : Aclida.Containers.String_Vectors.Vector :=
            Aclida.Containers.String_Vectors.Empty_Vector (Ada.Containers.Count_Type (Count));
@@ -789,7 +786,9 @@ package body Aclida.CLI.Arguments is
             pragma
               Loop_Invariant (Aclida.Containers.String_Vectors.Length (Result) = Ada.Containers.Count_Type (I - 1));
             Aclida.Containers.String_Vectors.Append
-              (Result, Arity_Text (Aclida.CLI.Arity.Delimited_Field_Vectors.Element (Pieces.Fields, I).Value));
+              (Result,
+               Aclida.CLI.Arity.Delimited_Fields.Value_Of
+                 (Aclida.CLI.Arity.Delimited_Field_Vectors.Element (Pieces.Fields, I)));
          end loop;
          return Result;
       end;

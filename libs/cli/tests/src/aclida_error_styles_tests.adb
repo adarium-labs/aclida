@@ -7,6 +7,7 @@
 
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
+with Aclida_Candidate_Words;
 
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -46,8 +47,6 @@ package body Aclida_Error_Styles_Tests is
    package Caller is new AUnit.Test_Caller (Error_Styles_Test);
 
    use type Aclida.Style.Style_Type;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
@@ -107,7 +106,9 @@ package body Aclida_Error_Styles_Tests is
    --  A sample error with a command path, an argument name and suggestions.
    function Sample_Error return Errs.CLI_Error
    is (Errs.With_Argument_Name
-         (Errs.With_Command_Path (Errs.Unknown_Command_Error ("comit", [+"commit", +"checkout"]), "app"), "file"));
+         (Errs.With_Command_Path
+            (Errs.Unknown_Command_Error ("comit", Aclida_Candidate_Words.Words ("commit checkout")), "app"),
+          "file"));
 
    --  The colour text of an error as a String_Type (the octets are unchanged).
    function Color_Text (E : Errs.CLI_Error; S : Errs.Error_Styles) return String_Type

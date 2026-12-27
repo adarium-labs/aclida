@@ -1107,7 +1107,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  Collect subcommand names from a command for typo suggestion matching
    function Collect_Subcommand_Names
-     (Registry : Cmd.Command_Registry; Command_Id : Cmd.Command_Id) return Sug.String_Array
+     (Registry : Cmd.Command_Registry; Command_Id : Cmd.Command_Id) return Aclida.Containers.String_Vectors.Vector
    is
       The_Command : constant Cmd.Command := Cmd.Get_Command (Registry, Command_Id);
       Count       : constant Natural := Cmd.Subcommand_Count (The_Command);
@@ -1116,7 +1116,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Visible_Count : Natural := 0;
    begin
       if Count = 0 then
-         return Sug.String_Array'(1 .. 0 => Empty_String);
+         return Aclida.Containers.String_Vectors.Empty_Vector (0);
       end if;
 
       for I in 1 .. Count loop
@@ -1131,12 +1131,13 @@ package body Aclida.CLI.Commands.Root_Command is
       end loop;
 
       if Visible_Count = 0 then
-         return Sug.String_Array'(1 .. 0 => Empty_String);
+         return Aclida.Containers.String_Vectors.Empty_Vector (0);
       end if;
 
       declare
-         Result : Sug.String_Array (1 .. Visible_Count);
-         Index  : Natural := 0;
+         Result : Aclida.Containers.String_Vectors.Vector :=
+           Aclida.Containers.String_Vectors.Empty_Vector
+             (Aclida.Containers.String_Vectors.Capacity_Range (Visible_Count));
       begin
          for I in 1 .. Count loop
             declare
@@ -1144,8 +1145,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
             begin
                if not Cmd.Is_Hidden (Sub_Cmd) then
-                  Index := Index + 1;
-                  Result (Index) := To_String_Type (Cmd.Get_Name (Sub_Cmd));
+                  Aclida.Containers.String_Vectors.Append (Result, Cmd.Get_Name (Sub_Cmd));
                end if;
             end;
          end loop;
@@ -1158,16 +1158,20 @@ package body Aclida.CLI.Commands.Root_Command is
    --  plus the built-in --help (and --version at the root): the candidates of an unknown
    --  option (FUNC-DIAG-008, KI-029).
    function Visible_Option_Names
-     (Root : Root_Command_Access; Path : Cmd.Command_Path; Level : Natural) return Sug.String_Array
+     (Root : Root_Command_Access; Path : Cmd.Command_Path; Level : Natural)
+      return Aclida.Containers.String_Vectors.Vector
    is
-      Result : Sug.String_Array (1 .. Root.Custom_Args.Count + 2);
-      Count  : Natural := 0;
+      Result : Aclida.Containers.String_Vectors.Vector :=
+        Aclida.Containers.String_Vectors.Empty_Vector
+          (Aclida.Containers.String_Vectors.Capacity_Range (Root.Custom_Args.Count + 2));
 
-      procedure Add (Name : String_Type) is
+      procedure Add (Name : Aclida.UTF_8.UTF_8_String) is
       begin
-         if Length (Name) > 2 and then not (for some K in 1 .. Count => String_Types."=" (Result (K), Name)) then
-            Count := Count + 1;
-            Result (Count) := Name;
+         if Name'Length > 2
+           and then not (for some K in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Result)) =>
+                           Aclida.Containers.String_Vectors.Element (Result, K) = Name)
+         then
+            Aclida.Containers.String_Vectors.Append (Result, Name);
          end if;
       end Add;
    begin
@@ -1180,19 +1184,19 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Root.Custom_Args.Args (I).Command_Id = Cmd.Command_Id_Extended (Cmd.Path_Element (Path, Depth + 1))
                     and then (Depth = Level or else Args.Is_Inheritable (Reg_Arg))
                   then
-                     Add (To_String_Type ("--") & To_String_Type (Args.Get_Name (Reg_Arg)));
+                     Add ("--" & Args.Get_Name (Reg_Arg));
                   end if;
                end loop;
             end if;
          end;
       end loop;
-      Add (To_String_Type ("--help"));
+      Add ("--help");
       --  KI-048 D-h: the built-in --version is a candidate at the root only,
       --  where it is answered; below the root it is an unknown option.
       if Level = 0 then
-         Add (To_String_Type ("--version"));
+         Add ("--version");
       end if;
-      return Result (1 .. Count);
+      return Result;
    end Visible_Option_Names;
 
    --  What a did-you-mean suggestion names (one msgid set per kind).
@@ -1204,18 +1208,19 @@ package body Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-DIAG-008)
    procedure Add_Suggestions (D : in out Diag.Diagnostic; Suggestions : Sug.Suggestion_Array; Kind : Suggestion_Kind) is
       Count  : constant Natural := Suggestions'Length;
-      First  : constant String_Type := (if Count > 0 then Suggestions (Suggestions'First).Name else Empty_String);
+      First  : constant String_Type :=
+        (if Count > 0 then To_String_Type (Sug.Name_Of (Suggestions (Suggestions'First))) else Empty_String);
       Joined : String_Type := Empty_String;
    begin
       if Count = 0 then
          return;
       end if;
       for I in Suggestions'Range loop
-         Diag.Add_Highlight (D, Aclida.CLI.Text_Seam.Message_Text_Of (Suggestions (I).Name), Diag.Highlight_Valid);
+         Diag.Add_Highlight (D, Sug.Name_Of (Suggestions (I)), Diag.Highlight_Valid);
          if Length (Joined) > 0 then
             Joined := Joined & To_String_Type (", ");
          end if;
-         Joined := Joined & Quoted (Suggestions (I).Name);
+         Joined := Joined & Quoted (To_String_Type (Sug.Name_Of (Suggestions (I))));
       end loop;
 
       if Count = 1 then
@@ -1309,13 +1314,10 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Count > 0 then
          declare
-            Candidates : Sug.String_Array (1 .. Count);
          begin
-            for K in 1 .. Count loop
-               Candidates (K) := To_String_Type (Aclida.Containers.String_Vectors.Element (Values, K));
-            end loop;
             Add_Accepted_Highlights (D, Arg);
-            Add_Suggestions (D, Sug.Suggest_Command (Value, Candidates, Policy), Value_Suggestion);
+            Add_Suggestions
+              (D, Sug.Suggest_Command (Aclida.CLI.Text_Seam.To_UTF_8_Text (Value), Values, Policy), Value_Suggestion);
          end;
       end if;
    end Add_Value_Suggestion;
@@ -3110,10 +3112,13 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  on the word of the help command (a usage error).
                         --  @relation(FUNC-DIAG-008)
                         declare
-                           Available   : constant Sug.String_Array :=
+                           Available   : constant Aclida.Containers.String_Vectors.Vector :=
                              Collect_Subcommand_Names (Current_Root.Registry, Current_Id);
                            Suggestions : constant Sug.Suggestion_Array :=
-                             Sug.Suggest_Command (Arg_Value, Available, Get_Suggestion_Policy (Current_Root));
+                             Sug.Suggest_Command
+                               (Aclida.CLI.Text_Seam.To_UTF_8_Text (Arg_Value),
+                                Available,
+                                Get_Suggestion_Policy (Current_Root));
                            D           : Diag.Diagnostic :=
                              Diag.Error
                                ("unknown-command",
@@ -4671,11 +4676,12 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
       declare
          Pieces : constant Ari.Delimited_Split :=
-           Ari.Split_Delimited (To_String_Type (Element), Delimiters, Limit => Positive'Last);
+           Ari.Split_Delimited (Element, Aclida.CLI.Text_Seam.To_UTF_8_Text (Delimiters), Limit => Positive'Last);
       begin
          for K in 1 .. Natural (Ari.Delimited_Field_Vectors.Length (Pieces.Fields)) loop
             declare
-               Span : constant Ari.Field_Span := Ari.Delimited_Field_Vectors.Element (Pieces.Fields, K).Span;
+               Span : constant Ari.Field_Span :=
+                 Ari.Delimited_Fields.Span_Of (Ari.Delimited_Field_Vectors.Element (Pieces.Fields, K));
             begin
                Result.Append (Aclida.CLI.Value_Slices.Scalar_Slice (Element, Span.First - 1, Span.Last));
             end;
@@ -6025,7 +6031,10 @@ package body Aclida.CLI.Commands.Root_Command is
             Delimiters : constant String_Type :=
               To_String_Type (Args.Get_Delimiters (Root_Cmd.Custom_Args.Args (J).Arg));
             Pieces     : constant Ari.Delimited_Split :=
-              Ari.Split_Delimited (Value, Delimiters, Limit => Ctx.Max_Options + 1);
+              Ari.Split_Delimited
+                (Aclida.CLI.Text_Seam.To_UTF_8_Text (Value),
+                 Aclida.CLI.Text_Seam.To_UTF_8_Text (Delimiters),
+                 Limit => Ctx.Max_Options + 1);
             Count      : constant Natural := Natural (Ari.Delimited_Field_Vectors.Length (Pieces.Fields));
          begin
             if Count = 1 then
@@ -6042,15 +6051,17 @@ package body Aclida.CLI.Commands.Root_Command is
                --  Past the capacity nothing more is bound.
                exit when not Is_Empty (Context_Overflow);
                declare
-                  Field : constant Ari.Delimited_Field := Ari.Delimited_Field_Vectors.Element (Pieces.Fields, K);
+                  Field       : constant Ari.Delimited_Field := Ari.Delimited_Field_Vectors.Element (Pieces.Fields, K);
+                  Field_Text  : constant String_Type := To_String_Type (Ari.Delimited_Fields.Value_Of (Field));
+                  Field_Range : constant Ari.Field_Span := Ari.Delimited_Fields.Span_Of (Field);
                begin
                   Bind_One_Value
                     (J,
-                     Field.Value,
-                     Lexed_Text (Lexed_Argv, Field.Value, Field_Origin (Value_Loc, Field.Span)),
+                     Field_Text,
+                     Lexed_Text (Lexed_Argv, Field_Text, Field_Origin (Value_Loc, Field_Range)),
                      Word_Loc,
-                     Field_Loc (Value_Loc, Field.Span),
-                     Field_Origin (Value_Loc, Field.Span));
+                     Field_Loc (Value_Loc, Field_Range),
+                     Field_Origin (Value_Loc, Field_Range));
                end;
             end loop;
          end Bind_Option_Value;
@@ -6557,10 +6568,10 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Result : constant Ari.Arity_Result := Ari.Validate_Arity (Args.Get_Arity (Entity), Count);
          begin
-            if not Result.Is_Valid then
+            if not Ari.Is_Valid_Of (Result) then
                declare
                   Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
-                  D       : Diag.Diagnostic := Arity_Error (Entity, Result.Error_Message);
+                  D       : Diag.Diagnostic := Arity_Error (Entity, To_String_Type (Ari.Error_Message_Of (Result)));
                begin
                   Diag.Add_Note (D, Source_Note);
                   Append_Reserved (Diags, D, Reserve);
@@ -6703,10 +6714,11 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Result : constant Ari.Arity_Result := Ari.Validate_Arity (Args.Get_Arity (Entity), Count);
                begin
-                  if not Result.Is_Valid then
+                  if not Ari.Is_Valid_Of (Result) then
                      declare
                         Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
-                        D       : Diag.Diagnostic := Arity_Error (Entity, Result.Error_Message);
+                        D       : Diag.Diagnostic :=
+                          Arity_Error (Entity, To_String_Type (Ari.Error_Message_Of (Result)));
                      begin
                         Diag.Add_Note (D, Source_Note);
                         Append_Reserved (Diags, D, Reserve);
@@ -8015,7 +8027,9 @@ package body Aclida.CLI.Commands.Root_Command is
             Add_Suggestions
               (D,
                Sug.Suggest_Option
-                 (Spelling, Visible_Option_Names (Root_Cmd, Path, Level), Get_Suggestion_Policy (Root_Cmd)),
+                 (Aclida.CLI.Text_Seam.To_UTF_8_Text (Spelling),
+                  Visible_Option_Names (Root_Cmd, Path, Level),
+                  Get_Suggestion_Policy (Root_Cmd)),
                Option_Suggestion);
          end if;
 
@@ -8448,18 +8462,21 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  argument, not an unknown command (KI-007).
                      --  @relation(FUNC-PARSE-023)
                      declare
-                        Available  : constant Sug.String_Array :=
+                        Available  : constant Aclida.Containers.String_Vectors.Vector :=
                           Collect_Subcommand_Names (Root_Cmd.Registry, Resolved_Id);
                         User_Count : Natural := 0;
                      begin
-                        for Name of Available loop
-                           if Resolved_Id /= Root_Cmd.Root_Id
-                             or else not (String_Types."=" (Name, To_String_Type ("help"))
-                                          or else String_Types."=" (Name, To_String_Type ("version"))
-                                          or else String_Types."=" (Name, To_String_Type ("completion")))
-                           then
-                              User_Count := User_Count + 1;
-                           end if;
+                        for Index in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Available)) loop
+                           declare
+                              Name : constant Aclida.UTF_8.UTF_8_String :=
+                                Aclida.Containers.String_Vectors.Element (Available, Index);
+                           begin
+                              if Resolved_Id /= Root_Cmd.Root_Id
+                                or else not (Name = "help" or else Name = "version" or else Name = "completion")
+                              then
+                                 User_Count := User_Count + 1;
+                              end if;
+                           end;
                         end loop;
 
                         if Has_Subcommands
@@ -8477,7 +8494,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Decide (Aclida.CLI.Recording.Take_Sequence);
                                  declare
                                     Suggestions : constant Sug.Suggestion_Array :=
-                                      Sug.Suggest_Command (First_Arg, Available, Get_Suggestion_Policy (Root_Cmd));
+                                      Sug.Suggest_Command
+                                        (Aclida.CLI.Text_Seam.To_UTF_8_Text (First_Arg),
+                                         Available,
+                                         Get_Suggestion_Policy (Root_Cmd));
                                     D           : Diag.Diagnostic :=
                                       Diag.Error
                                         ("unknown-command",
@@ -9253,7 +9273,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                     Arity_Result : constant Ari.Arity_Result :=
                                       Ari.Validate_Arity (Args.Get_Arity (Reg_Arg), Count);
                                  begin
-                                    if not Arity_Result.Is_Valid and then Count = 0 then
+                                    if not Ari.Is_Valid_Of (Arity_Result) and then Count = 0 then
                                        declare
                                           D : Diag.Diagnostic :=
                                             Diag.Error
@@ -9275,9 +9295,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                           Diag.Add_Span (D, Diag.Insertion_Span (Last_Token));
                                           Append_Reserved (Diags, D, Reserve);
                                        end;
-                                    elsif not Arity_Result.Is_Valid then
+                                    elsif not Ari.Is_Valid_Of (Arity_Result) then
                                        declare
-                                          D : Diag.Diagnostic := Arity_Error (Reg_Arg, Arity_Result.Error_Message);
+                                          D : Diag.Diagnostic :=
+                                            Arity_Error (Reg_Arg, To_String_Type (Ari.Error_Message_Of (Arity_Result)));
                                        begin
                                           Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
                                           Append_Reserved (Diags, D, Reserve);
@@ -9325,10 +9346,11 @@ package body Aclida.CLI.Commands.Root_Command is
                                             Ari.Validate_Arity
                                               (Args.Get_Arity (Reg_Arg), Occurrence_Log.Entries (K).Value_Count);
                                        begin
-                                          if not Arity_Result.Is_Valid then
+                                          if not Ari.Is_Valid_Of (Arity_Result) then
                                              declare
                                                 D : Diag.Diagnostic :=
-                                                  Arity_Error (Reg_Arg, Arity_Result.Error_Message);
+                                                  Arity_Error
+                                                    (Reg_Arg, To_String_Type (Ari.Error_Message_Of (Arity_Result)));
                                              begin
                                                 Diag.Add_Span (D, Span_Of (Occurrence_Log.Entries (K).Word_Loc));
                                                 Append_Reserved (Diags, D, Reserve);

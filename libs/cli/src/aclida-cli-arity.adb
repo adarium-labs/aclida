@@ -10,13 +10,10 @@
 --    @relation(FUNC-PARSE-014)
 --    @relation(FUNC-PARSE-015)
 
-with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Text_Seam;
 
-package body Aclida.CLI.Arity
-  with SPARK_Mode
-is
+package body Aclida.CLI.Arity is
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
@@ -38,8 +35,18 @@ is
    --  Internal helper: build an Arity_Result from a plain String message
    function Make_Error (Message : String) return Arity_Result is
    begin
-      return (Is_Valid => False, Error_Message => To_String_Type (Message));
+      return (Is_Valid => False, Error_Message => Aclida.UTF_8_Storage.To_Stored (Message));
    end Make_Error;
+
+   function Is_Valid_Of (Result : Arity_Result) return Boolean is
+   begin
+      return Result.Is_Valid;
+   end Is_Valid_Of;
+
+   function Error_Message_Of (Result : Arity_Result) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.UTF_8_Storage.Value (Result.Error_Message);
+   end Error_Message_Of;
 
    ---------------------------------------------------------------------------
    --  Arity Constructors
@@ -334,7 +341,9 @@ is
       end case;
    end Validate_Arity;
 
-   function Describe_Arity (Spec : Arity) return String_Type with SPARK_Mode => Off is
+   --  The description as the message seam composes it (String_Type); the
+   --  public Describe_Arity returns it as UTF-8 text.
+   function Describe_Text (Spec : Arity) return String_Type with SPARK_Mode => Off is
       --  I18N-LOCALIZATION (§4.6.L): the parameterizable branches route the
       --  (template, ordered params) request through the seam (D4 identity
       --  — the Default composition is byte-identical to today's bytes,
@@ -415,6 +424,11 @@ is
          when One_Or_More  =>
             return To_String_Type (I18n_Calls.Tr ("1 or more", "error"));
       end case;
+   end Describe_Text;
+
+   function Describe_Arity (Spec : Arity) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.CLI.Text_Seam.Message_Text_Of (Describe_Text (Spec));
    end Describe_Arity;
 
    ---------------------------------------------------------------------------
@@ -424,18 +438,18 @@ is
    function To_Validation_Result (Result : Arity_Result) return Aclida.CLI.Validation.Validation_Result is
       use Aclida.CLI.Validation;
    begin
-      if Result.Is_Valid then
+      if Is_Valid_Of (Result) then
          return Validation_Success;
       else
-         return Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Result.Error_Message));
+         return Validation_Failure (Error_Message_Of (Result));
       end if;
    end To_Validation_Result;
 
    procedure Add_Arity_Result (Aggregate : in out Aclida.CLI.Validation.Aggregate_Result; Result : Arity_Result) is
       use Aclida.CLI.Validation;
    begin
-      if not Result.Is_Valid then
-         Add_Error (Aggregate, Aclida.CLI.Text_Seam.Message_Text_Of (Result.Error_Message));
+      if not Is_Valid_Of (Result) then
+         Add_Error (Aggregate, Error_Message_Of (Result));
       end if;
    end Add_Arity_Result;
 
@@ -478,14 +492,14 @@ is
    --  The split of a code-point string, SPARK On (KI-046 L5).  The fields are
    --  cut from Wide; an empty value is one empty field; past Max_Values the
    --  list reports the truncation (llr_8_parse.54).
-   function Split_Code_Points (Wide : Wide_Wide_String; Delimiter : Wide_Wide_Character) return Value_List is
-      Result    : Value_List;
-      Seg_Open  : Boolean := False;
-      Seg_Start : Natural := 0;
+   function Split_Octets (Text : Aclida.UTF_8.UTF_8_String; Delimiter : Aclida.UTF_8.UTF_8_String) return Value_List is
+      Result      : Value_List;
+      Pos         : Natural := 0;
+      Field_Start : Natural := 0;
 
       --  Keep the field while the list has room; past Max_Values report the
       --  truncation instead (llr_8_parse.54).
-      procedure Add_Field (Value : String_Type) is
+      procedure Add_Field (Value : Aclida.UTF_8.UTF_8_String) is
       begin
          if Result.Count < Max_Values then
             Append (Result, Value);
@@ -497,47 +511,69 @@ is
       --  An empty raw value is one empty value (FUNC-PARSE-030 /
       --  llr_8_parse.49): whether it is acceptable is for the argument's
       --  conversion and validators to decide, not the splitter.
-      if Wide'Length = 0 then
-         Append (Result, Empty_String);
-         return Result;
-      end if;
-
-      for Pos in Wide'Range loop
-         pragma Loop_Invariant (Seg_Start <= Pos);
-         pragma Loop_Invariant (if Seg_Open then Seg_Start in Wide'Range and then Seg_Start < Pos);
-         if Wide (Pos) = Delimiter then
-            if Seg_Open then
-               Add_Field (From_Wide_Wide_String (Wide (Seg_Start .. Pos - 1)));
-               Seg_Open := False;
-            else
-               Add_Field (Empty_String);
-            end if;
-         elsif not Seg_Open then
-            Seg_Start := Pos;
-            Seg_Open := True;
+      --  A delimiter is at least one octet long (Encode_Delimiter), so Pos
+      --  grows at every step.
+      while Pos < Text'Length loop
+         pragma Loop_Invariant (Pos <= Text'Length);
+         pragma Loop_Invariant (Field_Start <= Pos);
+         if Pos + Delimiter'Length <= Text'Length
+           and then Text (Text'First + Pos .. Text'First + Pos + Delimiter'Length - 1) = Delimiter
+         then
+            Add_Field (Text (Text'First + Field_Start .. Text'First + Pos - 1));
+            Pos := Pos + Delimiter'Length;
+            Field_Start := Pos;
+         else
+            Pos := Pos + 1;
          end if;
       end loop;
-
-      --  Add final segment
-      if Seg_Open then
-         Add_Field (From_Wide_Wide_String (Wide (Seg_Start .. Wide'Last)));
-      elsif Wide (Wide'Last) = Delimiter then
-         Add_Field (Empty_String);
-      end if;
-
+      Add_Field (Text (Text'First + Field_Start .. Text'Last));
       return Result;
-   end Split_Code_Points;
+   end Split_Octets;
 
-   function Split_By_Char (Input : String_Type; Delimiter : Character_Type) return Value_List with SPARK_Mode => Off is
+   package body Delimited_Fields is
+
+      function Value_Of (Item : Delimited_Field) return Aclida.UTF_8.UTF_8_String is
+      begin
+         return Aclida.UTF_8_Storage.Value (Item.Value);
+      end Value_Of;
+
+      function Span_Of (Item : Delimited_Field) return Field_Span is
+      begin
+         return Item.Span;
+      end Span_Of;
+
+      function Make_Field (Value : Aclida.UTF_8.UTF_8_String; Span : Field_Span) return Delimited_Field is
+      begin
+         return (Value => Aclida.UTF_8_Storage.To_Stored (Value), Span => Span);
+      end Make_Field;
+
+      overriding
+      function "=" (Left, Right : Delimited_Field) return Boolean is
+      begin
+         return Aclida.UTF_8_Storage."=" (Left.Value, Right.Value) and then Left.Span = Right.Span;
+      end "=";
+
+   end Delimited_Fields;
+
+   --  The UTF-8 octets of the delimiter character (Latin-1: one or two octets).
+   function Encode_Delimiter (Delimiter : Character_Type) return Aclida.UTF_8.UTF_8_String is
+      Code : constant Natural := Character_Type'Pos (Delimiter);
    begin
-      --  The one conversion of the value (KI-046 L5): the code points of Input.
-      --  Everything after it is Split_Code_Points, which is SPARK On.
-      return
-        Split_Code_Points
-          (Aclida.CLI.Conversion_Boundary.To_Wide (Input), Wide_Wide_Character'Val (Character_Type'Pos (Delimiter)));
+      if Code < 16#80# then
+         return [1 => Character'Val (Code)];
+      else
+         return [Character'Val (16#C0# + Code / 16#40#), Character'Val (16#80# + Code mod 16#40#)];
+      end if;
+   end Encode_Delimiter;
+
+   function Split_By_Char (Input : Aclida.UTF_8.UTF_8_String; Delimiter : Character_Type) return Value_List
+   with SPARK_Mode => Off
+   is
+   begin
+      return Split_Octets (Input, Encode_Delimiter (Delimiter));
    end Split_By_Char;
 
-   function Split_By_Delimiter (Input : String_Type; Spec : Delimiter_Spec) return Value_List is
+   function Split_By_Delimiter (Input : Aclida.UTF_8.UTF_8_String; Spec : Delimiter_Spec) return Value_List is
       Result : Value_List;
    begin
       if Spec.Kind = No_Delimiter then
@@ -554,80 +590,104 @@ is
    --  Code-Point Field Splitting (FUNC-PARSE-015, FUNC-PARSE-030)
    ---------------------------------------------------------------------------
 
-   --  True when Code_Point is one of the declared delimiter code points.
-   function Is_Delimiter (Code_Point : Wide_Wide_Character; Set : Wide_Wide_String) return Boolean
+   --  True when the code point of Raw that starts at Octet (of width Width) is
+   --  one of the code points of Delimiters (compared as their UTF-8 octets).
+   function Is_Delimiter_At
+     (Raw : Aclida.UTF_8.UTF_8_String; Delimiters : Aclida.UTF_8.UTF_8_String; Octet : Natural; Width : Positive)
+      return Boolean
    with SPARK_Mode => Off
    is
+      Set_Octet : Natural := 0;
    begin
-      for D of Set loop
-         if D = Code_Point then
-            return True;
-         end if;
+      while Set_Octet < Delimiters'Length loop
+         declare
+            Set_Width : constant Positive := Aclida.UTF_8.Sequence_Width_At (Delimiters, Set_Octet);
+         begin
+            if Set_Width = Width
+              and then Raw (Raw'First + Octet .. Raw'First + Octet + Width - 1)
+                       = Delimiters (Delimiters'First + Set_Octet .. Delimiters'First + Set_Octet + Width - 1)
+            then
+               return True;
+            end if;
+            Set_Octet := Set_Octet + Set_Width;
+         end;
       end loop;
       return False;
-   end Is_Delimiter;
+   end Is_Delimiter_At;
 
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
-   function Field_Count_Up_To (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Positive
+   function Field_Count_Up_To
+     (Raw : Aclida.UTF_8.UTF_8_String; Delimiters : Aclida.UTF_8.UTF_8_String; Limit : Positive) return Positive
    with SPARK_Mode => Off
    is
       Count : Positive := 1;
+      Octet : Natural := 0;
    begin
-      if Length (Delimiters) = 0 then
+      if Delimiters'Length = 0 then
          return 1;
       end if;
-      declare
-         Set : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Delimiters);
-      begin
-         for Code_Point of Aclida.CLI.Conversion_Boundary.To_Wide (Raw) loop
-            --  Count never passes Limit: the exit is tested before each increment.
-            exit when Count = Limit;
-            if Is_Delimiter (Code_Point, Set) then
+      while Octet < Raw'Length loop
+         --  Count never passes Limit: the exit is tested before each increment.
+         exit when Count = Limit;
+         declare
+            Width : constant Positive := Aclida.UTF_8.Sequence_Width_At (Raw, Octet);
+         begin
+            if Is_Delimiter_At (Raw, Delimiters, Octet, Width) then
                Count := Count + 1;
             end if;
-         end loop;
-      end;
+            Octet := Octet + Width;
+         end;
+      end loop;
       return Count;
    end Field_Count_Up_To;
 
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
-   function Split_Delimited (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Delimited_Split
+   function Split_Delimited
+     (Raw : Aclida.UTF_8.UTF_8_String; Delimiters : Aclida.UTF_8.UTF_8_String; Limit : Positive) return Delimited_Split
    with SPARK_Mode => Off
    is
       Result : Delimited_Split;
-      Wide   : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Raw);
-      --  An empty delimiter set is not converted (no conversion of an empty value).
-      Set    : constant Wide_Wide_String :=
-        (if Length (Delimiters) = 0 then "" else Aclida.CLI.Conversion_Boundary.To_Wide (Delimiters));
-      Start  : Positive := 1;
 
-      --  Keeps the field of the code points First .. Last of Wide while the
-      --  limit has room; past it only records the truncation.
-      procedure Add_Field (First : Positive; Last : Natural) is
+      --  Offsets are zero-based octets of Raw; the code point numbers of the
+      --  spans count the code points, as the lexer gives them.
+      Octet       : Natural := 0;
+      Code_Point  : Natural := 0;
+      Field_Octet : Natural := 0;
+      Field_First : Positive := 1;
+
+      --  Keeps the field of the code points First .. Last (its octets
+      --  Field_Octet .. Stop_Octet - 1 of Raw) while the limit has room; past
+      --  it only records the truncation.
+      procedure Add_Field (First : Positive; Last : Natural; Stop_Octet : Natural) is
       begin
          if Natural (Delimited_Field_Vectors.Length (Result.Fields)) < Limit then
             declare
-               Value : constant String_Type :=
-                 (if First > Last
-                  then Empty_String
-                  elsif Set'Length = 0
-                  then Raw
-                  else From_Wide_Wide_String (Wide (Wide'First + First - 1 .. Wide'First + Last - 1)));
+               Value : constant Aclida.UTF_8.UTF_8_String :=
+                 Raw (Raw'First + Field_Octet .. Raw'First + Stop_Octet - 1);
             begin
-               Delimited_Field_Vectors.Append (Result.Fields, (Value => Value, Span => (First => First, Last => Last)));
+               Delimited_Field_Vectors.Append
+                 (Result.Fields, Delimited_Fields.Make_Field (Value, (First => First, Last => Last)));
             end;
          else
             Result.Truncated := True;
          end if;
       end Add_Field;
+
    begin
-      for Offset in 1 .. Wide'Length loop
-         if Is_Delimiter (Wide (Wide'First + Offset - 1), Set) then
-            Add_Field (Start, Offset - 1);
-            Start := Offset + 1;
-         end if;
+      while Octet < Raw'Length loop
+         declare
+            Width : constant Positive := Aclida.UTF_8.Sequence_Width_At (Raw, Octet);
+         begin
+            Code_Point := Code_Point + 1;
+            if Is_Delimiter_At (Raw, Delimiters, Octet, Width) then
+               Add_Field (Field_First, Code_Point - 1, Octet);
+               Field_First := Code_Point + 1;
+               Field_Octet := Octet + Width;
+            end if;
+            Octet := Octet + Width;
+         end;
       end loop;
-      Add_Field (Start, Wide'Length);
+      Add_Field (Field_First, Code_Point, Raw'Length);
       return Result;
    end Split_Delimited;
 
@@ -645,15 +705,20 @@ is
       return List.Count = 0;
    end Is_Empty;
 
-   function Get_Value (List : Value_List; Index : Positive) return String_Type is
+   function Truncated_Of (List : Value_List) return Boolean is
    begin
-      return List.Values (Index);
+      return List.Truncated;
+   end Truncated_Of;
+
+   function Get_Value (List : Value_List; Index : Positive) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.UTF_8_Storage.Value (List.Values (Index));
    end Get_Value;
 
-   procedure Append (List : in out Value_List; Value : String_Type) is
+   procedure Append (List : in out Value_List; Value : Aclida.UTF_8.UTF_8_String) is
    begin
       List.Count := List.Count + 1;
-      List.Values (List.Count) := Value;
+      List.Values (List.Count) := Aclida.UTF_8_Storage.To_Stored (Value);
    end Append;
 
    function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result with SPARK_Mode => Off is
@@ -666,7 +731,8 @@ is
    ---------------------------------------------------------------------------
 
    function Parse_And_Validate
-     (Input : String_Type; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List) return Arity_Result
+     (Input : Aclida.UTF_8.UTF_8_String; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List)
+      return Arity_Result
    with SPARK_Mode => Off
    is
    begin

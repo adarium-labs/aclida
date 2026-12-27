@@ -82,6 +82,14 @@ package body Aclida_I18n_Tests is
    --  Call-site sweep renames
    package Args renames Aclida.CLI.Arguments;
    package Ary renames Aclida.CLI.Arity;
+
+   --  The description of an arity as String_Type (the golden texts are String_Type).
+   function Ary_Describe (Spec : Ary.Arity) return String_Type
+   is (To_String_Type (Ary.Describe_Arity (Spec)));
+
+   --  The message of a failed arity validation as String_Type (the goldens are String_Type).
+   function Error_Text (Result : Ary.Arity_Result) return String_Type
+   is (To_String_Type (Ary.Error_Message_Of (Result)));
    package Cmd renames Aclida.CLI.Command;
    package Ctx renames Aclida.CLI.Context;
    package Errs renames Aclida.Errors;
@@ -1147,57 +1155,57 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
 
       R := Ary.Validate_Arity (Ary.Arity'(Ary.Exactly (1)), 2);
-      Assert (not R.Is_Valid, "Exactly (1) with 2 values shall fail");
+      Assert (not Ary.Is_Valid_Of (R), "Exactly (1) with 2 values shall fail");
       Assert
-        (To_Latin_1 (R.Error_Message) = "expected exactly 1 value, got 2",
+        (To_Latin_1 (Error_Text (R)) = "expected exactly 1 value, got 2",
          String'("Arity identity golden for Exactly(1)/2 mismatch, got '")
-         & To_Latin_1 (R.Error_Message)
+         & To_Latin_1 (Error_Text (R))
          & String'("'"));
 
       R := Ary.Validate_Arity (Ary.Arity'(Ary.Exactly (3)), 2);
-      Assert (not R.Is_Valid, "Exactly (3) with 2 values shall fail");
+      Assert (not Ary.Is_Valid_Of (R), "Exactly (3) with 2 values shall fail");
       Assert
-        (To_Latin_1 (R.Error_Message) = "expected exactly 3 values, got 2",
+        (To_Latin_1 (Error_Text (R)) = "expected exactly 3 values, got 2",
          String'("Arity identity golden for Exactly(3)/2 mismatch, got '")
-         & To_Latin_1 (R.Error_Message)
+         & To_Latin_1 (Error_Text (R))
          & String'("'"));
 
       R := Ary.Validate_Arity (Ary.Arity'(Ary.One_Plus), 0);
-      Assert (not R.Is_Valid, "One_Plus with 0 values shall fail");
+      Assert (not Ary.Is_Valid_Of (R), "One_Plus with 0 values shall fail");
       Assert
-        (To_Latin_1 (R.Error_Message) = "expected at least 1 value, got none",
+        (To_Latin_1 (Error_Text (R)) = "expected at least 1 value, got none",
          String'("Arity identity golden for One_Plus/0 mismatch (no count), got '")
-         & To_Latin_1 (R.Error_Message)
+         & To_Latin_1 (Error_Text (R))
          & String'("'"));
 
       R := Ary.Validate_Arity (Ary.Arity'(Ary.At_Least (3)), 1);
-      Assert (not R.Is_Valid, "At_Least (3) with 1 value shall fail");
+      Assert (not Ary.Is_Valid_Of (R), "At_Least (3) with 1 value shall fail");
       Assert
-        (To_Latin_1 (R.Error_Message) = "expected at least 3 values, got 1",
+        (To_Latin_1 (Error_Text (R)) = "expected at least 3 values, got 1",
          String'("Arity identity golden for At_Least(3)/1 mismatch, got '")
-         & To_Latin_1 (R.Error_Message)
+         & To_Latin_1 (Error_Text (R))
          & String'("'"));
 
       R := Ary.Validate_Arity (Ary.Optional, 2);
-      Assert (not R.Is_Valid, "Optional with 2 values shall fail");
+      Assert (not Ary.Is_Valid_Of (R), "Optional with 2 values shall fail");
       Assert
-        (To_Latin_1 (R.Error_Message) = "expected at most 1 value, got 2",
-         String'("Arity identity golden for Optional/2 mismatch, got '") & To_Latin_1 (R.Error_Message) & String'("'"));
+        (To_Latin_1 (Error_Text (R)) = "expected at most 1 value, got 2",
+         String'("Arity identity golden for Optional/2 mismatch, got '") & To_Latin_1 (Error_Text (R)) & String'("'"));
 
       R := Ary.Validate_Arity (Ary.At_Most (3), 5);
-      Assert (not R.Is_Valid, "At_Most (3) with 5 values shall fail");
+      Assert (not Ary.Is_Valid_Of (R), "At_Most (3) with 5 values shall fail");
       Assert
-        (To_Latin_1 (R.Error_Message) = "expected at most 3 values, got 5",
+        (To_Latin_1 (Error_Text (R)) = "expected at most 3 values, got 5",
          String'("Arity identity golden for At_Most(3)/5 mismatch, got '")
-         & To_Latin_1 (R.Error_Message)
+         & To_Latin_1 (Error_Text (R))
          & String'("'"));
 
       R := Ary.Validate_Arity (Ary.At_Most (0), 1);
-      Assert (not R.Is_Valid, "At_Most (0) with 1 value shall fail");
+      Assert (not Ary.Is_Valid_Of (R), "At_Most (0) with 1 value shall fail");
       Assert
-        (To_Latin_1 (R.Error_Message) = "expected no value, got 1",
+        (To_Latin_1 (Error_Text (R)) = "expected no value, got 1",
          String'("Arity identity golden for At_Most(0)/1 mismatch, got '")
-         & To_Latin_1 (R.Error_Message)
+         & To_Latin_1 (Error_Text (R))
          & String'("'"));
    end Test_Arity_Validation_Messages_Identity_Exact;
 
@@ -1209,29 +1217,29 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       Assert
-        (To_Latin_1 (Ary.Describe_Arity (Ary.Arity'(Ary.Exactly (1)))) = "exactly 1",
+        (To_Latin_1 (Ary_Describe (Ary.Arity'(Ary.Exactly (1)))) = "exactly 1",
          String'("Describe_Arity identity golden for Exactly(1) mismatch, got '")
-         & To_Latin_1 (Ary.Describe_Arity (Ary.Arity'(Ary.Exactly (1))))
+         & To_Latin_1 (Ary_Describe (Ary.Arity'(Ary.Exactly (1))))
          & String'("'"));
       Assert
-        (To_Latin_1 (Ary.Describe_Arity (Ary.Arity'(Ary.Exactly (3)))) = "exactly 3",
+        (To_Latin_1 (Ary_Describe (Ary.Arity'(Ary.Exactly (3)))) = "exactly 3",
          String'("Describe_Arity identity golden for Exactly(3) mismatch, got '")
-         & To_Latin_1 (Ary.Describe_Arity (Ary.Arity'(Ary.Exactly (3))))
+         & To_Latin_1 (Ary_Describe (Ary.Arity'(Ary.Exactly (3))))
          & String'("'"));
       Assert
-        (To_Latin_1 (Ary.Describe_Arity (Ary.Arity'(Ary.At_Least (2)))) = "at least 2",
+        (To_Latin_1 (Ary_Describe (Ary.Arity'(Ary.At_Least (2)))) = "at least 2",
          String'("Describe_Arity identity golden for At_Least(2) mismatch, got '")
-         & To_Latin_1 (Ary.Describe_Arity (Ary.Arity'(Ary.At_Least (2))))
+         & To_Latin_1 (Ary_Describe (Ary.Arity'(Ary.At_Least (2))))
          & String'("'"));
       Assert
-        (To_Latin_1 (Ary.Describe_Arity (Ary.At_Most (4))) = "at most 4",
+        (To_Latin_1 (Ary_Describe (Ary.At_Most (4))) = "at most 4",
          String'("Describe_Arity identity golden for At_Most(4) mismatch, got '")
-         & To_Latin_1 (Ary.Describe_Arity (Ary.At_Most (4)))
+         & To_Latin_1 (Ary_Describe (Ary.At_Most (4)))
          & String'("'"));
       Assert
-        (To_Latin_1 (Ary.Describe_Arity (Ary.Any_Count)) = "any number",
+        (To_Latin_1 (Ary_Describe (Ary.Any_Count)) = "any number",
          String'("Describe_Arity identity golden for Any_Count mismatch, got '")
-         & To_Latin_1 (Ary.Describe_Arity (Ary.Any_Count))
+         & To_Latin_1 (Ary_Describe (Ary.Any_Count))
          & String'("'"));
    end Test_Describe_Arity_Messages_Identity_Exact;
 
@@ -1252,9 +1260,9 @@ package body Aclida_I18n_Tests is
       R := Ary.Validate_Arity (Ary.Arity'(Ary.Exactly (3)), 2);
 
       Assert
-        (To_Latin_1 (R.Error_Message) = "expected exactly 3 values, got 2",
+        (To_Latin_1 (Error_Text (R)) = "expected exactly 3 values, got 2",
          String'("Rendered arity message with substituting host callback mismatch, got '")
-         & To_Latin_1 (R.Error_Message)
+         & To_Latin_1 (Error_Text (R))
          & String'("'"));
       Assert
         (Callback_Call_Count = 1,

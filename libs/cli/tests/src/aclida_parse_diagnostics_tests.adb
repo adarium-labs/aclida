@@ -14,6 +14,7 @@ with Ada.Strings.Fixed;
 
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
+with Aclida_Candidate_Words;
 
 with String_Types; use String_Types;
 
@@ -521,8 +522,10 @@ package body Aclida_Parse_Diagnostics_Tests is
    procedure Test_Suggestion_Limits (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Doubled : constant Sug.Suggestion_Array := Sug.Suggest_Option (+"--al", [+"--all", +"--all", +"--help"]);
-      Far     : constant Sug.Suggestion_Array := Sug.Suggest_Command (+"pdf", [+"man", +"markdown"]);
+      Doubled : constant Sug.Suggestion_Array :=
+        Sug.Suggest_Option ("--al", Aclida_Candidate_Words.Words ("--all --all --help"));
+      Far     : constant Sug.Suggestion_Array :=
+        Sug.Suggest_Command ("pdf", Aclida_Candidate_Words.Words ("man markdown"));
    begin
       Assert (Doubled'Length = 1, "--all once, got" & Doubled'Length'Image);
       Assert (Far'Length = 0, "pdf is too far from man");
