@@ -1,0 +1,234 @@
+# tooling-grouped — notes (orchestrateur TG)
+Base: 21c368d2 (main = origin/main)  Worktree: /home/heziode/.paseo/worktrees/2sulhz1d/tooling-grouped  Branche: chore/tooling-grouped
+Parent: agent 2ccd117a-0b0c-4bbe-9d4a-63a877b453f6 (serveur srv_tKppX7rQUaTw). Lot parallèle U5e (worktree utf8-u5e,
+fichiers disjoints, précédent O-P-1). TG merge en premier ; U5e se rebase dessus.
+
+## Périmètre (fichiers possédés)
+tools/, Makefile, .github/, engine/, tools/gate_steps.txt, manifestes et .gpr des crates de test et d'exemples
+(alire.toml, *.gpr, scripts), goldens e2e. JAMAIS libs/*/src, SAUF (décision humaine) l'espace initial des lignes
+directives Zsh/Fish/PowerShell (Natural'Image) dans libs/cli/src/*completion-shells-* ; autre fichier libs/*/src →
+demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Natural'Image (signalés au parent).
+
+## Contenu décidé par l'humain
+1. Étape de gate `gmake test` complet (local-gate ET remote-gate).
+2. check-client + 3 sondes CI (check_help_surface.sh, check_framework_only.sh, check_execution_context.sh) dans
+   `closing` ; `coverage` dans les lignes rapides.
+3. Job de plan CI : ne regarder que le dernier commit d'un push.
+4. test-cli compile aussi env_read_failure et validation_truncation ; factorisation des crates de test à config copiée ;
+   probe_conversion_seam morte (à retirer) ; exemples alire/config jamais compilés.
+5. Dérive de format de la capture de preuve (A-U5b-51) ; variante morte R_Tr_Template_ST de tools/i18n_extract.
+6. Espace initial des lignes directives Zsh/Fish/PowerShell (Natural'Image) : corriger + test de régression.
+7. Ratchet KI-052 : fichiers libs/*/src sans SPARK_Mode explicite ne peut que décroître ; référence mesurée à 21c368d2,
+   liste versionnée = baseline (création/modification par l'humain via parent, diff exact) ; branché pre-review/closing + CI.
+8. Reste du backlog « Outillage » U5b/U5c/U5d : inventaire, plan ordonné ; hors périmètre ou décision humaine → question.
+
+## Règles permanentes (recopiées de workflow/utf8-u5d/notes.md, U5d → TG)
+1. Délégation : avis Codex À L'AVEUGLE AVANT toute décision non purement de planification (forme d'API, contrat,
+   interdit, test, classification), même « application d'un précédent » (Astra `codex/gpt-6.2-astra` thinking high
+   pour la conception ; Terra, profil Reviewer `codex/gpt-5.6-terra`, pour classification/atteignabilité), problème
+   donné sans options ni recommandation. Avis identique au mien → je décide sans question, en O-TG-n (verdict + faits),
+   listée dans report.md § « Décisions prises sans l'humain ». Question OBLIGATOIRE (via le parent, dès qu'elle se
+   pose) : merge ou push ; baseline ou exemption (PRE_REVIEW_ALLOW compris) ; API publique non prévue par le plan ou
+   une ADR ; CONOPS ou nouvelle ADR ; fait démenti après une décision humaine ; toute DIVERGENCE moi/Codex. Échelle
+   d'escalade épuisée : si une revue Codex bornée confirme la correction, elle s'applique.
+2. Questions : en français, autoportantes (projet, lot et ce qu'il fait, comportement actuel avec exemple, ce qui est
+   décidé, options avec coût/réversibilité/impact, recommandation, ce qui se passe sans réponse ; aucun sigle seul).
+3. Rôles : codeur Haiku 5.5 neuf par tâche (profil Codeur) ; relecteur Terra neuf par round, à l'aveugle (diff + spec
+   + décisions, jamais ma conclusion) ; seuls P0/P1 comptent comme refus ; escalade 2 refus → Sonnet 5.5 neuf → 2 refus
+   → Opus 5.5 → parent. Au plus 2 sous-agents vivants ; archiver tout agent fini. Chaque prompt codeur exige Serena MCP
+   (symbols overview, find_symbol, références, éditions par symbole, diagnostics). Je ne code jamais moi-même.
+4. Builds : tout build/test local sous `flock /tmp/aclida-heavy.lock` et `-j2` ; packet codeur commence par cette
+   commande imposée ; build sans flock = refus du livrable. Versions vérifiées DANS `alr exec -- bash -c` depuis le
+   crate. En local : compilation et tests ciblés seulement ; gates complets sur le VPS par `gmake remote-gate`. Avant
+   chaque commit et gate : `awk 'length > 120'` sur les fichiers modifiés (vide) + compilation des tests.
+5. Preuve : tout codeur qui touche une spec, un contrat ou du code fantôme passe `prove-diff` de la CRATE ENTIÈRE (cli ;
+   common et style si common touché) AU VPS = seul verdict ; le local n'est pas un verdict ; une revue ne remplace pas
+   la preuve. Interdits : budget (--steps/Proof_Switches), Assume/Annotate, code défensif (Pre/sous-types/not null à la
+   place des gardes), baseline ou exemption sans accord humain (diff exact). Rendre opaque ou isoler un lemme dans une
+   petite unité privée est permis. Code inatteignable → humain. Jamais Ada.Strings.Unbounded pour stocker (si la preuve
+   l'exige → question). Verdicts de preuve après `--clean`. AoRTE.
+6. Gates distants : `gmake remote-gate DETACH=1 REMOTE_ARGS="heziode@paseo-agents <BRANCHE> <étapes>"` — toujours sur
+   la BRANCHE poussée, jamais sur un hash ; puis `gmake remote-gate-wait RUN=<id>` répété (runner Haiku,
+   engine/workflow/runner.md) ; `env -u COLORFGBG`. check-coverage, check-client et sondes CI AVANT la clôture (leçon
+   U5b : couverture vue trop tard). Vérifier moi-même chaque .rc et le SHA testé.
+7. Attente : codeurs/runners attendent au premier plan en boucles bornées (< 10 min par appel), jamais de moniteur en
+   arrière-plan ; jamais `pgrep -f` sur un motif de leur propre commande. Moi : pas de polling ; agent muet → vérifier
+   .rc, git log, ps, puis relancer par send_agent_prompt.
+8. Hôtes partagés (VPS paseo-agents, tour pc-amd-wsl) : rien ne se supprime sans accord humain (via parent) ; pas de
+   `alr toolchain --select` ; pas de modif persistante.
+9. Commits Conventional Commits, `git commit -s`, sans Co-Authored-By, sans marqueur breaking, ajout fichier par
+   fichier. Ni merge ni push vers main/origin. Pousser la branche vers les bares VPS pour les gates : permis.
+10. Pas de handoff à 120k ; notes.md à jour (décisions, agents en vol, verdicts, refus, prochaine action). Vers ~800k
+    de contexte : HANDOFF complet ici et prévenir le parent, qui me remplacera.
+11. `prove-unit` = diagnostic seulement (RC 1/2 dès qu'un finding reste, même en baseline) ; verdict = `prove-diff`
+    de la crate entière au VPS.
+12. Toute unité AJOUTÉE sous libs/<crate>/src/ déclare son SPARK_Mode, spec ET corps (instanciation : `pragma
+    SPARK_Mode (On);` de configuration). Ne PAS ajouter de SPARK_Mode aux corps existants qui n'en ont pas (ex.
+    completion-shells-registry.adb) : sujet porté par le parent.
+13. Étape `prove` de remote-gate FROIDE par construction ; dérogation pre-review seulement
+    `pre-review:BASE=main:PRE_REVIEW_ALLOW=<CAT>` sur décision humaine ; `--resume` = même commit ET même commande.
+14. Flux runner : `DETACH=1` → `state=accepted run=<id>` → `remote-gate-wait RUN=<id>` répété (≤ 90 s par appel) ;
+    décider sur la ligne `state=` ; plafond d'appels → rapport HANDOFF, attente confiée à un runner neuf ; pilote mort
+    → commande `--resume` du message.
+15. L'orchestrateur ne code jamais lui-même, même un reformatage. Packets : `gmake format` APRÈS le dernier edit et
+    AVANT le commit, puis `git status` vide (revert des fichiers hors périmètre reformatés).
+16. Changement visible dans une spec PUBLIQUE non décidé → question humaine même si la revue le juge justifié ;
+    privé/interne → consensus. AoRTE : pas de « inatteignable en pratique » ; borne prouvée en amont (Pre/sous-type
+    ou diagnostic ordinaire au point d'entrée), jamais une garde défensive.
+17. Aucune unité ne prend de pragma `Assertion_Policy … Ignore` sans nouvelle question humaine.
+18. Toute décision non purement de planification passe par un avis Codex aveugle AVANT d'être prise ; toute question
+    humaine est ENVOYÉE au parent dès qu'elle est posée.
+19. Messages au parent TOUJOURS par send_agent_prompt avec `notifyOnFinish: false` (jalons, questions, blocages, prêt
+    à merger). Ne pas répondre aux simples résumés du parent (sans « Parent — »).
+20. Avant de lire un avis Codex, écrire MA position ici (comparaison aveugle).
+21. (parent 2026-12-23) Une revue sans P0/P1 n'est pas un refus ; les P2 se corrigent SANS BLOQUER : le sous-lot
+    suivant peut démarrer, la correction des P2 est vérifiée au round suivant ou à la revue du sous-lot suivant.
+23. (parent 2026-12-23, RÉÉCRITE le même jour) PAS de `gmake prove-unit` local dans les packets : il lance une
+    preuve à froid de style, aclida_terminal et toute libs/cli (~1 h 30, verrou heavy tenu, mesuré par U5c).
+    Diagnostic de preuve = `prove` + `prove-diff-cli` au VPS (DETACH=1) après CHAQUE sous-lot qui touche du SPARK.
+    Réparation de preuve P3 (8 NEW) : Sonnet 5.5 d'emblée (décision orchestrateur, annoncée au parent).
+24. (HUMAIN, accord permanent A-P-Repr, 2026-12-23, lots U5c/TG) Une précondition publique de REPRÉSENTABILITÉ
+    (borne de longueur qui exclut un débordement à l'exécution) se décide par consensus orchestrateur + Codex
+    aveugle, SANS question humaine, à trois conditions : aucun appelant réel touché, un test, cas listé au rapport
+    de merge (§ décisions sans l'humain). Tout autre changement de contrat public reste une question humaine.
+    (Q-TG-P4-2 n'en relève pas : c'est une exception à l'AoRTE / un contrat de capacité, pas une Pre locale.)
+25. (parent 2026-12-26) Tout NOUVEAU type ou sous-programme PUBLIC non prévu par le plan/ADR → question humaine
+    AVANT le commit, même avec consensus Codex.
+26. (parent 2026-12-26) `gmake test` complet dans les packets via ctx_shell avec timeout_ms 3600000, au premier
+    plan, sous flock, -j2 (setsid refusé ; RAM locale 16 Go).
+27. (parent 2026-12-26) check-coverage au VPS dès la fin de D4, AVANT la clôture ; ci-local-fast toujours au VPS,
+    jamais en local ; aucune branche-repère avec worktree VPS sans la signaler au parent ; disque VPS > 85 % → le
+    prévenir.
+28. (parent 2026-12-27, précédent U5c O-U5c-7 : llr_1_cmd.66) Ajouter une LLR ou une clause SOUS une HLR existante
+    pour tracer des lecteurs/constructeurs publics UTF-8 se décide par consensus moi + Codex aveugle, sans question
+    humaine (pas de signature formelle pour une LLR rattachée à un parent). Question humaine seulement si une HLR
+    nouvelle, une HLR `derived: true` ou la CONOPS doivent changer. LLR ajoutées listées au rapport.
+22. (leçon P2 fix r1) Chaque packet codeur exige build/test au PREMIER PLAN dans le tour, jamais de fin de tour
+    pendant qu'une commande tourne (un codeur a fini sur un test en arrière-plan au log vide).
+
+
+### Règles additionnelles du brief TG (2026-12-27)
+29. Avis Codex AVEUGLE avant toute décision non purement de planification ; ma position écrite ici AVANT de lire
+    l'avis (Astra `codex/gpt-6.2-astra` high conception ; Terra profil Reviewer classification). Accord → O-TG-n ;
+    divergence → question humaine via parent.
+30. Sonnet 5.5 d'emblée si preuve difficile. Au plus 2 sous-agents vivants ; archiver les finis. Je ne code jamais.
+31. Builds locaux `flock /tmp/aclida-heavy.lock` -j2 ; PAS de prove-unit local ; preuve = prove + prove-diff crate
+    entière au VPS ; check-coverage au VPS à la fin de chaque sous-lot qui touche du code ; ci-local-fast VPS seul ;
+    remote-gate DETACH=1 sur la BRANCHE poussée ; `env -u COLORFGBG`, détaché du TTY. U5e partage VPS et verrou : un
+    seul job lourd par machine ; coordination via parent.
+32. Tour pc-amd-wsl éteinte : VPS seul. Disque VPS > 85 % → parent. Pas de branche-repère avec worktree VPS sans la
+    signaler. Rien ne se supprime sur les hôtes sans accord humain (sauf corbeille > 85 %).
+33. Baselines (dont la liste de référence KI-052), exemptions, PRE_REVIEW_ALLOW, merge, push main/origin : humain.
+    Push de la branche vers le bare VPS : permis. Pas de push origin de la branche sans accord.
+34. Clôture : preset `closing` complet (avec les nouvelles étapes) + ci-local-fast au VPS sur la tête, report.md
+    (décisions sans l'humain, backlog par destinataire), message « prêt à merger » au parent.
+
+## Journal
+- 2026-12-27 : lancement. Lectures (skills, règles U5d, KI-052, handoff parent 2026-12-27). Fichiers d'état créés.
+  Inventaire backlog délégué (agent Explore lecture seule).
+
+## Inventaire (Explore aa6096f2, HEAD 21c368d2) — faits clés
+- gate_steps.txt : seul preset `closing` (l.45) ; aucune étape `test` ; test-cli (l.31) = libs/cli/tests seul ;
+  check-client seulement en fin de `gmake test` (Makefile:249/253) ; coverage (l.36) dans closing.
+- Sondes : libs/cli/tests/scripts/check_{help_surface,framework_only,execution_context}.sh, appelées seulement
+  ci.yml:593-595 (job unit-tests, après make test).
+- Job plan (ci.yml:225-279, tools/ci/ci_plan.sh) : aucun calcul de fichiers ; filtrage = on.push.paths-ignore
+  (ci.yml:107-122, dupliqué 125-140), évalué par GitHub sur TOUS les commits du push.
+- env_read_failure, validation_truncation : dans TEST_CRATES (Makefile:97-98) et COVERAGE_CRATES (558-564), pas dans
+  test-cli. Configs copiées (alire.toml, *_tests.gpr, seam/*.gpr). probe_conversion_seam : aucune référence ; MAIS
+  libs/cli/probe/aclida-cli-conversion_probe.{ads,adb} + conversion_boundary-probe.adb existent, scénario
+  ACLIDA_CONVERSION_PROBE dans libs/cli/aclida_cli.gpr:11-27 (hors périmètre). Exemples `alire` et `config` :
+  INEXISTANTS dans l'arbre et l'historique → à élucider.
+- A-U5b-51 : tools/prove_findings.sh:58-78, prove_diff.sh:48-49,247 normalisent déjà la comparaison ; baseline cli
+  garde 54 lignes `[provers`/`gave up`, 2 `e.g. when`. R_Tr_Template_ST : tools/i18n_extract/src/i18n_extract.ads:15,23,
+  i18n_extract-walk.adb:185-186,230,241,411, walk.ads:14,24 ; aucun usage dans libs.
+- Natural'Image : zsh_backend.adb:112, fish_backend.adb:63, powershell_backend.adb:79 ; bash rogne (l.90-98).
+  Tests figeant " 0" : aclida_completion_tests.adb:384,389,394,1573,1584,1604,2542 ; à vérifier runtime_tests:197.
+- SPARK_Mode : seul détecteur = SPARK_MODE_AWK de tools/pre_review.sh (l.740-960, fichiers AJOUTÉS). grep -L donne
+  72/405 (minorant) ; KI-052 dit 79 (niveau unité) → réutiliser l'awk.
+- Backlog non couvert par 1-7 : U5b-13 (remote_gate.sh plante sur .meta vide ; rétention archives preuve → corbeille
+  non vidée), U5c-3 (local-gate exige arbre propre, .serena/project.yml modifié par Serena). Hors périmètre :
+  U5b-12 (LLR troncature Validate_All), U5b-14 (Run_With_Limit Pre), U5b-15 (tests completion To_UTF_8), lignes U5d
+  § e sauf Natural'Image. U5b-6 déjà fait (52ab9876).
+
+## Position (écrite AVANT l'avis Astra de conception, règle 20)
+- P-2 « lignes rapides » : nouveau preset `fast` (build-dev, test-cli, check-client, probes, coverage, reqs) pour les
+  sous-lots intermédiaires ; ci-local-fast inchangé. Étapes nouvelles : `test` (gmake test complet, heavy),
+  `check-client`, `probes` (3 sondes) ; closing += test, check-client, probes.
+- P-3 : retirer paths-ignore de on.push ; plan job fetch-depth 2, diff `github.sha^..github.sha` dans ci_plan.sh
+  contre une liste versionnée (tools/ci/paths_ignore.txt, ex-paths-ignore) ; dernier commit seulement docs → jobs
+  lourds sautés. PR inchangées.
+- P-4 : test-cli += build+run des 2 crates seam ; factorisation par un .gpr abstrait partagé (switches) + alire.toml
+  minimal ; retirer probe_conversion_seam ; libs/cli/probe + scénario aclida_cli.gpr = mort aussi → demander au
+  parent l'autorisation (hors périmètre). Exemples alire/config : faire élucider (sens réel du rapport U5b).
+- P-5 : écrire la capture déjà normalisée (même fonction prove_findings_normalise) pour que baseline-update produise
+  le format comparé ; reformater la baseline existante = commit séparé sur accord humain (diff exact). Retirer
+  R_Tr_Template_ST + son test éventuel.
+- P-6 : rogner l'espace dans les 3 backends exactement comme Bash (local, pas de nouveau sous-programme public) ;
+  tests attendus " 0" → "0" (fichier U5e, signalé au parent) + test de régression par shell.
+- P-7 : extraire SPARK_MODE_AWK en tools/spark_mode.awk partagé ; nouvel outil tools/check_spark_mode_ratchet.sh ;
+  liste tools/spark_mode_baseline.txt (triée, mesurée à 21c368d2, création par l'humain) ; FAIL si un fichier sans mode
+  hors liste ; entrée de liste qui a désormais un mode ou n'existe plus → WARN (pas FAIL, pour ne pas bloquer U5e),
+  suppression via cible `spark-mode-baseline-update` (retraits seulement, commit humain). Branché : Makefile
+  `check-spark-mode`, étape dans closing et fast, pre-review (nouvelle catégorie ou appel), CI job lint.
+- P-U5b-13 : corriger le plantage .meta vide (robustesse) ; rétention : vérifier que prove_cold.sh (rename+rm) a déjà
+  remplacé trash ; sinon question.
+- P-U5c-3 : local_gate tolère uniquement `.serena/project.yml` modifié (affiché dans la sortie), rien d'autre.
+- Ordre : TG1 étapes de gate ; TG2 Natural'Image ; TG3 ratchet KI-052 ; TG4 crates de test ; TG5 CI plan ; TG6 preuve
+  capture + i18n_extract ; TG7 reliquats (U5b-13, U5c-3) ; TG8 clôture.
+
+## Avis Astra f781030a (aveugle, lu APRÈS la position) — résumé
+1. Étapes `test`, `check-client`, 3 sondes séparées, heavy=yes, dans closing, autotests des deux pilotes. « Lignes
+   rapides » : coverage en fin de chaque sélection rapide VPS ET sélection couverture seule dans le plan rapide `act`
+   de ci-local-fast (coût GitHub aussi) ; alternative si budget VPS seul : preset `fast` = `ci-local-fast coverage`.
+2. Retirer paths-ignore de `push` seulement ; plan sparse depth 2, `git diff --no-renames --name-only -z SHA^1 SHA`
+   (merge : 1er parent ; racine : arbre vide), liste ignorée actuelle ; tout ignoré/vide → none ; indécidable →
+   sélection rapide conservatrice ; priorité PR ouverte gardée ; tests code→docs, docs→code, annulation, renommage,
+   merge. Coût : un push docs lance `plan`.
+3. Cible Make paramétrée par liste de crates ; test-cli = 3 suites CLI ; test = liste complète + check-client.
+   Manifestes Alire autonomes ; GPR abstrait partagé (switches/Binder/Linker) ; troncature via
+   `[configuration.values] aclida_cli.Max_Collected_Errors = 1` en résolution isolée (sinon copie générée vérifiée) ;
+   chemins SID/exclusions gnatcov. Retirer probe_conversion_seam + libs/cli/probe (3 unités) + scénario + mapping
+   + suffixes des 2 GPR ; corriger docs/proof/boundaries.md:210. examples/alire et examples/config = répertoires
+   GÉNÉRÉS ignorés (libs/cli/examples/.gitignore:3-4) → rien à ajouter.
+4. A-U5b-51 déjà corrigé pour la comparaison (même normaliseur capture/baseline, tests) → clore ; réécriture textuelle
+   de la baseline = humain. Supprimer R_Tr_Template_ST, vérifier POT identique.
+5. Natural'Image : porter le rognage Bash aux 3 ; aucun lecteur n'exige l'espace ; tests octet par octet (0, masque à
+   2 chiffres, LF, candidats, séparateurs) ; golden via `__complete`.
+6. KI-052 : awk partagé ; scan des blobs git .ads/.adb libs/*/src récursif ; UNDET → échec ; liste humaine triée +
+   SHA de mesure ; comparer à la liste ET aux omissions réelles de la base d'intégration : correction/disparition →
+   FIXED (passe), réintroduction → échec même si listée, nouvelle omission → échec. Cible Make appelée par
+   pre-review (couvre closing) + CI avec base git.
+7. U5b-13 : les deux corrections existent déjà (remote_gate.sh:352-360,656-673 ; test_remote_gate.sh:439-457 ;
+   prove_cold.sh:116-119,280-284,397-428) → clore.
+8. .serena : garder le contrôle de propreté intégral ; gate local dans un worktree propre ; ou modèle versionné +
+   copie active ignorée après accord.
+9. Ordre : ratchet d'abord (avant U5e), puis suites CLI/factorisation → table des gates ; CI dernier commit →
+   couverture rapide ; sonde, i18n, complétion indépendants.
+
+## Comparaison position / avis
+- Convergent : étapes de gate ; CI plan ; crates de test ; Natural'Image ; R_Tr_Template_ST ; U5b-13 (clos, ma
+  position conditionnelle) ; ratchet (même verdict sur les entrées corrigées — passe ; Astra ajoute la détection de
+  réintroduction : raffinement accepté) ; retrait libs/cli/probe (mais hors périmètre → parent).
+- DIVERGENT → questions humaines : (a) sens de « lignes rapides » ; (b) A-U5b-51 (moi : normaliser la capture à
+  l'écriture ; Astra : déjà corrigé, clore) ; (c) .serena/project.yml (moi : tolérer ce seul fichier ; Astra :
+  contrôle intégral, worktree propre ou modèle+ignore).
+
+## Décisions
+- O-TG-1 (consensus moi + Astra f781030a) : ratchet KI-052 = awk SPARK_MODE partagé avec pre_review.sh ; scan des blobs
+  git .ads/.adb sous libs/*/src ; UNDET → échec ; liste triée versionnée avec SHA de mesure (création = humain) ;
+  nouvelle omission ou réintroduction → échec ; entrée corrigée/disparue → FIXED, passe ; cible Make appelée par
+  pre-review et la CI.
+- O-TG-2 (consensus) : CI plan = retirer paths-ignore de `push`, diff du dernier commit (1er parent) dans ci_plan.sh,
+  mécanisme et tests de l'avis § 2.
+- O-TG-3 (consensus) : cible Make paramétrée ; test-cli = 3 suites CLI ; GPR abstrait partagé ; manifestes autonomes.
+- O-TG-4 (consensus) : étapes `test`, `check-client`, `probe-help-surface`, `probe-framework-only`,
+  `probe-execution-context` (heavy), dans closing.
+- O-TG-5 (consensus) : Natural'Image = rognage comme Bash dans les 3 corps, tests octet par octet + golden __complete.
+- O-TG-6 (consensus) : retrait R_Tr_Template_ST, POT identique.
+- O-TG-7 (consensus) : U5b-13 clos sans code (corrections existantes) ; exemples alire/config clos (répertoires générés).
+- O-TG-8 (planification) : ordre TG1 ratchet → TG2 crates de test → TG3 étapes de gate → TG4 CI plan (+ rapide selon
+  réponse) → TG5 Natural'Image → TG6 i18n_extract → TG7 retrait sonde (si accord) → TG8 clôture.
+
+## Agents en vol
+(aucun)

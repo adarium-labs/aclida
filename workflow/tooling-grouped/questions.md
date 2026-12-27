@@ -1,0 +1,50 @@
+# tooling-grouped — questions (ajout seul)
+
+## Q-TG-1 — 2026-12-27 — orchestrateur TG — « coverage dans les lignes rapides »
+Projet Aclida, lot outillage groupé (étapes de gate, CI, crates de test). Vous avez décidé « coverage dans les lignes
+rapides ». Aujourd'hui la table des étapes (tools/gate_steps.txt) n'a qu'un preset, `closing` (ligne complète de
+clôture) ; la seule ligne rapide est l'étape `ci-local-fast` (le plan rapide de la CI GitHub rejoué par `act` au VPS),
+qui ne mesure pas la couverture. Moi et l'avis Codex divergeons sur l'interprétation :
+- A (recommandé, moi) : nouveau preset `fast` dans gate_steps.txt (build-dev, test-cli, check-client, sondes,
+  coverage, reqs) pour les sous-lots intermédiaires ; ci-local-fast et la CI GitHub inchangées. Coût faible,
+  réversible, aucun minute GitHub en plus.
+- B (Codex) : A + ajouter une sélection « couverture seule » au plan rapide de la CI (donc aussi sur chaque push
+  GitHub et dans ci-local-fast). Couverture vue à chaque push ; coût CI plus élevé (repo public : minutes gratuites),
+  ci-local-fast plus long.
+- C : preset `fast` = `ci-local-fast coverage` (deux étapes, CI inchangée).
+Sans réponse : je fais A dans TG3 (réversible) et j'attends la réponse pour la partie CI (TG4).
+
+## Q-TG-2 — 2026-12-27 — orchestrateur TG — retrait de la sonde de conversion morte, fichiers hors périmètre
+Projet Aclida, lot outillage groupé. Décision humaine : retirer la crate de test morte
+libs/cli/tests/probe_conversion_seam (aucune étape ni CI ne la lance). Elle a une moitié vivante hors de mon
+périmètre : libs/cli/probe/ (3 unités Ada : aclida-cli-conversion_probe.ads/.adb, aclida-cli-conversion_boundary-probe.adb),
+le scénario ACLIDA_CONVERSION_PROBE et son mapping de corps dans libs/cli/aclida_cli.gpr:8-49, des suffixes dans
+libs/cli/tests/aclida_cli_tests.gpr:16-41, une référence docs/proof/boundaries.md:210. Ces fichiers ne sont pas sous
+libs/*/src (U5e ne les touche pas), mais libs/cli/aclida_cli.gpr est le projet de la bibliothèque, pas une crate de test.
+Moi et Codex recommandons de tout retirer ensemble.
+- A (recommandé) : je retire la crate ET libs/cli/probe + le scénario + suffixes + référence doc, dans un commit
+  dédié de ce lot (build complet + preuve au VPS). Réversible par revert.
+- B : je ne retire que libs/cli/tests/probe_conversion_seam ; le reste reste mort (backlog).
+Sans réponse : TG7 attend ; le reste du lot avance.
+
+## Q-TG-3 — 2026-12-27 — orchestrateur TG — dérive de format de la capture de preuve (A-U5b-51)
+Projet Aclida, lot outillage groupé. Backlog U5b : « dérive de format de la capture de preuve » — la baseline
+tools/proof_baseline/cli.txt garde d'anciennes décorations (54 lignes `[provers…]`/`gave up`, 2 `e.g. when`) que la
+capture actuelle n'écrit plus. Fait vérifié par Codex : prove-diff passe capture ET baseline dans le même normaliseur
+(tools/prove_findings.sh:72-84, prove_diff.sh:246-260, testé tools/test_prove_tools.sh:280-311) : la comparaison est
+juste. Divergence : moi, normaliser aussi la capture à l'écriture (pour que baseline-update écrive le format comparé) ;
+Codex : rien à corriger, clore.
+- A (recommandé, après vérification) : clore sans code ; la réécriture textuelle de la baseline reste une décision
+  humaine future (commit baseline dédié).
+- B : normaliser la capture à l'écriture (petit changement tools/, aucune baseline touchée).
+- C : B + réécrire la baseline au format normalisé (diff exact soumis avant commit).
+Sans réponse : A (rien n'est fait, réversible).
+
+## Q-TG-4 — 2026-12-27 — orchestrateur TG — local-gate refuse un arbre où Serena a modifié .serena/project.yml
+Projet Aclida, lot outillage groupé. `gmake local-gate` exige un arbre suivi propre (tested HEAD = checkout HEAD) ;
+Serena réécrit .serena/project.yml (fichier suivi) pendant les sessions, ce qui fait refuser le gate. Divergence :
+- A (Codex, recommandé) : ne rien changer à local-gate (contrôle intégral) ; lancer les gates locaux dans un worktree
+  propre sans session Serena. Coût nul.
+- B (moi) : local-gate tolère ce seul fichier, signalé dans la sortie. Petit changement, réversible.
+- C : versionner un modèle .serena/project.yml.template et ignorer la copie active (réglages partagés à valider).
+Sans réponse : A (rien n'est fait).
