@@ -652,6 +652,22 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   Codeur Sonnet c7a7a5c3 (archivé) : 1435d73f (sous-type et helper dans le CORPS de Help, case exhaustif sans others ni
   raise ; Make_Annotation délègue ; spec intacte) ; 7 genres = complément exact de la Pre ; gnatprove -u help.adb 0
   finding ; tests 3345. Runner e5e02153 @7141e7b7 en cours : à rejouer sur 1435d73f (coverage). Terra r2 ensuite.
+- (archivé) Terra r2 Help 41976e98 : SHIPS, F1 ACCEPTED. Toutes les revues de code du lot sont CLOSES (D2, D3, D3b, D4,
+  D5, preuve Help). Reste : gate VPS sur la tête 5af9a994 (après fin du runner e5e02153) + coverage, puis clôture D6.
+- (archivé) Runner tête e5e02153 : VPS run 6b05f52b @7141e7b7 (AVANT 1435d73f), state=failed gate_rc=1 (vérifié : final.rc
+  1) ; build-dev 0, test-cli 0 (3345), e2e 0, prove 0, reqs 0 ; prove-diff-cli 1 : 67 vs 66, 1 NEW
+  `aclida-cli-help-list_layout.adb|check|medium|predicate check might fail` (probablement Quote D3b) ; coverage 2
+  (ratchet) : serialization.adb 0→1, shells-ascii_text.adb 0→8, shells-backend.adb 0→4, help.adb 35→42 (dont le raise
+  retiré par 1435d73f ?), help.ads 6→7, style_seam.adb 0→5 ; pot 1 (références #: de help.adb décalées). → tâche
+  « couverture + preuve + pot » : Sonnet 5.5 d'emblée (annoncé), violations exactes lues sur l'hôte (lecture seule) ;
+  SPARK way : test réel, ou suppression de code mort, ou sous-type/Pre ; jamais d'exemption (humain).
+- (archivé) Codeur Sonnet couverture+preuve+pot ee81da3b : e57da386 (Quote : To_Well_Formed + Lemma_Wrap Ghost Static ×2
+  Lemma_Concatenation ; Post de longueur de Quote RETIRÉE, apostrophes gardées), 7bfc15ce (paquet privé Style_Seam
+  supprimé : aucun appelant), bb5971a5 (gardes inatteignables : serialization.adb:801 balayage → for ; backend Join :
+  Pre `Left'Length > 0`, garde supprimée), 794dc606 (tests Make_Annotation ×7 genres, Annotations_Equal, Is_White,
+  Upper, Trim, Raw_Path vide), 87da5abe (pot, références), 9cfd7b4d (ordre des conjoints de la Pre de Join : step
+  limit backend.adb:264 réglé). gmake test 0 ; gnatprove list_layout.adb 0 ; pot --check 0. À vérifier : Join et
+  Quote internes (pas d'API publique), Style_Seam privé (suppression sans client).
 - (ancien) Codeur Sonnet D3 proof 6d969452-e2f5-4498-b98b-5cafb2621a55 (8 NEW Help), depuis 7c200bf9 ; Terra D5
   030f57f9-c4e0-4293-ae18-2fd6a304db76 (classification des tags 4ee903cc + pot 17e4e9c7 ; LLR dérivée ?), 2026-12-27.
 - (ancien) Terra r2 D4 eff09f97-bb00-4705-a535-059ddb954b5f (dfef2d8f + d2bebd41 ; avis F1 enfant de bibliothèque) ; runner
