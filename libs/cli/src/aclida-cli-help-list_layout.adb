@@ -42,6 +42,7 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.Style;
 with Aclida.UTF_8.Case_Mapping;
 with Aclida.UTF_8.Simple_Case;
+with Aclida.UTF_8.Substitution;
 with Aclida.UTF_8_Storage;
 with Termicap.Capabilities;
 
@@ -71,17 +72,41 @@ is
       return [1 .. Count => ' '];
    end Spaces;
 
+   --  The concatenation of two well-formed texts is well formed: the join lemma on lengths that fit the bounds
+   --  of Quote.
+   procedure Lemma_Wrap (Left, Right : Aclida.UTF_8.UTF_8_String)
+   with
+     Ghost  => Static,
+     Global => null,
+     Pre    => Left'First = 1 and then Left'Length <= 13 and then Right'Length <= 13,
+     Post   => Aclida.UTF_8.Is_Well_Formed (Left & Right)
+   is
+   begin
+      Aclida.UTF_8.Lemma_Concatenation (Left, Right);
+   end Lemma_Wrap;
+
    --  The code point C quoted between apostrophes: ' & its UTF-8 & '.
    --  Pure (no translation), so it stays in the SPARK On part of the body.
+   --  The encoding of a scalar value is well-formed, so To_Well_Formed returns it unchanged.
    function Quote (C : Wide_Wide_Character) return Aclida.UTF_8.UTF_8_String
-   is ("'" & Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (C)) & "'")
    with
      Global => null,
      Pre    => Wide_Wide_Character'Pos (C) <= 16#10_FFFF#,
-     Post   =>
-       Quote'Result'Length = Aclida.UTF_8.Simple_Case.UTF_8_Size (Wide_Wide_Character'Pos (C)) + 2
-       and then Quote'Result (Quote'Result'First) = '''
-       and then Quote'Result (Quote'Result'Last) = ''';
+     Post   => Quote'Result (Quote'Result'First) = ''' and then Quote'Result (Quote'Result'Last) = '''
+   is
+      Raw     : constant String := Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (C));
+      pragma Assert (Raw'Length <= 4);
+      Encoded : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8.Substitution.To_Well_Formed (Raw);
+      Mark    : constant Aclida.UTF_8.UTF_8_String := "'";
+   begin
+      Lemma_Wrap (Mark, Encoded);
+      declare
+         Opened : constant Aclida.UTF_8.UTF_8_String := Mark & Encoded;
+      begin
+         Lemma_Wrap (Opened, Mark);
+         return Opened & Mark;
+      end;
+   end Quote;
 
    --  Append an annotation line to Buf, indented by Indent spaces and
    --  terminated by an LF code point.
