@@ -182,8 +182,6 @@ package body I18n_Extract.Walk is
       elsif Name = Prefix & "Tr_Template" or else Name = Prefix & "Tr_Text" then
          --  Tr_Text (ADR-0030) has Tr_Template's formals and msgid rules.
          return R_Tr_Template;
-      elsif Name = Prefix & "Tr_Template_ST" then
-         return R_Tr_Template_ST;
       elsif Name = Prefix & "Tr_Plural" or else Name = Prefix & "Tr_Text_Plural" then
          return R_Tr_Plural;
       else
@@ -227,8 +225,7 @@ package body I18n_Extract.Walk is
       To_Unbounded_String ("Default")];
 
    function Formals_For (Kind : Consultation_Kind) return Formal_Names;
-   --  The formal order of a consultation (Tr_Template_ST shares
-   --  Tr_Template's shape).
+   --  The formal order of a consultation.
    --  @param Kind The consultation
    --  @return Its ordered formal names
 
@@ -238,7 +235,7 @@ package body I18n_Extract.Walk is
          when R_Tr                             =>
             return Tr_Formals;
 
-         when R_Tr_Template | R_Tr_Template_ST =>
+         when R_Tr_Template                    =>
             return Tr_Template_Formals;
 
          when R_Tr_Plural                      =>
@@ -408,8 +405,8 @@ package body I18n_Extract.Walk is
          end if;
 
          --  The Call_Sites package body is the seam's own definition, not a
-         --  call site: its Tr_Template forwards to Tr_Template_ST with a
-         --  formal msgctxt, which is internal plumbing.  Skip it.
+         --  call site: its Tr_Text forwards to Tr_Template with formal
+         --  arguments, which is internal plumbing.  Skip it.
          if Ada.Directories.Base_Name (Name) = "aclida-cli-i18n-call_sites"
            or else Ada.Directories.Base_Name (Name) = "aclida-cli-i18n-call_sites.adb"
            or else Ada.Directories.Base_Name (Name) = "aclida-cli-i18n-call_sites.ads"

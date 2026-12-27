@@ -12,7 +12,7 @@
 --
 --  Responsibilities:
 --    * Entry model: which Call_Sites consultation (Tr, Tr_Template,
---      Tr_Template_ST, Tr_Plural), the msgctxt / msgid / msgid_plural /
+--      Tr_Plural), the msgctxt / msgid / msgid_plural /
 --      count of the call when statically extractable, the framework or
 --      application classification, and the #: references.
 --    * Result model: every entry of one run, plus the summary counts.
@@ -20,7 +20,7 @@
 package I18n_Extract is
 
    --  Which Aclida.CLI.I18n.Call_Sites consultation the call reaches.
-   type Consultation_Kind is (R_Tr, R_Tr_Template, R_Tr_Template_ST, R_Tr_Plural, R_None);
+   type Consultation_Kind is (R_Tr, R_Tr_Template, R_Tr_Plural, R_None);
 
    --  How a string actual is certified static by the extractor.
    type Actual_Kind is (A_Static, A_Dynamic);

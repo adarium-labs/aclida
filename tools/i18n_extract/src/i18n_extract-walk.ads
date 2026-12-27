@@ -11,8 +11,8 @@
 --  Aclida.CLI.I18n.Call_Sites consultation the tree carries.
 --
 --  Responsibilities:
---    * Recognize the four consultations (Tr, Tr_Template, Tr_Template_ST,
---      Tr_Plural) through any qualification and local renames: the callee
+--    * Recognize the three consultations (Tr, Tr_Template, Tr_Plural)
+--      through any qualification and local renames: the callee
 --      prefix resolves syntactically (P_Referenced_Decl) to the Call_Sites
 --      declaration, which P_Fully_Qualified_Name names canonically.
 --    * Map the actuals to the formals by name or position (the same
@@ -21,7 +21,7 @@
 --      String'(...) qualifiers and "&" chains down to string literals.
 --    * Classify: a static framework msgid feeds the skeleton; a dynamic
 --      msgid is application-catalogue only when by design (pass-through
---      app-text or a Config-derived Tr_Template_ST) and an extraction
+--      app-text or a Config-derived Tr_Template) and an extraction
 --      failure otherwise.
 
 with Libadalang.Analysis; use Libadalang.Analysis;
