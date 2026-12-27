@@ -637,6 +637,21 @@ origin/main = `14a155d4`. Orchestrateur : agent dc97e891 (wks_2ab60b295c7358b5).
   Env_Name_Of, Left/Right_Column_Of en expression functions ; Section_Groups_Equal compare Value (Title) au lieu de
   Stored_String."=" sans contrat) ; da2d40a0 (tag none du test Make_Example) ; gnatprove --mode=prove -u help.adb local :
   0 finding ; tests 3345 ; gmake -j2 test 0 ; trace-check 0. À juger en revue : le raise Program_Error (défensif ?).
+- Runner tête Haiku e5e02153-049d-4abd-bad8-aeb17f07ed93 (VPS @7141e7b7 : build-dev test-cli e2e prove prove-diff-cli
+  coverage reqs pot) ; Terra D3 proof 43475f5b-9d20-4ac8-988d-f30f7173a213 (a5a8f36c + da2d40a0 ; avis raise),
+  2026-12-27. Si vert + SHIPS : D5 fini → demande de créneau de clôture D6 au parent.
+- Parent 2026-12-27 : le `raise Program_Error` de Make_Annotation (branche exclue par la Pre) = code défensif (SPARK
+  way) ET violation stmt/mcdc au ratchet → forme sans raise impossible par le type (sous-type de discriminant
+  restreint, case complète sur un sous-type, fonction par variante) ; si seule forme = changement d'API publique
+  décidée → question humaine. Relayé à Terra 43475f5b (steer). Anticiper : coverage du runner e5e02153 probablement
+  rouge sur cette ligne.
+- (archivé) Terra D3 proof 43475f5b : DO NOT SHIP, F1 P1 (refus « preuve D3 » : 1) : le raise est une garde défensive
+  → forme interne : sous-type `Text_Annotation_Kind` (Static_Predicate, 7 genres texte) + helper
+  `Make_Text_Annotation` à case exhaustif, Make_Annotation délègue `Text_Annotation_Kind'(Kind)`, profil/Pre publics
+  inchangés → O-U5d-11 (consensus, conforme à la règle du parent). Reste confirmé (égalité de groupes identique, tag).
+  Codeur Sonnet c7a7a5c3 (archivé) : 1435d73f (sous-type et helper dans le CORPS de Help, case exhaustif sans others ni
+  raise ; Make_Annotation délègue ; spec intacte) ; 7 genres = complément exact de la Pre ; gnatprove -u help.adb 0
+  finding ; tests 3345. Runner e5e02153 @7141e7b7 en cours : à rejouer sur 1435d73f (coverage). Terra r2 ensuite.
 - (ancien) Codeur Sonnet D3 proof 6d969452-e2f5-4498-b98b-5cafb2621a55 (8 NEW Help), depuis 7c200bf9 ; Terra D5
   030f57f9-c4e0-4293-ae18-2fd6a304db76 (classification des tags 4ee903cc + pot 17e4e9c7 ; LLR dérivée ?), 2026-12-27.
 - (ancien) Terra r2 D4 eff09f97-bb00-4705-a535-059ddb954b5f (dfef2d8f + d2bebd41 ; avis F1 enfant de bibliothèque) ; runner
