@@ -443,36 +443,55 @@ is
    function Env_Name_Of (Item : Annotation) return Aclida.UTF_8.UTF_8_String
    is (Annotation_Texts.Value_Of (Item.Env_Name));
 
-   function Make_Annotation (Kind : Annotation_Kind; Value : Aclida.UTF_8.UTF_8_String) return Annotation is
+   --  The annotation kinds that carry one text and nothing else: every kind but Annot_Env and
+   --  Annot_Allowed_Values_Detailed, the exact complement excluded by the precondition of Make_Annotation.
+   subtype Text_Annotation_Kind is Annotation_Kind
+   with
+     Static_Predicate =>
+       Text_Annotation_Kind
+       in Annot_Default_Value
+        | Annot_Arity
+        | Annot_Repeatable
+        | Annot_Delimiters
+        | Annot_Allowed_Values
+        | Annot_Deprecated
+        | Annot_Sensitive;
+
+   function Make_Text_Annotation (Kind : Text_Annotation_Kind; Value : Aclida.UTF_8.UTF_8_String) return Annotation
+   with Post => Make_Text_Annotation'Result.Kind = Kind and then Text_Of (Make_Text_Annotation'Result) = Value;
+
+   function Make_Text_Annotation (Kind : Text_Annotation_Kind; Value : Aclida.UTF_8.UTF_8_String) return Annotation is
       Text : constant Annotation_Texts.Annotation_Text := Annotation_Texts.Make_Text (Value);
    begin
       --  One aggregate per text kind: a variable discriminant would leave the
       --  components of the other variants uninitialised for flow analysis.
       case Kind is
-         when Annot_Default_Value                       =>
+         when Annot_Default_Value  =>
             return (Kind => Annot_Default_Value, Text => Text);
 
-         when Annot_Arity                               =>
+         when Annot_Arity          =>
             return (Kind => Annot_Arity, Text => Text);
 
-         when Annot_Repeatable                          =>
+         when Annot_Repeatable     =>
             return (Kind => Annot_Repeatable, Text => Text);
 
-         when Annot_Delimiters                          =>
+         when Annot_Delimiters     =>
             return (Kind => Annot_Delimiters, Text => Text);
 
-         when Annot_Allowed_Values                      =>
+         when Annot_Allowed_Values =>
             return (Kind => Annot_Allowed_Values, Text => Text);
 
-         when Annot_Deprecated                          =>
+         when Annot_Deprecated     =>
             return (Kind => Annot_Deprecated, Text => Text);
 
-         when Annot_Sensitive                           =>
+         when Annot_Sensitive      =>
             return (Kind => Annot_Sensitive, Text => Text);
-
-         when Annot_Allowed_Values_Detailed | Annot_Env =>
-            raise Program_Error;  --  excluded by the precondition
       end case;
+   end Make_Text_Annotation;
+
+   function Make_Annotation (Kind : Annotation_Kind; Value : Aclida.UTF_8.UTF_8_String) return Annotation is
+   begin
+      return Make_Text_Annotation (Text_Annotation_Kind'(Kind), Value);
    end Make_Annotation;
 
    function Make_Env_Annotation
