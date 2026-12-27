@@ -132,6 +132,14 @@ package Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-004)
    procedure Test_Hook_Context_Equal_By_Key (T : in out Hooks_Test);
 
+   --  Non-ASCII round trips of the callback boundary (ADR-0045)
+   --  @relation(FUNC-HOOK-004)
+   procedure Test_Hook_Context_Carries_Non_ASCII_Between_Hooks (T : in out Hooks_Test);
+   procedure Test_Hook_Error_Text_Keeps_Non_ASCII_Message (T : in out Hooks_Test);
+   procedure Test_Hook_Handle_Callback_Text_Non_ASCII (T : in out Hooks_Test);
+   procedure Test_Legacy_Pre_Hook_Callback_Text_Non_ASCII (T : in out Hooks_Test);
+   procedure Test_Legacy_Post_Hook_Callback_Text_Non_ASCII (T : in out Hooks_Test);
+
    ---------------------------------------------------------------------------
    --  Test Cases - Hook Registration (FUNC-HOOK-007)
    ---------------------------------------------------------------------------

@@ -11,6 +11,7 @@ with AUnit.Test_Cases;
 with Aclida.CLI.Context;
 with Aclida.CLI.Predicate_Handle;
 with Aclida.CLI.Predicate_Handle.Callbacks;
+with Aclida.UTF_8;
 
 package body Aclida_Predicate_Handle_Tests is
 
@@ -112,10 +113,46 @@ package body Aclida_Predicate_Handle_Tests is
          "Raised should carry the propagated exception name");
    end Test_Raising_Handle_Reports_Raised;
 
+   --  The text is "caf" + U+00E9 (C3 A9) + " " + U+2713 (E2 9C 93).
+   Non_ASCII_Message : constant Aclida.UTF_8.UTF_8_String :=
+     "caf"
+     & Character'Val (16#C3#)
+     & Character'Val (16#A9#)
+     & " "
+     & Character'Val (16#E2#)
+     & Character'Val (16#9C#)
+     & Character'Val (16#93#);
+
+   function Raising_Non_ASCII (Context : Ctx.Execution_Context) return Boolean is
+      pragma Unreferenced (Context);
+   begin
+      return (raise Program_Error with Non_ASCII_Message);
+   end Raising_Non_ASCII;
+
+   procedure Test_Raising_Handle_Keeps_Non_ASCII_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_2_cmd_prerequisites.10
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context;
+      Item    : constant Hdl.Handle := Cbk.To_Handle (Raising_Non_ASCII'Access);
+      Status  : Hdl.Predicate_Status;
+      Name    : Cbk.Callback_Text;
+      Message : Cbk.Callback_Text;
+   begin
+      Cbk.Evaluate (Item, Context, Status, Name, Message);
+
+      Assert (Status = Hdl.Raised, "a predicate that raises should be reported as Raised");
+      Assert
+        (Cbk.Value (Name) = Ada.Exceptions.Exception_Name (Program_Error'Identity),
+         "Raised should carry the propagated exception name");
+      Assert (Cbk.Value (Message) = Non_ASCII_Message, "the non-ASCII message must round-trip octet for octet");
+   end Test_Raising_Handle_Keeps_Non_ASCII_Message;
+
    overriding
    procedure Register_Tests (T : in out Handle_Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine
+        (T, Test_Raising_Handle_Keeps_Non_ASCII_Message'Access, "a raising predicate keeps a non-ASCII message");
       Register_Routine (T, Test_Raising_Handle_Reports_Raised'Access, "a raising predicate is reported as Raised");
       Register_Routine (T, Test_Handle_Calls_Its_Predicate'Access, "a handle calls the predicate it was made from");
       Register_Routine (T, Test_No_Handle_Is_Null'Access, "No_Handle is null");

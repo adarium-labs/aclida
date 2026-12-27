@@ -1763,6 +1763,73 @@ package body Aclida_Value_Providers_Tests is
       Assert (Ser.Value (Doc) = "", "no document is returned with a raised outcome");
    end Test_Serialize_Raising_Name_Reports_Outcome;
 
+   --  The text is "caf" + U+00E9 (C3 A9) + " " + U+2713 (E2 9C 93).
+   Non_ASCII_Message : constant Aclida.UTF_8.UTF_8_String :=
+     "caf"
+     & Character'Val (16#C3#)
+     & Character'Val (16#A9#)
+     & " "
+     & Character'Val (16#E2#)
+     & Character'Val (16#9C#)
+     & Character'Val (16#93#);
+
+   --  A value provider whose Name raises with a non-ASCII message.
+   type Non_ASCII_Raising_Provider is new VP.Value_Provider with null record;
+
+   overriding
+   function Name (Self : Non_ASCII_Raising_Provider) return Aclida.UTF_8.UTF_8_String;
+
+   overriding
+   function Lookup
+     (Self : Non_ASCII_Raising_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result;
+
+   overriding
+   function Name (Self : Non_ASCII_Raising_Provider) return Aclida.UTF_8.UTF_8_String is
+      pragma Unreferenced (Self);
+   begin
+      return (raise Provider_Failure with Non_ASCII_Message);
+   end Name;
+
+   overriding
+   function Lookup
+     (Self : Non_ASCII_Raising_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result
+   is
+      pragma Unreferenced (Self, Long_Name, Path);
+   begin
+      return VP.Make_Absent;
+   end Lookup;
+
+   --  The exception message of a raised outcome keeps non-ASCII octets
+   --  (Exception_Message_Of), end to end through the serializer boundary.
+   procedure Test_Serialize_Raising_Name_Keeps_Non_ASCII_Message (T : in out Value_Providers_Test) is
+      --@covers llr_21_command_ir_json_dump.26
+      pragma Unreferenced (T);
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test application");
+      Root_Id    : Cmd.Command_Id;
+      P          : aliased Non_ASCII_Raising_Provider;
+      Input      : Ser.Dump_Input;
+      Doc        : Ser.Dump_Document;
+      Outcome    : CO.Outcome;
+   begin
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Add_Dump_Value_Provider (Input, P'Unchecked_Access);
+
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+
+      Assert (CO.Status_Of (Outcome) = CO.Callback_Raised, "a raising Name is reported as Callback_Raised");
+      Assert
+        (CO.Exception_Name_Of (Outcome) = Ada.Exceptions.Exception_Name (Provider_Failure'Identity),
+         "the outcome names the exception");
+      Assert
+        (CO.Exception_Message_Of (Outcome) = Non_ASCII_Message,
+         "the outcome carries the non-ASCII message octet for octet");
+   end Test_Serialize_Raising_Name_Keeps_Non_ASCII_Message;
+
    --  Same for a static shortcut provider whose token list raises.
    procedure Test_Serialize_Raising_List_Reports_Outcome (T : in out Value_Providers_Test) is
       --@covers llr_21_command_ir_json_dump.26
@@ -2684,6 +2751,10 @@ package body Aclida_Value_Providers_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Serialize_Raising_Name_Reports_Outcome", Test_Serialize_Raising_Name_Reports_Outcome'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Serialize_Raising_Name_Keeps_Non_ASCII_Message",
+            Test_Serialize_Raising_Name_Keeps_Non_ASCII_Message'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Serialize_Raising_List_Reports_Outcome", Test_Serialize_Raising_List_Reports_Outcome'Access));

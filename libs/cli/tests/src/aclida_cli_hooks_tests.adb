@@ -25,6 +25,9 @@ with AUnit.Test_Caller;
 
 with String_Types; use String_Types;
 
+with Aclida.CLI.Hook_Handle.Callbacks;
+with Aclida.CLI.Legacy_Pre_Hook_Handle.Callbacks;
+with Aclida.CLI.Legacy_Post_Hook_Handle.Callbacks;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Execution;
@@ -45,6 +48,11 @@ package body Aclida_CLI_Hooks_Tests is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Integ renames Aclida_Integration_Support;
    package Occ renames Aclida_Occurrence_Test_Support;
+   package Hook_Cbk renames Aclida.CLI.Hook_Handle.Callbacks;
+   package Pre_Cbk renames Aclida.CLI.Legacy_Pre_Hook_Handle.Callbacks;
+   package Post_Cbk renames Aclida.CLI.Legacy_Post_Hook_Handle.Callbacks;
+
+   use type Aclida.CLI.Hook_Handle.Invocation_Status;
 
    use type Hks.Hook_Result;
    use type Hks.Hook_Outcome;
@@ -677,6 +685,193 @@ package body Aclida_CLI_Hooks_Tests is
         (not Hks.Hook_Types.Hook_Context_Equal (Entry_A, Entry_C_Diff_Key),
          "Entries with different keys should not be equal");
    end Test_Hook_Context_Equal_By_Key;
+
+   ---------------------------------------------------------------------------
+   --  Non-ASCII round trips of the callback boundary (ADR-0045)
+   --
+   --  The text is "caf" + U+00E9 (C3 A9) + " " + U+2713 (E2 9C 93), compared
+   --  octet by octet.
+   ---------------------------------------------------------------------------
+
+   Non_ASCII_Text : constant Aclida.UTF_8.UTF_8_String :=
+     "caf"
+     & Character'Val (16#C3#)
+     & Character'Val (16#A9#)
+     & " "
+     & Character'Val (16#E2#)
+     & Character'Val (16#9C#)
+     & Character'Val (16#93#);
+
+   Hook_Context_Carried : Boolean := False;
+
+   --  Writes a non-ASCII entry into the Hook_Context of its point.
+   procedure Writer_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+   begin
+      Hks.Hook_Context_Vectors.Append (Hook_Ctx, Aclida.CLI.Hook_Types.Make_Entry (Non_ASCII_Text, Non_ASCII_Text));
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Writer_Hook;
+
+   --  Reads the entry that the previous hook of the point wrote.
+   procedure Reader_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+   begin
+      if Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) = 1 then
+         declare
+            Item : constant Hks.Hook_Context_Entry := Hks.Hook_Context_Vectors.Element (Hook_Ctx, 1);
+         begin
+            Hook_Context_Carried :=
+              Aclida.CLI.Hook_Types.Key_Of (Item) = Non_ASCII_Text
+              and then Aclida.CLI.Hook_Types.Value_Of (Item) = Non_ASCII_Text;
+         end;
+      end if;
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Reader_Hook;
+
+   --  A hook that raises with a non-ASCII message.
+   procedure Raising_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Result := Hks.Hook_Types.Hook_Continue;
+      if Result = Hks.Hook_Types.Hook_Continue then
+         raise Program_Error with Non_ASCII_Text;
+      end if;
+   end Raising_Hook;
+
+   procedure Raising_Pre_Run_Hook (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      raise Program_Error with Non_ASCII_Text;
+   end Raising_Pre_Run_Hook;
+
+   procedure Raising_Post_Run_Hook (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      raise Program_Error with Non_ASCII_Text;
+   end Raising_Post_Run_Hook;
+
+   --  @relation(FUNC-HOOK-004)
+   --  A non-ASCII entry written by one hook is read, octet for octet, by the
+   --  next hook of the same point.
+   procedure Test_Hook_Context_Carries_Non_ASCII_Between_Hooks (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.5
+      pragma Unreferenced (T);
+      Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
+      Outcome  : Hks.Hook_Outcome;
+      Err_Msg  : Hks.Callback_Text;
+   begin
+      Hook_Context_Carried := False;
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Writer_Hook'Access, Priority => 1);
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Reader_Hook'Access, Priority => 2);
+
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Pre_Handler,
+         Command_Id => 1,
+         Context    => Exec_Ctx,
+         Outcome    => Outcome,
+         Error_Msg  => Err_Msg);
+
+      Assert (Outcome = Hks.Outcome_Continue, "both hooks should continue");
+      Assert (Hook_Context_Carried, "the next hook must read the non-ASCII key and value octet for octet");
+   end Test_Hook_Context_Carries_Non_ASCII_Between_Hooks;
+
+   --  @relation(FUNC-HOOK-004)
+   --  The callback-error text of a hook that raises with a non-ASCII message
+   --  keeps the message octets (Hooks.Value).
+   procedure Test_Hook_Error_Text_Keeps_Non_ASCII_Message (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.18
+      pragma Unreferenced (T);
+      Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
+      Outcome  : Hks.Hook_Outcome;
+      Err_Msg  : Hks.Callback_Text;
+   begin
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Raising_Hook'Access, Priority => 1);
+
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Pre_Handler,
+         Command_Id => 1,
+         Context    => Exec_Ctx,
+         Outcome    => Outcome,
+         Error_Msg  => Err_Msg);
+
+      Assert (Outcome = Hks.Outcome_Callback_Raised, "a raising hook is reported as Callback_Raised");
+      Assert
+        (Ada.Strings.Fixed.Index (Hks.Value (Err_Msg), Non_ASCII_Text) > 0,
+         "the callback-error text must carry the non-ASCII message octets");
+   end Test_Hook_Error_Text_Keeps_Non_ASCII_Message;
+
+   --  @relation(FUNC-HOOK-004)
+   procedure Test_Hook_Handle_Callback_Text_Non_ASCII (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.18
+      pragma Unreferenced (T);
+      Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
+      Hook_Ctx : Hks.Hook_Context := Hks.Hook_Context_Vectors.Empty_Vector (Hks.Max_Hook_Context_Entries);
+      Item     : constant Aclida.CLI.Hook_Handle.Handle := Hook_Cbk.To_Handle (Raising_Hook'Access);
+      Result   : Hks.Hook_Result;
+      Status   : Aclida.CLI.Hook_Handle.Invocation_Status;
+      Name     : Hook_Cbk.Callback_Text;
+      Message  : Hook_Cbk.Callback_Text;
+   begin
+      Hook_Cbk.Invoke (Item, Exec_Ctx, Hook_Ctx, Result, Status, Name, Message);
+
+      Assert (Status = Aclida.CLI.Hook_Handle.Raised, "a raising hook is reported as Raised");
+      Assert
+        (Hook_Cbk.Value (Name) = Ada.Exceptions.Exception_Name (Program_Error'Identity),
+         "the exception name round-trips");
+      Assert (Hook_Cbk.Value (Message) = Non_ASCII_Text, "the non-ASCII message must round-trip octet for octet");
+   end Test_Hook_Handle_Callback_Text_Non_ASCII;
+
+   --  @relation(FUNC-HOOK-004)
+   procedure Test_Legacy_Pre_Hook_Callback_Text_Non_ASCII (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.18
+      pragma Unreferenced (T);
+      Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
+      Item     : constant Aclida.CLI.Legacy_Pre_Hook_Handle.Handle := Pre_Cbk.To_Handle (Raising_Pre_Run_Hook'Access);
+      Raised   : Boolean;
+      Name     : Pre_Cbk.Callback_Text;
+      Message  : Pre_Cbk.Callback_Text;
+   begin
+      Pre_Cbk.Run (Item, Exec_Ctx, Raised, Name, Message);
+
+      Assert (Raised, "a raising legacy pre-run hook is reported as raised");
+      Assert
+        (Pre_Cbk.Value (Name) = Ada.Exceptions.Exception_Name (Program_Error'Identity),
+         "the exception name round-trips");
+      Assert (Pre_Cbk.Value (Message) = Non_ASCII_Text, "the non-ASCII message must round-trip octet for octet");
+   end Test_Legacy_Pre_Hook_Callback_Text_Non_ASCII;
+
+   --  @relation(FUNC-HOOK-004)
+   procedure Test_Legacy_Post_Hook_Callback_Text_Non_ASCII (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.18
+      pragma Unreferenced (T);
+      Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
+      Item     : constant Aclida.CLI.Legacy_Post_Hook_Handle.Handle :=
+        Post_Cbk.To_Handle (Raising_Post_Run_Hook'Access);
+      Raised   : Boolean;
+      Name     : Post_Cbk.Callback_Text;
+      Message  : Post_Cbk.Callback_Text;
+   begin
+      Post_Cbk.Run (Item, Exec_Ctx, Raised, Name, Message);
+
+      Assert (Raised, "a raising legacy post-run hook is reported as raised");
+      Assert
+        (Post_Cbk.Value (Name) = Ada.Exceptions.Exception_Name (Program_Error'Identity),
+         "the exception name round-trips");
+      Assert (Post_Cbk.Value (Message) = Non_ASCII_Text, "the non-ASCII message must round-trip octet for octet");
+   end Test_Legacy_Post_Hook_Callback_Text_Non_ASCII;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Hook Registration (FUNC-HOOK-007)
@@ -2721,6 +2916,21 @@ package body Aclida_CLI_Hooks_Tests is
       S.Add_Test
         (Caller.Create ("Test_Hook_Context_Insert_And_Retrieve", Test_Hook_Context_Insert_And_Retrieve'Access));
       S.Add_Test (Caller.Create ("Test_Hook_Context_Equal_By_Key", Test_Hook_Context_Equal_By_Key'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Hook_Context_Carries_Non_ASCII_Between_Hooks",
+            Test_Hook_Context_Carries_Non_ASCII_Between_Hooks'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Hook_Error_Text_Keeps_Non_ASCII_Message", Test_Hook_Error_Text_Keeps_Non_ASCII_Message'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Hook_Handle_Callback_Text_Non_ASCII", Test_Hook_Handle_Callback_Text_Non_ASCII'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Legacy_Pre_Hook_Callback_Text_Non_ASCII", Test_Legacy_Pre_Hook_Callback_Text_Non_ASCII'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Legacy_Post_Hook_Callback_Text_Non_ASCII", Test_Legacy_Post_Hook_Callback_Text_Non_ASCII'Access));
 
       --  Hook Registration tests (FUNC-HOOK-007)
       S.Add_Test
