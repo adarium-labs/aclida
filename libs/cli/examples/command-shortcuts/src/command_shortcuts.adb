@@ -122,7 +122,10 @@ begin
    begin
       Root.Register_Shortcut_Provider (App, Shortcut_App.Provider_Ref, Reg_Result, Reg_Outcome);
       if not Aclida.CLI.Callback_Outcome.Is_Ok (Reg_Outcome) then
-         Put_Line (Standard_Error, "Provider registration raised: " & To_Latin_1 (Reg_Outcome.Exception_Message));
+         Put_Line
+           (Standard_Error,
+            "Provider registration raised: "
+            & To_Latin_1 (To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Reg_Outcome))));
          Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
          return;
       end if;
@@ -158,7 +161,10 @@ begin
          Total        : constant Natural := Natural (Vec.Length (Rewritten));
       begin
          if not Aclida.CLI.Callback_Outcome.Is_Ok (Bind_Outcome) then
-            Put_Line (Standard_Error, "Shortcut expansion raised: " & To_Latin_1 (Bind_Outcome.Exception_Message));
+            Put_Line
+              (Standard_Error,
+               "Shortcut expansion raised: "
+               & To_Latin_1 (To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Bind_Outcome))));
             Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
             return;
          end if;

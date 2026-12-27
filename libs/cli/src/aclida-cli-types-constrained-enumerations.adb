@@ -1041,8 +1041,8 @@ is
    --  The outcome of a user validator that raised (ADR-0042 § 3).
    function Raised_By (Error : Ada.Exceptions.Exception_Occurrence) return Aclida.CLI.Callback_Outcome.Outcome
    is (Aclida.CLI.Callback_Outcome.Raised_Outcome
-         (To_String_Type (Ada.Exceptions.Exception_Name (Error)),
-          To_String_Type (Ada.Exceptions.Exception_Message (Error))));
+         (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Ada.Exceptions.Exception_Name (Error))),
+          Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Ada.Exceptions.Exception_Message (Error)))));
 
    --  Checks each value: the type-level validator, then the instance validators,
    --  in order, and stops at the first failure or raise.  A failure is wrapped as
@@ -1070,7 +1070,10 @@ is
                exception
                   when Error : others =>
                      Outcome := Raised_By (Error);
-                     Result := Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Outcome.Exception_Message));
+                     Result :=
+                       Validation_Failure
+                         (Aclida.CLI.Text_Seam.Message_Text_Of
+                            (To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome))));
                      return;
                end;
 
@@ -1091,7 +1094,10 @@ is
                exception
                   when Error : others =>
                      Outcome := Raised_By (Error);
-                     Result := Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Outcome.Exception_Message));
+                     Result :=
+                       Validation_Failure
+                         (Aclida.CLI.Text_Seam.Message_Text_Of
+                            (To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome))));
                      return;
                end;
 

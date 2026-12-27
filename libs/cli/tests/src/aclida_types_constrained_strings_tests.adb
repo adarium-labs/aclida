@@ -2013,11 +2013,12 @@ package body Aclida_Types_Constrained_Strings_Tests is
       begin
          Assert (not Aclida.CLI.Callback_Outcome.Is_Ok (Outcome), "the raise is recorded on the argument");
          Assert
-           (As_UTF_8 (Outcome.Exception_Name) = "PROGRAM_ERROR",
-            "the outcome names the exception, got " & As_UTF_8 (Outcome.Exception_Name));
+           (Aclida.CLI.Callback_Outcome.Exception_Name_Of (Outcome) = "PROGRAM_ERROR",
+            "the outcome names the exception, got " & Aclida.CLI.Callback_Outcome.Exception_Name_Of (Outcome));
          Assert
-           (As_UTF_8 (Outcome.Exception_Message) = "admin check",
-            "the outcome carries the exception message, got " & As_UTF_8 (Outcome.Exception_Message));
+           (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome) = "admin check",
+            "the outcome carries the exception message, got "
+            & Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome));
       end;
       Aclida.CLI.Arguments.Reset (Arg.all);
       Aclida_Value_Support.Add_Accepted (Arg.all, "alice");
@@ -2056,8 +2057,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Assert (Validation_Fails (Arg), "'admin' fails");
       Outcome := Aclida.CLI.Arguments.Last_Validator_Outcome (Arg);
       Assert
-        (As_UTF_8 (Outcome.Exception_Message) = "admin check",
-         "the first raise ends the chain: Reject_Admin does not run, got " & As_UTF_8 (Outcome.Exception_Message));
+        (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome) = "admin check",
+         "the first raise ends the chain: Reject_Admin does not run, got "
+         & Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome));
    end Test_Raise_Stops_Later_Validators;
 
    type Option_Pointer is access all String_Args.String_Option;

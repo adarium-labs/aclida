@@ -14,16 +14,21 @@
 --  ADR-0041 spirit).
 --
 --  Design Notes:
---    * A plain value type: no access values, no SPARK_Mode Off part. The
---      constructors are expression functions.
---    * The payload is meaningful only for Callback_Raised. For Ok both strings
---      are empty.
+--    * The outcome is a private type. Its two texts are Stored_String
+--      (ADR-0045); the readers return them as UTF_8_String.
+--    * The texts are meaningful only for Callback_Raised. For Ok both are
+--      empty.
+--    * A frontier that builds an outcome from an exception repairs the octets
+--      first (Aclida.UTF_8 substitution), so a malformed message does not raise
+--      while the report is built.
 --
 --  External Effects: None.
 --  Thread Safety:    Pure value type.
 --  SPARK Status:     Analysed.
 
-with String_Types;
+with Aclida.UTF_8;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Callback_Outcome
   with SPARK_Mode
@@ -34,23 +39,48 @@ is
    --  depends on the rest of its work.
    type Status_Type is (Ok, Callback_Raised);
 
-   type Outcome is record
-      Status            : Status_Type := Ok;
-      Exception_Name    : String_Types.String_Type := String_Types.Empty_String;
-      Exception_Message : String_Types.String_Type := String_Types.Empty_String;
-   end record;
+   --  The outcome of a call. Status_Of, Exception_Name_Of and
+   --  Exception_Message_Of read it.
+   type Outcome is private;
 
    --  The outcome of a call that did not raise.
-   Success : constant Outcome := (others => <>);
+   Success : constant Outcome;
 
    --  True when the call returned normally.
    function Is_Ok (Item : Outcome) return Boolean
-   is (Item.Status = Ok);
+   with Global => null;
+
+   --  The status of the call: Ok or Callback_Raised.
+   function Status_Of (Item : Outcome) return Status_Type
+   with Global => null, Post => Status_Of'Result = (if Is_Ok (Item) then Ok else Callback_Raised);
+
+   --  The exception name of a raised call. Empty when the call returned.
+   function Exception_Name_Of (Item : Outcome) return Aclida.UTF_8.UTF_8_String
+   with Global => null;
+
+   --  The exception message of a raised call. Empty when the call returned.
+   function Exception_Message_Of (Item : Outcome) return Aclida.UTF_8.UTF_8_String
+   with Global => null;
 
    --  The outcome of a call whose provider raised Exception_Name with
-   --  Exception_Message.
+   --  Exception_Message. The texts are UTF-8, as the caller repaired them.
    function Raised_Outcome
-     (Exception_Name : String_Types.String_Type; Exception_Message : String_Types.String_Type) return Outcome
-   is (Status => Callback_Raised, Exception_Name => Exception_Name, Exception_Message => Exception_Message);
+     (Exception_Name : Aclida.UTF_8.UTF_8_String; Exception_Message : Aclida.UTF_8.UTF_8_String) return Outcome
+   with
+     Global => null,
+     Post   =>
+       Status_Of (Raised_Outcome'Result) = Callback_Raised
+       and then Exception_Name_Of (Raised_Outcome'Result) = Exception_Name
+       and then Exception_Message_Of (Raised_Outcome'Result) = Exception_Message;
+
+private
+
+   type Outcome is record
+      Status            : Status_Type := Ok;
+      Exception_Name    : Aclida.UTF_8_Storage.Stored_String;
+      Exception_Message : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   Success : constant Outcome := (others => <>);
 
 end Aclida.CLI.Callback_Outcome;

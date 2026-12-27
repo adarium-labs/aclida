@@ -16,7 +16,6 @@ with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.Errors;
-with String_Types;          use String_Types;
 
 with Aclida_Value_Support;
 
@@ -482,11 +481,12 @@ package body Aclida_Types_Constrained_Integers_Tests is
            (not Aclida.CLI.Callback_Outcome.Is_Ok (Outcome),
             "the raise is recorded on the argument, so the run reports callback-error");
          Assert
-           (As_UTF_8 (Outcome.Exception_Name) = "PROGRAM_ERROR",
-            "the callback-error names the exception, got " & As_UTF_8 (Outcome.Exception_Name));
+           (Aclida.CLI.Callback_Outcome.Exception_Name_Of (Outcome) = "PROGRAM_ERROR",
+            "the callback-error names the exception, got " & Aclida.CLI.Callback_Outcome.Exception_Name_Of (Outcome));
          Assert
-           (As_UTF_8 (Outcome.Exception_Message) = "validator defect",
-            "the callback-error carries the exception message, got " & As_UTF_8 (Outcome.Exception_Message));
+           (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome) = "validator defect",
+            "the callback-error carries the exception message, got "
+            & Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome));
       end;
       Assert
         (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),

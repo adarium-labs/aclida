@@ -550,7 +550,9 @@ package body Aclida.CLI.Commands.Root_Command is
       D       : Diag.Diagnostic :=
         Callback_Error_Diagnostic
           (Validator_Raised_Text
-             (Outcome.Exception_Name, Outcome.Exception_Message, Aclida.CLI.Arguments.Is_Sensitive (Arg)));
+             (To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Name_Of (Outcome)),
+              To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome)),
+              Aclida.CLI.Arguments.Is_Sensitive (Arg)));
    begin
       Diag.Set_Exit_Code (D, Integer (Exit_Internal));
       return D;
@@ -660,8 +662,7 @@ package body Aclida.CLI.Commands.Root_Command is
          SPC.Try_Name (Handle.Ptr, Name_Text, Name_Raised, Exc_Name, Exc_Message);
          Name := To_String_Type (SPC.Value (Name_Text));
          if Name_Raised then
-            Outcome :=
-              CO.Raised_Outcome (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message)));
+            Outcome := CO.Raised_Outcome (SPC.Value (Exc_Name), SPC.Value (Exc_Message));
          end if;
       end Name_Of;
    begin
@@ -707,9 +708,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      Exc_Name,
                      Exc_Message);
                   if Lookup_Raised then
-                     Outcome :=
-                       CO.Raised_Outcome
-                         (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message)));
+                     Outcome := CO.Raised_Outcome (SPC.Value (Exc_Name), SPC.Value (Exc_Message));
                      return Clone_Argv;
                   end if;
 
@@ -8187,7 +8186,9 @@ package body Aclida.CLI.Commands.Root_Command is
                        (Aclida.CLI.Text_Seam.Error_Text (Val.Get_Error (Shortcut_Errors, K)))));
             end loop;
             Report_Raised_Hook
-              (Shortcut_Provider_Raised_Message (Shortcut_Outcome.Exception_Name, Shortcut_Outcome.Exception_Message),
+              (Shortcut_Provider_Raised_Message
+                 (To_String_Type (CO.Exception_Name_Of (Shortcut_Outcome)),
+                  To_String_Type (CO.Exception_Message_Of (Shortcut_Outcome))),
                Hook_Raised);
             return
               (if Val.Has_Errors (Shortcut_Errors) then Usage_Code (Root_Cmd, Root_Cmd.Root_Id) else Exit_Internal);
@@ -10931,7 +10932,9 @@ package body Aclida.CLI.Commands.Root_Command is
          --  exit 3; a handler-run dump keeps the handler error with exit 3.
          Ctx.Record_Failure
            (Context,
-            Dump_Provider_Raised_Message (Dump_Outcome.Exception_Name, Dump_Outcome.Exception_Message),
+            Dump_Provider_Raised_Message
+              (To_String_Type (CO.Exception_Name_Of (Dump_Outcome)),
+               To_String_Type (CO.Exception_Message_Of (Dump_Outcome))),
             Integer (Exit_Internal));
          return;
       end if;
@@ -11046,7 +11049,7 @@ package body Aclida.CLI.Commands.Root_Command is
       begin
          Result :=
            Shr.Make_Failure (Aclida.CLI.Text_Seam.Make_Error (Shortcut_Provider_Raised_Message (Name, Message)));
-         Outcome := CO.Raised_Outcome (Name, Message);
+         Outcome := CO.Raised_Outcome (SPC.Value (Exception_Name), SPC.Value (Exception_Message));
       end Refuse;
 
       Root_Cmd_Val : constant Cmd.Command := Cmd.Get_Command (Self.Registry, Self.Root_Id);

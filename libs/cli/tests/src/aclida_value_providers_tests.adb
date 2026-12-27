@@ -1751,11 +1751,15 @@ package body Aclida_Value_Providers_Tests is
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
 
-      Assert (Outcome.Status = CO.Callback_Raised, "a raising Name is reported as Callback_Raised");
+      Assert (CO.Status_Of (Outcome) = CO.Callback_Raised, "a raising Name is reported as Callback_Raised");
       Assert
-        (Mentions (As_UTF_8 (Outcome.Exception_Name), Ada.Exceptions.Exception_Name (Provider_Failure'Identity)),
+        (Mentions
+           (Aclida.CLI.Callback_Outcome.Exception_Name_Of (Outcome),
+            Ada.Exceptions.Exception_Name (Provider_Failure'Identity)),
          "the outcome names the exception");
-      Assert (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"), "the outcome carries the message");
+      Assert
+        (Mentions (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome), "name boom"),
+         "the outcome carries the message");
       Assert (Ser.Value (Doc) = "", "no document is returned with a raised outcome");
    end Test_Serialize_Raising_Name_Reports_Outcome;
 
@@ -1778,8 +1782,10 @@ package body Aclida_Value_Providers_Tests is
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
 
-      Assert (Outcome.Status = CO.Callback_Raised, "a raising token list is reported as Callback_Raised");
-      Assert (Mentions (As_UTF_8 (Outcome.Exception_Message), "list boom"), "the outcome carries the message");
+      Assert (CO.Status_Of (Outcome) = CO.Callback_Raised, "a raising token list is reported as Callback_Raised");
+      Assert
+        (Mentions (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome), "list boom"),
+         "the outcome carries the message");
       Assert (Ser.Value (Doc) = "", "no document is returned with a raised outcome");
    end Test_Serialize_Raising_List_Reports_Outcome;
 
@@ -1802,7 +1808,7 @@ package body Aclida_Value_Providers_Tests is
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
       Ser.Add_Dump_Value_Provider (Input, Raiser'Unchecked_Access);
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
-      Assert (Outcome.Status = CO.Callback_Raised, "the first serialization raises");
+      Assert (CO.Status_Of (Outcome) = CO.Callback_Raised, "the first serialization raises");
 
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
@@ -1866,14 +1872,15 @@ package body Aclida_Value_Providers_Tests is
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
 
-      Assert (Outcome.Status = CO.Callback_Raised, "the first provider's raise is reported");
+      Assert (CO.Status_Of (Outcome) = CO.Callback_Raised, "the first provider's raise is reported");
       Assert
-        (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"),
+        (Mentions (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome), "name boom"),
          "the outcome carries the first provider's message");
       Assert (Counted_Name_Calls = 0, "no later provider is asked for its name after a raise");
       Assert (Ser.Value (Doc) = "", "no document is returned with a raised outcome");
       Assert
-        (As_UTF_8 (Outcome.Exception_Name) = Ada.Exceptions.Exception_Name (Provider_Failure'Identity),
+        (Aclida.CLI.Callback_Outcome.Exception_Name_Of (Outcome)
+         = Ada.Exceptions.Exception_Name (Provider_Failure'Identity),
          "the outcome names the first exception");
    end Test_Serialize_Raise_Skips_Later_Value_Name;
 
@@ -1897,9 +1904,10 @@ package body Aclida_Value_Providers_Tests is
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
 
-      Assert (Outcome.Status = CO.Callback_Raised, "a raising shortcut Name is reported as Callback_Raised");
+      Assert (CO.Status_Of (Outcome) = CO.Callback_Raised, "a raising shortcut Name is reported as Callback_Raised");
       Assert
-        (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"), "the outcome carries the shortcut Name message");
+        (Mentions (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome), "name boom"),
+         "the outcome carries the shortcut Name message");
       Assert (Ser.Value (Doc) = "", "no document is returned with a raised outcome");
    end Test_Serialize_Raising_Shortcut_Name_Reports_Outcome;
 
@@ -1959,10 +1967,11 @@ package body Aclida_Value_Providers_Tests is
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
 
-      Assert (Outcome.Status = CO.Callback_Raised, "the first shortcut raise is reported");
+      Assert (CO.Status_Of (Outcome) = CO.Callback_Raised, "the first shortcut raise is reported");
       Assert
-        (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"),
-         "the outcome names the first raise, not the later token list: " & As_UTF_8 (Outcome.Exception_Message));
+        (Mentions (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome), "name boom"),
+         "the outcome names the first raise, not the later token list: "
+         & Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome));
       Assert (Ser.Value (Doc) = "", "no document is returned with a raised outcome");
       Assert (Static_Name_Calls = 0, "no later static shortcut is asked for its name after a raise");
       Assert (Static_List_Calls = 0, "no later static shortcut is asked for its token list after a raise");
@@ -2108,11 +2117,15 @@ package body Aclida_Value_Providers_Tests is
       declare
          Rewritten : constant Vec.Vector := Root.Bind_Shortcuts (R, Argv, Errs, Expanded, Original, Provider, Outcome);
       begin
-         Assert (Outcome.Status = CO.Callback_Raised, "a raising Lookup is reported as Callback_Raised");
+         Assert (CO.Status_Of (Outcome) = CO.Callback_Raised, "a raising Lookup is reported as Callback_Raised");
          Assert
-           (Mentions (As_UTF_8 (Outcome.Exception_Name), Ada.Exceptions.Exception_Name (Provider_Failure'Identity)),
+           (Mentions
+              (Aclida.CLI.Callback_Outcome.Exception_Name_Of (Outcome),
+               Ada.Exceptions.Exception_Name (Provider_Failure'Identity)),
             "the outcome names the exception");
-         Assert (Mentions (As_UTF_8 (Outcome.Exception_Message), "shortcut boom"), "the outcome carries the message");
+         Assert
+           (Mentions (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome), "shortcut boom"),
+            "the outcome carries the message");
          Assert (not Expanded, "a raised expansion is not applied");
          Assert (Natural (Vec.Length (Rewritten)) = 1, "the argv is returned unexpanded");
       end;
@@ -2147,8 +2160,11 @@ package body Aclida_Value_Providers_Tests is
       declare
          Rewritten : constant Vec.Vector := Root.Bind_Shortcuts (R, Argv, Errs, Expanded, Original, Provider, Outcome);
       begin
-         Assert (Outcome.Status = CO.Callback_Raised, "a raising Name of the winner is reported as Callback_Raised");
-         Assert (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"), "the outcome carries the message");
+         Assert
+           (CO.Status_Of (Outcome) = CO.Callback_Raised, "a raising Name of the winner is reported as Callback_Raised");
+         Assert
+           (Mentions (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome), "name boom"),
+            "the outcome carries the message");
          Assert (not Expanded, "a raised expansion is not applied");
          Assert (Natural (Vec.Length (Rewritten)) = 1, "the argv is returned unexpanded");
       end;
@@ -2169,8 +2185,10 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result, Reg_Outcome);
 
       Assert (SC.Is_Failure (Reg_Result), "a provider whose tokens raise is refused");
-      Assert (Reg_Outcome.Status = CO.Callback_Raised, "the refusal is the raised outcome");
-      Assert (Mentions (As_UTF_8 (Reg_Outcome.Exception_Message), "list boom"), "the outcome carries the message");
+      Assert (CO.Status_Of (Reg_Outcome) = CO.Callback_Raised, "the refusal is the raised outcome");
+      Assert
+        (Mentions (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Reg_Outcome), "list boom"),
+         "the outcome carries the message");
    end Test_Register_Raising_List_Reports_Outcome;
 
    --  A provider already registered whose Name raises is consulted by the
@@ -2198,8 +2216,10 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Shortcut_Provider (R.all, Second'Unchecked_Access, Reg_Result, Reg_Outcome);
 
       Assert (SC.Is_Failure (Reg_Result), "the second registration is refused");
-      Assert (Reg_Outcome.Status = CO.Callback_Raised, "the collision walk reports the raise");
-      Assert (Mentions (As_UTF_8 (Reg_Outcome.Exception_Message), "name boom"), "the outcome carries the message");
+      Assert (CO.Status_Of (Reg_Outcome) = CO.Callback_Raised, "the collision walk reports the raise");
+      Assert
+        (Mentions (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Reg_Outcome), "name boom"),
+         "the outcome carries the message");
    end Test_Register_Raising_Name_Of_Existing_Reports_Outcome;
 
    --  llr_20_shell.14: the "or the target argument is itself marked sensitive"

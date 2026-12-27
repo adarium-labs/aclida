@@ -78,7 +78,6 @@ with Aclida.CLI.Value_Providers.Handle.Callbacks;
 with Aclida.CLI.Value_Source;
 with Aclida.UTF_8.Case_Mapping;
 with Aclida.UTF_8.Simple_Case;
-with String_Types;
 
 package body Aclida.CLI.Command.Serialization
   with SPARK_Mode => Off
@@ -2662,10 +2661,7 @@ is
       Document := (Text => Aclida.UTF_8_Storage.To_Stored (Emit_Document (Input)));
       if Provider_Raised then
          Document := (Text => Aclida.UTF_8_Storage.To_Stored (""));
-         Outcome :=
-           CO.Raised_Outcome
-             (String_Types.To_String_Type (Text_Of (Provider_Exc_Name)),
-              String_Types.To_String_Type (Text_Of (Provider_Exc_Message)));
+         Outcome := CO.Raised_Outcome (Text_Of (Provider_Exc_Name), Text_Of (Provider_Exc_Message));
       else
          Outcome := CO.Success;
       end if;

@@ -641,8 +641,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       begin
          Assert (not Aclida.CLI.Callback_Outcome.Is_Ok (Outcome), "the raise is recorded on the argument");
          Assert
-           (As_UTF_8 (Outcome.Exception_Message) = "debug check",
-            "the outcome carries the exception message, got " & As_UTF_8 (Outcome.Exception_Message));
+           (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome) = "debug check",
+            "the outcome carries the exception message, got "
+            & Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome));
       end;
    end Test_Raising_Validator_Is_Callback_Error;
 
