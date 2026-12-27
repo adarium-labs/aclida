@@ -49,9 +49,11 @@ Cost classes as in the road plan: **S** ≤ 1 day, **M** 1–3 days, **L** > 3 d
 | **U5d** | Help, completion, serialization, shortcuts | 43 files (`help*` 10, `completion*` 26, `command-serialization*` 2, `shortcuts*` 5) | 304 + 328 + 123 + 53 = 808 | `Conversion_Boundary.To_Wide` sites (22) replaced by `Aclida.UTF_8` decoding; IR dump `llr_21_command_ir_json_dump.12` simplification | `prove-unit`; `prove-diff CRATE=cli` at merge | L (4 d) |
 | **U5e** | Root command, execution/hooks/middleware, environment/providers, arena/identities, the rest | `commands-root_command*` 4, `execution*`/`hooks*`/`middleware*` 10, environment/providers 7, `argument_arena*`/`identities*` 3, remaining ~10 | 319 + 48 + 55 + 7 + ~210 = ~640 | `root_command.adb` (the KI-051 K3–K8 target) | `prove-diff CRATE=cli` at merge; full `closing` gate | L (4 d) |
 | **U6** | Examples and docgen: 28 example crates (848 literal wraps, 119 refs), `libs/docgen` (12 refs, 32 `To_String_Type`); `readme_quickstart` and `tools/check_readme_example.sh`; e2e goldens re-checked (`env_mapping.md:172`) | 28 crates + docgen | ~1,000 | examples' SPARK mains (`prove-unit` where present) | `prove-diff CRATE=cli` at merge (SPARK example mains) | M (3 d) |
+| **U5f** (test tree off anystrings, A-U5e-1) | `libs/cli/tests/src` without anystrings: remove every `with String_Types` (99 of 106 units at `21c368d2`), `String_Types.Text_IO` and `String_Types.Environment` use, `String_Type` declaration and conversion; fixed text in `String`/`UTF_8_String`, fixtures of varying length in suitable storage, raw-octet assertions kept, the help writer and the environment adapter replaced with the same behaviour; remaining literal wraps bound to the local identity `Aclida_UTF8_Test_Text.To_String_Type` (deleted later by KI-051 K6). After U5e, may run in parallel with U6, required before U7 | ~106 test units | 645 refs + 1,431 wraps (count at `21c368d2`, recount after U5e) | none (test code) | none | M (2–4 d) |
 | **U7** | Close: anystrings, uxstrings, vss_text out of every manifest and `tools/ci/siblings.txt`; project docs (AGENTS.md § Backend portability, CONTRIBUTING, lessons learned § String Types, engine/workflow tasks); interop how-to guide page with verified conversion examples compiled and run in a guide example crate (decision A4); KI-001/004/037/046 closed as obsolete; ADR-0045 text checked against what was built (accepted 2026-12-01); ADR-0006/0018 tombstones checked; STATUS and road plan criterion (`requirements-changes.md` § 6); grouped proof/coverage ratchet (human decision) | ~30 files | — | baselines ratcheted once | final `prove` + coverage | M (2 d) |
 
 Total ≈ 51.5 developer days (U-R 1.5, U0 5, U1 2.5, U2 4.5, U3 3.5, U3w 5, CI-W 1.5, U4 3, U5a–e 20, U6 3, U7 2), plus
+2–4 d for U5f (A-U5e-1), plus
 0.5 d if the optional UM1 is done. The previous total was 43 d; the recorded answers add 8.5 d (A2 regeneration 1.5,
 A5 environment raw 0.5, A3 Windows ingress 5, and the Windows CI job 1.5 under A-W1). The 3,336 test
 literal wraps (1,069 test refs) are **not** in this total. They go to KI-051 K6 (principle 5); the test edits that
@@ -111,6 +113,8 @@ flowchart TD
     U5d --> U5e
     U4 --> U6[U6 examples and docgen]
     U5e --> U6
+    U5e --> U5f[U5f test tree off anystrings]
+    U5f --> U7
     U6 --> U7[U7 close: manifests, docs, KI, baselines]
     U7 --> L3B[lot 3b rebased and merged - decision A7]
     L3B --> K3[KI-051 K3 to K8, K6 drops test wraps]
@@ -156,6 +160,7 @@ terminal stack.
 ## 6. Answers recorded 2026-12-01 and open questions
 
 - **Q-M2** (lot 3b): answered **A7**, "Q-M2 = (b) lot 3b stays frozen, rebased after U7, merged before KI-051 K3."
+- **Q-U5e-1** (test tree vs U7, 2026-12-27): answered **A-U5e-1**, option A: a new lot U5f moves `libs/cli/tests/src` off anystrings after U5e (parallel with U6 allowed), before U7; gate = 0 anystrings reference in the tests and the full suite green (`workflow/utf8-u5e/questions.md`).
   Applied in § 3 and § 4.
 - **Q-M1** was dropped in review round 1 (the merge gate is not relaxed, principle 4).
 - Verbatim record: `workflow/utf8-string-type/questions.md`.
