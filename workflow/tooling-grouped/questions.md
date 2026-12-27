@@ -71,3 +71,13 @@ quand MODE=none (confirmé par Terra r1 TG4). A laisser ; B mini-lot dédié plu
 
 A-TG-6 — 2026-12-27 — humain (via parent 2ccd117a) : B — backlog, mini-lot dédié APRÈS ce lot, avec table
 événement → jobs avant/après ; rien dans TG.
+
+## Q-TG-7 — 2026-12-27 — orchestrateur TG — fait démenti sur A-TG-3 (capture déjà normalisée à l'écriture)
+TG6b : la baseline est déjà écrite normalisée (prove_diff.sh --update-baseline → prove_findings_normalise) ; seul
+l'ancien contenu de tools/proof_baseline/cli.txt est décoré. Option : réécrire cette baseline au format normalisé.
+
+A-TG-7 — 2026-12-27 — humain (via parent 2ccd117a) : RÉÉCRIRE tools/proof_baseline/cli.txt au format normalisé,
+maintenant, commit baseline dédié, SANS changer aucun finding. Produire la version normalisée (même normaliseur que
+prove-diff), prouver l'équivalence (prove_findings_normalise(ancienne) == nouvelle, ensembles identiques, compte 66
+inchangé), puis envoyer AVANT le commit : diff exact (ou stat + sha256 avant/après) et la preuve. Pas de commit sans
+relais d'accord du parent.
