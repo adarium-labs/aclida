@@ -162,6 +162,18 @@ json
 - When I run `sh -c "./bin/completion_demo __complete -- inspect --config-dir ''"`
 - Then the output is `16`
 
+## Scenario: __complete writes the zsh and fish directive without a leading space
+
+The directive is the first line. A one-digit directive (0) and a two-digit
+one (16) are both bare integers, as the Bash backend already prints them.
+
+- When I run `sh -c "env ACLIDA_COMPLETE_SHELL=zsh ./bin/completion_demo __complete -- inspect --config-dir '' | head -n 1"`
+- Then the output is `16`
+- When I run `sh -c "env ACLIDA_COMPLETE_SHELL=zsh ./bin/completion_demo __complete -- g | head -n 1"`
+- Then the output is `0`
+- When I run `sh -c "env ACLIDA_COMPLETE_SHELL=fish ./bin/completion_demo __complete -- inspect --config-dir '' | head -n 1"`
+- Then the output is `16`
+
 ## Scenario: __complete offers the generate options
 
 - When I run `./bin/completion_demo __complete -- generate -`

@@ -379,19 +379,19 @@ package body Aclida_Completion_Tests is
         (Bash_Backend.Format_Output (Result) = "0" & ASCII.LF & Value & ASCII.LF,
          "Bash output should be the directive line then the UTF-8 value");
 
-      --  Zsh: directive with the Natural'Image leading space, then value:description.
+      --  Zsh: directive without a leading space, then value:description.
       Assert
-        (Zsh_Backend.Format_Output (Result) = " 0" & ASCII.LF & Value & ":" & Description & ASCII.LF,
+        (Zsh_Backend.Format_Output (Result) = "0" & ASCII.LF & Value & ":" & Description & ASCII.LF,
          "Zsh output should be value:description in UTF-8 bytes");
 
       --  Fish: value TAB description.
       Assert
-        (Fish_Backend.Format_Output (Result) = " 0" & ASCII.LF & Value & ASCII.HT & Description & ASCII.LF,
+        (Fish_Backend.Format_Output (Result) = "0" & ASCII.LF & Value & ASCII.HT & Description & ASCII.LF,
          "Fish output should be value TAB description in UTF-8 bytes");
 
       --  PowerShell: value TAB description.
       Assert
-        (Powershell_Backend.Format_Output (Result) = " 0" & ASCII.LF & Value & ASCII.HT & Description & ASCII.LF,
+        (Powershell_Backend.Format_Output (Result) = "0" & ASCII.LF & Value & ASCII.HT & Description & ASCII.LF,
          "PowerShell output should be value TAB description in UTF-8 bytes");
    end Test_UTF_8_Candidate_Bytes;
 
@@ -1570,7 +1570,7 @@ package body Aclida_Completion_Tests is
    begin
       Assert
         (Output
-         = String'(" 0") & ASCII.LF & String'("alpha:Alpha item") & ASCII.LF & String'("beta:Beta item") & ASCII.LF,
+         = String'("0") & ASCII.LF & String'("alpha:Alpha item") & ASCII.LF & String'("beta:Beta item") & ASCII.LF,
          "Zsh format should emit directive and colon-delimited descriptions");
    end Test_Zsh_Format_Output_With_Items;
 
@@ -1581,7 +1581,7 @@ package body Aclida_Completion_Tests is
    begin
       Assert
         (Output
-         = String'(" 0")
+         = String'("0")
            & ASCII.LF
            & String'("alpha")
            & ASCII.HT
@@ -1601,7 +1601,7 @@ package body Aclida_Completion_Tests is
    begin
       Assert
         (Output
-         = String'(" 0")
+         = String'("0")
            & ASCII.LF
            & String'("alpha")
            & ASCII.HT
@@ -2274,6 +2274,8 @@ package body Aclida_Completion_Tests is
    procedure Test_Powershell_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-013: fish value<TAB>description contract (description-less case)
    procedure Test_Fish_No_Description_No_Trailing_Tab (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   procedure Test_Directive_Line_Has_No_Leading_Space (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-014: already-used non-repeatable options excluded unless Repeatable
    procedure Test_Is_Repeatable_Contract (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Already_Used_Non_Repeatable_Excluded (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -2338,6 +2340,10 @@ package body Aclida_Completion_Tests is
         (T,
          (Test_Fish_No_Description_No_Trailing_Tab'Access,
           AUnit.Format ("Fish emits bare value with no trailing tab when description is empty")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Directive_Line_Has_No_Leading_Space'Access,
+          AUnit.Format ("Every shell backend writes the directive line without a leading space")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Is_Repeatable_Contract'Access, AUnit.Format ("Is_Repeatable follows the occurrence policy")));
       AUnit.Test_Cases.Add_Routine
@@ -2539,11 +2545,33 @@ package body Aclida_Completion_Tests is
       Output : constant String := (Fish_Backend.Format_Output (Single_Result ("json")));
    begin
       Assert
-        (Output = String'(" 0") & ASCII.LF & String'("json") & ASCII.LF,
+        (Output = String'("0") & ASCII.LF & String'("json") & ASCII.LF,
          "Fish must emit a description-less candidate as the bare value with no trailing tab");
       --  Ensure there is no tab (U+0009) immediately before the line terminator.
       Assert (not Contains (Output, ASCII.HT & ASCII.LF), "Fish must not emit a trailing tab for empty descriptions");
    end Test_Fish_No_Description_No_Trailing_Tab;
+
+   --  Every backend writes the directive as a bare decimal integer.  24 has two
+   --  digits: the Natural'Image leading space would show as " 24" in that case.
+   procedure Test_Directive_Line_Has_No_Leading_Space (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.33
+      pragma Unreferenced (T);
+      Result : Completion_Result := Single_Result ("json", "JSON output");
+   begin
+      Result.Directive := Directive_File_Completion or Directive_Dir_Completion;
+      Assert
+        (Bash_Backend.Format_Output (Result) = "24" & ASCII.LF & "json" & ASCII.LF,
+         "Bash directive line should be 24 without a leading space");
+      Assert
+        (Zsh_Backend.Format_Output (Result) = "24" & ASCII.LF & "json:JSON output" & ASCII.LF,
+         "Zsh directive line should be 24 without a leading space");
+      Assert
+        (Fish_Backend.Format_Output (Result) = "24" & ASCII.LF & "json" & ASCII.HT & "JSON output" & ASCII.LF,
+         "Fish directive line should be 24 without a leading space");
+      Assert
+        (Powershell_Backend.Format_Output (Result) = "24" & ASCII.LF & "json" & ASCII.HT & "JSON output" & ASCII.LF,
+         "PowerShell directive line should be 24 without a leading space");
+   end Test_Directive_Line_Has_No_Leading_Space;
 
    --  Is_Repeatable captures the "a further occurrence is legal" contract
    --  (FUNC-SHELL-014), derived from the occurrence policy (FUNC-PARSE-025).

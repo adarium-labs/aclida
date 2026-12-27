@@ -533,6 +533,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cannot be used together` lists the present options only.
 - Internal error (D-n): an exception message that is not valid UTF-8 is rendered with one U+FFFD per ill-formed
   sequence (`EF BF BD`), on every back end. The wide back ends no longer double-encode the raw bytes.
+- Completion: the Zsh, Fish and PowerShell backends write the directive line without the leading space of
+  `Natural'Image`, as the Bash backend already does (`0`, `16`, not ` 0`, ` 16`).
 
 ### Deprecated
 - Nothing yet

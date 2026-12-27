@@ -59,8 +59,17 @@ package body Aclida.CLI.Completion.Shells.Fish_Backend is
       Buf   : Storage.Stored_String;
       Count : constant Natural := Item_Count (Result);
    begin
-      --  Line 1: directive as decimal integer
-      Storage.Append (Buf, Natural (Result.Directive)'Image & LF_S);
+      --  Line 1: directive as decimal integer (trimmed -- 'Image prepends a space)
+      declare
+         Img : constant String := Natural (Result.Directive)'Image;
+      begin
+         if Img'Length > 0 and then Img (Img'First) = ' ' then
+            Storage.Append (Buf, Img (Img'First + 1 .. Img'Last));
+         else
+            Storage.Append (Buf, Img);
+         end if;
+      end;
+      Storage.Append (Buf, LF_S);
 
       --  Lines 2+: value<TAB>description per line.  Both are UTF-8
       --  (Value_Of, Description_Of).
