@@ -25,6 +25,7 @@ with AUnit.Assertions;
 with AUnit.Test_Caller;
 
 with String_Types; use String_Types;
+with Aclida.CLI.Execution.Test_Seam;
 
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
@@ -941,7 +942,7 @@ package body Aclida_Execution_Tests is
       procedure Read_Error_Message is
          Value : String_Type;
       begin
-         Value := Exec.Error_Message_Of (Result);
+         Value := To_String_Type (Exec.Error_Message_Of (Result));
          pragma Unreferenced (Value);
       end Read_Error_Message;
    begin
@@ -949,7 +950,7 @@ package body Aclida_Execution_Tests is
       Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
       Assert (Result.Status = Exec.Exec_No_Handler, "Should return no handler error");
       Assert (not Exec.Has_Exit_Code (Result), "A no-handler result carries no exit code");
-      Assert (Length (Exec.Error_Message_Of (Result)) > 0, "A no-handler result carries its message");
+      Assert (Length (To_String_Type (Exec.Error_Message_Of (Result))) > 0, "A no-handler result carries its message");
       begin
          Read_Exit_Code;
          Assert (False, "Reading Exit_Code_Of on a no-handler result must fail its precondition");
@@ -986,44 +987,8 @@ package body Aclida_Execution_Tests is
       --  Error_Exit_Code, and a non-code status cannot carry one (no aggregate
       --  below supplies a code to Exec_No_Handler or a Rejected status).
       Results : constant array (Exec.Execution_Status) of Exec.Execution_Result :=
-        [Exec.Exec_Success            => (Status => Exec.Exec_Success, Success_Exit_Code => 0, others => <>),
-         Exec.Exec_Prerequisite_Error =>
-           (Status          => Exec.Exec_Prerequisite_Error,
-            Error_Exit_Code => 1,
-            Error_Msg       => To_String_Type ("prerequisite"),
-            others          => <>),
-         Exec.Exec_Callback_Error     =>
-           (Status          => Exec.Exec_Callback_Error,
-            Error_Exit_Code => 6,
-            Error_Msg       => To_String_Type ("callback"),
-            others          => <>),
-         Exec.Exec_Pre_Hook_Error     =>
-           (Status          => Exec.Exec_Pre_Hook_Error,
-            Error_Exit_Code => 2,
-            Error_Msg       => To_String_Type ("pre hook"),
-            others          => <>),
-         Exec.Exec_Pre_Hook_Rejected  =>
-           (Status => Exec.Exec_Pre_Hook_Rejected, Error_Msg => To_String_Type ("pre rejected"), others => <>),
-         Exec.Exec_Handler_Error      =>
-           (Status          => Exec.Exec_Handler_Error,
-            Error_Exit_Code => 3,
-            Error_Msg       => To_String_Type ("handler"),
-            others          => <>),
-         Exec.Exec_Middleware_Error   =>
-           (Status          => Exec.Exec_Middleware_Error,
-            Error_Exit_Code => 4,
-            Error_Msg       => To_String_Type ("middleware"),
-            others          => <>),
-         Exec.Exec_Post_Hook_Error    =>
-           (Status          => Exec.Exec_Post_Hook_Error,
-            Error_Exit_Code => 5,
-            Error_Msg       => To_String_Type ("post hook"),
-            others          => <>),
-         Exec.Exec_No_Handler         =>
-           (Status => Exec.Exec_No_Handler, Error_Msg => To_String_Type ("no handler"), others => <>),
-         Exec.Exec_Post_Hook_Rejected =>
-           (Status => Exec.Exec_Post_Hook_Rejected, Error_Msg => To_String_Type ("post rejected"), others => <>)];
-
+        [for Status in Exec.Execution_Status =>
+           Aclida.CLI.Execution.Test_Seam.Make_Result (Status, Exit_Code => 1, Message => "message")];
       function Is_Code_Bearing (Status : Exec.Execution_Status) return Boolean
       is (Status = Exec.Exec_Success
           or else Status = Exec.Exec_Prerequisite_Error
@@ -1348,7 +1313,7 @@ package body Aclida_Execution_Tests is
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "A raising middleware should be a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
-      Assert (Result.Callback_Raised, "The raise should be flagged for the root command");
+      Assert (Exec.Callback_Raised_Of (Result), "The raise should be flagged for the root command");
       Assert (Get_Log = "mw_raise_before", "The handler must not run after a raise before Next");
    end Test_Middleware_Raise_Before_Next;
 
@@ -1384,8 +1349,10 @@ package body Aclida_Execution_Tests is
 
       --  The handler's error is the first failure and is kept.
       Assert (Result.Status = Exec.Exec_Middleware_Error, "The handler error should keep its status");
-      Assert (Exec.Error_Message_Of (Result) = To_String_Type ("handler error"), "The handler error should be kept");
-      Assert (Result.Callback_Raised, "The raise should still be reported");
+      Assert
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("handler error"),
+         "The handler error should be kept");
+      Assert (Exec.Callback_Raised_Of (Result), "The raise should still be reported");
       Assert (Get_Log = "mw_before,handler,mw_raise_after", "The handler runs before the raise");
    end Test_Middleware_Raise_After_Next_Handler_Error;
 
@@ -1404,7 +1371,7 @@ package body Aclida_Execution_Tests is
       --  A non-zero exit code chosen by the handler is kept.
       Assert (Result.Status = Exec.Exec_Success, "A non-zero exit code is a success status with a raise");
       Assert (Exec.Exit_Code_Of (Result) = 4, "The handler exit code should be kept");
-      Assert (Result.Callback_Raised, "The raise should still be reported");
+      Assert (Exec.Callback_Raised_Of (Result), "The raise should still be reported");
    end Test_Middleware_Raise_After_Next_Handler_Exit_Code;
 
    procedure Test_Middleware_Raise_Discards_Own_Effects_Before_Next (T : in out Execution_Test) is
@@ -1558,7 +1525,7 @@ package body Aclida_Execution_Tests is
       --  hook still runs once.
       Assert (Result.Status = Exec.Exec_Success, "A non-zero exit code is kept with a raise");
       Assert (Exec.Exit_Code_Of (Result) = 4, "The handler exit code 4 should be kept");
-      Assert (Result.Callback_Raised, "The raise should still be reported");
+      Assert (Exec.Callback_Raised_Of (Result), "The raise should still be reported");
       Assert (Get_Log = "mw_before,handler,mw_raise_after,post1", "The post hook runs exactly once after the raise");
    end Test_Middleware_Raise_After_Exit_Code_Runs_Post_Hook;
 
@@ -1579,7 +1546,7 @@ package body Aclida_Execution_Tests is
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "The middleware raise keeps its callback error status");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
-      Assert (Result.Callback_Raised, "The raise should be reported");
+      Assert (Exec.Callback_Raised_Of (Result), "The raise should be reported");
       Assert
         (Get_Log = "mw_before,handler,mw_raise_after,post_raise",
          "The raising post hook runs once, after the middleware raise");
@@ -1602,7 +1569,7 @@ package body Aclida_Execution_Tests is
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "The raise keeps its callback error status over the rejection");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
-      Assert (Result.Callback_Raised, "The raise should still be reported");
+      Assert (Exec.Callback_Raised_Of (Result), "The raise should still be reported");
       Assert (Get_Log = "mw_before,handler,mw_raise_after,post_reject", "The rejecting post hook runs once");
    end Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Exit_3;
 
@@ -1622,7 +1589,7 @@ package body Aclida_Execution_Tests is
       --  The non-zero exit code the handler chose is the run's code.
       Assert (Result.Status = Exec.Exec_Success, "The handler's non-zero exit code keeps the success status");
       Assert (Exec.Exit_Code_Of (Result) = 4, "The handler exit code 4 should be kept over the rejection");
-      Assert (Result.Callback_Raised, "The raise should still be reported");
+      Assert (Exec.Callback_Raised_Of (Result), "The raise should still be reported");
       Assert (Get_Log = "mw_before,handler,mw_raise_after,post_reject", "The rejecting post hook runs once");
    end Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Handler_Code;
 
@@ -1682,7 +1649,7 @@ package body Aclida_Execution_Tests is
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "A raising handler is a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
-      Assert (Result.Callback_Raised, "The handler exception should be reported");
+      Assert (Exec.Callback_Raised_Of (Result), "The handler exception should be reported");
       --  The middleware's own code after Next runs.
       Assert (Get_Log = "mw_a_before,handler_raise,mw_a_after", "The middleware continues after the handler failure");
    end Test_Middleware_Handler_Exception_Is_Callback_Error;

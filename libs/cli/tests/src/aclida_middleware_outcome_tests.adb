@@ -385,7 +385,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Aclida_Execution_Mirror.Execute_Checked (Nested_Engine, Nested_Context, Nested_Result);
       Nested_Status := Nested_Result.Status;
       Nested_Exit_Code := Exec.Exit_Code_Of (Nested_Result);
-      Nested_Raised := Nested_Result.Callback_Raised;
+      Nested_Raised := Exec.Callback_Raised_Of (Nested_Result);
       Append_Log ("mw_nested_done");
       Exec.Proceed (Next, Context);
       Append_Log ("mw_after");
@@ -455,12 +455,13 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert
         (Result.Status = Exec.Exec_Middleware_Error,
          "a middleware error keeps its status over a rejecting post hook (first failure wins)");
-      Assert (not Result.Callback_Raised, "no middleware raised");
+      Assert (not Exec.Callback_Raised_Of (Result), "no middleware raised");
       --  Changed by the review of c51982c (point 2): the rejecting hook sets no text, so its default text follows.
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("outer error; a hook stopped the run at On_Post_Handler"),
+        (To_String_Type (Exec.Error_Message_Of (Result))
+         = To_String_Type ("outer error; a hook stopped the run at On_Post_Handler"),
          "the middleware message is kept, the default rejection text after it; got: "
-         & As_UTF_8 (Exec.Error_Message_Of (Result)));
+         & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
       Assert (Exec.Exit_Code_Of (Result) = 1, "the middleware's exit code 1 is kept");
       Assert (Seen_Has_Error, "the post hook observes the middleware error");
       Assert (Seen_Exit_Code = 1, "the post hook observes exit code 1 (the default error code)");
@@ -485,8 +486,10 @@ package body Aclida_Middleware_Outcome_Tests is
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "the raise is the first failure: a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3, not 5");
-      Assert (Result.Callback_Raised, "the inner raise is reported");
-      Assert (Text_Contains (Result.Callback_Message, "middleware boom"), "the raise message is reported");
+      Assert (Exec.Callback_Raised_Of (Result), "the inner raise is reported");
+      Assert
+        (Text_Contains (To_String_Type (Exec.Callback_Message_Of (Result)), "middleware boom"),
+         "the raise message is reported");
       Assert (Get_Log = "mw_before,mw_raise_before,mw_exit_after_inner", "the handler does not run");
    end Test_Outer_Exit_After_Inner_Raise_Does_Not_Replace_Raise;
 
@@ -509,8 +512,11 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Result.Status = Exec.Exec_Callback_Error, "the raise is the first failure: a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3, not 1");
       Assert
-        (Text_Contains (Exec.Error_Message_Of (Result), "middleware boom"), "the raise message is the run's message");
-      Assert (not Text_Contains (Exec.Error_Message_Of (Result), "outer error"), "the later error does not replace it");
+        (Text_Contains (To_String_Type (Exec.Error_Message_Of (Result)), "middleware boom"),
+         "the raise message is the run's message");
+      Assert
+        (not Text_Contains (To_String_Type (Exec.Error_Message_Of (Result)), "outer error"),
+         "the later error does not replace it");
       Assert (Seen_Has_Error, "the post hook observes the callback error");
       Assert (Seen_Exit_Code = Integer (Aclida.Defaults.Exit_Internal), "the post hook observes exit code 3");
       Assert (Text_Contains (Seen_Message, "middleware boom"), "the post hook observes the raise message");
@@ -536,11 +542,15 @@ package body Aclida_Middleware_Outcome_Tests is
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "the raise keeps its status over the rejection");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3");
-      Assert (Text_Contains (Result.Callback_Message, "middleware boom"), "the raise message is kept");
+      Assert
+        (Text_Contains (To_String_Type (Exec.Callback_Message_Of (Result)), "middleware boom"),
+         "the raise message is kept");
       --  Changed by the review of c51982c (point 2): the hook sets no text, so its default text is added once.
       Assert
-        (Text_Contains (Result.Callback_Message, "; a hook stopped the run at On_Post_Handler"),
-         "the default rejection text follows the raise message; got: " & As_UTF_8 (Result.Callback_Message));
+        (Text_Contains
+           (To_String_Type (Exec.Callback_Message_Of (Result)), "; a hook stopped the run at On_Post_Handler"),
+         "the default rejection text follows the raise message; got: "
+         & As_UTF_8 (To_String_Type (Exec.Callback_Message_Of (Result))));
       Assert (Seen_Has_Error, "the post hook observes the callback error");
       Assert (Seen_Exit_Code = Integer (Aclida.Defaults.Exit_Internal), "the post hook observes exit code 3");
       Assert (Text_Contains (Seen_Message, "middleware boom"), "the post hook observes the raise message");
@@ -563,8 +573,12 @@ package body Aclida_Middleware_Outcome_Tests is
       --  The inner raise came first; the outer raise after its Next does not replace the message.
       Assert (Result.Status = Exec.Exec_Callback_Error, "the run is a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3");
-      Assert (Text_Contains (Result.Callback_Message, "middleware boom"), "the first raise message is kept");
-      Assert (not Text_Contains (Result.Callback_Message, "outer boom"), "the second raise message is not reported");
+      Assert
+        (Text_Contains (To_String_Type (Exec.Callback_Message_Of (Result)), "middleware boom"),
+         "the first raise message is kept");
+      Assert
+        (not Text_Contains (To_String_Type (Exec.Callback_Message_Of (Result)), "outer boom"),
+         "the second raise message is not reported");
       Assert (Get_Log = "mw_before,mw_raise_before", "the handler does not run");
    end Test_Second_Raise_Keeps_First_Message;
 
@@ -602,7 +616,7 @@ package body Aclida_Middleware_Outcome_Tests is
       --  The checkpoint after Next keeps the handler's exit code 4 and drops the frame's own error.
       Assert (Result.Status = Exec.Exec_Success, "the handler's exit code keeps the run a success status");
       Assert (Exec.Exit_Code_Of (Result) = 4, "the handler's exit code 4 is kept, not 3");
-      Assert (Result.Callback_Raised, "the raise is still reported");
+      Assert (Exec.Callback_Raised_Of (Result), "the raise is still reported");
       Assert (Get_Log = "mw_before,handler", "the handler ran before the raise");
    end Test_Raise_After_Next_Discards_Own_Error_Keeps_Handler_Exit;
 
@@ -626,9 +640,10 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Exec.Exit_Code_Of (Result) = 1, "the handler's exit code 1 is kept");
       --  Changed by the review of c51982c (point 2): the rejecting hook sets no text, so its default text follows.
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; a hook stopped the run at On_Post_Handler"),
+        (To_String_Type (Exec.Error_Message_Of (Result))
+         = To_String_Type ("handler error; a hook stopped the run at On_Post_Handler"),
          "the handler's message is kept, the default rejection text after it; got: "
-         & As_UTF_8 (Exec.Error_Message_Of (Result)));
+         & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
       Assert (Seen_Has_Error, "the post hook observes the handler error");
       Assert (Get_Log = "handler,post_reject", "the rejecting post hook runs once");
    end Test_Handler_Error_Then_Post_Hook_Rejects_Keeps_Handler_Status;
@@ -650,8 +665,10 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Exec.Exit_Code_Of (Result) = 1, "its exit code 1 is kept");
       --  Changed by the review of c51982c (point 2): the rejecting hook sets no text, so its default text follows.
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("post error; a hook stopped the run at On_Post_Handler"),
-         "its message is kept, the default rejection text after it; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+        (To_String_Type (Exec.Error_Message_Of (Result))
+         = To_String_Type ("post error; a hook stopped the run at On_Post_Handler"),
+         "its message is kept, the default rejection text after it; got: "
+         & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
       Assert (Seen_Message = To_String_Type ("post error"), "the later hook observes the first error");
       Assert (Get_Log = "handler,post_error,post_reject", "the later hook still runs; the rejection does not replace");
    end Test_Post_Hook_Error_Then_Rejection_Keeps_First_Error;
@@ -673,8 +690,9 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Result.Status = Exec.Exec_Pre_Hook_Error, "the first pre hook's error keeps the run's status");
       Assert (Exec.Exit_Code_Of (Result) = 1, "its exit code 1 is kept");
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("pre error; pre rejection"),
-         "the rejection is reported after the first error; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("pre error; pre rejection"),
+         "the rejection is reported after the first error; got: "
+         & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
       Assert (Get_Log = "pre_error,pre_reject", "the handler does not run");
    end Test_Pre_Hook_Error_Then_Rejection_Keeps_First_Error;
 
@@ -694,9 +712,9 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Result.Status = Exec.Exec_Middleware_Error, "the middleware's error keeps its status");
       --  Changed by the review of d175042 (point 2): the later handler error is reported after the first.
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("outer error; handler error"),
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("outer error; handler error"),
          "the middleware's message is kept, the later error after it; got: "
-         & As_UTF_8 (Exec.Error_Message_Of (Result)));
+         & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
       Assert (Exec.Exit_Code_Of (Result) = 1, "its exit code 1 is kept");
       Assert (Get_Log = "mw_before,handler,mw_after", "the handler still runs after the middleware's Next");
    end Test_Middleware_Error_Then_Handler_Error_Keeps_First_Error;
@@ -722,10 +740,12 @@ package body Aclida_Middleware_Outcome_Tests is
         (Exec.Exit_Code_Of (Result) = 1,
          "the middleware's exit code 1 is kept; got" & Integer'Image (Exec.Exit_Code_Of (Result)));
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("outer error"),
-         "the middleware's message is kept; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
-      Assert (Result.Callback_Raised, "the handler's raise is reported");
-      Assert (Text_Contains (Result.Callback_Message, "handler boom"), "the raise message is reported");
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("outer error"),
+         "the middleware's message is kept; got: " & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
+      Assert (Exec.Callback_Raised_Of (Result), "the handler's raise is reported");
+      Assert
+        (Text_Contains (To_String_Type (Exec.Callback_Message_Of (Result)), "handler boom"),
+         "the raise message is reported");
       Assert (Seen_Has_Error, "the post hook observes the recorded failure");
       Assert (Seen_Exit_Code = 1, "the post hook observes exit code 1");
       Assert (Seen_Message = To_String_Type ("outer error"), "the post hook observes the middleware message");
@@ -752,9 +772,9 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Result.Status = Exec.Exec_Middleware_Error, "the middleware's error keeps its status over the raise");
       Assert (Exec.Exit_Code_Of (Result) = 1, "the middleware's exit code 1 is kept");
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("outer error"),
-         "the middleware's message is kept; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
-      Assert (Result.Callback_Raised, "the handler's raise is reported");
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("outer error"),
+         "the middleware's message is kept; got: " & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
+      Assert (Exec.Callback_Raised_Of (Result), "the handler's raise is reported");
       Assert
         (Get_Log = "mw_before,mw_pass,handler_raise,mw_after",
          "the handler raised below a middleware that passed through; got: " & Get_Log);
@@ -842,8 +862,8 @@ package body Aclida_Middleware_Outcome_Tests is
          "the recorded failure's exit code is frozen for the handler; got"
          & Integer'Image (Exec.Exit_Code_Of (Result)));
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("outer error"),
-         "the outer middleware's message is kept; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("outer error"),
+         "the outer middleware's message is kept; got: " & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
       Assert (Get_Log = "mw_before,handler,mw_after", "the handler ran after the outer error was recorded");
    end Test_Outer_Error_Then_Handler_Exit_Is_Frozen;
 
@@ -863,8 +883,9 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Result.Status = Exec.Exec_Middleware_Error, "the run's status is the middleware-level error");
       --  Changed by the review of d175042 (point 2): the later outer error is reported after the first.
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; outer error"),
-         "the handler's message is kept, the later error after it; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("handler error; outer error"),
+         "the handler's message is kept, the later error after it; got: "
+         & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
       Assert (Exec.Exit_Code_Of (Result) = 1, "its exit code 1 is kept");
       Assert (Get_Log = "mw_before,handler,mw_error_after_next", "the outer middleware runs to its end");
    end Test_Handler_Error_Then_Outer_Error_Keeps_First_Error;
@@ -952,8 +973,9 @@ package body Aclida_Middleware_Outcome_Tests is
       --  The post hook returns normally: its error text is not lost.
       Assert (Result.Status = Exec.Exec_Handler_Error, "the handler's error keeps its status");
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; post error"),
-         "the later error is reported after the first; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("handler error; post error"),
+         "the later error is reported after the first; got: "
+         & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
       Assert (Exec.Exit_Code_Of (Result) = 1, "the exit code of the first failure is kept");
    end Test_Later_Plain_Error_Text_Is_Reported_After_First;
 
@@ -973,8 +995,9 @@ package body Aclida_Middleware_Outcome_Tests is
 
       Assert (Result.Status = Exec.Exec_Handler_Error, "the handler's error keeps its status");
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; post error; post rejection"),
-         "the rejection follows the later plain error; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("handler error; post error; post rejection"),
+         "the rejection follows the later plain error; got: "
+         & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
       Assert (Get_Log = "handler,post_error,post_reject", "both post hooks ran; the rejection did not replace");
    end Test_Later_Rejection_Text_Joins_Later_Plain_Errors;
 
@@ -992,7 +1015,8 @@ package body Aclida_Middleware_Outcome_Tests is
       Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error"), "the repeated text is not added again");
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("handler error"),
+         "the repeated text is not added again");
    end Test_Later_Error_Repeating_Recorded_Text_Is_Not_Repeated;
 
    --  Terra review of d175042 (point 3), human decision: a non-zero exit code chosen before a raise is kept (layer 2),
@@ -1017,7 +1041,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert
         (Result.Status = Exec.Exec_Success, "the non-zero exit code chosen before the raise keeps the success status");
       Assert (Exec.Exit_Code_Of (Result) = 5, "exit code 5 is kept");
-      Assert (Result.Callback_Raised, "the raise is reported");
+      Assert (Exec.Callback_Raised_Of (Result), "the raise is reported");
       Assert (Seen_Has_Error, "the post hook observes that a callback raised, although the exit code is kept");
       Assert (Seen_Exit_Code = 5, "the post hook observes exit code 5");
       Assert
@@ -1042,8 +1066,9 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Result.Status = Exec.Exec_Handler_Error, "the handler's failure keeps its status");
       Assert (Exec.Exit_Code_Of (Result) = 1, "the handler's exit code 1 is kept");
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; later"),
-         "the later error is appended to the first failure; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("handler error; later"),
+         "the later error is appended to the first failure; got: "
+         & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
    end Test_Post_Hook_Clear_Error_Keeps_First_Failure;
 
    --  Terra review of c51982c (point 1): a middleware after its Next that clears the error state keeps the first
@@ -1063,8 +1088,9 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Result.Status = Exec.Exec_Middleware_Error, "the handler's failure keeps its status");
       Assert (Exec.Exit_Code_Of (Result) = 1, "the handler's exit code 1 is kept");
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; later"),
-         "the later error is appended to the first failure; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("handler error; later"),
+         "the later error is appended to the first failure; got: "
+         & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
    end Test_Middleware_Clear_Error_After_Next_Keeps_First_Failure;
 
    --  Terra review of c51982c (point 2): a rejecting hook that sets no text reports the default rejection text, once.
@@ -1084,7 +1110,8 @@ package body Aclida_Middleware_Outcome_Tests is
       Exec.Register_Hook (Engine_Plain, Hks.On_Post_Handler, Observe_And_Reject_Post_Hook'Access, 1);
       Plain := Aclida_Execution_Mirror.Execute_Checked (Engine_Plain, Context_Plain);
       Assert (Plain.Status = Exec.Exec_Post_Hook_Rejected, "the plain rejection is a post hook rejection");
-      Assert (Exec.Error_Message_Of (Plain) /= Empty_String, "the plain rejection has its default text");
+      Assert
+        (To_String_Type (Exec.Error_Message_Of (Plain)) /= Empty_String, "the plain rejection has its default text");
 
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
@@ -1093,9 +1120,10 @@ package body Aclida_Middleware_Outcome_Tests is
 
       Assert (Result.Status = Exec.Exec_Handler_Error, "the handler's failure keeps its status");
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; ") & Exec.Error_Message_Of (Plain),
+        (To_String_Type (Exec.Error_Message_Of (Result))
+         = To_String_Type ("handler error; ") & To_String_Type (Exec.Error_Message_Of (Plain)),
          "the default rejection text follows the first failure, once; got: "
-         & As_UTF_8 (Exec.Error_Message_Of (Result)));
+         & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
    end Test_Rejection_Without_Own_Text_After_Failure_Appends_Default_Once;
 
    --  Terra review of c51982c (point 2): a rejecting hook that sets its own text reports it once, after the failure.
@@ -1113,8 +1141,9 @@ package body Aclida_Middleware_Outcome_Tests is
 
       Assert (Result.Status = Exec.Exec_Handler_Error, "the handler's failure keeps its status");
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; post rejection"),
-         "the hook's own text follows the first failure, once; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("handler error; post rejection"),
+         "the hook's own text follows the first failure, once; got: "
+         & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
    end Test_Rejection_With_Own_Text_After_Failure_Appends_Once;
 
    --  Terra review of c51982c (point 3): a later text that is a part of an earlier one is still reported.
@@ -1131,8 +1160,8 @@ package body Aclida_Middleware_Outcome_Tests is
       Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert
-        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; a; b; b"),
-         "the text b is reported after 'a; b'; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("handler error; a; b; b"),
+         "the text b is reported after 'a; b'; got: " & As_UTF_8 (To_String_Type (Exec.Error_Message_Of (Result))));
    end Test_Later_Text_Equal_To_A_Part_Is_Appended;
 
    --  Restored by the orchestrator decision of 2026-11-08, under the human's step-5 decision (E-pull plan step 5):
@@ -1155,10 +1184,11 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert
         (Result.Status = Exec.Exec_Callback_Error, "a precondition failure in a middleware frame is a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3");
-      Assert (Result.Callback_Raised, "the failure is reported as a raise");
+      Assert (Exec.Callback_Raised_Of (Result), "the failure is reported as a raise");
       Assert
-        (Text_Contains (Result.Callback_Message, "ASSERTION"),
-         "the message names the assertion exception; got: " & As_UTF_8 (Result.Callback_Message));
+        (Text_Contains (To_String_Type (Exec.Callback_Message_Of (Result)), "ASSERTION"),
+         "the message names the assertion exception; got: "
+         & As_UTF_8 (To_String_Type (Exec.Callback_Message_Of (Result))));
       Assert (Seen_Has_Error, "the post hook observes the callback error");
       Assert (Get_Log = "mw_before,post_observe", "the frame does not continue; the handler does not run");
    end Test_Precondition_Failure_In_Middleware_Is_Callback_Error;
@@ -1188,7 +1218,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Nested_Raised, "the nested raise is reported to the nested run only");
       Assert (Result.Status = Exec.Exec_Success, "the outer run is not changed by the nested raise");
       Assert (Exec.Exit_Code_Of (Result) = 0, "the outer exit code is 0");
-      Assert (not Result.Callback_Raised, "the outer run reports no raise");
+      Assert (not Exec.Callback_Raised_Of (Result), "the outer run reports no raise");
       Assert
         (Get_Log = "mw_before,nested_handler,mw_nested_done,handler,mw_after",
          "the outer chain continues after the nested run");
@@ -1245,8 +1275,10 @@ package body Aclida_Middleware_Outcome_Tests is
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "a raising predicate is a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3");
-      Assert (Result.Callback_Raised, "the raise is reported");
-      Assert (Text_Contains (Result.Callback_Message, "guard exploded"), "the predicate message is reported");
+      Assert (Exec.Callback_Raised_Of (Result), "the raise is reported");
+      Assert
+        (Text_Contains (To_String_Type (Exec.Callback_Message_Of (Result)), "guard exploded"),
+         "the predicate message is reported");
       Assert (Seen_Has_Error, "the post hook observes the callback error");
       Assert (Seen_Exit_Code = Integer (Aclida.Defaults.Exit_Internal), "the post hook observes exit code 3");
       Assert
@@ -1415,10 +1447,11 @@ package body Aclida_Middleware_Outcome_Tests is
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "a user assertion in a middleware is a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3");
-      Assert (Result.Callback_Raised, "the failure is reported as a raise");
+      Assert (Exec.Callback_Raised_Of (Result), "the failure is reported as a raise");
       Assert
-        (Text_Contains (Result.Callback_Message, "ASSERTION"),
-         "the message names the assertion exception; got: " & As_UTF_8 (Result.Callback_Message));
+        (Text_Contains (To_String_Type (Exec.Callback_Message_Of (Result)), "ASSERTION"),
+         "the message names the assertion exception; got: "
+         & As_UTF_8 (To_String_Type (Exec.Callback_Message_Of (Result))));
       Assert (Get_Log = "mw_assert", "the handler does not run");
    end Test_User_Assertion_In_Middleware_Is_Callback_Error;
 
@@ -1436,10 +1469,11 @@ package body Aclida_Middleware_Outcome_Tests is
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "a user assertion in the handler is a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3");
-      Assert (Result.Callback_Raised, "the failure is reported as a raise");
+      Assert (Exec.Callback_Raised_Of (Result), "the failure is reported as a raise");
       Assert
-        (Text_Contains (Result.Callback_Message, "ASSERTION"),
-         "the message names the assertion exception; got: " & As_UTF_8 (Result.Callback_Message));
+        (Text_Contains (To_String_Type (Exec.Callback_Message_Of (Result)), "ASSERTION"),
+         "the message names the assertion exception; got: "
+         & As_UTF_8 (To_String_Type (Exec.Callback_Message_Of (Result))));
       Assert (Get_Log = "handler", "the handler ran once");
    end Test_User_Assertion_In_Handler_Is_Callback_Error;
 
@@ -1783,9 +1817,13 @@ package body Aclida_Middleware_Outcome_Tests is
 
       Assert (Result.Status = Exec.Exec_Success, "the first raise is decided on the state after the handler (exit 6)");
       Assert (Exec.Exit_Code_Of (Result) = 6, "exit 6: neither the inner entry (4) nor the outer write (9)");
-      Assert (Result.Callback_Raised, "the raise is reported");
-      Assert (Text_Contains (Result.Callback_Message, "inner failure"), "the first raise message is kept");
-      Assert (not Text_Contains (Result.Callback_Message, "outer failure"), "the second raise message is not reported");
+      Assert (Exec.Callback_Raised_Of (Result), "the raise is reported");
+      Assert
+        (Text_Contains (To_String_Type (Exec.Callback_Message_Of (Result)), "inner failure"),
+         "the first raise message is kept");
+      Assert
+        (not Text_Contains (To_String_Type (Exec.Callback_Message_Of (Result)), "outer failure"),
+         "the second raise message is not reported");
       Assert (Ctx.Get_Exit_Code (Context) = 6, "the context keeps exit 6");
       --  The raise is recorded as the run's error (a success that carries a raise, Record_Raised_Outcome); the
       --  error the inner frame wrote after its Next is discarded with its effects.

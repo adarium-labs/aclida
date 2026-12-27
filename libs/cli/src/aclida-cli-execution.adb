@@ -10,6 +10,7 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
 with Aclida.CLI.Text_Seam;
+with String_Types; use String_Types;
 with Aclida.CLI.Execution_Machine;
 with Aclida.Defaults;
 
@@ -65,8 +66,8 @@ is
       end case;
    end Exit_Code_Of;
 
-   function Error_Message_Of (Result : Execution_Result) return String_Type
-   is (Result.Error_Msg);
+   function Error_Message_Of (Result : Execution_Result) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Result.Error_Msg));
 
    function Create_Engine return Execution_Engine is
    begin
@@ -268,24 +269,24 @@ is
          return
            (Status           => Exec_Middleware_Error,
             Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
-            Error_Msg        => To_String_Type (Ctx.Get_Error_Message (Context)),
+            Error_Msg        => Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context)),
             Callback_Raised  => True,
-            Callback_Message => Message);
+            Callback_Message => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Message)));
 
       elsif Ctx.Get_Exit_Code (Context) /= 0 then
          return
            (Status            => Exec_Success,
             Success_Exit_Code => Ctx.Get_Exit_Code (Context),
             Callback_Raised   => True,
-            Callback_Message  => Message);
+            Callback_Message  => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Message)));
 
       else
          return
            (Status           => Exec_Callback_Error,
             Error_Exit_Code  => Integer (Aclida.Defaults.Exit_Internal),
-            Error_Msg        => Message,
+            Error_Msg        => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Message)),
             Callback_Raised  => True,
-            Callback_Message => Message);
+            Callback_Message => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Message)));
       end if;
    end Raised_Callback_Result;
 
@@ -301,9 +302,10 @@ is
    procedure Record_Raised_Outcome (Context : in out Ctx.Execution_Context; Outcome : Execution_Result) is
    begin
       if Outcome.Status = Exec_Callback_Error then
-         Ctx.Record_Failure (Context, Outcome.Error_Msg, Outcome.Error_Exit_Code);
+         Ctx.Record_Failure
+           (Context, To_String_Type (Aclida.UTF_8_Storage.Value (Outcome.Error_Msg)), Outcome.Error_Exit_Code);
       elsif Outcome.Status = Exec_Success and then Outcome.Callback_Raised then
-         Ctx.Set_Error (Context, Outcome.Callback_Message);
+         Ctx.Set_Error (Context, To_String_Type (Aclida.UTF_8_Storage.Value (Outcome.Callback_Message)));
       end if;
    end Record_Raised_Outcome;
 
@@ -366,14 +368,14 @@ is
          return
            (Status          => Exec_Middleware_Error,
             Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-            Error_Msg       => To_String_Type (Ctx.Get_Error_Message (Context)),
+            Error_Msg       => Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context)),
             others          => <>);
       end if;
 
       return
         (Status          => Exec_Handler_Error,
          Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-         Error_Msg       => To_String_Type (Ctx.Get_Error_Message (Context)),
+         Error_Msg       => Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context)),
          others          => <>);
    end Recorded_Failure;
 
@@ -480,7 +482,7 @@ is
                   Final :=
                     (Status          => Exec_Middleware_Error,
                      Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                     Error_Msg       => To_String_Type (Ctx.Get_Error_Message (Context)),
+                     Error_Msg       => Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context)),
                      others          => <>);
 
                else
@@ -542,7 +544,7 @@ is
                Final :=
                  (Status          => Exec_Prerequisite_Error,
                   Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg       => Failure,
+                  Error_Msg       => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Failure)),
                   others          => <>);
             end if;
          end if;
@@ -581,11 +583,14 @@ is
                   Final :=
                     (Status          => Exec_Pre_Hook_Error,
                      Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                     Error_Msg       => To_String_Type (Ctx.Get_Error_Message (Context)),
+                     Error_Msg       => Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context)),
                      others          => <>);
 
                when Mach.Pre_Hook_Rejected =>
-                  Final := (Status => Exec_Pre_Hook_Rejected, Error_Msg => Msg, others => <>);
+                  Final :=
+                    (Status    => Exec_Pre_Hook_Rejected,
+                     Error_Msg => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Msg)),
+                     others    => <>);
 
                when Mach.Success           =>
                   if Outcome /= Hks.Outcome_Callback_Raised then
@@ -636,9 +641,13 @@ is
             Final := Mw_Result;
             if Outcome = Hks.Outcome_Error or else Outcome = Hks.Outcome_Rejected_After_Failure then
                Final.Callback_Message :=
-                 (if Length (Msg) = 0 then Mw_Message else Join_Failure_Message (Mw_Message, Msg));
+                 Aclida.UTF_8_Storage.To_Stored
+                   (Aclida.CLI.Text_Seam.Message_Text_Of
+                      (if Length (Msg) = 0 then Mw_Message else Join_Failure_Message (Mw_Message, Msg)));
             elsif Hook_Raised then
-               Final.Callback_Message := Join_Failure_Message (Mw_Message, Hook_Text);
+               Final.Callback_Message :=
+                 Aclida.UTF_8_Storage.To_Stored
+                   (Aclida.CLI.Text_Seam.Message_Text_Of (Join_Failure_Message (Mw_Message, Hook_Text)));
             end if;
 
          elsif Outcome = Hks.Outcome_Rejected_After_Failure then
@@ -648,13 +657,16 @@ is
                Final :=
                  (Status          => Exec_Post_Hook_Error,
                   Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg       => To_String_Type (Ctx.Get_Error_Message (Context)),
+                  Error_Msg       => Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context)),
                   others          => <>);
             end if;
-            Final.Error_Msg := To_String_Type (Ctx.Get_Error_Message (Context));
+            Final.Error_Msg := Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context));
 
          elsif Outcome = Hks.Outcome_Error then
-            Final := (Status => Exec_Post_Hook_Rejected, Error_Msg => Msg, others => <>);
+            Final :=
+              (Status    => Exec_Post_Hook_Rejected,
+               Error_Msg => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Msg)),
+               others    => <>);
 
          elsif Chain.Run.Result.Status = Mach.Callback_Error then
             null;
@@ -663,9 +675,9 @@ is
             Final :=
               (Status           => Exec_Post_Hook_Error,
                Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
-               Error_Msg        => To_String_Type (Ctx.Get_Error_Message (Context)),
+               Error_Msg        => Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context)),
                Callback_Raised  => Hook_Raised,
-               Callback_Message => Hook_Text);
+               Callback_Message => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Hook_Text)));
 
          else
             Ctx.Set_Phase (Context, Ctx.Phase_Post_Hooks);
@@ -674,16 +686,18 @@ is
                   Final :=
                     (Status           => Exec_Middleware_Error,
                      Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
-                     Error_Msg        => To_String_Type (Ctx.Get_Error_Message (Context)),
+                     Error_Msg        => Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context)),
                      Callback_Raised  => Hook_Raised,
-                     Callback_Message => Hook_Text);
+                     Callback_Message =>
+                       Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Hook_Text)));
                else
                   Final :=
                     (Status           => Exec_Handler_Error,
                      Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
-                     Error_Msg        => To_String_Type (Ctx.Get_Error_Message (Context)),
+                     Error_Msg        => Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context)),
                      Callback_Raised  => Hook_Raised,
-                     Callback_Message => Hook_Text);
+                     Callback_Message =>
+                       Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Hook_Text)));
                end if;
             else
                Ctx.Set_Phase (Context, Ctx.Phase_Completed);
@@ -691,7 +705,8 @@ is
                  (Status            => Exec_Success,
                   Success_Exit_Code => Ctx.Get_Exit_Code (Context),
                   Callback_Raised   => Hook_Raised,
-                  Callback_Message  => Hook_Text);
+                  Callback_Message  =>
+                    Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Hook_Text)));
             end if;
          end if;
 
@@ -700,7 +715,10 @@ is
 
    begin
       if Handler_Handle.Is_Null (Handler) then
-         Result := (Status => Exec_No_Handler, Error_Msg => No_Handler_Message, others => <>);
+         Result :=
+           (Status    => Exec_No_Handler,
+            Error_Msg => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (No_Handler_Message)),
+            others    => <>);
          return;
       end if;
 
@@ -752,19 +770,30 @@ is
       Result := Final;
    end Execute_Command;
 
-   function Execute_Command (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result
-   with SPARK_Mode => Off
-   is
-      Result : Execution_Result;
-   begin
-      Execute_Command (Engine, Context, Result);
-      return Result;
-   end Execute_Command;
-
    procedure Execute (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) is
       Result : Execution_Result;
    begin
       Execute_Command (Engine, Context, Result);
    end Execute;
+
+   package body Command_Execution is
+
+      function Execute_Command
+        (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result
+      with SPARK_Mode => Off
+      is
+         Result : Execution_Result;
+      begin
+         Aclida.CLI.Execution.Execute_Command (Engine, Context, Result);
+         return Result;
+      end Execute_Command;
+
+   end Command_Execution;
+
+   function Callback_Raised_Of (Result : Execution_Result) return Boolean
+   is (Result.Callback_Raised);
+
+   function Callback_Message_Of (Result : Execution_Result) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Result.Callback_Message));
 
 end Aclida.CLI.Execution;

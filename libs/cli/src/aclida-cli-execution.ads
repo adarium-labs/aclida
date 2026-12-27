@@ -11,7 +11,6 @@
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
-with String_Types; use String_Types;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command;
 with Aclida.CLI.Handler_Handle;
@@ -19,6 +18,9 @@ with Aclida.CLI.Handler_Handle.Callbacks;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Middleware_Chain.Callbacks;
 with Aclida_Cli_Config;
+with Aclida.UTF_8;
+
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Execution
   with SPARK_Mode
@@ -317,24 +319,17 @@ is
    --  after the handler had already failed keeps the handler's status; the
    --  root command reports the message on standard error and keeps the code.
    --  Default: no raised callback; aggregates end with "others => <>".
-   type Execution_Result (Status : Execution_Status := Exec_Success) is record
-      Callback_Raised  : Boolean := False;
-      Callback_Message : String_Type := Empty_String;
-      case Status is
-         when Exec_Success =>
-            Success_Exit_Code : Integer;
+   --  The record is private (ADR-0045 U5e, A-U5e-7.1): the messages are Stored_String and
+   --  are read through Callback_Raised_Of, Callback_Message_Of and Error_Message_Of.
+   type Execution_Result (Status : Execution_Status := Exec_Success) is private;
 
-         when others =>
-            Error_Msg : String_Type;
-            case Status is
-               when Exec_No_Handler | Exec_Pre_Hook_Rejected | Exec_Post_Hook_Rejected =>
-                  null;
+   --  True when a hook or a middleware raised: the first raise, its message as UTF-8.
+   function Callback_Raised_Of (Result : Execution_Result) return Boolean
+   with Global => null;
 
-               when others =>
-                  Error_Exit_Code : Integer;
-            end case;
-      end case;
-   end record;
+   --  The message of the first raise, empty when nothing raised.
+   function Callback_Message_Of (Result : Execution_Result) return Aclida.UTF_8.UTF_8_String
+   with Global => null;
 
    function Is_Success (Result : Execution_Result) return Boolean
    is (Result.Status = Exec_Success);
@@ -356,7 +351,7 @@ is
    function Exit_Code_Of (Result : Execution_Result) return Integer
    with Pre => Has_Exit_Code (Result);
 
-   function Error_Message_Of (Result : Execution_Result) return String_Type
+   function Error_Message_Of (Result : Execution_Result) return Aclida.UTF_8.UTF_8_String
    with Pre => not Is_Success (Result);
 
    procedure Execute_Command
@@ -366,9 +361,43 @@ is
    procedure Execute (Engine : Execution_Engine; Context : in out Ctx.Execution_Context)
    with Pre => Ctx.Has_Command (Context);
 
+   --  Command_Execution holds the function form of Execute_Command (A-U5e-8.2).
+   --  GNAT 16.1 wraps a function that returns a type whose full view has
+   --  Stored_String components, under -gnata, and then loses the SPARK_Mode
+   --  Off of its declaration ("incorrect application of SPARK_Mode",
+   --  workflow/utf8-string-type/questions.md:141, A-T2-4). Declared in this
+   --  nested package, which inherits On, the function keeps its Off. The
+   --  renaming below keeps the name Aclida.CLI.Execution.Execute_Command.
+   package Command_Execution is
+
+      function Execute_Command
+        (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result
+      with SPARK_Mode => Off, Pre => Ctx.Has_Command (Context);
+
+   end Command_Execution;
+
    function Execute_Command (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result
-   with SPARK_Mode => Off, Pre => Ctx.Has_Command (Context);
+   renames Command_Execution.Execute_Command;
 
 private
+
+   type Execution_Result (Status : Execution_Status := Exec_Success) is record
+      Callback_Raised  : Boolean := False;
+      Callback_Message : Aclida.UTF_8_Storage.Stored_String;
+      case Status is
+         when Exec_Success =>
+            Success_Exit_Code : Integer;
+
+         when others =>
+            Error_Msg : Aclida.UTF_8_Storage.Stored_String;
+            case Status is
+               when Exec_No_Handler | Exec_Pre_Hook_Rejected | Exec_Post_Hook_Rejected =>
+                  null;
+
+               when others =>
+                  Error_Exit_Code : Integer;
+            end case;
+      end case;
+   end record;
 
 end Aclida.CLI.Execution;

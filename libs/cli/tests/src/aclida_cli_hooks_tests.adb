@@ -1824,10 +1824,11 @@ package body Aclida_CLI_Hooks_Tests is
         (Exec.Exit_Code_Of (Result) = Integer (Root.Exit_Internal),
          "a raising legacy pre hook shall exit with the callback-error code 3");
       Assert
-        (Message_Has (Exec.Error_Message_Of (Result), "the hook at On_Pre_Handler raised the exception"),
+        (Message_Has
+           (To_String_Type (Exec.Error_Message_Of (Result)), "the hook at On_Pre_Handler raised the exception"),
          "the callback-error text shall name the point and the raised exception");
       Assert
-        (Message_Has (Exec.Error_Message_Of (Result), "legacy boom"),
+        (Message_Has (To_String_Type (Exec.Error_Message_Of (Result)), "legacy boom"),
          "the callback-error text shall carry the exception message");
       Assert
         (Get_Order_Log = "legacy_raise",
@@ -1887,16 +1888,19 @@ package body Aclida_CLI_Hooks_Tests is
         (Exec.Exit_Code_Of (Result) = Integer (Root.Exit_Internal),
          "a raising legacy pre hook that set an error shall exit with the callback-error code 3");
       Assert
-        (Message_Has (Exec.Error_Message_Of (Result), "the hook at On_Pre_Handler raised the exception"),
+        (Message_Has
+           (To_String_Type (Exec.Error_Message_Of (Result)), "the hook at On_Pre_Handler raised the exception"),
          "the callback-error text shall name the point and the raised exception");
       Assert
-        (Message_Has (Exec.Error_Message_Of (Result), "error boom"),
+        (Message_Has (To_String_Type (Exec.Error_Message_Of (Result)), "error boom"),
          "the callback-error text shall carry the exception message");
       Assert
-        (Message_Has (Exec.Error_Message_Of (Result), Ada.Exceptions.Exception_Name (Legacy_Raise_Boom'Identity)),
+        (Message_Has
+           (To_String_Type (Exec.Error_Message_Of (Result)),
+            Ada.Exceptions.Exception_Name (Legacy_Raise_Boom'Identity)),
          "the callback-error text shall carry the exception name");
       Assert
-        (not Message_Has (Exec.Error_Message_Of (Result), "leaked hook message"),
+        (not Message_Has (To_String_Type (Exec.Error_Message_Of (Result)), "leaked hook message"),
          "the error message the raising hook set shall not reach the callback-error outcome");
       Assert
         (Ctx.Get_Exit_Code (Context) = Integer (Root.Exit_Internal),
@@ -1944,10 +1948,11 @@ package body Aclida_CLI_Hooks_Tests is
         (Exec.Exit_Code_Of (Result) = Integer (Root.Exit_Internal),
          "a raising named hook shall exit with the callback-error code 3");
       Assert
-        (Message_Has (Exec.Error_Message_Of (Result), "the hook at On_Pre_Handler raised the exception"),
+        (Message_Has
+           (To_String_Type (Exec.Error_Message_Of (Result)), "the hook at On_Pre_Handler raised the exception"),
          "the callback-error text shall name the point and the raised exception");
       Assert
-        (Message_Has (Exec.Error_Message_Of (Result), "named boom"),
+        (Message_Has (To_String_Type (Exec.Error_Message_Of (Result)), "named boom"),
          "the callback-error text shall carry the exception message");
       Assert
         (Get_Order_Log = "named_raise",

@@ -1261,7 +1261,7 @@ package body Aclida_CLI_Prerequisites_Tests is
          "Prerequisite failures should use the dedicated execution error status");
       Assert (Exec.Exit_Code_Of (Result) /= 0, "Prerequisite failures should produce a non-zero exit code");
       Assert
-        (To_Latin_1 (Exec.Error_Message_Of (Result)) = "release approval is required",
+        (To_Latin_1 (To_String_Type (Exec.Error_Message_Of (Result))) = "release approval is required",
          "Execution errors should surface the prerequisite failure message");
       Assert (not Pre_Hook_Called, "Pre-run hooks should not execute when prerequisites fail");
       Assert (not Handler_Called, "Handlers should not execute when prerequisites fail");

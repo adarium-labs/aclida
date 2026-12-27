@@ -9579,8 +9579,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  handler's status is kept, but the exception is reported
                      --  before any diagnostic-driven return (ADR-0042, first
                      --  failure wins).
-                     if Exec_Result.Callback_Raised then
-                        Report_Raised_Hook (Exec_Result.Callback_Message, Hook_Raised);
+                     if Exec.Callback_Raised_Of (Exec_Result) then
+                        Report_Raised_Hook (To_String_Type (Exec.Callback_Message_Of (Exec_Result)), Hook_Raised);
                      end if;
 
                      --  On_Finalize hooks (FUNC-HOOK-006)
@@ -9712,7 +9712,8 @@ package body Aclida.CLI.Commands.Root_Command is
                               Emit_Diagnostic
                                 (Diag.Error
                                    ("handler-error",
-                                    Aclida.CLI.Text_Seam.Message_Text_Of (Exec.Error_Message_Of (Exec_Result))));
+                                    Aclida.CLI.Text_Seam.Message_Text_Of
+                                      (To_String_Type (Exec.Error_Message_Of (Exec_Result)))));
                               --  A pre/post-handler hook Error ends the run
                               --  with the declared hook-rejection status
                               --  (llr_3_hooks.14); a legacy hook that only set
