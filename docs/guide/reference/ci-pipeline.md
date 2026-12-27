@@ -11,8 +11,8 @@ started job at a 1-minute minimum:
 
 | Push | Runs | Billable minutes |
 |---|---|---|
-| last commit changes no path, or only ignored ones (`tools/ci/paths_ignore.txt`); open PR or not | `plan` only (`mode=docs-only`) | **≥ 1** |
-| last commit changes other paths, to a branch with an open PR | `plan` + the five subset jobs (`mode=none`) | **≥ 6**, ~30 observed |
+| docs-only last commit (`tools/ci/paths_ignore.txt`), open PR or not | `plan` only (`mode=docs-only`) | **≥ 1** |
+| other paths, open PR on branch | `plan` + the five subset jobs (`mode=none`) | **≥ 6**, ~30 observed |
 | any other | `plan` + the five subset jobs (`mode=fast`) | **≥ 6**, ~30 observed |
 
 A doc-only push starts the run because the `push` trigger carries no
