@@ -8,10 +8,11 @@
 # docs/guide/reference/ci-pipeline.md).
 #
 # Cost floor: the workflow's `plan` job runs on every triggering event, so a
-# run that resolves to `mode=none` still bills the ~1 minute that job takes.
-# A regular push is therefore >= 6 billable minutes (plan + the five subset
-# jobs, each at GitHub's 1-minute minimum; ~30 observed), an existing-PR push
-# >= 1, and a push whose last commit touches only ignored paths >= 1 (plan only).
+# run that selects no job still bills the ~1 minute that job takes. A push that
+# selects the push subset is therefore >= 6 billable minutes (plan + the five
+# subset jobs, each at GitHub's 1-minute minimum; ~30 observed), an open-pull-
+# request push included (same jobs as main), and a push whose last commit
+# touches only ignored paths >= 1 (plan only, mode=docs-only).
 #
 # A push is decided by its LAST commit (SHA against its first parent), not by
 # the whole push: `git diff --no-renames` of that commit, matched against
@@ -31,7 +32,11 @@
 #   SKIP_API        1 = make no network call (local dry runs)
 #
 # Outputs ($GITHUB_OUTPUT when set, else `key=value` lines on stdout):
-#   mode    fast | full | none
+#   mode    fast | full | none | docs-only
+#           none: a push with an open pull request (jobs = the push subset, which
+#           the pull request's run duplicates), or a scheduled run already green
+#           (jobs = the full set, which is what main also emits there).
+#           docs-only: a push whose last commit selects no job (jobs = empty).
 #   jobs    the dependency-closed job set, comma-delimited with sentinels:
 #           ",text-io-gates,requirements,..."
 #   reason  one line explaining the decision
@@ -144,16 +149,15 @@ expand_only () {
 }
 
 # set_jobs IDS...: canonicalise into `,a,b,` (canonical order, sentinels).
-# set_jobs [IDS...]: canonicalise into `,a,b,`; no IDS gives `,` (no job runs).
 set_jobs () {
    local -a chosen=("$@") ordered=()
    local j c acc=""
    for j in "${FULL_JOBS[@]}"; do
-      for c in "${chosen[@]+"${chosen[@]}"}"; do
+      for c in "${chosen[@]}"; do
          [ "$c" = "$j" ] && { ordered+=("$j"); break; }
       done
    done
-   for j in "${ordered[@]+"${ordered[@]}"}"; do acc+="$j,"; done
+   for j in "${ordered[@]}"; do acc+="$j,"; done
    JOBS=",$acc"
 }
 
@@ -248,10 +252,10 @@ push_paths_decision () {
    done <"$tmp"
    rm -f "$tmp"
    if [ "$total" -eq 0 ]; then
-      MODE=none
+      MODE=docs-only
       REASON="push to ${REF_NAME:-a branch}: the last commit changes no file"
    elif [ "$kept" -eq 0 ]; then
-      MODE=none
+      MODE=docs-only
       REASON="push to ${REF_NAME:-a branch}: the last commit changes only ignored paths ($total file(s))"
    else
       MODE=fast
@@ -274,10 +278,10 @@ case "$EVENT" in
          && has_open_pull_request "$REF_NAME"; then
          MODE=none
          REASON="push to $REF_NAME: an open pull request already runs the full matrix for this commit"
-         set_jobs
+         set_jobs "${FAST_JOBS[@]}"
       else
          push_paths_decision
-         if [ "$MODE" = none ]; then set_jobs; else set_jobs "${FAST_JOBS[@]}"; fi
+         if [ "$MODE" = docs-only ]; then JOBS=,; else set_jobs "${FAST_JOBS[@]}"; fi
       fi
       ;;
    pull_request)
@@ -289,12 +293,11 @@ case "$EVENT" in
       if scheduled_run_already_green ci.yml; then
          MODE=none
          REASON="scheduled run: ${DEFAULT_BRANCH} is unchanged since the last successful scheduled run"
-         set_jobs
       else
          MODE=full
          REASON="scheduled run: ${DEFAULT_BRANCH} moved since the last successful scheduled run"
-         set_jobs "${FULL_JOBS[@]}"
       fi
+      set_jobs "${FULL_JOBS[@]}"
       ;;
    workflow_dispatch)
       if [ "$INPUT_FULL" = "false" ]; then

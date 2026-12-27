@@ -75,14 +75,17 @@
 # docs/guide/reference/ci-pipeline.md has the trigger-to-jobs table):
 #   * push — the push subset: requirements, text-io-gates, build-crates,
 #     unit-tests, prove-flow (~29 billable minutes, against ~370 for the full
-#     matrix). A push to a branch that has an open pull request resolves to
-#     `mode=none`: that pull request runs the full matrix for the same commit.
+#     matrix). A push to a branch that has an open pull request runs the same
+#     push subset (plan `mode=none`): that pull request runs the full matrix for
+#     the same commit.
 #   * pull_request to main — the full matrix, including fork pull requests.
 #   * workflow_dispatch — the full matrix by default; input `full=false` runs
 #     the push subset, input `only` narrows to the jobs it names plus their
 #     dependencies.
-#   * schedule — the full matrix weekly, skipped when the default branch has
-#     not moved since the last successful scheduled run.
+#   * schedule — the full matrix weekly. When the default branch has not moved
+#     since the last successful scheduled run, the plan records mode=none, but
+#     the job set is still the full matrix (main's behaviour; see the reference
+#     page, "When the run does nothing").
 # Doc-only changes: a push is decided by its LAST commit (tools/ci/ci_plan.sh,
 # list in tools/ci/paths_ignore.txt); a pull request by `paths-ignore` below.
 # Every Markdown file a gate reads is deliberately absent from both lists
@@ -104,7 +107,7 @@ on:
     #
     # No paths-ignore here: tools/ci/ci_plan.sh decides a push from its last
     # commit (list: tools/ci/paths_ignore.txt). A doc-only push still starts
-    # this run; its plan job selects no job (mode=none).
+    # this run; its plan job selects no job (mode=docs-only).
     branches: ['**']
   pull_request:
     branches: [main]
@@ -214,13 +217,13 @@ jobs:
     name: plan (which jobs this run executes)
     # Always GitHub-hosted: it runs before any routing, and it decides.
     #
-    # This job runs on EVERY triggering event, including the two that resolve
-    # to mode=none, so it is the floor of every run's bill:
-    #   * existing-PR push  -> 1 billable minute (this job alone);
-    #   * a regular push    -> at least 6 (this job + five subset jobs, each
-    #                          billed at a 1-minute minimum), ~30 observed;
+    # This job runs on EVERY triggering event, including a push that selects
+    # no job, so it is the floor of every run's bill:
+    #   * a push selecting the push subset (regular, or under an open pull
+    #     request) -> at least 6 (this job + five subset jobs, each billed at
+    #     a 1-minute minimum), ~30 observed;
     #   * a push whose last commit touches only ignored paths -> 1 (this job
-    #                          alone: mode=none, every other job is skipped).
+    #     alone: mode=docs-only, every other job is skipped).
     # Keep it that cheap: a sparse checkout of tools/ci only (ci_plan.sh reads
     # nothing else — bash, curl and python3 are on the image), two commits of
     # history (the pushed commit and its first parent, the diff the plan
@@ -288,6 +291,8 @@ jobs:
         run: bash scripts/check-string-types-text-io.sh
       - name: SPARK_Mode ratchet on libs/*/src (KI-052)
         run: make check-spark-mode BASE=origin/main
+      - name: CI plan self-test (ci_plan.sh against main's decisions)
+        run: make test-ci-plan
 
   requirements:
     needs: plan

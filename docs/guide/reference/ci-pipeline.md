@@ -6,18 +6,17 @@ workflow only asks it which jobs to run: every job's `if:` is
 `contains(needs.plan.outputs.jobs, ',<id>,')`.
 
 The `plan` job runs on **every** triggering event, including the ones that
-resolve to `mode=none`, so it is the floor of every run's bill. GitHub bills
-each started job at a 1-minute minimum:
+select no job, so it is the floor of every run's bill. GitHub bills each
+started job at a 1-minute minimum:
 
 | Push | Runs | Billable minutes |
 |---|---|---|
-| last commit changes only ignored paths (`tools/ci/paths_ignore.txt`) | `plan` only (`mode=none`) | **≥ 1** |
-| to a branch with an open pull request | `plan` only | **≥ 1** |
-| any other | `plan` + the five subset jobs | **≥ 6**, ~30 observed |
+| no path changed, or only ignored ones (`tools/ci/paths_ignore.txt`) | `plan` only (`mode=docs-only`) | **≥ 1** |
+| to a branch with an open pull request | `plan` + the five subset jobs (`mode=none`) | **≥ 6**, ~30 observed |
+| any other | `plan` + the five subset jobs (`mode=fast`) | **≥ 6**, ~30 observed |
 
-A doc-only push used to cost 0: `paths-ignore` on the `push` trigger stopped
-the run before it started. It no longer does (see the decision below), so it
-now costs the one minute of `plan`.
+A doc-only push starts the run because the `push` trigger carries no
+`paths-ignore` (see [Decisions](#decisions)); its one billed minute is `plan`.
 
 `plan` is kept as cheap as a job can be: a sparse checkout of `tools/ci` only,
 `fetch-depth: 2` (the pushed commit and its first parent, the two commits its
@@ -42,8 +41,9 @@ flowchart TD
     E -->|pull_request| P
     E -->|workflow_dispatch| P
     E -->|schedule weekly| P
-    P -->|mode=none| N[nothing runs]
+    P -->|mode=docs-only| N[nothing runs]
     P -->|mode=fast| F[push subset]
+    P -->|mode=none, open pull request| F
     P -->|mode=full| A[full matrix]
     F --> F1[text-io-gates]
     F1 --> F2[build-crates]
@@ -153,24 +153,29 @@ next run rebuilds. No artifact of a cancelled run feeds anything.
 
 ## When the run does nothing
 
-Three cases deliberately resolve to `mode=none`, so the run has no job past
-`plan`:
+One case selects no job, so the run ends at `plan`:
 
-- **push to a branch with an open pull request** — the pull request run tests
-  the same commit with the full matrix; the push run would duplicate five jobs
-  for nothing. One read-only call decides it
-  (`GET /repos/{repo}/pulls?state=open&head=owner:branch`). If the call fails,
-  the answer is "no open pull request", which costs an extra subset run rather
-  than a missed gate.
-- **scheduled run with an unchanged default branch** — the last *successful*
-  scheduled run has the same `head_sha` as the one being started
+- **push whose last commit changes nothing, or only ignored paths**
+  (`mode=docs-only`) — the diff of the pushed commit against its first parent
+  (the empty tree for a root commit) has no gated file. No API call: the
+  decision reads the clone. An unreadable diff (the parent is not in the clone,
+  a git error) keeps the push subset: it never selects no job.
+
+Two cases are reported as `mode=none`, and their job sets are not empty. They
+are kept as main decides them:
+
+- **push to a branch with an open pull request** (`mode=none`, jobs = the push
+  subset). The pull request run tests the same commit with the full matrix. One
+  read-only call decides it (`GET /repos/{repo}/pulls?state=open&head=owner:branch`).
+  If the call fails, the answer is "no open pull request", which costs an extra
+  subset run rather than a missed gate.
+- **scheduled run with an unchanged default branch** (`mode=none`, jobs = the
+  full matrix). The last *successful* scheduled run has the same `head_sha` as
+  the one being started
   (`GET /repos/{repo}/actions/workflows/ci.yml/runs?event=schedule&status=success&branch=main&per_page=1`).
-  Nothing landed since, so the full matrix already passed on this tree.
-- **push whose last commit changes nothing, or only ignored paths** — the diff
-  of the pushed commit against its first parent (the empty tree for a root
-  commit) has no gated file. No API call: the decision reads the clone. An
-  unreadable diff (the parent is not in the clone, a git error) keeps the push
-  subset: it never selects `none`.
+  The decision does not skip anything: the job set stays the full matrix, as on
+  main. The mode name says "none", the jobs say otherwise, and this page reports
+  the jobs.
 
 Both calls are reads, authorised by the run's own `GITHUB_TOKEN`. The workflow
 default is `permissions: { contents: read }`; the `plan` job widens its own to
@@ -220,7 +225,7 @@ trigger to one commit, and it makes a doc-only tip cost one minute (`plan`)
 instead of a subset run.
 
 The trade-off, stated plainly: a push whose earlier commits change code but
-whose last commit is docs-only selects `mode=none`, so those code commits get
+whose last commit is docs-only selects no job (`mode=docs-only`), so those code commits get
 no push subset from that push. A pull request for the branch still runs the
 full matrix on the tip. Without one, the code is covered only by its own push,
 if it had one. Revisit this if a branch regularly lands code under a docs-only

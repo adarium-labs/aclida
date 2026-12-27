@@ -20,6 +20,11 @@ export GIT_COMMITTER_NAME=ci-test GIT_COMMITTER_EMAIL=ci-test@example.invalid
 
 cases=0
 failures=0
+# The job sets of the two selections the cases compare against (ci_plan.sh's
+# FAST_JOBS and FULL_JOBS, as they appear in the output).
+FAST_LIST=",text-io-gates,requirements,build-crates,unit-tests,prove-flow,"
+FULL_LIST=",text-io-gates,requirements,build-crates,unit-tests,e2e,format-check,pot-check,"
+FULL_LIST+="trace-check,report,prove-flow,"
 RUN_RC=0 GOT_MODE="" GOT_JOBS="" ERR=""
 
 new_repo () {   # new_repo DIR: an empty repository on branch main
@@ -57,20 +62,26 @@ run_plan () {
    ERR="$(cat "$err")"
 }
 
-# expect NAME MODE DIR SHA [VAR=VALUE...]: MODE is none, fast or full; the jobs
-# must be exactly the set that mode selects.
+# expect NAME WANT DIR SHA [VAR=VALUE...]: WANT is one of
+#   docs-only   mode docs-only, no job
+#   fast        mode fast, the push subset
+#   full        mode full, the full matrix
+#   pr-open     mode none, the push subset (a push under an open pull request)
+#   skip-green  mode none, the full matrix (a scheduled run already green)
+# and the jobs must be exactly the set WANT names.
 expect () {
-   local name="$1" want="$2" dir="$3" sha="$4" want_jobs
+   local name="$1" want="$2" dir="$3" sha="$4" want_mode want_jobs
    shift 4
    cases=$((cases + 1))
    run_plan "$dir" "$sha" "$@"
    case "$want" in
-      none) want_jobs="," ;;
-      fast) want_jobs=",text-io-gates,requirements,build-crates,unit-tests,prove-flow," ;;
-      full) want_jobs=",text-io-gates,requirements,build-crates,unit-tests,e2e,format-check,"
-            want_jobs+="pot-check,trace-check,report,prove-flow," ;;
+      docs-only) want_mode=docs-only; want_jobs="," ;;
+      fast) want_mode=fast; want_jobs="$FAST_LIST" ;;
+      full) want_mode=full; want_jobs="$FULL_LIST" ;;
+      pr-open) want_mode=none; want_jobs="$FAST_LIST" ;;
+      skip-green) want_mode=none; want_jobs="$FULL_LIST" ;;
    esac
-   if [ "$RUN_RC" = 0 ] && [ "$GOT_MODE" = "$want" ] && [ "$GOT_JOBS" = "$want_jobs" ]; then
+   if [ "$RUN_RC" = 0 ] && [ "$GOT_MODE" = "$want_mode" ] && [ "$GOT_JOBS" = "$want_jobs" ]; then
       echo "ok   $name: $GOT_MODE"
    else
       failures=$((failures + 1))
@@ -167,20 +178,20 @@ chmod +x "$stub/curl"
 # --- the decision on a push, from its last commit ---------------------------
 
 expect "push: last commit is code after docs" fast "$ra" "$ra_code"
-expect "push: last commit is docs after code" none "$ra" "$ra_docs"
+expect "push: last commit is docs after code" docs-only "$ra" "$ra_docs"
 expect "push: last commit reverts a code file" fast "$ra" "$ra_revert_code"
-expect "push: last commit reverts a docs file" none "$ra" "$ra_revert_docs"
+expect "push: last commit reverts a docs file" docs-only "$ra" "$ra_revert_docs"
 expect "push: rename code to docs counts the code side" fast "$rb" "$rb_mv"
 expect "push: rename docs to code counts the code side" fast "$rc" "$rc_mv"
 expect "push: merge, first-parent diff brings code" fast "$rd" "$rd_merge"
-expect "push: merge, first-parent diff is docs only" none "$re" "$re_merge"
-expect "push: empty commit selects none" none "$rf" "$rf_empty"
+expect "push: merge, first-parent diff is docs only" docs-only "$re" "$re_merge"
+expect "push: empty commit selects none" docs-only "$rf" "$rf_empty"
 expect "push: root commit with code" fast "$rg" "$rg_root"
-expect "push: root commit with docs only" none "$rh" "$rh_root"
-expect "push: root README.md is ignored" none "$ri" "$ri_readme"
+expect "push: root commit with docs only" docs-only "$rh" "$rh_root"
+expect "push: root README.md is ignored" docs-only "$ri" "$ri_readme"
 expect "push: nested README.md is not ignored" fast "$ri" "$ri_sub_readme"
 expect "push: docs/adrx is not under docs/adr/**" fast "$ri" "$ri_adrx"
-expect "push: docs/adr/** is ignored at depth" none "$ri" "$ri_adr"
+expect "push: docs/adr/** is ignored at depth" docs-only "$ri" "$ri_adr"
 
 # Unreadable history never selects none.
 expect "push: shallow clone, first parent absent" fast "$work/rj-shallow" "$rj_shallow_tip"
@@ -192,14 +203,86 @@ expect "push: empty SHA" fast "$ra" ""
 # --- the API-dependent branches, with the stub -------------------------------
 
 stub_path="PATH=$stub:$PATH"
-expect "push: open pull request wins over code" none "$ra" "$ra_code" \
+expect "push: open pull request wins over code" pr-open "$ra" "$ra_code" \
    "$stub_path" SKIP_API=0 REPO=o/r GITHUB_TOKEN=t 'STUB_PULLS=[{"number":7}]'
 expect "push: no open pull request, code commit" fast "$ra" "$ra_code" \
    "$stub_path" SKIP_API=0 REPO=o/r GITHUB_TOKEN=t STUB_PULLS='[]'
-expect "schedule: default branch unchanged" none "$ra" "$ra_code" \
+expect "schedule: default branch unchanged" skip-green "$ra" "$ra_code" \
    EVENT=schedule "$stub_path" SKIP_API=0 REPO=o/r GITHUB_TOKEN=t "STUB_RUN_SHA=$ra_code"
 expect "schedule: default branch moved" full "$ra" "$ra_code" \
    EVENT=schedule "$stub_path" SKIP_API=0 REPO=o/r GITHUB_TOKEN=t "STUB_RUN_SHA=$ra_docs"
+
+# --- the event table: main's decision beside this tree's ---------------------
+
+# main's ci_plan.sh (21c368d2) is the baseline of every row. An `eq` row must
+# emit main's mode and jobs exactly. A `push` row (a push with no open pull
+# request) is checked against its expected selection; main's output is printed
+# beside it, because main decides that push differently (it always runs the push
+# subset, and has no docs-only selection).
+main_ref=21c368d2
+main_plan="$work/main-ci_plan.sh"
+if ! git -C "$here/.." show "$main_ref:tools/ci/ci_plan.sh" >"$main_plan" 2>/dev/null; then
+   echo "KO   baseline: $main_ref:tools/ci/ci_plan.sh is not in this clone"
+   exit 1
+fi
+
+# plan_at SCRIPT DIR SHA [VAR=VALUE...]: prints "MODE JOBS" that SCRIPT emits for
+# the event; prints "rc=N" and returns 1 when it fails.
+plan_at () {
+   local script="$1" dir="$2" sha="$3" out="$work/row-output" rc=0
+   shift 3
+   : >"$out"
+   (cd "$dir" && env -i PATH="$PATH" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+         EVENT=push REF_NAME=feature DEFAULT_BRANCH=main REPO= GITHUB_TOKEN= SKIP_API=1 \
+         SHA="$sha" GITHUB_OUTPUT="$out" "$@" bash "$script" >/dev/null 2>"$work/row-stderr") || rc=$?
+   if [ "$rc" != 0 ]; then echo "rc=$rc"; return 1; fi
+   echo "$(sed -n 's/^mode=//p' "$out") $(sed -n 's/^jobs=//p' "$out")"
+}
+
+# row LABEL KIND EXPECTED DIR SHA [VAR=VALUE...]: KIND is eq or push; EXPECTED is
+# "MODE JOBS" (push rows only). Prints one table line.
+row () {
+   local label="$1" kind="$2" want="$3" dir="$4" sha="$5" main_out head_out check
+   shift 5
+   cases=$((cases + 1))
+   if ! main_out="$(plan_at "$main_plan" "$dir" "$sha" "$@")"; then
+      failures=$((failures + 1)); echo "KO   $label: main's plan failed: $main_out"; return 0
+   fi
+   if ! head_out="$(plan_at "$plan" "$dir" "$sha" "$@")"; then
+      failures=$((failures + 1)); echo "KO   $label: this plan failed: $head_out"; return 0
+   fi
+   if [ "$kind" = eq ]; then want="$main_out"; check="= main"; else check="expected"; fi
+   if [ "$head_out" = "$want" ]; then
+      check="ok ($check)"
+   else
+      failures=$((failures + 1)); check="KO ($check: want $want)"
+   fi
+   printf '%-46s | %-60s | %-60s | %s\n' "$label" "$main_out" "$head_out" "$check"
+}
+
+stub_pr="PATH=$stub:$PATH"
+api_env="SKIP_API=0 REPO=o/r GITHUB_TOKEN=t"
+pr_open='STUB_PULLS=[{"number":7}]'
+echo
+echo "event table: main = 21c368d2 tools/ci/ci_plan.sh, HEAD = this tree"
+printf '%-46s | %-60s | %-60s | %s\n' event 'main (mode jobs)' 'HEAD (mode jobs)' check
+row 'push: code commit, no open pull request' push "fast $FAST_LIST" "$ra" "$ra_code"
+row 'push: docs-only commit after code, no PR' push "docs-only ," "$ra" "$ra_docs"
+row 'push: docs-only root commit, no PR' push "docs-only ," "$rh" "$rh_root"
+row 'push: code root commit, no PR' push "fast $FAST_LIST" "$rg" "$rg_root"
+row 'push: code commit, open PR' eq '' "$ra" "$ra_code" "$stub_pr" $api_env "$pr_open"
+row 'push: docs-only commit, open PR' eq '' "$ra" "$ra_docs" "$stub_pr" $api_env "$pr_open"
+row 'pull_request' eq '' "$ra" "$ra_code" EVENT=pull_request
+row 'schedule: default branch unchanged' eq '' "$ra" "$ra_code" EVENT=schedule "$stub_pr" \
+   $api_env "STUB_RUN_SHA=$ra_code"
+row 'schedule: default branch moved' eq '' "$ra" "$ra_code" EVENT=schedule "$stub_pr" \
+   $api_env "STUB_RUN_SHA=$ra_docs"
+row 'workflow_dispatch: default inputs' eq '' "$ra" "$ra_code" EVENT=workflow_dispatch
+row 'workflow_dispatch: full=false' eq '' "$ra" "$ra_code" EVENT=workflow_dispatch INPUT_FULL=false
+row 'workflow_dispatch: only=e2e' eq '' "$ra" "$ra_code" EVENT=workflow_dispatch INPUT_ONLY=e2e
+row 'workflow_dispatch: full=false only=prove-flow' eq '' "$ra" "$ra_code" \
+   EVENT=workflow_dispatch INPUT_FULL=false INPUT_ONLY=prove-flow
+echo
 
 # --- the ignore list itself -------------------------------------------------
 
