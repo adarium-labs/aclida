@@ -10,7 +10,6 @@ with AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with Aclida.CLI.Code_Point_Slice_Test_Seam;
-with String_Types; use String_Types;
 
 package body Aclida_Code_Point_Slice_Tests is
 
@@ -36,7 +35,7 @@ package body Aclida_Code_Point_Slice_Tests is
 
    --  The slice of Whole at First .. Last, compared with Expected as code points.
    procedure Check (Label : String; Whole : WWS; First, Last : Natural; Expected : WWS) is
-      Actual : constant WWS := To_Wide_Wide_String (Slices.Slice (From_Wide_Wide_String (Whole), First, Last));
+      Actual : constant WWS := Enc.Decode (Slices.Slice (Enc.Encode (Whole), First, Last));
    begin
       Assert (Actual = Expected, Label & ": expected " & Enc.Encode (Expected) & ", got " & Enc.Encode (Actual));
    end Check;
@@ -91,6 +90,36 @@ package body Aclida_Code_Point_Slice_Tests is
       Check ("an ASCII range", "abcdef", 2, 3, "bc");
    end Test_Ascii_Range;
 
+   --  The octets of a slice are the octets between its bounds, byte for byte:
+   --  "café ✓" is c a f C3 A9 20 E2 9C 93 (six code points, nine octets).
+   procedure Test_Utf_8_Octets_Round_Trip (T : in out Slice_Test) is
+      --@covers none: llr_8_parse.68 (octet slice between scalar bounds) is verified by proof only; no test clause
+      pragma Unreferenced (T);
+      Text             : constant String :=
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & " "
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
+      Accent_And_Check : constant String :=
+        Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & " "
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
+      Check_Mark       : constant String := Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#);
+   begin
+      Assert (Slices.Slice (Text, 1, 6) = Text, "the whole token gives its own octets");
+      Assert (Slices.Slice (Text, 4, 6) = Accent_And_Check, "the accent through the check mark keeps its octets");
+      Assert (Slices.Slice (Text, 6, 6) = Check_Mark, "the check mark alone keeps its three octets");
+      Assert
+        (Slices.Slice (Text, 4, 4) = Character'Val (16#C3#) & Character'Val (16#A9#),
+         "the accent alone keeps its two octets");
+   end Test_Utf_8_Octets_Round_Trip;
+
    package Caller is new AUnit.Test_Caller (Slice_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -104,6 +133,8 @@ package body Aclida_Code_Point_Slice_Tests is
       Result.Add_Test
         (Caller.Create ("KI-046: code-point slice, clamp and out of range", Test_Clamp_And_Out_Of_Range'Access));
       Result.Add_Test (Caller.Create ("KI-046: code-point slice, ASCII range", Test_Ascii_Range'Access));
+      Result.Add_Test
+        (Caller.Create ("KI-046: code-point slice, UTF-8 octets round trip", Test_Utf_8_Octets_Round_Trip'Access));
       return Result;
    end Suite;
 

@@ -4771,7 +4771,9 @@ package body Aclida.CLI.Commands.Root_Command is
       Whole : constant String_Type := To_String_Type (Current_Run.Argv.Element (Loc.Arg + 1));
    begin
       --  The code-point slice (KI-046 L6): a byte slice would cut multibyte text.
-      return Aclida.CLI.Code_Point_Slice.Slice (Whole, Loc.First, Loc.Last);
+      return
+        To_String_Type
+          (Aclida.CLI.Code_Point_Slice.Slice (Aclida.CLI.Text_Seam.To_UTF_8_Text (Whole), Loc.First, Loc.Last));
    end Loc_Text;
 
    --  True for a spelling of the long form ("--name", "--no-name").
@@ -9112,7 +9114,10 @@ package body Aclida.CLI.Commands.Root_Command is
                            Whole : constant String_Type := Aclida.CLI.Text_Seam.Element_Text (Args_Vector, Loc.Arg);
                         begin
                            --  The code-point slice (KI-046 L6; see Loc_Text).
-                           return Aclida.CLI.Code_Point_Slice.Slice (Whole, Loc.First, Loc.Last);
+                           return
+                             To_String_Type
+                               (Aclida.CLI.Code_Point_Slice.Slice
+                                  (Aclida.CLI.Text_Seam.To_UTF_8_Text (Whole), Loc.First, Loc.Last));
                         end Token_Text;
                      begin
                         for K in 2 .. Cmd.Path_Length (Resolution.Path) loop

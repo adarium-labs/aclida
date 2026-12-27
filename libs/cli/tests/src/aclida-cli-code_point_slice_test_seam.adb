@@ -12,7 +12,7 @@ package body Aclida.CLI.Code_Point_Slice_Test_Seam
   with SPARK_Mode => Off
 is
 
-   function Slice (Whole : String_Type; First, Last : Natural) return String_Type is
+   function Slice (Whole : Aclida.UTF_8.UTF_8_String; First, Last : Natural) return Aclida.UTF_8.UTF_8_String is
    begin
       return Aclida.CLI.Code_Point_Slice.Slice (Whole, First, Last);
    end Slice;

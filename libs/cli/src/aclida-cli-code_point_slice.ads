@@ -21,7 +21,7 @@
 --  seam Aclida.CLI.Code_Point_Slice_Test_Seam (tests/src, not shipped), the
 --  pattern of Aclida.CLI.Help.Builder.Test_Seam.
 --
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 
 private package Aclida.CLI.Code_Point_Slice
   with SPARK_Mode => Off
@@ -29,6 +29,6 @@ is
 
    --  The code points First .. Last of Whole, or Whole itself when First is 0
    --  or past the end of Whole.  Last below First gives the empty string.
-   function Slice (Whole : String_Type; First, Last : Natural) return String_Type;
+   function Slice (Whole : Aclida.UTF_8.UTF_8_String; First, Last : Natural) return Aclida.UTF_8.UTF_8_String;
 
 end Aclida.CLI.Code_Point_Slice;

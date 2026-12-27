@@ -13,13 +13,13 @@
 --  sits beside the unit, under Aclida.CLI, which the test project can name.
 --  The pattern is that of Aclida.CLI.Help.Builder.Test_Seam.
 
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 
 package Aclida.CLI.Code_Point_Slice_Test_Seam
   with SPARK_Mode => Off
 is
 
    --  Aclida.CLI.Code_Point_Slice.Slice, unchanged.
-   function Slice (Whole : String_Type; First, Last : Natural) return String_Type;
+   function Slice (Whole : Aclida.UTF_8.UTF_8_String; First, Last : Natural) return Aclida.UTF_8.UTF_8_String;
 
 end Aclida.CLI.Code_Point_Slice_Test_Seam;
