@@ -25,6 +25,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-049 | Shortcuts / collision | `shortcut add` accepts a token that is a real command name (`install`) | open, to fix before 1.0.0 |
 | KI-050 | Shortcuts / expansion tokens | `shortcut add <token> <expansion…>` reads an option-like word of the expansion as its own option | open, study then fix before 1.0.0 |
 | KI-051 | Runtime / `vss` memory | The `vss` suite exhausts the heap: each `Command_Registry` reserves 256 command slots and no registry is released | open: K1a and K1b done (registry and command vectors grow on demand); K0 and K2–K8 pending |
+| KI-052 | SPARK / proof scope | 72 `libs/cli` units (79 under `libs/*/src`) have no explicit `SPARK_Mode`: GNATprove analyses them partly or not at all, so the proof baseline understates the work left for 1.0.0 | open: plan by families decided 2026-12-27 (ratchet, U5e/U6 touched units, Track 3 after U7) |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -1311,3 +1312,63 @@ K2 identities and arena; K3 limited root with a separate legacy store; K4 handle
 generics, `Bind` and the run; K4c the pull overload of `Run` (human decision 2026-11-29,
 one-file quick start); K5 owned rule trees; K6 tests in 16 batches; K7 examples, guide
 and README; K8 removal of the legacy path, after which KI-051 is closed.
+
+## KI-052 — Units without an explicit `SPARK_Mode` are outside the proof scope
+
+**Status:** open. Plan decided by the human on 2026-12-27 (blind Astra opinion
+`62fb5253`): handle the units by families, no global `SPARK_Mode` change.
+
+**Symptom.** On `a5f1b62f`, 79 of the 405 files under `libs/*/src/` declare no
+`SPARK_Mode` at unit level: 72 of the 254 files of `libs/cli` (31 specs and 41
+package bodies), plus the specs `Aclida` (common), `Aclida.Layout`, the spec and
+body of `Aclida.Reflow` and of `Aclida.Style`, and the main procedure of docgen.
+No library instantiation is missing a mode. The pre-review MASKING check only
+requires an explicit mode on files added by a branch (`tools/pre_review.sh`), so
+the existing units are not checked.
+
+**Impact.** A package body without its own mode does not inherit the `On` of its
+spec: it is in mode Auto, and GNATprove analyses only the parts it can, or none.
+The 66 findings of `tools/proof_baseline/cli.txt` are real, but a baseline lists
+findings, not successes: even at 0 it does not show the 1.0.0 criterion
+(`libs/cli` proved, `Off` minimal, `docs/plans/2026-11-22-road-to-1.0.0.md`).
+Eight `libs/cli` bodies already have an `Off` spec (`Completion.Shells.Builtins`,
+`Diagnostics`, `Diagnostics.Rendering`, `I18n.Call_Sites`, `I18n.Parse_Messages`,
+`Recording`, `Rule_Witnesses`, `Translator_Failure`), so their body cannot be
+`On` while the spec stays `Off`; `Hooks` is a documented callback boundary
+(ADR-0042). Related: KI-039, T3-4.
+
+**Families (libs/cli, names without the `Aclida.CLI.` prefix).**
+
+- Spec and body: `Arguments`, `Commands.Root_Command`, `Completion`,
+  `Completion.{Engine,Install,Shells}`,
+  `Completion.Shells.{Arguments,Bash_Backend,Fish_Backend,Powershell_Backend,Zsh_Backend}`,
+  `Env_Diagnostics`, `Errors`, `I18n`, `Ingress_Rejection`, `Shortcuts`,
+  `Types.Numeric_Conversions`,
+  `Validation.{Concrete_Conditions,Concrete_Effects,Condition_Interface,Descriptions,Effect_Interface,Typed_Constraints,Typed_Relationships,Typed_Rules}`,
+  `Aclida.Defaults`.
+- Spec only: `Aclida.CLI`, `Commands`, `Types.Constrained`,
+  `Validation.Constraints`, `Value_Source`.
+- Body only: `Completion.Shells.{Builtins,Registry}`, `Diagnostics`,
+  `Diagnostics.Rendering`, `Hooks`, `I18n.{Call_Sites,Parse_Messages}`,
+  `Recording`, `Rule_Witnesses`, `Translator_Failure`,
+  `Types.Constrained.{Fixed_Point,Floats,Integers,Modular}.Internal`,
+  `Validation`.
+
+**Plan.**
+
+1. Tooling lot (before the U5e closing): a ratchet on the set of files without an
+   explicit mode, so that no new omission enters and the set only shrinks.
+2. U5e and U6: each lot sets the mode of the files it touches, in separate,
+   measured commits (`Root_Command`, `Hooks`, …); a mode change on `Aclida` or
+   `Aclida.CLI` is measured for its effect on the children first.
+3. Track 3, after U7: validation, completion, then the remaining mixed units.
+   `On` by default after review of the spec; operations that cannot be SPARK go
+   behind contracts, and `Off` is limited to those boundaries. Estimate 3 to 8
+   days of qualification, plus the new findings.
+
+Every baseline increase, every new `Off` boundary and its trust contract, every
+MASKING waiver and every coverage exemption is a human decision.
+
+**Closing measure.** No `libs/cli` unit without an explicit mode; a GNATprove
+report tied to the commit listing the analysed and excluded operations; no
+unproved check; each remaining `Off` boundary justified.
