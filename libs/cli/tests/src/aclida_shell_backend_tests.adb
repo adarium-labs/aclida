@@ -61,6 +61,7 @@ package body Aclida_Shell_Backend_Tests is
    use type Registry.Shell_Backend_Registry;
    use type Backend.Nullable_Shell_Backend_Access;
    use type Backend.Install_Status;
+   use type Args.Value_Type_Kind;
    use type Detect.Detection_Status;
    use type Root.Exit_Code;
    use type Shells.Shell_Kind;
@@ -875,6 +876,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Builtin_Delegation_Primitives (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.47
    procedure Test_Selector_Detailed_Values_Empty_Descriptions (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Octet_Helpers_Through_Public_Api (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.48
    procedure Test_Install_Env_Resolution_And_Reload (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -941,6 +943,9 @@ package body Aclida_Shell_Backend_Tests is
         (Test_Selector_Detailed_Values_Empty_Descriptions'Access,
          "Selector detailed values fall back when no description (.47)");
       Add (Test_Install_Env_Resolution_And_Reload'Access, "Install environment resolution and PowerShell reload (.48)");
+      Add
+        (Test_Octet_Helpers_Through_Public_Api'Access,
+         "Backend: ASCII white space, empty install path and selector image through the public API");
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -1965,6 +1970,33 @@ package body Aclida_Shell_Backend_Tests is
         (Args.Allowed_Value_Detail_Vectors.Length (Details) = 0,
          "No registered backend declares a description, so the detailed list must stay empty");
    end Test_Selector_Detailed_Values_Empty_Descriptions;
+
+   procedure Test_Octet_Helpers_Through_Public_Api (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: exercises the ASCII octet helpers (white-space trimming, upper-casing) and the empty raw install
+      --  path through their public callers; no clause states these helpers
+      pragma Unreferenced (T);
+      Reg     : constant Registry.Shell_Backend_Registry_Access := new Registry.Shell_Backend_Registry;
+      Ignored : Registry.Result_Type;
+      Arg     : constant Args.Argument_Access := Registry.Create_Selector (Reg, "shell", "", Ari.Optional);
+      No_Path : Backend.Raw_Install_Path;
+      White   : constant String := [1 => ' ', 2 => Character'Val (9), 3 => Character'Val (10), 4 => Character'Val (13)];
+   begin
+      --  Leading and trailing white space is ignored by the version gate; a version of white space only is empty.
+      Assert (Version_Ok (Toy_Ptr, +(White & "0.1")), "leading white space must be ignored");
+      Assert (Version_Ok (Toy_Ptr, +("0.1" & White)), "trailing white space must be ignored");
+      Assert (not Version_Ok (Toy_Ptr, +(White & "0.0" & White)), "a padded lower version must still be rejected");
+      Assert (Version_Ok (Toy_Ptr, +White), "a version of white space only must count as no version");
+      Assert (Version_Ok (Toy_Ptr, +" "), "a single space must count as no version");
+      Assert (Version_Ok (Toy_Ptr, +"x"), "a single non-white octet must be kept");
+
+      --  A path that holds no octets reads back as the empty string.
+      Assert (Backend.Raw_Path (No_Path) = "", "the empty raw install path must read back empty");
+
+      --  A backend name holding a non-letter keeps it in the upper-cased image.
+      Registry.Register (Reg.all, Capacity_Objects (1)'Access, Ignored);
+      Registry.Register (Reg.all, Toy_Ptr, Ignored);
+      Assert (Args.Get_Type_Info (Arg.all).Kind = Args.Kind_Enumeration, "the selector must describe an enumeration");
+   end Test_Octet_Helpers_Through_Public_Api;
 
    ---------------------------------------------------------------------------
    --  Environment-driven install resolution

@@ -32,6 +32,8 @@ package body Aclida_Unicode_Help_Tests is
    package Renderer renames Aclida.CLI.Help.Renderer;
    package Help renames Aclida.CLI.Help;
 
+   use type Help.Annotation_Kind;
+
    --  Non-ASCII UTF-8 sequences for the constructor-to-reader tests, encoded
    --  byte by byte like the ones below:
    --    U+00E9 e-acute (C3 A9), U+2192 rightwards arrow (E2 86 92),
@@ -125,6 +127,8 @@ package body Aclida_Unicode_Help_Tests is
    procedure Test_Definition_Columns_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Example_Utf8_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Annotation_Equality_By_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Make_Annotation_Every_Text_Kind (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Annotation_Equality_By_Variant (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Unicode_Help_Test_Case) return AUnit.Message_String is
@@ -162,6 +166,14 @@ package body Aclida_Unicode_Help_Tests is
         (T,
          (Test_Annotation_Equality_By_Text'Access,
           AUnit.Format ("Annotations of one variant are equal exactly when their texts are equal")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Make_Annotation_Every_Text_Kind'Access,
+          AUnit.Format ("Make_Annotation keeps the kind and the text of every text annotation kind")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Annotation_Equality_By_Variant'Access,
+          AUnit.Format ("Annotations_Equal compares kind, then every component of the variant")));
    end Register_Tests;
 
    procedure Test_Ellipsis_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -251,6 +263,71 @@ package body Aclida_Unicode_Help_Tests is
       Assert
         (not Help.Annotations_Equal (First, Other), "two text annotations of different UTF-8 text must not be equal");
    end Test_Annotation_Equality_By_Text;
+
+   procedure Test_Make_Annotation_Every_Text_Kind (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts only the constructor postcondition (kind and text kept) for each text kind; no clause
+      --  states the constructor contract
+      pragma Unreferenced (T);
+      Text : constant Aclida.UTF_8.UTF_8_String := "caf" & Acute_Bytes;
+   begin
+      for Kind in Help.Annotation_Kind loop
+         if Kind /= Help.Annot_Env and then Kind /= Help.Annot_Allowed_Values_Detailed then
+            declare
+               Item : constant Help.Annotation := Help.Make_Annotation (Kind, Text);
+            begin
+               Assert (Item.Kind = Kind, "Make_Annotation must keep the requested kind");
+               Assert (Help.Text_Of (Item) = Text, "Make_Annotation must keep the text");
+            end;
+         end if;
+      end loop;
+   end Test_Make_Annotation_Every_Text_Kind;
+
+   procedure Test_Annotation_Equality_By_Variant (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts only the equivalence rule of Annotations_Equal over the three variants; no clause states
+      --  the equality rule
+      pragma Unreferenced (T);
+      package AVD renames Args.Allowed_Value_Detail_Vectors;
+
+      Env      : constant Help.Annotation := Help.Make_Env_Annotation ("HOME", True, True, True);
+      Env_Same : constant Help.Annotation := Help.Make_Env_Annotation ("HOME", True, True, True);
+      Env_Name : constant Help.Annotation := Help.Make_Env_Annotation ("PATH", True, True, True);
+      Env_Sens : constant Help.Annotation := Help.Make_Env_Annotation ("HOME", False, True, True);
+      Env_Empt : constant Help.Annotation := Help.Make_Env_Annotation ("HOME", True, False, True);
+      Env_Hide : constant Help.Annotation := Help.Make_Env_Annotation ("HOME", True, True, False);
+
+      Short, Long, Other_Label, Other_Description : AVD.Vector;
+   begin
+      AVD.Append (Short, Args.Make_Allowed_Value_Detail ("a", "first"));
+      AVD.Append (Long, Args.Make_Allowed_Value_Detail ("a", "first"));
+      AVD.Append (Long, Args.Make_Allowed_Value_Detail ("b", "second"));
+      AVD.Append (Other_Label, Args.Make_Allowed_Value_Detail ("z", "first"));
+      AVD.Append (Other_Description, Args.Make_Allowed_Value_Detail ("a", "other"));
+
+      declare
+         Detailed       : constant Help.Annotation := (Kind => Help.Annot_Allowed_Values_Detailed, Details => Short);
+         Detailed_Same  : constant Help.Annotation := (Kind => Help.Annot_Allowed_Values_Detailed, Details => Short);
+         Detailed_Long  : constant Help.Annotation := (Kind => Help.Annot_Allowed_Values_Detailed, Details => Long);
+         Detailed_Label : constant Help.Annotation :=
+           (Kind => Help.Annot_Allowed_Values_Detailed, Details => Other_Label);
+         Detailed_Desc  : constant Help.Annotation :=
+           (Kind => Help.Annot_Allowed_Values_Detailed, Details => Other_Description);
+         Default_Text   : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Default_Value, "x");
+         Arity_Text     : constant Help.Annotation := Help.Make_Annotation (Help.Annot_Arity, "x");
+      begin
+         Assert (Help.Annotations_Equal (Env, Env_Same), "equal Env annotations must be equal");
+         Assert (not Help.Annotations_Equal (Env, Env_Name), "Env annotations of different names must differ");
+         Assert (not Help.Annotations_Equal (Env, Env_Sens), "Env annotations of different Is_Sensitive must differ");
+         Assert (not Help.Annotations_Equal (Env, Env_Empt), "Env annotations of different Allow_Empty must differ");
+         Assert (not Help.Annotations_Equal (Env, Env_Hide), "Env annotations of different Hide_Name must differ");
+         Assert (Help.Annotations_Equal (Detailed, Detailed_Same), "equal detail lists must be equal");
+         Assert (not Help.Annotations_Equal (Detailed, Detailed_Long), "detail lists of different length must differ");
+         Assert (not Help.Annotations_Equal (Detailed, Detailed_Label), "detail lists of different label must differ");
+         Assert
+           (not Help.Annotations_Equal (Detailed, Detailed_Desc), "detail lists of different description must differ");
+         Assert (not Help.Annotations_Equal (Default_Text, Arity_Text), "annotations of different kinds must differ");
+         Assert (not Help.Annotations_Equal (Env, Detailed), "an Env and a detailed annotation must differ");
+      end;
+   end Test_Annotation_Equality_By_Variant;
 
    ---------------------------------------------------------------------------
    --  Suite
