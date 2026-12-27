@@ -12,3 +12,7 @@
   dédié après TG, avec table événement → jobs avant/après ; réduit le coût CI de ces deux cas.
 - tools/i18n_extract : warnings de compilation préexistants (i18n_extract-pot.adb:126 -gnatwk ; i18n_extract-walk.adb:15
   ×2 -gnatwr, `Analysis` déjà visible), vus par TG6a, non corrigés (hors objectif).
+
+### Lot propriétaire de libs/cli/src (U5e ou suivant)
+- libs/cli/src/aclida-cli-conversion_boundary.adb:9 et .ads:17 : commentaires citant le scénario ACLIDA_CONVERSION_PROBE,
+  retiré par TG7 (ccbc0e0c) ; à corriger par le lot qui possède ces fichiers.

@@ -294,7 +294,22 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
 - TG6b codeur Haiku bd00f41e (archivé) : FAIT DÉMENTI — la baseline est déjà écrite normalisée (prove_diff.sh
   --update-baseline l.206→227 via prove_findings_normalise) ; last-run.txt brut voulu. Aucun code ; tests ee03f835,
   6b2956c5 (275 cas) ; commentaire i18n 21962cb1. Parent informé (règle : fait démenti après décision humaine) ;
-  sans réponse → backlog (réécriture baseline cli.txt au format normalisé = décision humaine). Terra r1 2591102e en cours.
+  A-TG-7 humain : réécrire cli.txt normalisé (diff + preuve d'équivalence au parent AVANT commit).
+  Terra r1 2591102e : DO NOT SHIP (refus TG6b = 1) P1 tools/ci/check_prove_flow.sh:76 compare capture normalisée à la
+  baseline BRUTE → faux NEW possibles dans `flow` (défaut préexistant). TG6c codeur Haiku b92989b0 : fix flow +
+  baseline cli.txt préparée NON commitée.
+- TG6c codeur b92989b0 (archivé) : F1 CONFIRMED → 613b450b (check_prove_flow via prove_baseline_findings ; 2 cas CPF,
+  échec prouvé sur l'ancienne version). cli.txt réécrit dans l'arbre (non suivi au commit) : sha256 avant fa94dca9…0b82,
+  après 687360d2…c4b9, 54+/54-, 66 findings, preuves (a)-(d) du codeur. Diff complet : /tmp/tg-cli-baseline.diff.
+  Terra r1 c09dac93 : 613b450b juste et complet (tous les comparateurs normalisent ; ancienne version 54 faux NEW) ;
+  équivalence multiset OK (66/66) ; DO NOT SHIP P1 : ordre de cli.txt ≠ sortie exacte de --update-baseline (refus
+  TG6c = 1). Fix Haiku d1ec390e (archivé) : régénéré par --update-baseline, sha256 après 396b4044…6489, cmp identique ;
+  Terra r2 567ed332 SHIPS (preuves refaites). Diff /tmp/tg-cli-baseline.diff (sha 8e35c768…) envoyé au parent pour
+  accord humain 2026-12-27 ; cli.txt NON commité en attendant.
+- TG7 codeur Haiku 905cfdd1 (archivé) → ccbc0e0c (sonde retirée, 8 fichiers git rm, aclida_cli.gpr/tests gpr, boundaries.md)
+  + acfce8c2 (local_gate tolère .serena/project.yml seul, avertissement, 4 cas ; AGENTS.md). test-cli 3349+13+3,
+  build_all_crates 7 crates, autotests 234/283. Premier test-cli OOM (gnat1 Killed) pendant un build U5e : relancé -j2.
+  Terra r1 b098e433 SHIPS 0 finding. TG7 oracle-passed (local).
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
