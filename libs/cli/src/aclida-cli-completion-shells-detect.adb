@@ -9,7 +9,6 @@
 --    @relation(FUNC-SHELL-009)
 
 with Aclida.CLI.Completion.Shells.Builtins;
-with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Completion.Shells.Ascii_Text;
 with Aclida.Containers.String_Vectors;
 with SPARK.Containers.Formal.Unbounded_Vectors;
