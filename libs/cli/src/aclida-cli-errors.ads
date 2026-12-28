@@ -34,8 +34,10 @@
 --    - FUNC-VAL-005: Contextual error messages with actionable suggestions @relation(FUNC-VAL-005)
 --
 --  Example:
---    Error : constant CLI_Error := Unknown_Command_Error
---      ("comit", (+"commit", +"checkout", +"cherry-pick"));
+--    Valid_Commands : Aclida.Containers.String_Vectors.Vector :=
+--      Aclida.Containers.String_Vectors.Empty_Vector (3);
+--    --  Append "commit", "checkout" and "cherry-pick" to Valid_Commands.
+--    Error : constant CLI_Error := Unknown_Command_Error ("comit", Valid_Commands);
 --    Put_Line (Format_Error (Error));
 --    --  Output: error: unknown command 'comit' (a similar name exists: 'commit')
 

@@ -21,7 +21,9 @@
 --    - FUNC-VAL-004: Typo correction using Damerau-Levenshtein distance @relation(FUNC-VAL-004)
 --
 --  Usage example:
---    Valid_Commands : constant String_Array := ("commit", "status", "push");
+--    Valid_Commands : Aclida.Containers.String_Vectors.Vector :=
+--      Aclida.Containers.String_Vectors.Empty_Vector (3);
+--    --  Append "commit", "status" and "push" to Valid_Commands (String_Vectors.Append).
 --    Suggestions : constant Suggestion_Array :=
 --      Suggest_Command ("comit", Valid_Commands);
 --    --  Returns: (("commit", 1), ...)

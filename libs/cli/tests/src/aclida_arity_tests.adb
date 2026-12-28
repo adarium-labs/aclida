@@ -1059,6 +1059,21 @@ package body Aclida_Arity_Tests is
       Assert (not Aclida.CLI.Arity.Split_Delimited_Fits (Positive'Last), "Positive'Last octets do not fit");
    end Test_Split_Delimited_Fits;
 
+   procedure Test_Append_Non_ASCII_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: Arity.Append stores the UTF-8 octets as given; no LLR clause names this storage property
+      pragma Unreferenced (T);
+      Accent : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Check  : constant String := Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#);
+      Cafe   : constant String := "caf" & Accent & " " & Check;
+      Values : Value_List := Empty_Value_List;
+   begin
+      Append (Values, Cafe);
+      Assert (Value_Count (Values) = 1, "one value is appended");
+      Assert
+        (Aclida.CLI.Arity.Get_Value (Values, 1) = Cafe,
+         "the appended non-ASCII value must keep its UTF-8 octets");
+   end Test_Append_Non_ASCII_Value;
+
    --  A host translation whose result holds non-ASCII text: "erreur : é" (C3 A9).
    function Accented_Translate (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Request);
@@ -1128,6 +1143,8 @@ package body Aclida_Arity_Tests is
         (T, (Test_High_Index_Bounds'Access, AUnit.Format ("splits of a raw value that ends at Positive'Last")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Split_Delimited_Fits'Access, AUnit.Format ("the split precondition excludes Positive'Last octets")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Append_Non_ASCII_Value'Access, AUnit.Format ("Append keeps the octets of a non-ASCII value")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
