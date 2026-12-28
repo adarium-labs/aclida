@@ -14,5 +14,5 @@ Décisions : notes.md (O-TG-1..8). Questions ouvertes : questions.md.
 | TG6 | Retrait R_Tr_Template_ST (i18n_extract), POT identique ; capture de preuve normalisée à l'écriture, aucune baseline (A-TG-3) | Haiku 6046643a (TG6a) | in-progress | 0 | |
 | TG6c | check_prove_flow normalisé (613b450b) + réécriture normalisée cli.txt (A-TG-7) | Haiku b92989b0, d1ec390e ; Terra r1 DNS, r2 SHIPS | in-progress (accord humain cli.txt) | 1 | 613b450b ; cli.txt non commité sha 396b4044 |
 | TG7 | Retrait probe_conversion_seam + libs/cli/probe + scénario aclida_cli.gpr + suffixes + réf. doc (A-TG-2), commit dédié, build + preuve VPS ; local_gate tolère .serena/project.yml signalé (A-TG-4) | Haiku 905cfdd1 ; Terra r1 SHIPS | oracle-passed (local) | 0 | |
-| TG8 | Clôture : closing complet + ci-local-fast au VPS, report.md, prêt à merger | runners Haiku | in-progress (pre-review après Q-TG-9) | 0 | closing b05a7d19 ; final 38841d87 |
+| TG8 | Clôture : closing complet + ci-local-fast au VPS, report.md, prêt à merger | runners Haiku | oracle-passed | 0 | closing b05a7d19 ; final 38841d87 ; pre-review 3f968964 (8bd759c7) |
 Clos sans code : U5b-6 (52ab9876), U5b-13 (O-TG-7), exemples alire/config (O-TG-7).

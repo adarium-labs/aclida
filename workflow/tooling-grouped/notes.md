@@ -240,6 +240,11 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   au parent. Aucun agent vivant. Prochaine action : à la réponse Q-TG-9 → A : runner pre-review avec
   PRE_REVIEW_ALLOW=MASKING sur la tête ; B : revert b34c69d9 + pre-review. Q-TG-12 : A par défaut. Merge/push : humain.
 
+- A-TG-9 = A, A-TG-12 = A (humain) ; merge + push approuvés, faits par le parent. pre-review avec dérogation :
+  run 3f96896404f443718f429fa403ca7257, state=ok gate_rc=0, HEAD testé 8bd759c7c6f294be0acc62f581c96edfaa4d919a ;
+  waiver MASKING (cli.txt seul) ; autotests 40/0 et 22/0 ; TREE, COMMITS (58), SPARK-MODE 79/79, TESTS, TRACE, FORMAT
+  PASS. Diff 8bd759c7..HEAD hors workflow : vide. LOT CLOS côté TG ; envoi au parent pour merge.
+
 ## Agents en vol
 - TG1 codeur Haiku 110903e8-2f86-4e63-a53d-51a1d0c434be : livré b9175c31 (gates 1-5 RC 0 ; check-spark-mode 79/79 PASS ;
   pre-review seul FAIL = TREE, liste non suivie). Gardé vivant pour le round de findings. Refus TG1 : 0.
