@@ -322,6 +322,17 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   suppression sur hôte) tranchées par consensus ma position + Codex aveugle + accord parent → « A-TG-n (délégué,
   consensus) » ; divergence → attendre le réveil. Merge/push : humain. À la fin du closing vert : préparer le message
   « prêt à merger » complet (tableau RC, SHA testé, diff SHA testé..tête) et prévenir le parent de la libération du VPS.
+- 2026-12-28 ALERTE parent : closing en cours, test-cli RC 2 : tools/check_truncation_config.sh (TG2) échoue au VPS,
+  copie figée `Alire_Host_Distro "debian"` vs générée "ubuntu" (dépendance à l'hôte, échouerait en CI aussi). Vert déjà :
+  build-*, check-client, e2e, 3 sondes, test. Closing laissé finir. Position (avant fix) : retirer Alire_Host_OS/Arch/
+  Distro de la copie (aucune source ne les lit, à prouver) + filtre nommé Alire_Host_* dans le contrôle ; test « ubuntu ».
+  = consigne parent. Fix codeur Haiku bcff7e3b (archivé) → 48651d5b (copie sans Alire_Host_* ; filtre nommé ; autotest
+  7 cas, ancienne version échoue sur ubuntu ; test-cli local RC 0). Refus TG2 = 1 (défaut de gate). Terra r2 0bda8aed SHIPS 0 finding
+  (macOS/aarch64 couvert par le filtre).
+- pre-review MASKING FAIL sur tools/proof_baseline/cli.txt (b34c69d9, baseline approuvée A-TG-8) → dérogation
+  PRE_REVIEW_ALLOW=MASKING = décision HUMAINE (hors délégation de nuit) : Q-TG-9 envoyée au parent 2026-12-28 (A
+  recommandé : dérogation justifiée par A-TG-8 ; B retirer b34c69d9). Re-run ciblé après closing : test-cli +
+  pre-review (+ rouges).
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).

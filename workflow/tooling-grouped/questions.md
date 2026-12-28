@@ -85,3 +85,8 @@ relais d'accord du parent.
 A-TG-8 — 2026-12-27 — humain (via parent 2ccd117a) : A — commit dédié « chore(tools): normalise the cli proof
 baseline » contenant SEULEMENT tools/proof_baseline/cli.txt, blob sha256
 396b4044d75a44137b0ede1954ff3afa2a16b4a490f707f4169c778734286489 (diff = /tmp/tg-cli-baseline.diff, 66 = 66).
+
+## Q-TG-9 — 2026-12-28 — orchestrateur TG — dérogation pre-review MASKING pour la baseline approuvée
+pre-review échoue (MASKING) sur tools/proof_baseline/cli.txt modifié par b34c69d9 (approuvé A-TG-8). A (recommandé)
+`pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING` au re-run, justifié par A-TG-8 (précédent U5b a7d7e16b) ; B retirer
+b34c69d9 du lot. Exemption = humain seulement (hors délégation de nuit). Envoyée au parent.
