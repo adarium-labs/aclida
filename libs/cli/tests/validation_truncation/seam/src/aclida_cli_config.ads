@@ -10,12 +10,6 @@ package Aclida_Cli_Config is
    Crate_Version : constant String := "0.1.0-dev";
    Crate_Name    : constant String := "aclida_cli";
 
-   Alire_Host_OS : constant String := "linux";
-
-   Alire_Host_Arch : constant String := "x86_64";
-
-   Alire_Host_Distro : constant String := "debian";
-
    Max_Path_Depth_First : constant := 1;
    Max_Path_Depth_Last  : constant := 128;
    Max_Path_Depth       : constant := 16;

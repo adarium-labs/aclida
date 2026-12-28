@@ -101,7 +101,7 @@ TEST_CRATES := $(CLI_TEST_CRATES) \
 # Test crates `test` builds and runs.
 ALL_TEST_CRATES := $(TEST_CRATES)
 
-.PHONY: test-cli run-test-crates check-truncation-config
+.PHONY: test-cli run-test-crates check-truncation-config test-check-truncation-config
 .PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review check-spark-mode test-spark-mode-ratchet test-prove-tools test-prove-cold test-run-detached check-client check-readme-example check-unicode-version \
         test-build-all-crates \
         ci-local-fast ci-local-full ci-local-plan remote-gate remote-gate-wait local-gate-wait \
@@ -274,7 +274,11 @@ run-test-crates:
 
 # The validation_truncation configuration copy must be the generated one with one substitution (A-U5b-53-15).
 check-truncation-config:
+	bash tools/test_check_truncation_config.sh
 	bash tools/check_truncation_config.sh
+
+test-check-truncation-config: ## Self-test of tools/check_truncation_config.sh (throw-away trees; no Ada build)
+	bash tools/test_check_truncation_config.sh
 
 e2e: ## Run the bbt end-to-end scenarios (tools/run_e2e.sh; E2E_ARGS)
 	tools/run_e2e.sh $(E2E_ARGS)
