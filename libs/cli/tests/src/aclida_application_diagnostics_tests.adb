@@ -39,6 +39,21 @@ package body Aclida_Application_Diagnostics_Tests is
       Aclida.CLI.Context.Report_Error (Context, Args.Argument_Access (Port), "port 80 is reserved");
    end Report_Port_Handler;
 
+   --  "café ✓", as UTF-8 octets
+   NON_ASCII_MESSAGE : constant String :=
+     "caf"
+     & Character'Val (16#C3#)
+     & Character'Val (16#A9#)
+     & " "
+     & Character'Val (16#E2#)
+     & Character'Val (16#9C#)
+     & Character'Val (16#93#);
+
+   procedure Report_Non_ASCII_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
+   begin
+      Aclida.CLI.Context.Report_Error (Context, Args.Argument_Access (Port), NON_ASCII_MESSAGE);
+   end Report_Non_ASCII_Handler;
+
    procedure Set_Error_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
    begin
       Aclida.CLI.Context.Set_Error (Context, "the service did not start");
@@ -170,6 +185,26 @@ package body Aclida_Application_Diagnostics_Tests is
       end;
    end Test_Report_Error;
 
+   --  FUNC-DIAG-009 AC1: a non-ASCII message is reported with its exact octets
+   procedure Test_Report_Error_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.9
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+   begin
+      Port := Args.Nullable_Argument_Access (String_Args.Create_Option (Long_Name => "port", Description => "port"));
+      Root.Add_Option (App, Args.Argument_Access (Port));
+      Root.Set_Handler (App, Report_Non_ASCII_Handler'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--port 80");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "an application error exits 2, got" & Run.Code'Image);
+         Assert_Text
+           (Run.Stderr,
+            "error: " & NON_ASCII_MESSAGE & LF & "  |" & LF & "  | app --port 80" & LF & "  |     ------ ^^" & LF,
+            "Report_Error, non-ASCII message");
+      end;
+   end Test_Report_Error_Non_ASCII;
+
    --  A Set_Error message is a diagnostic without span, its exit code kept
    procedure Test_Set_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_3_hooks.6
@@ -267,6 +302,7 @@ package body Aclida_Application_Diagnostics_Tests is
       use AUnit.Test_Cases.Registration;
    begin
       Register_Routine (T, Test_Report_Error'Access, "Report_Error on a captured handle (DIAG-009 AC1)");
+      Register_Routine (T, Test_Report_Error_Non_ASCII'Access, "Report_Error with a non-ASCII message (DIAG-009 AC1)");
       Register_Routine (T, Test_Set_Error'Access, "Set_Error message as a diagnostic");
       Register_Routine (T, Test_Deprecated_Option'Access, "Deprecated option warning (DIAG-012)");
       Register_Routine (T, Test_Hooks_Dispatched'Access, "Hook points dispatched, finalize on all paths (HOOK-006)");
