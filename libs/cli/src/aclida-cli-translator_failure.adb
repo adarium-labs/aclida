@@ -80,10 +80,11 @@ package body Aclida.CLI.Translator_Failure is
    end Lowered;
 
    --  The first place at or after Start where Value occurs in Text (both with lower bound 1), 0 when
-   --  there is none or Value is empty.  The last place tried is tested by subtraction.
+   --  there is none.  Value is never empty: Add_Sensitive_Value keeps only the non-empty values.
+   --  The last place tried is tested by subtraction.
    function Index_From (Text : String; Value : String; Start : Positive) return Natural is
    begin
-      if Value'Length = 0 or else Value'Length > Text'Length then
+      if Value'Length > Text'Length then
          return 0;
       end if;
       for Place in Start .. Text'Length - Value'Length + 1 loop
