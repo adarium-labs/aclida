@@ -1050,6 +1050,15 @@ package body Aclida_Arity_Tests is
       Assert (Aclida.CLI.Arity.Get_Value (Last_Values, 2) = "b", "the last value is kept");
    end Test_High_Index_Bounds;
 
+   procedure Test_Split_Delimited_Fits (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: representability bound of the Split_Delimited precondition (a public predicate, A-U5e-14)
+      pragma Unreferenced (T);
+   begin
+      Assert (Aclida.CLI.Arity.Split_Delimited_Fits (0), "an empty value fits");
+      Assert (Aclida.CLI.Arity.Split_Delimited_Fits (Positive'Last - 1), "Positive'Last - 1 octets fit");
+      Assert (not Aclida.CLI.Arity.Split_Delimited_Fits (Positive'Last), "Positive'Last octets do not fit");
+   end Test_Split_Delimited_Fits;
+
    --  A host translation whose result holds non-ASCII text: "erreur : é" (C3 A9).
    function Accented_Translate (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Request);
@@ -1117,6 +1126,8 @@ package body Aclida_Arity_Tests is
         (T, (Test_Field_Equality'Access, AUnit.Format ("fields are equal by text and span")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_High_Index_Bounds'Access, AUnit.Format ("splits of a raw value that ends at Positive'Last")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Split_Delimited_Fits'Access, AUnit.Format ("the split precondition excludes Positive'Last octets")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

@@ -427,6 +427,14 @@ is
       Truncated : Boolean := False;
    end record;
 
+   --  Predicate of the precondition of Split_Delimited: True when a raw value of Length octets can be split
+   --  without overflow.  The code points of a value number at most its octets, and the number of the field
+   --  that follows a final delimiter is the code point count plus one, so Length = Positive'Last overflows.
+   --  @param Length The length of the raw value, in octets
+   --  @return Length < Positive'Last
+   function Split_Delimited_Fits (Length : Natural) return Boolean
+   is (Length < Positive'Last);
+
    --  Splits Raw on every character of Delimiters, keeping the first Limit
    --  fields (Limit = Positive'Last keeps all).  One whole-value conversion of
    --  Raw; a field is converted only when it is kept.  Spans are code points.
@@ -442,7 +450,7 @@ is
       function Split_Delimited
         (Raw : Aclida.UTF_8.UTF_8_String; Delimiters : Aclida.UTF_8.UTF_8_String; Limit : Positive)
          return Delimited_Split
-      with SPARK_Mode => Off;
+      with SPARK_Mode => Off, Pre => Split_Delimited_Fits (Raw'Length);
 
       --  Validates a value list against an arity specification.
       function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result
