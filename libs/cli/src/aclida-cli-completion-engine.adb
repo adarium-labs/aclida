@@ -46,7 +46,8 @@ package body Aclida.CLI.Completion.Engine is
    renames Aclida.UTF_8_Storage.Value;
 
    function Starts_With (Text, Prefix : Aclida.UTF_8.UTF_8_String) return Boolean
-   is (Text'Length >= Prefix'Length and then Text (Text'First .. Text'First + Prefix'Length - 1) = Prefix);
+   is (Prefix'Length = 0
+       or else (Text'Length >= Prefix'Length and then Text (Text'First .. Text'First + (Prefix'Length - 1)) = Prefix));
 
    --  The UTF-8 text of a run of code points (the scalar values of Run).
    function Encode_Run (Run : Wide_Wide_String) return Aclida.UTF_8.UTF_8_String is
