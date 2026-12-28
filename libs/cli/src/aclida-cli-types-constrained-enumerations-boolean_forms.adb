@@ -256,14 +256,14 @@ is
    begin
       return
         I18n_Calls.Tr_Template
-                (Msgid   => "value '{0}' is not one of the allowed values: {1}",
-                 Ctxt    => "error",
-                 Params  =>
-                   [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Value)),
-                    I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Allowed))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     ("value '" & Value & "' is not one of the allowed values: " & Allowed));
+          (Msgid   => "value '{0}' is not one of the allowed values: {1}",
+           Ctxt    => "error",
+           Params  =>
+             [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Value)),
+              I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Allowed))],
+           Default =>
+             Aclida.CLI.Text_Seam.Message_Text_Of
+               ("value '" & Value & "' is not one of the allowed values: " & Allowed));
    end Invalid_Message;
 
    ---------------------------------------------------------------------------

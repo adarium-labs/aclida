@@ -324,8 +324,13 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --@covers none: Parse_Results.Failure is a result constructor with no LLR clause
       pragma Unreferenced (T);
       CAFE_CHECK : constant String :=
-        "caf" & Character'Val (16#C3#) & Character'Val (16#A9#) & ' '
-        & Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#);
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & ' '
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
       Failed     : constant Port_Args.Parse_Result := Port_Args.Integer_Parse_Results.Failure (CAFE_CHECK);
    begin
       Assert (Port_Args.Integer_Parse_Results.Impl.Is_Failure (Failed), "the result is a failure");

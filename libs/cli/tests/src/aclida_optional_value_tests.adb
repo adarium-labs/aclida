@@ -308,9 +308,7 @@ package body Aclida_Optional_Value_Tests is
       Assert (Args.Implicit_Count (A) = 1, "029 A: one implicit value");
       Assert (Args.Get_Implicit_Value (A, 1) = "x", "029 A: the implicit value is 'x'");
       Assert (Args.Get_Default_Hint (A) = "the user name", "029 A / HELP-020: the default hint is stored verbatim");
-      Assert
-        (Args.Get_Default_Display (A) = "the user name",
-         "029 A / HELP-020: the display falls back to the hint");
+      Assert (Args.Get_Default_Display (A) = "the user name", "029 A / HELP-020: the display falls back to the hint");
       --  B
       Assert (Args.Is_Optional_Value (B) and then Args.Implicit_Count (B) = 1, "029 B: one implicit value");
       Assert (Args.Get_Implicit_Value (B, 1) = "x", "029 B: the implicit value is 'x'");
@@ -475,12 +473,9 @@ package body Aclida_Optional_Value_Tests is
       Plain : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "plain");
       Pos   : constant Args.Argument_Access := New_Pos ("word");
    begin
-      Assert
-        (Args.Get_Implicit_Value_As_String (New_Color) = Color_Args.Representation_Of (Always),
-         "one value");
+      Assert (Args.Get_Implicit_Value_As_String (New_Color) = Color_Args.Representation_Of (Always), "one value");
       Assert (Args.Get_Implicit_Value_As_String (Tags) = "a,b", "two values joined with ','");
-      Assert
-        (Args.Get_Implicit_Value_As_String (Multi) = "a;b", "joined with the canonical delimiter ';'");
+      Assert (Args.Get_Implicit_Value_As_String (Multi) = "a;b", "joined with the canonical delimiter ';'");
       Assert (not Args.Is_Optional_Value (Plain), "Create_Option is not an optional-value option");
       Assert (Args.Implicit_Count (Plain) = 0, "Create_Option: no implicit value");
       Assert (Args.Get_Implicit_Value_As_String (Plain) = "", "Create_Option: '' (none)");
@@ -510,8 +505,7 @@ package body Aclida_Optional_Value_Tests is
         (Args.Get_Implicit_Value_As_String (Delimited) = "a,b",
          "two values with a declared delimiter are accepted and joined");
       Args.Set_Optional_Value (Args.Option'Class (Bare.all), Text_Values ("a"));
-      Assert
-        (Args.Get_Implicit_Value_As_String (Bare) = "a", "one value without a delimiter is accepted");
+      Assert (Args.Get_Implicit_Value_As_String (Bare) = "a", "one value without a delimiter is accepted");
       begin
          Args.Set_Optional_Value (Args.Option'Class (Bare.all), Text_Values ("a", "b"));
       exception
@@ -586,8 +580,13 @@ package body Aclida_Optional_Value_Tests is
       --@covers llr_12_help.19 llr_8_parse.45
       pragma Unreferenced (T);
       CAFE_CHECK : constant String :=
-        "caf" & Character'Val (16#C3#) & Character'Val (16#A9#) & ' '
-        & Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#);
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & ' '
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
       Hinted     : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
           (Long_Name => "name", Implicit_Value => +CAFE_CHECK, Default_Hint => Args.Hint (CAFE_CHECK));

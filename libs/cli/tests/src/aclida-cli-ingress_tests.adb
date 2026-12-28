@@ -148,21 +148,25 @@ package body Aclida.CLI.Ingress_Tests is
       Limit_Nine : constant Natural := Same (9);
    begin
       Assert
-        (Aclida.Conversion.Integer_Results.Is_Failure
-           (Ingress.Cursor_Value ("1234567890", Limit_Nine)),
+        (Aclida.Conversion.Integer_Results.Is_Failure (Ingress.Cursor_Value ("1234567890", Limit_Nine)),
          "10 octets against 9: a failure, the default cursor is kept");
       Assert
         (Aclida.Conversion.Integer_Results.Get_Value (Ingress.Cursor_Value ("3", Limit_Nine)) = 3,
          "a value within the limit parses: 3");
       Assert
-        (Aclida.Conversion.Integer_Results.Get_Value (Ingress.Cursor_Value ("123456789", Limit_Nine))
-         = 123456789,
+        (Aclida.Conversion.Integer_Results.Get_Value (Ingress.Cursor_Value ("123456789", Limit_Nine)) = 123456789,
          "9 octets against 9 parse: 123456789");
       declare
          CAFE_CHECK : constant String :=
-           "caf" & Character'Val (16#C3#) & Character'Val (16#A9#) & ' '
-           & Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#);
-         Outcome    : constant Aclida.Conversion.Integer_Results.Result := Ingress.Cursor_Value (CAFE_CHECK, Ingress.Argv_Limit);
+           "caf"
+           & Character'Val (16#C3#)
+           & Character'Val (16#A9#)
+           & ' '
+           & Character'Val (16#E2#)
+           & Character'Val (16#9C#)
+           & Character'Val (16#93#);
+         Outcome    : constant Aclida.Conversion.Integer_Results.Result :=
+           Ingress.Cursor_Value (CAFE_CHECK, Ingress.Argv_Limit);
          Message    : constant String := Aclida.Errors.Message (Aclida.Conversion.Integer_Results.Get_Error (Outcome));
       begin
          Assert (Aclida.Conversion.Integer_Results.Is_Failure (Outcome), "a non-numeric text is a failure");

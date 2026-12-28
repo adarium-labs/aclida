@@ -29,14 +29,14 @@ is
    begin
       return
         I18n_Calls.Tr_Template
-                (Msgid   => "value '{0}' is not one of the allowed values: {1}",
-                 Ctxt    => "error",
-                 Params  =>
-                   [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Value)),
-                    I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Allowed))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     ("value '" & Value & "' is not one of the allowed values: " & Allowed));
+          (Msgid   => "value '{0}' is not one of the allowed values: {1}",
+           Ctxt    => "error",
+           Params  =>
+             [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Value)),
+              I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Allowed))],
+           Default =>
+             Aclida.CLI.Text_Seam.Message_Text_Of
+               ("value '" & Value & "' is not one of the allowed values: " & Allowed));
    end Invalid_Enum_Message;
 
    ---------------------------------------------------------------------------
@@ -56,8 +56,7 @@ is
       Ingress : Boolean;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    is
-      Lower      : constant Aclida.UTF_8.UTF_8_String :=
-        Aclida.UTF_8.Case_Mapping.Simple_Lower (Value);
+      Lower      : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8.Case_Mapping.Simple_Lower (Value);
       Translated : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored (Value);
    begin
       if Arg.Numeric_Enabled and then (Lower = "1" or else Lower = "0") then

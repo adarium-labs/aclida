@@ -137,7 +137,8 @@ is
 
    function Matches_Representation (Input : Aclida.UTF_8.UTF_8_String; Value : T) return Boolean is
    begin
-      return Aclida.UTF_8.Case_Mapping.Simple_Lower (Input)
+      return
+        Aclida.UTF_8.Case_Mapping.Simple_Lower (Input)
         = Aclida.UTF_8.Case_Mapping.Simple_Lower (Representation_Of (Value));
    end Matches_Representation;
 
@@ -220,8 +221,7 @@ is
    end Parse_Enum_Value;
 
    procedure Find_Registered_Alias (Value : Aclida.UTF_8.UTF_8_String; Found : out Boolean; Target : out T) is
-      Key : constant Aclida.UTF_8.UTF_8_String :=
-        Aclida.UTF_8.Case_Mapping.Simple_Lower (Value);
+      Key : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8.Case_Mapping.Simple_Lower (Value);
    begin
       Found := Alias_Maps.Contains (Alias_Map, Storage.To_Stored (Key));
       if Found then
@@ -1125,18 +1125,17 @@ is
    begin
       return
         I18n_Calls.Tr_Template
-                (Msgid   => "value '{0}' is not one of the allowed values: {1}",
-                 Ctxt    => "error",
-                 Params  =>
-                   [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Input)),
-                    I18n_Calls.To_Param
-                      (Aclida.CLI.Text_Seam.Message_Text_Of (Valid_Values_Description (Quoted => True)))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     ("value '"
-                      & Input
-                      & "' is not one of the allowed values: "
-                      & Valid_Values_Description (Quoted => True)));
+          (Msgid   => "value '{0}' is not one of the allowed values: {1}",
+           Ctxt    => "error",
+           Params  =>
+             [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Input)),
+              I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Valid_Values_Description (Quoted => True)))],
+           Default =>
+             Aclida.CLI.Text_Seam.Message_Text_Of
+               ("value '"
+                & Input
+                & "' is not one of the allowed values: "
+                & Valid_Values_Description (Quoted => True)));
    end Format_Invalid_Value_Error;
 
    ---------------------------------------------------------------------------
@@ -1484,8 +1483,7 @@ is
    procedure Add_Alias_For (Entity : Aclida.CLI.Arguments.Argument_Access; Value : T; Alias : Aclida.UTF_8.UTF_8_String)
    is
       pragma Unreferenced (Entity);
-      Key : constant Aclida.UTF_8.UTF_8_String :=
-        Aclida.UTF_8.Case_Mapping.Simple_Lower (Alias);
+      Key : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8.Case_Mapping.Simple_Lower (Alias);
    begin
       if Alias_Maps.Contains (Alias_Map, Storage.To_Stored (Key)) then
          if Alias_Maps.Element (Alias_Map, Storage.To_Stored (Key)) /= Value then
