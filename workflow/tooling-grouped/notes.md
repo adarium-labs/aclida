@@ -378,7 +378,11 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   dans la recette avant pre_review.sh, capture + trap, fixture avec autotests STUB. Sonnet neuf (fix r3). Prochain
   refus → Opus 5.5 (dernier essai) ; cadre de revue posé au round suivant (nature, limites acceptées).
   Sonnet c1117b5f (archivé) → c67b13fe : variable supprimée ; tools/run_quiet_selftest.sh (mktemp + trap) ; recette
-  séquentielle `|| exit $$?` ; fixture avec stubs (STUB_RC) ; test_pre_review 158. Terra r4 (cadre posé).
+  séquentielle `|| exit $$?` ; fixture avec stubs (STUB_RC) ; test_pre_review 158. Terra r4 75737209 SHIPS 0 finding.
+  Tâche « autotests dans pre-review » : 3 refus (Haiku 2, Sonnet 1), close.
+- Reste : ci-local-fast (runner 4845ab4a, tête 0e057d68 : valide le staging act) ; la cible test-ci-plan a changé
+  depuis (c67b13fe, appelée par le job CI text-io-gates) → ci-local-fast FINAL sur la tête + pre-review avec
+  dérogation (Q-TG-9, humain) avant « prêt à merger ».
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
