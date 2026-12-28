@@ -381,17 +381,8 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       use type Shell_Detect.Detection_Status;
       use type Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access;
 
-      function Raw_Vector (Item : String) return Aclida.CLI.Native_Vectors.Vector is
-         Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
-      begin
-         if Item'Length > 0 then
-            Aclida.CLI.Native_Vectors.Append (Result, Item);
-         end if;
-         return Result;
-      end Raw_Vector;
-
       function Binding (Name : String; Value : Aclida.UTF_8.UTF_8_String) return Shell_Detect.Env_Binding
-      is (Shell_Detect.Env_Binding'(Name => Raw_Vector (Name), Value => Raw_Vector (Value)));
+      is (Shell_Detect.Make_Env_Binding (Name, Value));
 
       Registry : constant Shell_Registry.Shell_Backend_Registry_Access := new Shell_Registry.Shell_Backend_Registry;
       Ignored  : Shell_Registry.Result_Type;
@@ -411,11 +402,12 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       begin
          Assert (Oversized_Text = "", "an oversized value is read as the empty text");
          Assert
-           (Next_Rule.Status = Shell_Detect.Detected
-            and then Next_Rule.Backend = Shell_Builtins.Backend (Aclida.CLI.Completion.Shells.Bash),
+           (Shell_Detect.Status_Of (Next_Rule) = Shell_Detect.Detected
+            and then Shell_Detect.Backend_Of (Next_Rule) = Shell_Builtins.Backend (Aclida.CLI.Completion.Shells.Bash),
             "an oversized ZSH_VERSION is skipped for BASH_VERSION");
          Assert
-           (None_Left.Status = Shell_Detect.Not_Detected and then None_Left.Backend = null,
+           (Shell_Detect.Status_Of (None_Left) = Shell_Detect.Not_Detected
+            and then Shell_Detect.Backend_Of (None_Left) = null,
             "when every variable is oversized, no shell is detected");
       end;
       Clear_All;

@@ -27,7 +27,6 @@ with Aclida.CLI.Completion.Shells.Detect;
 with Aclida.CLI.Completion.Shells.Registry;
 with Aclida.CLI.Completion.Install;
 with Ada.Containers;
-with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Completion.Shells.Bash_Backend;
 with Aclida.CLI.Completion.Shells.Zsh_Backend;
 with Aclida.CLI.Completion.Shells.Fish_Backend;
@@ -182,23 +181,10 @@ package body Aclida_Completion_Tests is
 
    --  One environment binding for the pure shell-detection core (both parts
    --  of the binding are ASCII probe names/observations).
-   --  The raw octets of a detection or binding component: none or one element of a raw-octet vector.
    use type Ada.Containers.Count_Type;
 
-   function Octets (Item : Aclida.CLI.Native_Vectors.Vector) return String
-   is (if Aclida.CLI.Native_Vectors.Length (Item) = 0 then "" else Aclida.CLI.Native_Vectors.Element (Item, 1));
-
-   function Raw_Vector (Item : String) return Aclida.CLI.Native_Vectors.Vector is
-      Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
-   begin
-      if Item'Length > 0 then
-         Aclida.CLI.Native_Vectors.Append (Result, Item);
-      end if;
-      return Result;
-   end Raw_Vector;
-
    function E (Var_Name : String; Env_Value : String) return Shell_Detect.Env_Binding
-   is (Shell_Detect.Env_Binding'(Name => Raw_Vector (Var_Name), Value => Raw_Vector (Env_Value)));
+   is (Shell_Detect.Make_Env_Binding (Var_Name, Env_Value));
 
    --  Populate a caller-owned registry with the four built-ins, in the fixed
    --  catalog order; used to feed the registry-driven detection core.
@@ -3218,9 +3204,10 @@ package body Aclida_Completion_Tests is
       Detection : constant Shell_Detect.Shell_Detection :=
         Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9")));
    begin
-      Assert (Detection.Status = Shell_Detect.Detected, "ZSH_VERSION must detect zsh");
-      Assert (Detection.Backend = Builtins.Backend (Shells.Zsh), "ZSH_VERSION must detect the Zsh kind");
-      Assert (Octets (Detection.Version)'Length > 0, "Detected zsh must carry its version");
+      Assert (Shell_Detect.Status_Of (Detection) = Shell_Detect.Detected, "ZSH_VERSION must detect zsh");
+      Assert
+        (Shell_Detect.Backend_Of (Detection) = Builtins.Backend (Shells.Zsh), "ZSH_VERSION must detect the Zsh kind");
+      Assert (Shell_Detect.Version_Of (Detection)'Length > 0, "Detected zsh must carry its version");
    end Test_Detect_Via_Zsh_Version;
 
    --  @relation(FUNC-SHELL-016)
@@ -3230,8 +3217,10 @@ package body Aclida_Completion_Tests is
       Detection : constant Shell_Detect.Shell_Detection :=
         Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "5.2.15(1)-release")));
    begin
-      Assert (Detection.Status = Shell_Detect.Detected, "BASH_VERSION must detect bash");
-      Assert (Detection.Backend = Builtins.Backend (Shells.Bash), "BASH_VERSION must detect the Bash kind");
+      Assert (Shell_Detect.Status_Of (Detection) = Shell_Detect.Detected, "BASH_VERSION must detect bash");
+      Assert
+        (Shell_Detect.Backend_Of (Detection) = Builtins.Backend (Shells.Bash),
+         "BASH_VERSION must detect the Bash kind");
    end Test_Detect_Via_Bash_Version;
 
    --  @relation(FUNC-SHELL-016)
@@ -3243,10 +3232,13 @@ package body Aclida_Completion_Tests is
       Legacy : constant Shell_Detect.Shell_Detection :=
         Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("version", "3.6.4")));
    begin
-      Assert (Modern.Status = Shell_Detect.Detected, "FISH_VERSION must detect fish");
-      Assert (Modern.Backend = Builtins.Backend (Shells.Fish), "FISH_VERSION must detect the Fish kind");
-      Assert (Legacy.Status = Shell_Detect.Detected, "Legacy fish $version must detect fish");
-      Assert (Legacy.Backend = Builtins.Backend (Shells.Fish), "Legacy fish $version must detect the Fish kind");
+      Assert (Shell_Detect.Status_Of (Modern) = Shell_Detect.Detected, "FISH_VERSION must detect fish");
+      Assert
+        (Shell_Detect.Backend_Of (Modern) = Builtins.Backend (Shells.Fish), "FISH_VERSION must detect the Fish kind");
+      Assert (Shell_Detect.Status_Of (Legacy) = Shell_Detect.Detected, "Legacy fish $version must detect fish");
+      Assert
+        (Shell_Detect.Backend_Of (Legacy) = Builtins.Backend (Shells.Fish),
+         "Legacy fish $version must detect the Fish kind");
    end Test_Detect_Via_Fish_Versions;
 
    --  @relation(FUNC-SHELL-016)
@@ -3260,9 +3252,12 @@ package body Aclida_Completion_Tests is
         Detect_From_Env
           (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "5.2"), 2 => E ("FISH_VERSION", "3.7.1")));
    begin
-      Assert (Zsh_Wins.Backend = Builtins.Backend (Shells.Zsh), "ZSH_VERSION must be probed before BASH_VERSION");
       Assert
-        (Bash_Over_Fish.Backend = Builtins.Backend (Shells.Bash), "BASH_VERSION must be probed before FISH_VERSION");
+        (Shell_Detect.Backend_Of (Zsh_Wins) = Builtins.Backend (Shells.Zsh),
+         "ZSH_VERSION must be probed before BASH_VERSION");
+      Assert
+        (Shell_Detect.Backend_Of (Bash_Over_Fish) = Builtins.Backend (Shells.Bash),
+         "BASH_VERSION must be probed before FISH_VERSION");
    end Test_Detect_Priority_Order;
 
    --  @relation(FUNC-SHELL-016)
@@ -3273,17 +3268,20 @@ package body Aclida_Completion_Tests is
       is (Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", Shell_Path))));
    begin
       Assert
-        (Detect_Via ("/usr/bin/bash").Backend = Builtins.Backend (Shells.Bash),
+        (Shell_Detect.Backend_Of (Detect_Via ("/usr/bin/bash")) = Builtins.Backend (Shells.Bash),
          "SHELL ending in bash must detect Bash");
-      Assert (Detect_Via ("/bin/zsh").Backend = Builtins.Backend (Shells.Zsh), "SHELL ending in zsh must detect Zsh");
       Assert
-        (Detect_Via ("/usr/local/bin/fish").Backend = Builtins.Backend (Shells.Fish),
+        (Shell_Detect.Backend_Of (Detect_Via ("/bin/zsh")) = Builtins.Backend (Shells.Zsh),
+         "SHELL ending in zsh must detect Zsh");
+      Assert
+        (Shell_Detect.Backend_Of (Detect_Via ("/usr/local/bin/fish")) = Builtins.Backend (Shells.Fish),
          "SHELL ending in fish must detect Fish");
       Assert
-        (Detect_Via ("/usr/bin/pwsh").Backend = Builtins.Backend (Shells.Powershell),
+        (Shell_Detect.Backend_Of (Detect_Via ("/usr/bin/pwsh")) = Builtins.Backend (Shells.Powershell),
          "SHELL ending in pwsh must detect Powershell");
       Assert
-        (Detect_Via ("C:\Program Files\PowerShell\7\powershell.exe").Backend = Builtins.Backend (Shells.Powershell),
+        (Shell_Detect.Backend_Of (Detect_Via ("C:\Program Files\PowerShell\7\powershell.exe"))
+         = Builtins.Backend (Shells.Powershell),
          "Windows powershell.exe path (backslashes, .exe) must detect Powershell");
    end Test_Detect_Via_Shell_Var;
 
@@ -3294,10 +3292,12 @@ package body Aclida_Completion_Tests is
       Detection : constant Shell_Detect.Shell_Detection :=
         Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("PSEDITION", "Core"), 2 => E ("SHELL", "/bin/bash")));
    begin
-      Assert (Detection.Status = Shell_Detect.Detected, "PSEDITION must detect PowerShell Core");
-      Assert (Detection.Backend = Builtins.Backend (Shells.Powershell), "PSEDITION must detect the Powershell kind");
+      Assert (Shell_Detect.Status_Of (Detection) = Shell_Detect.Detected, "PSEDITION must detect PowerShell Core");
       Assert
-        (Detection.Backend /= Builtins.Backend (Shells.Bash),
+        (Shell_Detect.Backend_Of (Detection) = Builtins.Backend (Shells.Powershell),
+         "PSEDITION must detect the Powershell kind");
+      Assert
+        (Shell_Detect.Backend_Of (Detection) /= Builtins.Backend (Shells.Bash),
          "PSEDITION must outrank the stale inherited SHELL value (/bin/bash)");
    end Test_Detect_Via_PS_Edition;
 
@@ -3308,8 +3308,11 @@ package body Aclida_Completion_Tests is
       Detection : constant Shell_Detect.Shell_Detection :=
         Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("COMSPEC", "C:\Windows\system32\cmd.exe")));
    begin
-      Assert (Detection.Status = Shell_Detect.Detected, "ComSpec without SHELL must detect Powershell");
-      Assert (Detection.Backend = Builtins.Backend (Shells.Powershell), "ComSpec hint must detect the Powershell kind");
+      Assert
+        (Shell_Detect.Status_Of (Detection) = Shell_Detect.Detected, "ComSpec without SHELL must detect Powershell");
+      Assert
+        (Shell_Detect.Backend_Of (Detection) = Builtins.Backend (Shells.Powershell),
+         "ComSpec hint must detect the Powershell kind");
    end Test_Detect_ComSpec_Fallback;
 
    --  @relation(FUNC-SHELL-016)
@@ -3319,8 +3322,10 @@ package body Aclida_Completion_Tests is
       Detection : constant Shell_Detect.Shell_Detection :=
         Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/tcsh")));
    begin
-      Assert (Detection.Status = Shell_Detect.Unrecognized_Shell, "Unknown SHELL basename must be unrecognized");
-      Assert (Octets (Detection.Shell_Name) = "tcsh", "Unrecognized shell must report the offending basename");
+      Assert
+        (Shell_Detect.Status_Of (Detection) = Shell_Detect.Unrecognized_Shell,
+         "Unknown SHELL basename must be unrecognized");
+      Assert (Shell_Detect.Shell_Name_Of (Detection) = "tcsh", "Unrecognized shell must report the offending basename");
    end Test_Detect_Unknown_Shell_Var;
 
    --  The detection keeps non-ASCII and ill-formed octets as received: the shell name, the version and the variable
@@ -3346,12 +3351,17 @@ package body Aclida_Completion_Tests is
       Version  : constant Shell_Detect.Shell_Detection :=
         Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9 " & Accented)));
    begin
-      Assert (Named.Status = Shell_Detect.Unrecognized_Shell, "A non-ASCII basename must be unrecognized");
-      Assert (Octets (Named.Shell_Name) = Accented, "The non-ASCII basename must be reported as received");
-      Assert (Raw_Name.Status = Shell_Detect.Unrecognized_Shell, "An ill-formed basename must be unrecognized");
-      Assert (Octets (Raw_Name.Shell_Name) = Bad, "The ill-formed basename octets must be reported as received");
-      Assert (Version.Status = Shell_Detect.Detected, "A non-ASCII decorated version must detect zsh");
-      Assert (Octets (Version.Version) = "5.9 " & Accented, "The non-ASCII version must be kept as received");
+      Assert
+        (Shell_Detect.Status_Of (Named) = Shell_Detect.Unrecognized_Shell, "A non-ASCII basename must be unrecognized");
+      Assert (Shell_Detect.Shell_Name_Of (Named) = Accented, "The non-ASCII basename must be reported as received");
+      Assert
+        (Shell_Detect.Status_Of (Raw_Name) = Shell_Detect.Unrecognized_Shell,
+         "An ill-formed basename must be unrecognized");
+      Assert
+        (Shell_Detect.Shell_Name_Of (Raw_Name) = Bad, "The ill-formed basename octets must be reported as received");
+      Assert
+        (Shell_Detect.Status_Of (Version) = Shell_Detect.Detected, "A non-ASCII decorated version must detect zsh");
+      Assert (Shell_Detect.Version_Of (Version) = "5.9 " & Accented, "The non-ASCII version must be kept as received");
    end Test_Detect_Keeps_Received_Octets;
 
    --  @relation(FUNC-SHELL-016)
@@ -3361,8 +3371,10 @@ package body Aclida_Completion_Tests is
       Detection : constant Shell_Detect.Shell_Detection :=
         Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ACLIDA_NOT_A_SHELL_PROBE", "1")));
    begin
-      Assert (Detection.Status = Shell_Detect.Not_Detected, "Empty environment must be reported as not detected");
-      Assert (Octets (Detection.Shell_Name) = "", "Not_Detected must not carry a shell name");
+      Assert
+        (Shell_Detect.Status_Of (Detection) = Shell_Detect.Not_Detected,
+         "Empty environment must be reported as not detected");
+      Assert (Shell_Detect.Shell_Name_Of (Detection) = "", "Not_Detected must not carry a shell name");
    end Test_Detect_No_Signal;
 
    --  @relation(FUNC-SHELL-001)
@@ -3376,10 +3388,14 @@ package body Aclida_Completion_Tests is
       Old_Fish : constant Shell_Detect.Shell_Detection :=
         Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "2.7.1")));
    begin
-      Assert (Old_Bash.Status = Shell_Detect.Unsupported_Version, "bash 3.2.57 is below the 4.4 minimum");
-      Assert (Old_Bash.Backend = Builtins.Backend (Shells.Bash), "Unsupported bash must still report the Bash kind");
-      Assert (Old_Zsh.Status = Shell_Detect.Unsupported_Version, "zsh 4.9 is below the 5.0 minimum");
-      Assert (Old_Fish.Status = Shell_Detect.Unsupported_Version, "fish 2.7.1 is below the 3.0 minimum");
+      Assert
+        (Shell_Detect.Status_Of (Old_Bash) = Shell_Detect.Unsupported_Version, "bash 3.2.57 is below the 4.4 minimum");
+      Assert
+        (Shell_Detect.Backend_Of (Old_Bash) = Builtins.Backend (Shells.Bash),
+         "Unsupported bash must still report the Bash kind");
+      Assert (Shell_Detect.Status_Of (Old_Zsh) = Shell_Detect.Unsupported_Version, "zsh 4.9 is below the 5.0 minimum");
+      Assert
+        (Shell_Detect.Status_Of (Old_Fish) = Shell_Detect.Unsupported_Version, "fish 2.7.1 is below the 3.0 minimum");
    end Test_Unsupported_Versions_Rejected;
 
    --  @relation(FUNC-SHELL-001)
@@ -3389,16 +3405,18 @@ package body Aclida_Completion_Tests is
       function Detect_Bash (Version : String) return Shell_Detect.Shell_Detection
       is (Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", Version))));
    begin
-      Assert (Detect_Bash ("4.4").Status = Shell_Detect.Detected, "bash 4.4 is the minimum and must be accepted");
       Assert
-        (Detect_Bash ("4.3.30").Status = Shell_Detect.Unsupported_Version,
+        (Shell_Detect.Status_Of (Detect_Bash ("4.4")) = Shell_Detect.Detected,
+         "bash 4.4 is the minimum and must be accepted");
+      Assert
+        (Shell_Detect.Status_Of (Detect_Bash ("4.3.30")) = Shell_Detect.Unsupported_Version,
          "bash 4.3.30 must stay below the 4.4 minimum");
       Assert
-        (Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.0"))).Status
+        (Shell_Detect.Status_Of (Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.0"))))
          = Shell_Detect.Detected,
          "zsh 5.0 is the minimum and must be accepted");
       Assert
-        (Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "3.0"))).Status
+        (Shell_Detect.Status_Of (Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "3.0"))))
          = Shell_Detect.Detected,
          "fish 3.0 is the minimum and must be accepted");
       Assert

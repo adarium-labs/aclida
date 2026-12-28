@@ -14,7 +14,6 @@ with Aclida.Containers.String_Vectors;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Env_Text;
 with Aclida.OS_Ingress;
-with Aclida.UTF_8;
 with Aclida.CLI.Ingress;
 
 package body Aclida.CLI.Completion.Shells.Detect
@@ -28,6 +27,7 @@ is
 
    use Backend;
    use type Registry.Shell_Backend_Registry_Access;
+   use type Aclida.CLI.Env_Text.Env_Class;
 
    --  Executable-suffix ending stripped before $SHELL suffix matching.
    EXE_SUFFIX : constant String := ".exe";
@@ -51,6 +51,28 @@ is
       return Result;
    end Vector_Of;
 
+   function Make_Env_Binding (Name : Aclida.UTF_8.UTF_8_String; Value : String) return Env_Binding
+   is (Name => Aclida.UTF_8_Storage.To_Stored (Name), Value => Vector_Of (Value));
+
+   function Name_Of (Binding : Env_Binding) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Binding.Name));
+
+   function Value_Of (Binding : Env_Binding) return String
+   is (Octets_Of (Binding.Value));
+
+   function Status_Of (Detection : Shell_Detection) return Detection_Status
+   is (Detection.Status);
+
+   function Backend_Of
+     (Detection : Shell_Detection) return Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access
+   is (Detection.Backend);
+
+   function Version_Of (Detection : Shell_Detection) return String
+   is (Octets_Of (Detection.Version));
+
+   function Shell_Name_Of (Detection : Shell_Detection) return String
+   is (Octets_Of (Detection.Shell_Name));
+
    --  True when Text ends with Suffix.
    function Ends_With (Text : String; Suffix : String) return Boolean
    is (Text'Length >= Suffix'Length and then Text (Text'Last - Suffix'Length + 1 .. Text'Last) = Suffix);
@@ -64,6 +86,13 @@ is
 
    package Backend_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Backend_Handle);
+
+   --  The probe names a live detection collects.
+   package Name_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type   => Positive,
+        Element_Type => Aclida.UTF_8_Storage.Stored_String,
+        "="          => Aclida.UTF_8_Storage."=");
 
    ---------------------------------------------------------------------------
    --  Ordered backend list
@@ -127,15 +156,15 @@ is
    function Detect_Shell_From_Env
      (Registry       : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry_Access;
       Env            : Env_Binding_Array;
-      Shell_Var_Name : String := "SHELL") return Shell_Detection
+      Shell_Var_Name : Aclida.UTF_8.UTF_8_String := "SHELL") return Shell_Detection
    is
       --  Observed value of Var among the injected bindings (empty when
       --  absent); the first binding of a name wins.
       function Read (Var : String) return String is
       begin
          for B of Env loop
-            if Octets_Of (B.Name) = Var then
-               return Octets_Of (B.Value);
+            if Name_Of (B) = Var then
+               return Value_Of (B);
             end if;
          end loop;
          return "";
@@ -270,18 +299,18 @@ is
    function Detect_Shell
      (Registry : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry_Access) return Shell_Detection
    is
-      SHELL_VARIABLE : constant String := "SHELL";
-      Names          : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
+      SHELL_VARIABLE : constant Aclida.UTF_8.UTF_8_String := "SHELL";
+      Names          : Name_Vectors.Vector;
 
       --  Collect a probe name once.
-      procedure Add_Name (Name : String) is
+      procedure Add_Name (Name : Aclida.UTF_8.UTF_8_String) is
       begin
-         for I in 1 .. Natural (Aclida.CLI.Native_Vectors.Length (Names)) loop
-            if Aclida.CLI.Native_Vectors.Element (Names, I) = Name then
+         for I in 1 .. Natural (Name_Vectors.Length (Names)) loop
+            if Aclida.UTF_8_Storage.Value (Name_Vectors.Element (Names, I)) = Name then
                return;
             end if;
          end loop;
-         Aclida.CLI.Native_Vectors.Append (Names, Name);
+         Name_Vectors.Append (Names, Aclida.UTF_8_Storage.To_Stored (Name));
       end Add_Name;
 
       procedure Add_Names (List : Shell_Name_Array) is
@@ -291,15 +320,20 @@ is
          end loop;
       end Add_Names;
 
-      --  One read of the variable Key, then its text (one read per lookup); an oversized value reads as empty
-      --  (Q-U3-3, A3): the candidate is ignored and the next one is tried.
-      function Read_Value (Key : String) return Aclida.UTF_8.UTF_8_String is
+      --  One read of the variable Key, then its octets as received (A5 of U3; one read per lookup); an oversized
+      --  value reads as empty (Q-U3-3, A3): the candidate is ignored and the next one is tried.
+      function Read_Value (Key : Aclida.UTF_8.UTF_8_String) return String is
          Outcome : Aclida.OS_Ingress.Environment_Results.Result;
       begin
          --  An OS failure of the read (Windows only) is read as "absent": the probe name is ignored like an unset one
-         --  (Aclida.CLI.Env_Text.Value_Outcome, A-U3w-10).
+         --  (Aclida.CLI.Env_Text.Item_Of, A-U3w-10).
          Aclida.OS_Ingress.Read_Environment (Key, Outcome);
-         return Aclida.CLI.Env_Text.Value_Outcome (Outcome, Aclida.CLI.Ingress.Argv_Limit);
+         if Aclida.CLI.Env_Text.Classify_Item (Aclida.CLI.Env_Text.Item_Of (Outcome), Aclida.CLI.Ingress.Argv_Limit)
+           = Aclida.CLI.Env_Text.Present
+         then
+            return Aclida.CLI.Env_Text.Raw_Outcome (Outcome);
+         end if;
+         return "";
       end Read_Value;
    begin
       if Registry = null then
@@ -318,13 +352,14 @@ is
       end loop;
 
       declare
-         Bindings : Env_Binding_Array (1 .. Natural (Aclida.CLI.Native_Vectors.Length (Names)));
+         Bindings : Env_Binding_Array (1 .. Natural (Name_Vectors.Length (Names)));
       begin
          for I in Bindings'Range loop
             declare
-               Name : constant String := Aclida.CLI.Native_Vectors.Element (Names, I);
+               Name : constant Aclida.UTF_8.UTF_8_String :=
+                 Aclida.UTF_8_Storage.Value (Name_Vectors.Element (Names, I));
             begin
-               Bindings (I) := (Name => Vector_Of (Name), Value => Vector_Of (Read_Value (Name)));
+               Bindings (I) := Make_Env_Binding (Name, Read_Value (Name));
             end;
          end loop;
          return Detect_Shell_From_Env (Registry, Bindings, SHELL_VARIABLE);

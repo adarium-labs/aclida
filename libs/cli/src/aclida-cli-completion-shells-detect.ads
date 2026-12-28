@@ -64,6 +64,8 @@
 with Aclida.CLI.Completion.Shells.Backend;
 with Aclida.CLI.Completion.Shells.Registry;
 with Aclida.CLI.Native_Vectors;
+with Aclida.UTF_8;
+private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Completion.Shells.Detect
   with SPARK_Mode => Off
@@ -84,12 +86,19 @@ is
    ---------------------------------------------------------------------------
 
    --  One environment variable observation: probe name plus its value
-   --  (empty means "unset or empty").  Each component is the raw octets as received (A5 of U3): none or one
-   --  element of a raw-octet vector, an empty vector being the empty text.  @relation(FUNC-SHELL-016)
-   type Env_Binding is record
-      Name  : Aclida.CLI.Native_Vectors.Vector;
-      Value : Aclida.CLI.Native_Vectors.Vector;
-   end record;
+   --  (empty means "unset or empty").  The value is the raw octets as received (A5 of U3); the name is the
+   --  UTF-8 probe name.  @relation(FUNC-SHELL-016)
+   type Env_Binding is private;
+
+   --  The observation of the variable Name whose value is Value, taken as the octets received.
+   --  @relation(FUNC-SHELL-016)
+   function Make_Env_Binding (Name : Aclida.UTF_8.UTF_8_String; Value : String) return Env_Binding;
+
+   --  The probe name of a binding.  @relation(FUNC-SHELL-016)
+   function Name_Of (Binding : Env_Binding) return Aclida.UTF_8.UTF_8_String;
+
+   --  The value of a binding, the octets as received (empty: unset or empty).  @relation(FUNC-SHELL-016)
+   function Value_Of (Binding : Env_Binding) return String;
 
    --  Observed environment: name/value pairs fed to the pure core; when
    --  the same name is bound twice, the first binding wins.
@@ -109,18 +118,27 @@ is
 
    --  Full detection outcome: the identified backend plus, when relevant, the
    --  detected version and the offending shell name (set when Status is
-   --  Unrecognized_Shell), both raw octets as received: none or one element of a
-   --  raw-octet vector.  Backend is null for Not_Detected and
-   --  Unrecognized_Shell; it identifies the backend for Detected and
+   --  Unrecognized_Shell), both raw octets as received.  The backend is null for
+   --  Not_Detected and Unrecognized_Shell; it identifies the backend for Detected and
    --  Unsupported_Version.  A custom backend has no Shell_Kind, so the
    --  identification is the non-owning backend handle itself (ADR-0015).
    --  @relation(FUNC-SHELL-016) @relation(FUNC-SHELL-009)
-   type Shell_Detection is record
-      Status     : Detection_Status := Not_Detected;
-      Backend    : Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access := null;
-      Version    : Aclida.CLI.Native_Vectors.Vector;
-      Shell_Name : Aclida.CLI.Native_Vectors.Vector;
-   end record;
+   type Shell_Detection is private;
+
+   --  The status of the detection.  @relation(FUNC-SHELL-016)
+   function Status_Of (Detection : Shell_Detection) return Detection_Status;
+
+   --  The identified backend (null when Status_Of is Not_Detected or Unrecognized_Shell).
+   --  @relation(FUNC-SHELL-016)
+   function Backend_Of
+     (Detection : Shell_Detection) return Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access;
+
+   --  The detected version, the octets as received (empty when none).  @relation(FUNC-SHELL-016)
+   function Version_Of (Detection : Shell_Detection) return String;
+
+   --  The offending shell basename, the octets as received (empty unless Unrecognized_Shell).
+   --  @relation(FUNC-SHELL-009)
+   function Shell_Name_Of (Detection : Shell_Detection) return String;
 
    ---------------------------------------------------------------------------
    --  Detection Core
@@ -142,7 +160,7 @@ is
    function Detect_Shell_From_Env
      (Registry       : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry_Access;
       Env            : Env_Binding_Array;
-      Shell_Var_Name : String := "SHELL") return Shell_Detection;
+      Shell_Var_Name : Aclida.UTF_8.UTF_8_String := "SHELL") return Shell_Detection;
 
    --  Detect the shell of the current process: gather every variable named by
    --  the registered backends and read it through Aclida.CLI.Env_Text
@@ -153,5 +171,20 @@ is
    --  @relation(FUNC-SHELL-016) @relation(FUNC-SHELL-009)
    function Detect_Shell
      (Registry : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry_Access) return Shell_Detection;
+
+private
+
+   --  Each raw component is none or one element of a raw-octet vector, an empty vector being the empty text.
+   type Env_Binding is record
+      Name  : Aclida.UTF_8_Storage.Stored_String;
+      Value : Aclida.CLI.Native_Vectors.Vector;
+   end record;
+
+   type Shell_Detection is record
+      Status     : Detection_Status := Not_Detected;
+      Backend    : Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access := null;
+      Version    : Aclida.CLI.Native_Vectors.Vector;
+      Shell_Name : Aclida.CLI.Native_Vectors.Vector;
+   end record;
 
 end Aclida.CLI.Completion.Shells.Detect;

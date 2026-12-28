@@ -26,7 +26,6 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
-with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Completion.Shells;
@@ -720,21 +719,8 @@ package body Aclida_Shell_Backend_Tests is
       end loop;
    end Register_Builtins;
 
-   --  The raw octets of a binding component: none or one element of a raw-octet vector.
-   function Octets (Item : Aclida.CLI.Native_Vectors.Vector) return String
-   is (if Aclida.CLI.Native_Vectors.Length (Item) = 0 then "" else Aclida.CLI.Native_Vectors.Element (Item, 1));
-
-   function Raw_Vector (Item : String) return Aclida.CLI.Native_Vectors.Vector is
-      Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
-   begin
-      if Item'Length > 0 then
-         Aclida.CLI.Native_Vectors.Append (Result, Item);
-      end if;
-      return Result;
-   end Raw_Vector;
-
    function E (Var_Name : String; Env_Value : String) return Detect.Env_Binding
-   is (Detect.Env_Binding'(Name => Raw_Vector (Var_Name), Value => Raw_Vector (Env_Value)));
+   is (Detect.Make_Env_Binding (Var_Name, Env_Value));
 
    function Detect_With
      (Reg : Registry.Shell_Backend_Registry_Access; Bindings : Detect.Env_Binding_Array) return Detect.Shell_Detection
@@ -854,6 +840,8 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Non_ASCII_Text_Through_Every_Backend (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Install_Env_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Detect_Version_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Detect_Live_Version_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Env_Binding_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.48
    procedure Test_Install_Unsupported_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.49
@@ -936,6 +924,8 @@ package body Aclida_Shell_Backend_Tests is
       Add (Test_Non_ASCII_Text_Through_Every_Backend'Access, "Non-ASCII text through every backend (.30)");
       Add (Test_Install_Env_Raw_Octets_Kept'Access, "Install keeps raw environment octets (.48)");
       Add (Test_Detect_Version_Raw_Octets_Kept'Access, "Detection keeps raw version octets (.49)");
+      Add (Test_Detect_Live_Version_Raw_Octets_Kept'Access, "Live detection keeps raw version octets (.49)");
+      Add (Test_Env_Binding_Round_Trip'Access, "An environment binding returns what it was given (.49)");
       Add (Test_Detect_Builtins_First_Then_Registration'Access, "Detection: built-ins first, then registration (.49)");
       Add (Test_Detect_Custom_Backend_Probes'Access, "Detection: custom backend probes (.49)");
       Add (Test_Detect_Unsupported_Version'Access, "Detection: unsupported version (.49)");
@@ -1320,7 +1310,7 @@ package body Aclida_Shell_Backend_Tests is
          App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       begin
          Assert
-           (Detect.Detect_Shell (Reg).Status = Detect.Not_Detected,
+           (Detect.Status_Of (Detect.Detect_Shell (Reg)) = Detect.Not_Detected,
             State & " probes: the live detection finds no shell");
          declare
             Ran : constant Captured_Run := Run_Captured (App, "completion");
@@ -1344,7 +1334,8 @@ package body Aclida_Shell_Backend_Tests is
          Found : constant Detect.Shell_Detection := Detect.Detect_Shell (Builtin_Registry);
       begin
          Assert
-           (Found.Status = Detect.Detected and then Found.Backend = Builtins.Backend (Shells.Bash),
+           (Detect.Status_Of (Found) = Detect.Detected
+            and then Detect.Backend_Of (Found) = Builtins.Backend (Shells.Bash),
             "an empty ZSH_VERSION is skipped for BASH_VERSION");
       end;
       Restore_Env;
@@ -1661,12 +1652,16 @@ package body Aclida_Shell_Backend_Tests is
 
       Both :=
         Detect_With (Reg, Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9"), 2 => E ("TOY_VERSION", "0.5")));
-      Assert (Both.Status = Detect.Detected, "A version signal must be detected");
-      Assert (Both.Backend = Builtins.Backend (Shells.Zsh), "A built-in (Zsh) must win over a registered backend");
+      Assert (Detect.Status_Of (Both) = Detect.Detected, "A version signal must be detected");
+      Assert
+        (Detect.Backend_Of (Both) = Builtins.Backend (Shells.Zsh),
+         "A built-in (Zsh) must win over a registered backend");
 
       Toy_Wins := Detect_With (Reg, Detect.Env_Binding_Array'(1 => E ("TOY_VERSION", "0.5")));
-      Assert (Toy_Wins.Status = Detect.Detected, "A registered backend must be detected by its version variable");
-      Assert (Toy_Wins.Backend = Toy_Ptr, "The registered backend must be returned");
+      Assert
+        (Detect.Status_Of (Toy_Wins) = Detect.Detected,
+         "A registered backend must be detected by its version variable");
+      Assert (Detect.Backend_Of (Toy_Wins) = Toy_Ptr, "The registered backend must be returned");
    end Test_Detect_Builtins_First_Then_Registration;
 
    procedure Test_Detect_Custom_Backend_Probes (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1684,9 +1679,14 @@ package body Aclida_Shell_Backend_Tests is
       By_Hint := Detect_With (Reg, Detect.Env_Binding_Array'(1 => E ("TOY_HINT", "1")));
       By_Suffix := Detect_With (Reg, Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/toy")));
 
-      Assert (By_Version.Status = Detect.Detected and then By_Version.Backend = Toy_Ptr, "Version probe");
-      Assert (By_Hint.Status = Detect.Detected and then By_Hint.Backend = Toy_Ptr, "Hint probe");
-      Assert (By_Suffix.Status = Detect.Detected and then By_Suffix.Backend = Toy_Ptr, "SHELL suffix probe");
+      Assert
+        (Detect.Status_Of (By_Version) = Detect.Detected and then Detect.Backend_Of (By_Version) = Toy_Ptr,
+         "Version probe");
+      Assert
+        (Detect.Status_Of (By_Hint) = Detect.Detected and then Detect.Backend_Of (By_Hint) = Toy_Ptr, "Hint probe");
+      Assert
+        (Detect.Status_Of (By_Suffix) = Detect.Detected and then Detect.Backend_Of (By_Suffix) = Toy_Ptr,
+         "SHELL suffix probe");
    end Test_Detect_Custom_Backend_Probes;
 
    procedure Test_Detect_Unsupported_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1699,8 +1699,9 @@ package body Aclida_Shell_Backend_Tests is
       Registry.Register (Reg.all, Toy_Ptr, Ignored);
 
       Result := Detect_With (Reg, Detect.Env_Binding_Array'(1 => E ("TOY_VERSION", "0.0")));
-      Assert (Result.Status = Detect.Unsupported_Version, "A version below the minimum must be unsupported");
-      Assert (Result.Backend = Toy_Ptr, "The identified backend must still be reported");
+      Assert
+        (Detect.Status_Of (Result) = Detect.Unsupported_Version, "A version below the minimum must be unsupported");
+      Assert (Detect.Backend_Of (Result) = Toy_Ptr, "The identified backend must still be reported");
    end Test_Detect_Unsupported_Version;
 
    ---------------------------------------------------------------------------
@@ -1787,9 +1788,11 @@ package body Aclida_Shell_Backend_Tests is
          end if;
 
          Detection := Detect_With (Reg, Bindings);
-         Assert (Detection.Status = Detect.Detected, "The catalog probe must still identify " & (Shells.Kind_Name (K)));
          Assert
-           (Detection.Backend = Builtins.Backend (K),
+           (Detect.Status_Of (Detection) = Detect.Detected,
+            "The catalog probe must still identify " & (Shells.Kind_Name (K)));
+         Assert
+           (Detect.Backend_Of (Detection) = Builtins.Backend (K),
             "The detected backend must be the byte-identical catalog instance");
       end loop;
    end Test_Builtin_Detection_Byte_Identical;
@@ -2130,8 +2133,40 @@ package body Aclida_Shell_Backend_Tests is
       Raw      : constant String := Character'Val (16#FF#) & "5.2";
       Detected : constant Detect.Shell_Detection := Detect_With (Builtin_Registry, [E ("BASH_VERSION", Raw)]);
    begin
-      Assert (Detected.Status = Detect.Detected, "a BASH_VERSION signal must detect Bash");
-      Assert (Octets (Detected.Version) = Raw, "the version octets must reach the detection unchanged");
+      Assert (Detect.Status_Of (Detected) = Detect.Detected, "a BASH_VERSION signal must detect Bash");
+      Assert (Detect.Version_Of (Detected) = Raw, "the version octets must reach the detection unchanged");
    end Test_Detect_Version_Raw_Octets_Kept;
+
+   --  The live path (the process environment, not an injected binding) hands the received octets, not their
+   --  repaired text, to the detection (A5 of U3).
+   procedure Test_Detect_Live_Version_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.49
+      pragma Unreferenced (T);
+      Raw : constant String := Character'Val (16#FF#) & "5.2";
+   begin
+      Clear_Shell_Probes;
+      Set_Env ("BASH_VERSION", Raw);
+      declare
+         Found : constant Detect.Shell_Detection := Detect.Detect_Shell (Builtin_Registry);
+      begin
+         Assert (Detect.Status_Of (Found) = Detect.Detected, "a BASH_VERSION in the environment must detect Bash");
+         Assert (Detect.Version_Of (Found) = Raw, "the live version octets must reach the detection unchanged");
+      end;
+      Restore_Env;
+   end Test_Detect_Live_Version_Raw_Octets_Kept;
+
+   procedure Test_Env_Binding_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.49
+      pragma Unreferenced (T);
+      Accented   : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Ill_Formed : constant String := Character'Val (16#FF#) & "x" & Character'Val (16#C3#);
+      Whole      : constant Detect.Env_Binding := Detect.Make_Env_Binding (Accented, Ill_Formed);
+      Empty      : constant Detect.Env_Binding := Detect.Make_Env_Binding ("NAME", "");
+   begin
+      Assert (Detect.Name_Of (Whole) = Accented, "the non-ASCII name must come back unchanged");
+      Assert (Detect.Value_Of (Whole) = Ill_Formed, "the ill-formed value octets must come back unchanged");
+      Assert
+        (Detect.Name_Of (Empty) = "NAME" and then Detect.Value_Of (Empty) = "", "an empty value is the empty text");
+   end Test_Env_Binding_Round_Trip;
 
 end Aclida_Shell_Backend_Tests;

@@ -909,10 +909,6 @@ package body Aclida.CLI.Commands.Root_Command is
    function Quoted (S : String_Type) return String_Type
    is (To_String_Type ("'") & S & To_String_Type ("'"));
 
-   --  The octets of a shell-detection component (none or one element of a raw-octet vector), as received.
-   function Detected_Text (Item : Native_Vectors.Vector) return String_Type
-   is (if Native_Vectors.Length (Item) = 0 then Empty_String else To_String_Type (Native_Vectors.Element (Item, 1)));
-
    --  The exit code of a usage error of the command Id: 64 (EX_USAGE) when
    --  the command's installed style is Style_Sysexits, Exit_Usage_Error
    --  otherwise, so that the declared table is true (FUNC-DIAG-011, KI-033,
@@ -10566,10 +10562,13 @@ package body Aclida.CLI.Commands.Root_Command is
          --  shell argument — detect the invoking shell from the environment
          --  and emit its script exactly as if the shell had been named.
          declare
-            Detection : constant Shell_Detect.Shell_Detection :=
+            Detection     : constant Shell_Detect.Shell_Detection :=
               Shell_Detect.Detect_Shell (Root_Command (Current_Root.all).Shell_Backends'Access);
+            --  The detected texts, the octets as received
+            Detected_Name : constant String_Type := To_String_Type (Shell_Detect.Shell_Name_Of (Detection));
+            Detected_Ver  : constant String_Type := To_String_Type (Shell_Detect.Version_Of (Detection));
          begin
-            if Detection.Status = Shell_Detect.Not_Detected then
+            if Shell_Detect.Status_Of (Detection) = Shell_Detect.Not_Detected then
                declare
                   Form : constant String_Type :=
                     App_Name & To_String_Type (" completion <") & Registered_Shell_Selectors & To_String_Type (">");
@@ -10594,7 +10593,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Builtin_Failure (Context, D);
                end;
                return;
-            elsif Detection.Status = Shell_Detect.Unrecognized_Shell then
+            elsif Shell_Detect.Status_Of (Detection) = Shell_Detect.Unrecognized_Shell then
                declare
                   D : Diag.Diagnostic :=
                     Diag.Error
@@ -10603,13 +10602,11 @@ package body Aclida.CLI.Commands.Root_Command is
                          (Msgid   => "the current shell '{0}' is not supported",
                           Ctxt    => "error",
                           Params  =>
-                            [1 =>
-                               I18n_Calls.To_Param
-                                 (Aclida.CLI.String_Type_Text.Message_Text_Of (Detected_Text (Detection.Shell_Name)))],
+                            [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Detected_Name))],
                           Default =>
                             Aclida.CLI.String_Type_Text.Message_Text_Of
                               (To_String_Type ("the current shell ")
-                               & Quoted (Detected_Text (Detection.Shell_Name))
+                               & Quoted (Detected_Name)
                                & To_String_Type (" is not supported"))));
                begin
                   Diag.Add_Note
@@ -10622,7 +10619,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Builtin_Failure (Context, D);
                end;
                return;
-            elsif Detection.Status = Shell_Detect.Unsupported_Version then
+            elsif Shell_Detect.Status_Of (Detection) = Shell_Detect.Unsupported_Version then
                declare
                   D : Diag.Diagnostic :=
                     Diag.Error
@@ -10631,15 +10628,13 @@ package body Aclida.CLI.Commands.Root_Command is
                          (Msgid   => "version {1} of {0} is not supported",
                           Ctxt    => "error",
                           Params  =>
-                            [1 => I18n_Calls.To_Param (Detection.Backend.Name),
-                             2 =>
-                               I18n_Calls.To_Param
-                                 (Aclida.CLI.String_Type_Text.Message_Text_Of (Detected_Text (Detection.Version)))],
+                            [1 => I18n_Calls.To_Param (Shell_Detect.Backend_Of (Detection).Name),
+                             2 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Detected_Ver))],
                           Default =>
                             "version "
-                            & Aclida.CLI.String_Type_Text.Message_Text_Of (Detected_Text (Detection.Version))
+                            & Aclida.CLI.String_Type_Text.Message_Text_Of (Detected_Ver)
                             & " of "
-                            & Detection.Backend.Name
+                            & Shell_Detect.Backend_Of (Detection).Name
                             & " is not supported"));
                begin
                   Diag.Add_Note
@@ -10648,13 +10643,13 @@ package body Aclida.CLI.Commands.Root_Command is
                        (Msgid   => "the minimum version is {0} {1}",
                         Ctxt    => "note",
                         Params  =>
-                          [1 => I18n_Calls.To_Param (Detection.Backend.Name),
-                           2 => I18n_Calls.To_Param (Detection.Backend.Minimum_Version)],
+                          [1 => I18n_Calls.To_Param (Shell_Detect.Backend_Of (Detection).Name),
+                           2 => I18n_Calls.To_Param (Shell_Detect.Backend_Of (Detection).Minimum_Version)],
                         Default =>
                           "the minimum version is "
-                          & Detection.Backend.Name
+                          & Shell_Detect.Backend_Of (Detection).Name
                           & " "
-                          & Detection.Backend.Minimum_Version));
+                          & Shell_Detect.Backend_Of (Detection).Minimum_Version));
                   Builtin_Failure (Context, D);
                end;
                return;
@@ -10663,7 +10658,9 @@ package body Aclida.CLI.Commands.Root_Command is
             --  Detection succeeded: emit the script for the detected backend.
             Term.Emit
               (Active_Stdout.all,
-               Term.Plain (Detection.Backend.Generate_Script (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name))));
+               Term.Plain
+                 (Shell_Detect.Backend_Of (Detection).Generate_Script
+                    (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name))));
             return;
          end;
       else
