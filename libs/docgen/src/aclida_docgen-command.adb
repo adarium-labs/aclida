@@ -78,8 +78,8 @@ is
            Description => "render reference documentation from the Command IR JSON dump",
            Handler     => Handlers.Handle_Parse'Access);
 
-      Root.Set_Version (Current.App, To_String_Type ("0.1.0-dev"));
-      Root.Add_Author (Current.App, To_String_Type ("Aclida Contributors"));
+      Root.Set_Version (Current.App, "0.1.0-dev");
+      Root.Add_Author (Current.App, "Aclida Contributors");
 
       Current.Output_Dir :=
         Strings.Create_Option
