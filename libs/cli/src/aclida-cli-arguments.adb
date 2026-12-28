@@ -707,7 +707,7 @@ package body Aclida.CLI.Arguments is
       Count      : constant Natural := Implicit_Count (Argument_Instance);
       Delimiters : constant Aclida.UTF_8.UTF_8_String := Get_Delimiters (Argument_Instance);
       --  The canonical delimiter: the octets of its first code point
-      Width      : constant Natural := Aclida.UTF_8.Sequence_Width_At (Delimiters, 0);
+      Width      : constant Natural := (if Count > 1 then Aclida.UTF_8.Sequence_Width_At (Delimiters, 0) else 0);
       Total      : Natural := 0;
    begin
       for I in 1 .. Count loop
