@@ -21,7 +21,6 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Validation.Typed_Relationships;
 
 with Aclida_Integration_Support;
-with String_Types; use String_Types;
 
 package body Aclida_Typed_Relationships_Tests is
 

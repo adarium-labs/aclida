@@ -23,8 +23,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
 with Aclida.Defaults;
