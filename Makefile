@@ -179,15 +179,13 @@ check-workflow: ## Check the feature-workflow surface (task specs, thin agents, 
 
 # The coder's pre-review gate (tools/pre_review.sh). BASE is target-specific so that
 # prove-changed keeps its own default. Builds, tests and proofs stay in the lot GATE.
-# The self-tests are prerequisites: a failing one stops the gate before pre_review.sh runs.
-# PRE_REVIEW_SELFTESTS is reserved for the fixture of tools/test_pre_review.sh, which sets it on the
-# command line (empty): that fixture has no git history of its own, the self-tests read the real clone.
-# Plain `=`: a value inherited from the environment never skips the self-tests.
-PRE_REVIEW_SELFTESTS = test-ci-plan test-run-local-stage
+# The two tooling self-tests run first, one after the other (no switch to skip them), quietly through
+# tools/run_quiet_selftest.sh: a failing one stops the gate before pre_review.sh runs.
 pre-review: BASE ?= $(shell git merge-base HEAD main 2>/dev/null)
-pre-review: $(PRE_REVIEW_SELFTESTS)
 pre-review: ## Pre-review checks on BASE...HEAD before independent review (BASE=<ref>, default merge-base with main)
-	@PRE_REVIEW_MAKE="$(MAKE)" bash tools/pre_review.sh --base "$(BASE)"
+	@bash tools/run_quiet_selftest.sh tools/test_ci_plan.sh || exit $$?
+	bash tools/run_quiet_selftest.sh tools/test_run_local_stage.sh || exit $$?
+	PRE_REVIEW_MAKE="$(MAKE)" bash tools/pre_review.sh --base "$(BASE)"
 
 test-pre-review: ## Self-test of the pre-review gate (throw-away git repositories)
 	bash tools/test_pre_review.sh
@@ -211,22 +209,11 @@ test-run-detached: ## Self-test of tools/run_detached.py (exit status, signals, 
 test-build-all-crates: ## Self-test of tools/ci/build_all_crates.sh (fake alr; no Ada build)
 	bash tools/test_build_all_crates.sh
 
-# Quiet self-test: the log goes to a temporary file; success prints its last line (the summary),
-# failure prints the whole log and the RC, and the RC is propagated. No interleaving under make -j.
-# $(1) = script. One shell (.ONESHELL, -e): the `if` keeps a failing script from exiting early.
-define run_quiet_selftest
-	log="$$(mktemp)"
-	if bash $(1) >"$$log" 2>&1; then rc=0; else rc=$$?; fi
-	if [[ $$rc -eq 0 ]]; then tail -n 1 "$$log"; else cat "$$log"; echo "$(1): FAIL (RC $$rc)"; fi
-	rm -f "$$log"
-	exit $$rc
-endef
-
 test-ci-plan: ## Self-test of tools/ci/ci_plan.sh and its ignore list (throw-away repositories, stub curl; no network)
-	@$(call run_quiet_selftest,tools/test_ci_plan.sh)
+	@bash tools/run_quiet_selftest.sh tools/test_ci_plan.sh
 
 test-run-local-stage: ## Self-test of the act staging of run-local.sh (origin/main import; no act)
-	@$(call run_quiet_selftest,tools/test_run_local_stage.sh)
+	@bash tools/run_quiet_selftest.sh tools/test_run_local_stage.sh
 
 # ----------------------------------------------------------------------------
 ##@ Build and test (Alire)

@@ -1613,11 +1613,20 @@ expect "TRACE FAIL: make validate-reqs fails" 1 \
 # --- make target -------------------------------------------------------------
 
 # The real Makefile, run in a fixture that holds the gate script: the output of `make pre-review`
-# is the gate's lines only, the recipe is not echoed. PRE_REVIEW_SELFTESTS is emptied: the
-# self-tests read the real clone (its history), not this fixture; the next case covers them.
+# is the gate's lines only, the recipe is not echoed. The fixture has no git history: its copies of the
+# two tooling self-tests are stubs (a summary line, exit STUB_RC), the real ones read the real clone.
+stub_selftests() {
+   mkdir -p "$REPO/tools/ci"
+   cp "$GATE" "$REPO/tools/pre_review.sh"
+   cp "$REPO_ROOT/tools/run_quiet_selftest.sh" "$REPO/tools/run_quiet_selftest.sh"
+   local stub
+   for stub in test_ci_plan test_run_local_stage; do
+      printf 'echo "log line of %s"\necho "%s: stub summary"\nexit "${STUB_RC:-0}"\n' \
+         "$stub" "$stub" >"$REPO/tools/$stub.sh"
+   done
+}
 new_repo
-mkdir -p "$REPO/tools/ci"
-cp "$GATE" "$REPO/tools/pre_review.sh"
+stub_selftests
 cp "$REPO_ROOT/tools/spark_mode.awk" "$REPO/tools/spark_mode.awk"
 cp "$REPO_ROOT/tools/check_spark_mode_ratchet.sh" "$REPO/tools/check_spark_mode_ratchet.sh"
 cp "$REPO_ROOT/tools/format_selection.sh" "$REPO/tools/format_selection.sh"
@@ -1627,55 +1636,35 @@ set +e
 # MAKELEVEL and MAKEFLAGS are unset: this run is a top-level one, not a sub-make of the test
 # target (a sub-make prints "Entering directory").
 make_out="$(cd "$REPO" && env -u MAKELEVEL -u MAKEFLAGS -u MFLAGS \
-   make -f "$REPO_ROOT/Makefile" pre-review BASE=main PRE_REVIEW_SELFTESTS= 2>&1)"
+   make -f "$REPO_ROOT/Makefile" pre-review BASE=main 2>&1)"
 make_rc=$?
 set -e
 if [[ "$make_rc" -eq 0 ]] \
-   && [[ "$(head -n 1 <<<"$make_out")" == "PRE-REVIEW TREE PASS — working tree clean" ]] \
-   && ! grep -qE '^(PRE_REVIEW_MAKE=|bash tools/)' <<<"$make_out"; then
-   echo "ok    make pre-review: gate lines only, recipe not echoed (RC 0)"
+   && [[ "$(sed -n 1p <<<"$make_out")" == "test_ci_plan: stub summary" ]] \
+   && [[ "$(sed -n 2p <<<"$make_out")" == "test_run_local_stage: stub summary" ]] \
+   && [[ "$(sed -n 3p <<<"$make_out")" == "PRE-REVIEW TREE PASS — working tree clean" ]] \
+   && ! grep -qE '^(PRE_REVIEW_MAKE=|bash tools/|log line)' <<<"$make_out"; then
+   echo "ok    make pre-review: 2 summaries then gate lines only, recipe not echoed (RC 0)"
 else
-   echo "FAIL  make pre-review: RC $make_rc, recipe echoed or first line wrong; output:"
+   echo "FAIL  make pre-review: RC $make_rc, recipe echoed or lines wrong; output:"
    while IFS= read -r out_line; do echo "      $out_line"; done <<<"$make_out"
    failures=$((failures + 1))
 fi
 
-# A failing self-test of the gate stops `make pre-review`: its prerequisite fails and
-# pre_review.sh does not run (no PRE-REVIEW line). A fixture target stands in for the self-test.
-new_repo
-mkdir -p "$REPO/tools/ci"
-cp "$GATE" "$REPO/tools/pre_review.sh"
-cp "$REPO_ROOT/Makefile" "$REPO/Makefile"
-printf 'fixture-selftest-fail:\n\t@false\n' >>"$REPO/Makefile"
-commit
+# A failing self-test stops `make pre-review`: full log, `FAIL (RC n)`, no PRE-REVIEW line, RC kept.
 set +e
-fail_out="$(cd "$REPO" && env -u MAKELEVEL -u MAKEFLAGS -u MFLAGS \
-   make pre-review BASE=main PRE_REVIEW_SELFTESTS=fixture-selftest-fail 2>&1)"
+fail_out="$(cd "$REPO" && STUB_RC=1 env -u MAKELEVEL -u MAKEFLAGS -u MFLAGS \
+   make -f "$REPO_ROOT/Makefile" pre-review BASE=main 2>&1)"
 fail_rc=$?
 set -e
 if [[ "$fail_rc" -ne 0 ]] && ! grep -q 'PRE-REVIEW' <<<"$fail_out" \
-   && grep -q 'fixture-selftest-fail' <<<"$fail_out"; then
-    echo "ok    make pre-review: a failing self-test stops the gate (RC $fail_rc)"
+   && grep -q '^log line of test_ci_plan$' <<<"$fail_out" \
+   && grep -q '^tools/test_ci_plan.sh: FAIL (RC 1)$' <<<"$fail_out" \
+   && ! grep -q 'test_run_local_stage' <<<"$fail_out"; then
+    echo "ok    make pre-review: a failing self-test stops the gate with its full log (RC $fail_rc)"
 else
     echo "FAIL  make pre-review: failing self-test did not stop the gate (RC $fail_rc); output:"
     while IFS= read -r out_line; do echo "      $out_line"; done <<<"$fail_out"
-    failures=$((failures + 1))
-fi
-
-# PRE_REVIEW_SELFTESTS is reserved for this fixture: an inherited (even empty) value from the
-# environment must not skip the self-tests; only an explicit command-line assignment does.
-# `make -n` lists the recipes: the self-test targets appear (environment) or not (command line).
-set +e
-env_out="$(cd "$REPO_ROOT" && env -u MAKELEVEL -u MAKEFLAGS -u MFLAGS PRE_REVIEW_SELFTESTS= \
-   make -n pre-review BASE=main 2>&1)"
-cli_out="$(cd "$REPO_ROOT" && env -u MAKELEVEL -u MAKEFLAGS -u MFLAGS \
-   make -n pre-review BASE=main PRE_REVIEW_SELFTESTS= 2>&1)"
-set -e
-if grep -q 'tools/test_ci_plan.sh' <<<"$env_out" && grep -q 'tools/test_run_local_stage.sh' <<<"$env_out" \
-   && ! grep -q 'tools/test_ci_plan.sh' <<<"$cli_out"; then
-    echo "ok    make pre-review: self-tests: environment value ignored, command line skips them"
-else
-    echo "FAIL  make pre-review: PRE_REVIEW_SELFTESTS precedence (environment must not skip them)"
     failures=$((failures + 1))
 fi
 
