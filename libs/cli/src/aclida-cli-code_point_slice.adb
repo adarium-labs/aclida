@@ -38,7 +38,7 @@ is
       elsif Last < First then
          return "";
       end if;
-      return Whole (Whole'First + Start_Octet .. Whole'First + Stop_Octet - 1);
+      return Whole (Whole'First + Start_Octet .. Whole'First + (Stop_Octet - 1));
    end Slice;
 
 end Aclida.CLI.Code_Point_Slice;

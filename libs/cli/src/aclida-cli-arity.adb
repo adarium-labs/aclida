@@ -437,17 +437,18 @@ package body Aclida.CLI.Arity is
       while Pos < Text'Length loop
          pragma Loop_Invariant (Pos <= Text'Length);
          pragma Loop_Invariant (Field_Start <= Pos);
-         if Pos + Delimiter'Length <= Text'Length
-           and then Text (Text'First + Pos .. Text'First + Pos + Delimiter'Length - 1) = Delimiter
+         if Delimiter'Length <= Text'Length - Pos
+           and then Text (Text'First + Pos .. Text'First + Pos + (Delimiter'Length - 1)) = Delimiter
          then
-            Add_Field (Text (Text'First + Field_Start .. Text'First + Pos - 1));
+            Add_Field (Text (Text'First + Field_Start .. Text'First + (Pos - 1)));
             Pos := Pos + Delimiter'Length;
             Field_Start := Pos;
          else
             Pos := Pos + 1;
          end if;
       end loop;
-      Add_Field (Text (Text'First + Field_Start .. Text'Last));
+      --  A delimiter that ends Text leaves an empty last field, whose start is past Text'Last.
+      Add_Field (if Field_Start = Text'Length then "" else Text (Text'First + Field_Start .. Text'Last));
       return Result;
    end Split_Octets;
 
@@ -519,8 +520,8 @@ package body Aclida.CLI.Arity is
             Set_Width : constant Positive := Aclida.UTF_8.Sequence_Width_At (Delimiters, Set_Octet);
          begin
             if Set_Width = Width
-              and then Raw (Raw'First + Octet .. Raw'First + Octet + Width - 1)
-                       = Delimiters (Delimiters'First + Set_Octet .. Delimiters'First + Set_Octet + Width - 1)
+              and then Raw (Raw'First + Octet .. Raw'First + Octet + (Width - 1))
+                       = Delimiters (Delimiters'First + Set_Octet .. Delimiters'First + Set_Octet + (Width - 1))
             then
                return True;
             end if;
@@ -577,8 +578,11 @@ package body Aclida.CLI.Arity is
       begin
          if Natural (Delimited_Field_Vectors.Length (Result.Fields)) < Limit then
             declare
+               --  An empty field starts at Raw'Length when a delimiter ends Raw: no index past Raw'Last.
                Value : constant Aclida.UTF_8.UTF_8_String :=
-                 Raw (Raw'First + Field_Octet .. Raw'First + Stop_Octet - 1);
+                 (if Field_Octet = Stop_Octet
+                  then ""
+                  else Raw (Raw'First + Field_Octet .. Raw'First + (Stop_Octet - 1)));
             begin
                Delimited_Field_Vectors.Append
                  (Result.Fields, Delimited_Fields.Make_Field (Value, (First => First, Last => Last)));

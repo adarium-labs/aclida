@@ -1018,6 +1018,38 @@ package body Aclida_Arity_Tests is
       Assert (Span.First = 6 and then Span.Last = 6, "the second field is code point 6 of the raw value");
    end Test_Non_ASCII_Field_Spans;
 
+   procedure Test_High_Index_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: index arithmetic at Positive'Last (a delimiter that ends the raw value, a field that ends it)
+      pragma Unreferenced (T);
+      E_Acute_Octets      : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      --  Raw values whose last octet sits at Positive'Last: "a,é," (ends with a delimiter) and "é,b".
+      Ends_With_Delimiter : constant String (Positive'Last - 4 .. Positive'Last) := "a," & E_Acute_Octets & ",";
+      Ends_With_Field     : constant String (Positive'Last - 3 .. Positive'Last) := E_Acute_Octets & ",b";
+      Final               : constant Delimited_Split :=
+        Aclida.CLI.Arity.Split_Delimited (Ends_With_Delimiter, ",", Positive'Last);
+      Plain               : constant Delimited_Split :=
+        Aclida.CLI.Arity.Split_Delimited (Ends_With_Field, ",", Positive'Last);
+      Values              : constant Value_List := Split_By_Delimiter (Ends_With_Delimiter, Comma_Delimiter);
+      Last_Values         : constant Value_List := Split_By_Delimiter (Ends_With_Field, Comma_Delimiter);
+      Third               : constant Delimited_Field :=
+        Aclida.CLI.Arity.Delimited_Field_Vectors.Element (Final.Fields, 3);
+      Second              : constant Delimited_Field :=
+        Aclida.CLI.Arity.Delimited_Field_Vectors.Element (Plain.Fields, 2);
+   begin
+      Assert
+        (Natural (Aclida.CLI.Arity.Delimited_Field_Vectors.Length (Final.Fields)) = 3,
+         "a final delimiter adds one field");
+      Assert (Aclida.CLI.Arity.Delimited_Fields.Value_Of (Third) = "", "the field after a final delimiter is empty");
+      Assert (Aclida.CLI.Arity.Delimited_Fields.Span_Of (Third).First = 5, "the empty field starts at code point 5");
+      Assert (Aclida.CLI.Arity.Delimited_Fields.Value_Of (Second) = "b", "the field that ends the raw value is kept");
+      Assert (Aclida.CLI.Arity.Field_Count_Up_To (Ends_With_Delimiter, ",", Positive'Last) = 3, "three fields counted");
+      Assert (Aclida.CLI.Arity.Field_Count_Up_To (Ends_With_Field, ",", Positive'Last) = 2, "two fields counted");
+      Assert (Value_Count (Values) = 3, "the value list has three values");
+      Assert (Aclida.CLI.Arity.Get_Value (Values, 2) = E_Acute_Octets, "the second value keeps the octets C3 A9");
+      Assert (Aclida.CLI.Arity.Get_Value (Values, 3) = "", "the value after a final delimiter is empty");
+      Assert (Aclida.CLI.Arity.Get_Value (Last_Values, 2) = "b", "the last value is kept");
+   end Test_High_Index_Bounds;
+
    --  A host translation whose result holds non-ASCII text: "erreur : é" (C3 A9).
    function Accented_Translate (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Request);
@@ -1083,6 +1115,8 @@ package body Aclida_Arity_Tests is
         (T, (Test_Non_ASCII_Field_Spans'Access, AUnit.Format ("field spans count code points of non-ASCII text")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Field_Equality'Access, AUnit.Format ("fields are equal by text and span")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_High_Index_Bounds'Access, AUnit.Format ("splits of a raw value that ends at Positive'Last")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

@@ -120,6 +120,30 @@ package body Aclida_Code_Point_Slice_Tests is
          "the accent alone keeps its two octets");
    end Test_Utf_8_Octets_Round_Trip;
 
+   --  A token whose last octet sits at Positive'Last: "a", e acute (C3 A9), euro (E2 82 AC), "b".
+   procedure Test_High_Index_Bounds (T : in out Slice_Test) is
+      --@covers none: index arithmetic at Positive'Last (a token whose last octet is the last index)
+      pragma Unreferenced (T);
+      Text : constant String (Positive'Last - 6 .. Positive'Last) :=
+        "a"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & Character'Val (16#E2#)
+        & Character'Val (16#82#)
+        & Character'Val (16#AC#)
+        & "b";
+   begin
+      Assert (Slices.Slice (Text, 4, 4) = "b", "the last code point, ending at Positive'Last");
+      Assert (Slices.Slice (Text, 3, 4) = Text (Text'Last - 3 .. Text'Last), "the last two code points");
+      Assert (Slices.Slice (Text, 4, 9) = "b", "Last past the end is clamped, the token ends at Positive'Last");
+      Assert (Slices.Slice (Text, 1, 4) = Text, "the whole token");
+      Assert (Slices.Slice (Text, 0, 4) = Text, "First = 0 keeps the whole token");
+      Assert
+        (Slices.Slice (Text, 2, 3) = Text (Text'First + 1 .. Text'First + 5), "a range that does not end the token");
+      Assert (Slices.Slice (Text, 5, 6) = Text, "First past the end keeps the whole token");
+      Assert (Slices.Slice (Text, 4, 3) = "", "Last below First is empty");
+   end Test_High_Index_Bounds;
+
    package Caller is new AUnit.Test_Caller (Slice_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -135,6 +159,8 @@ package body Aclida_Code_Point_Slice_Tests is
       Result.Add_Test (Caller.Create ("KI-046: code-point slice, ASCII range", Test_Ascii_Range'Access));
       Result.Add_Test
         (Caller.Create ("KI-046: code-point slice, UTF-8 octets round trip", Test_Utf_8_Octets_Round_Trip'Access));
+      Result.Add_Test
+        (Caller.Create ("code-point slice, token ending at Positive'Last", Test_High_Index_Bounds'Access));
       return Result;
    end Suite;
 
