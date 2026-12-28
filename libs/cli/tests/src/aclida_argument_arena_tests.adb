@@ -298,7 +298,7 @@ package body Aclida_Argument_Arena_Tests is
    --  postcondition compares the stored texts), and the texts and raw octets are read back through the
    --  reference taken before the growth.
    procedure Test_String_Slot_Kept_Across_Growth (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_4_handler_captured_arg_access_backlog.3
+      --@covers none: K2 unit not used by the root yet; its statements are traced in K3 and K4 (PLAN K2)
       pragma Unreferenced (T);
       Values   : Arena.Arena;
       Name     : Arena.Slot_Reference;
