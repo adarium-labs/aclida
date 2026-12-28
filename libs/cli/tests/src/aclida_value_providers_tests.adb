@@ -2694,8 +2694,7 @@ package body Aclida_Value_Providers_Tests is
       S.Add_Test (Caller.Create ("Test_Append_Grows_Length", Test_Append_Grows_Length'Access));
       S.Add_Test (Caller.Create ("Test_Element_Preserves_Order", Test_Element_Preserves_Order'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Value_Vector_Equality_Compares_Texts", Test_Value_Vector_Equality_Compares_Texts'Access));
+        (Caller.Create ("Test_Value_Vector_Equality_Compares_Texts", Test_Value_Vector_Equality_Compares_Texts'Access));
 
       --  Register_Value_Provider ordering (GREEN)
       S.Add_Test (Caller.Create ("Test_Register_Three_Providers", Test_Register_Three_Providers'Access));
