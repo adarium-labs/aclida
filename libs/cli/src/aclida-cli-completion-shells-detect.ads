@@ -27,8 +27,7 @@
 --    - Detect_Shell: a convenience wrapper that collects every variable named
 --      by the registered backends, reads the live process environment via the
 --      the raw-octet environment seam Aclida.OS_Ingress (raw octets, Aclida.CLI.Env_Text) and
---      delegates to the pure core.  This keeps all environment access on the
---      project-standard String_Type boundary and fully backend-portable.
+--      delegates to the pure core.
 --
 --  Detection order (first match wins): the four built-ins first as
 --  Zsh, Bash, Fish, PowerShell (Probe_Priority), then any additional backend
@@ -62,10 +61,9 @@
 --  Thread Safety: Thread-safe (no mutable state)
 --  SPARK Status: Non-SPARK (string operations / environment reads)
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Completion.Shells.Backend;
 with Aclida.CLI.Completion.Shells.Registry;
+with Aclida.CLI.Native_Vectors;
 
 package Aclida.CLI.Completion.Shells.Detect
   with SPARK_Mode => Off
@@ -86,10 +84,11 @@ is
    ---------------------------------------------------------------------------
 
    --  One environment variable observation: probe name plus its value
-   --  (empty means "unset or empty").  @relation(FUNC-SHELL-016)
+   --  (empty means "unset or empty").  Each component is the raw octets as received (A5 of U3): none or one
+   --  element of a raw-octet vector, an empty vector being the empty text.  @relation(FUNC-SHELL-016)
    type Env_Binding is record
-      Name  : String_Type := Empty_String;
-      Value : String_Type := Empty_String;
+      Name  : Aclida.CLI.Native_Vectors.Vector;
+      Value : Aclida.CLI.Native_Vectors.Vector;
    end record;
 
    --  Observed environment: name/value pairs fed to the pure core; when
@@ -109,8 +108,9 @@ is
       Unsupported_Version); --  Backend identified but below its minimum version
 
    --  Full detection outcome: the identified backend plus, when relevant, the
-   --  detected version string and the offending shell name (set when Status is
-   --  Unrecognized_Shell).  Backend is null for Not_Detected and
+   --  detected version and the offending shell name (set when Status is
+   --  Unrecognized_Shell), both raw octets as received: none or one element of a
+   --  raw-octet vector.  Backend is null for Not_Detected and
    --  Unrecognized_Shell; it identifies the backend for Detected and
    --  Unsupported_Version.  A custom backend has no Shell_Kind, so the
    --  identification is the non-owning backend handle itself (ADR-0015).
@@ -118,8 +118,8 @@ is
    type Shell_Detection is record
       Status     : Detection_Status := Not_Detected;
       Backend    : Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access := null;
-      Version    : String_Type := Empty_String;
-      Shell_Name : String_Type := Empty_String;
+      Version    : Aclida.CLI.Native_Vectors.Vector;
+      Shell_Name : Aclida.CLI.Native_Vectors.Vector;
    end record;
 
    ---------------------------------------------------------------------------
@@ -142,7 +142,7 @@ is
    function Detect_Shell_From_Env
      (Registry       : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry_Access;
       Env            : Env_Binding_Array;
-      Shell_Var_Name : String_Type := To_String_Type ("SHELL")) return Shell_Detection;
+      Shell_Var_Name : String := "SHELL") return Shell_Detection;
 
    --  Detect the shell of the current process: gather every variable named by
    --  the registered backends and read it through Aclida.CLI.Env_Text

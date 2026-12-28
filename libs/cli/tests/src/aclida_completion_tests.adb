@@ -26,6 +26,8 @@ with Aclida.CLI.Completion.Shells.Builtins;
 with Aclida.CLI.Completion.Shells.Detect;
 with Aclida.CLI.Completion.Shells.Registry;
 with Aclida.CLI.Completion.Install;
+with Ada.Containers;
+with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Completion.Shells.Bash_Backend;
 with Aclida.CLI.Completion.Shells.Zsh_Backend;
 with Aclida.CLI.Completion.Shells.Fish_Backend;
@@ -180,8 +182,23 @@ package body Aclida_Completion_Tests is
 
    --  One environment binding for the pure shell-detection core (both parts
    --  of the binding are ASCII probe names/observations).
+   --  The raw octets of a detection or binding component: none or one element of a raw-octet vector.
+   use type Ada.Containers.Count_Type;
+
+   function Octets (Item : Aclida.CLI.Native_Vectors.Vector) return String
+   is (if Aclida.CLI.Native_Vectors.Length (Item) = 0 then "" else Aclida.CLI.Native_Vectors.Element (Item, 1));
+
+   function Raw_Vector (Item : String) return Aclida.CLI.Native_Vectors.Vector is
+      Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
+   begin
+      if Item'Length > 0 then
+         Aclida.CLI.Native_Vectors.Append (Result, Item);
+      end if;
+      return Result;
+   end Raw_Vector;
+
    function E (Var_Name : String; Env_Value : String) return Shell_Detect.Env_Binding
-   is (Shell_Detect.Env_Binding'(Name => To_String_Type (Var_Name), Value => To_String_Type (Env_Value)));
+   is (Shell_Detect.Env_Binding'(Name => Raw_Vector (Var_Name), Value => Raw_Vector (Env_Value)));
 
    --  Populate a caller-owned registry with the four built-ins, in the fixed
    --  catalog order; used to feed the registry-driven detection core.
@@ -3130,6 +3147,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Detect_ComSpec_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-016: failure outcomes.
    procedure Test_Detect_Unknown_Shell_Var (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Detect_Keeps_Received_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Detect_No_Signal (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-001: minimum-version gate.
    procedure Test_Unsupported_Versions_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -3170,6 +3188,8 @@ package body Aclida_Completion_Tests is
         (T,
          (Test_Detect_Unknown_Shell_Var'Access, AUnit.Format ("Unknown SHELL basename is reported as unrecognized")));
       AUnit.Test_Cases.Add_Routine
+        (T, (Test_Detect_Keeps_Received_Octets'Access, AUnit.Format ("Detection keeps the received octets")));
+      AUnit.Test_Cases.Add_Routine
         (T, (Test_Detect_No_Signal'Access, AUnit.Format ("Empty environment is reported as not detected")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Unsupported_Versions_Rejected'Access, AUnit.Format ("Versions below the minimum are rejected")));
@@ -3200,7 +3220,7 @@ package body Aclida_Completion_Tests is
    begin
       Assert (Detection.Status = Shell_Detect.Detected, "ZSH_VERSION must detect zsh");
       Assert (Detection.Backend = Builtins.Backend (Shells.Zsh), "ZSH_VERSION must detect the Zsh kind");
-      Assert (Length (Detection.Version) > 0, "Detected zsh must carry its version");
+      Assert (Octets (Detection.Version)'Length > 0, "Detected zsh must carry its version");
    end Test_Detect_Via_Zsh_Version;
 
    --  @relation(FUNC-SHELL-016)
@@ -3300,8 +3320,39 @@ package body Aclida_Completion_Tests is
         Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/tcsh")));
    begin
       Assert (Detection.Status = Shell_Detect.Unrecognized_Shell, "Unknown SHELL basename must be unrecognized");
-      Assert (To_Latin_1 (Detection.Shell_Name) = "tcsh", "Unrecognized shell must report the offending basename");
+      Assert (Octets (Detection.Shell_Name) = "tcsh", "Unrecognized shell must report the offending basename");
    end Test_Detect_Unknown_Shell_Var;
+
+   --  The detection keeps non-ASCII and ill-formed octets as received: the shell name, the version and the variable
+   --  values of the bindings.  @relation(FUNC-SHELL-016)
+   procedure Test_Detect_Keeps_Received_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.34
+      pragma Unreferenced (T);
+      --  "café ✓"
+      Accented : constant String :=
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & " "
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
+      --  FF 41: not UTF-8
+      Bad      : constant String := Character'Val (16#FF#) & "A";
+      Named    : constant Shell_Detect.Shell_Detection :=
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/" & Accented)));
+      Raw_Name : constant Shell_Detect.Shell_Detection :=
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/" & Bad)));
+      Version  : constant Shell_Detect.Shell_Detection :=
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9 " & Accented)));
+   begin
+      Assert (Named.Status = Shell_Detect.Unrecognized_Shell, "A non-ASCII basename must be unrecognized");
+      Assert (Octets (Named.Shell_Name) = Accented, "The non-ASCII basename must be reported as received");
+      Assert (Raw_Name.Status = Shell_Detect.Unrecognized_Shell, "An ill-formed basename must be unrecognized");
+      Assert (Octets (Raw_Name.Shell_Name) = Bad, "The ill-formed basename octets must be reported as received");
+      Assert (Version.Status = Shell_Detect.Detected, "A non-ASCII decorated version must detect zsh");
+      Assert (Octets (Version.Version) = "5.9 " & Accented, "The non-ASCII version must be kept as received");
+   end Test_Detect_Keeps_Received_Octets;
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_No_Signal (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -3311,7 +3362,7 @@ package body Aclida_Completion_Tests is
         Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ACLIDA_NOT_A_SHELL_PROBE", "1")));
    begin
       Assert (Detection.Status = Shell_Detect.Not_Detected, "Empty environment must be reported as not detected");
-      Assert (To_Latin_1 (Detection.Shell_Name) = "", "Not_Detected must not carry a shell name");
+      Assert (Octets (Detection.Shell_Name) = "", "Not_Detected must not carry a shell name");
    end Test_Detect_No_Signal;
 
    --  @relation(FUNC-SHELL-001)
@@ -3371,8 +3422,7 @@ package body Aclida_Completion_Tests is
       Assert
         (not Shells.Is_Version_Supported (Shells.Bash, "4"),
          "Major-only version 4 (4.0) must remain below the 4.4 minimum");
-      Assert
-        (Shells.Is_Version_Supported (Shells.Bash, "6"), "Major-only version 6 must remain above the 4.4 minimum");
+      Assert (Shells.Is_Version_Supported (Shells.Bash, "6"), "Major-only version 6 must remain above the 4.4 minimum");
    end Test_Is_Version_Supported_Parsing;
 
    --  The version is UTF-8 text: a non-ASCII decoration round-trips through the gate, in the parent catalog and in

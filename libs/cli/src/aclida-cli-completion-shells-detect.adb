@@ -8,9 +8,9 @@
 --    @relation(FUNC-SHELL-001)
 --    @relation(FUNC-SHELL-009)
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Completion.Shells.Builtins;
+with Aclida.CLI.Native_Vectors;
+with Aclida.CLI.Completion.Shells.Ascii_Text;
 with Aclida.Containers.String_Vectors;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Env_Text;
@@ -22,6 +22,7 @@ package body Aclida.CLI.Completion.Shells.Detect
   with SPARK_Mode => Off
 is
 
+   package Ascii_Text renames Aclida.CLI.Completion.Shells.Ascii_Text;
    package Backend renames Aclida.CLI.Completion.Shells.Backend;
    package Builtins renames Aclida.CLI.Completion.Shells.Builtins;
    package Registry renames Aclida.CLI.Completion.Shells.Registry;
@@ -30,20 +31,30 @@ is
    use type Registry.Shell_Backend_Registry_Access;
 
    --  Executable-suffix ending stripped before $SHELL suffix matching.
-   Exe_Suffix : constant String_Type := To_String_Type (".exe");
+   EXE_SUFFIX : constant String := ".exe";
 
-   --  The shell-name lists of a backend as String_Type names, for the
-   --  environment probes (a name is an environment variable name, ASCII).
-   type Name_Array is array (Positive range <>) of String_Type;
-
-   function As_Names (Names : Shell_Name_Array) return Name_Array is
-      Result : Name_Array (1 .. Natural (Aclida.Containers.String_Vectors.Length (Names)));
+   --  The octets of one binding component: none or one element of a raw-octet vector (an empty vector is the empty
+   --  text).
+   function Octets_Of (Item : Aclida.CLI.Native_Vectors.Vector) return String is
    begin
-      for Position in Result'Range loop
-         Result (Position) := To_String_Type (Aclida.Containers.String_Vectors.Element (Names, Position));
-      end loop;
+      if Aclida.CLI.Native_Vectors.Length (Item) = 0 then
+         return "";
+      end if;
+      return Aclida.CLI.Native_Vectors.Element (Item, 1);
+   end Octets_Of;
+
+   function Vector_Of (Octets : String) return Aclida.CLI.Native_Vectors.Vector is
+      Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
+   begin
+      if Octets'Length > 0 then
+         Aclida.CLI.Native_Vectors.Append (Result, Octets);
+      end if;
       return Result;
-   end As_Names;
+   end Vector_Of;
+
+   --  True when Text ends with Suffix.
+   function Ends_With (Text : String; Suffix : String) return Boolean
+   is (Text'Length >= Suffix'Length and then Text (Text'Last - Suffix'Length + 1 .. Text'Last) = Suffix);
 
    --  A wrapper is required because access-to-class-wide types lack a
    --  visible "=" for generic element matching (the registry's
@@ -54,9 +65,6 @@ is
 
    package Backend_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Backend_Handle);
-
-   package Name_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
 
    ---------------------------------------------------------------------------
    --  Ordered backend list
@@ -120,58 +128,68 @@ is
    function Detect_Shell_From_Env
      (Registry       : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry_Access;
       Env            : Env_Binding_Array;
-      Shell_Var_Name : String_Type := To_String_Type ("SHELL")) return Shell_Detection
+      Shell_Var_Name : String := "SHELL") return Shell_Detection
    is
       --  Observed value of Var among the injected bindings (empty when
       --  absent); the first binding of a name wins.
-      function Read (Var : String_Type) return String_Type is
+      function Read (Var : String) return String is
       begin
          for B of Env loop
-            if B.Name = Var then
-               return B.Value;
+            if Octets_Of (B.Name) = Var then
+               return Octets_Of (B.Value);
             end if;
          end loop;
-         return Empty_String;
+         return "";
       end Read;
 
+      --  The first non-empty value among the variables of Names ("" when none is set).
+      function First_Value (Names : Shell_Name_Array) return String is
+      begin
+         for Position in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Names)) loop
+            declare
+               Value : constant String := Read (Aclida.Containers.String_Vectors.Element (Names, Position));
+            begin
+               if Value'Length > 0 then
+                  return Value;
+               end if;
+            end;
+         end loop;
+         return "";
+      end First_Value;
+
       --  Apply the backend's own version gate to a raw identification.
-      function Qualified (B : Shell_Backend_Access; Version : String_Type) return Shell_Detection is
+      function Qualified (B : Shell_Backend_Access; Version : String) return Shell_Detection is
          Supported : Boolean;
       begin
-         B.Is_Version_Supported (String_Types.To_UTF_8 (Version), Supported);
-         if Supported then
-            return (Status => Detected, Backend => B, Version => Version, Shell_Name => Empty_String);
-         else
-            return (Status => Unsupported_Version, Backend => B, Version => Version, Shell_Name => Empty_String);
-         end if;
+         B.Is_Version_Supported (Version, Supported);
+         return
+           (Status     => (if Supported then Detected else Unsupported_Version),
+            Backend    => B,
+            Version    => Vector_Of (Version),
+            Shell_Name => Aclida.CLI.Native_Vectors.Empty_Vector);
       end Qualified;
 
       --  File name component of a path, after the last '/' or '\'.
-      function Basename_Of (Path : String_Type) return String_Type is
-         Len            : constant Natural := Length (Path);
+      function Basename_Of (Path : String) return String is
          Last_Separator : Natural := 0;
       begin
-         for I in 1 .. Len loop
-            declare
-               C : constant Character_Type := Element (Path, I);
-            begin
-               if C = '/' or else C = '\' then
-                  Last_Separator := I;
-               end if;
-            end;
+         for I in Path'Range loop
+            if Path (I) = '/' or else Path (I) = '\' then
+               Last_Separator := I;
+            end if;
          end loop;
 
          if Last_Separator = 0 then
             return Path;
          end if;
-         return Slice (Path, Last_Separator + 1, Len);
+         return Path (Last_Separator + 1 .. Path'Last);
       end Basename_Of;
 
-      Shell_Var : constant String_Type := Read (Shell_Var_Name);
+      Shell_Var : constant String := Ascii_Text.Trim (Read (Shell_Var_Name));
       Ordered   : Backend_Vectors.Vector;
    begin
       if Registry = null then
-         return (Status => Not_Detected, Backend => null, Version => Empty_String, Shell_Name => Empty_String);
+         return (Status => Not_Detected, Backend => null, others => <>);
       end if;
 
       Ordered := Ordered_Backends (Registry);
@@ -180,13 +198,12 @@ is
       --  backend may listen to several variables (first non-empty wins).
       for I in 1 .. Natural (Backend_Vectors.Length (Ordered)) loop
          declare
-            B : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
+            B       : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
+            Version : constant String := First_Value (B.Version_Env_Vars);
          begin
-            for V of As_Names (B.Version_Env_Vars) loop
-               if Length (Read (V)) > 0 then
-                  return Qualified (B, Read (V));
-               end if;
-            end loop;
+            if Version'Length > 0 then
+               return Qualified (B, Version);
+            end if;
          end;
       end loop;
 
@@ -196,38 +213,39 @@ is
          declare
             B : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
          begin
-            for V of As_Names (B.Edition_Env_Vars) loop
-               if Length (Read (V)) > 0 then
-                  return Qualified (B, Empty_String);
-               end if;
-            end loop;
+            if First_Value (B.Edition_Env_Vars)'Length > 0 then
+               return Qualified (B, "");
+            end if;
          end;
       end loop;
 
       --  3: $SHELL basename ending, case-insensitive, ".exe" stripped;
       --  suffixes come from each backend, first match in detection order.
-      if Length (Trim (Shell_Var)) > 0 then
+      if Shell_Var'Length > 0 then
          declare
-            Base     : constant String_Type := Basename_Of (Trim (Shell_Var));
-            Lower    : constant String_Type := Simple_To_Lower (Base);
-            Stripped : constant String_Type :=
-              (if Length (Lower) > Length (Exe_Suffix) and then Ends_With (Lower, Exe_Suffix)
-               then Slice (Lower, 1, Length (Lower) - Length (Exe_Suffix))
+            Base     : constant String := Basename_Of (Shell_Var);
+            Lower    : constant String := Ascii_Text.Lower (Base);
+            Stripped : constant String :=
+              (if Lower'Length > EXE_SUFFIX'Length and then Ends_With (Lower, EXE_SUFFIX)
+               then Lower (Lower'First .. Lower'Last - EXE_SUFFIX'Length)
                else Lower);
          begin
             for I in 1 .. Natural (Backend_Vectors.Length (Ordered)) loop
                declare
-                  B : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
+                  B        : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
+                  Suffixes : constant Shell_Name_Array := B.Shell_Name_Suffixes;
                begin
-                  for S of As_Names (B.Shell_Name_Suffixes) loop
-                     if Ends_With (Stripped, Simple_To_Lower (S)) then
-                        return Qualified (B, Empty_String);
+                  for Position in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Suffixes)) loop
+                     if Ends_With
+                          (Stripped, Ascii_Text.Lower (Aclida.Containers.String_Vectors.Element (Suffixes, Position)))
+                     then
+                        return Qualified (B, "");
                      end if;
                   end loop;
                end;
             end loop;
 
-            return (Status => Unrecognized_Shell, Backend => null, Version => Empty_String, Shell_Name => Base);
+            return (Status => Unrecognized_Shell, Backend => null, Shell_Name => Vector_Of (Base), others => <>);
          end;
       end if;
 
@@ -236,16 +254,14 @@ is
          declare
             B : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
          begin
-            for V of As_Names (B.Hint_Env_Vars) loop
-               if Length (Read (V)) > 0 then
-                  return Qualified (B, Empty_String);
-               end if;
-            end loop;
+            if First_Value (B.Hint_Env_Vars)'Length > 0 then
+               return Qualified (B, "");
+            end if;
          end;
       end loop;
 
       --  5: nothing usable in the environment.
-      return (Status => Not_Detected, Backend => null, Version => Empty_String, Shell_Name => Empty_String);
+      return (Status => Not_Detected, Backend => null, others => <>);
    end Detect_Shell_From_Env;
 
    ---------------------------------------------------------------------------
@@ -255,23 +271,29 @@ is
    function Detect_Shell
      (Registry : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry_Access) return Shell_Detection
    is
-      Shell_Var_Name : constant String_Type := To_String_Type ("SHELL");
-      Names          : Name_Vectors.Vector;
+      SHELL_VARIABLE : constant String := "SHELL";
+      Names          : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
 
       --  Collect a probe name once.
-      procedure Add_Name (Name : String_Type) is
+      procedure Add_Name (Name : String) is
       begin
-         for I in 1 .. Natural (Name_Vectors.Length (Names)) loop
-            if Name_Vectors.Element (Names, I) = Name then
+         for I in 1 .. Natural (Aclida.CLI.Native_Vectors.Length (Names)) loop
+            if Aclida.CLI.Native_Vectors.Element (Names, I) = Name then
                return;
             end if;
          end loop;
-         Name_Vectors.Append (Names, Name);
+         Aclida.CLI.Native_Vectors.Append (Names, Name);
       end Add_Name;
 
-      --  Read one environment variable through the project-standard
-      --  anystrings bridge; empty means "unset".
-      --  One read of the variable Key, then its text (one read per lookup).
+      procedure Add_Names (List : Shell_Name_Array) is
+      begin
+         for Position in 1 .. Natural (Aclida.Containers.String_Vectors.Length (List)) loop
+            Add_Name (Aclida.Containers.String_Vectors.Element (List, Position));
+         end loop;
+      end Add_Names;
+
+      --  One read of the variable Key, then its text (one read per lookup); an oversized value reads as empty
+      --  (Q-U3-3, A3): the candidate is ignored and the next one is tried.
       function Read_Value (Key : String) return Aclida.UTF_8.UTF_8_String is
          Outcome : Aclida.OS_Ingress.Environment_Results.Result;
       begin
@@ -280,42 +302,33 @@ is
          Aclida.OS_Ingress.Read_Environment (Key, Outcome);
          return Aclida.CLI.Env_Text.Value_Outcome (Outcome, Aclida.CLI.Ingress.Argv_Limit);
       end Read_Value;
-
-      --  An oversized value reads as empty (Q-U3-3, A3): the candidate is ignored and the
-      --  next one is tried.
-      function Read (Name : String_Type) return String_Type is
-      begin
-         return To_String_Type (Read_Value (String_Types.To_UTF_8 (Name)));
-      end Read;
    begin
       if Registry = null then
-         return (Status => Not_Detected, Backend => null, Version => Empty_String, Shell_Name => Empty_String);
+         return (Status => Not_Detected, Backend => null, others => <>);
       end if;
 
-      Add_Name (Shell_Var_Name);
+      Add_Name (SHELL_VARIABLE);
       for I in 1 .. Aclida.CLI.Completion.Shells.Registry.Length (Registry.all) loop
          declare
             B : constant Shell_Backend_Access := Aclida.CLI.Completion.Shells.Registry.Element (Registry.all, I);
          begin
-            for V of As_Names (B.Version_Env_Vars) loop
-               Add_Name (V);
-            end loop;
-            for V of As_Names (B.Edition_Env_Vars) loop
-               Add_Name (V);
-            end loop;
-            for V of As_Names (B.Hint_Env_Vars) loop
-               Add_Name (V);
-            end loop;
+            Add_Names (B.Version_Env_Vars);
+            Add_Names (B.Edition_Env_Vars);
+            Add_Names (B.Hint_Env_Vars);
          end;
       end loop;
 
       declare
-         Bindings : Env_Binding_Array (1 .. Natural (Name_Vectors.Length (Names)));
+         Bindings : Env_Binding_Array (1 .. Natural (Aclida.CLI.Native_Vectors.Length (Names)));
       begin
-         for I in 1 .. Natural (Name_Vectors.Length (Names)) loop
-            Bindings (I) := (Name => Name_Vectors.Element (Names, I), Value => Read (Name_Vectors.Element (Names, I)));
+         for I in Bindings'Range loop
+            declare
+               Name : constant String := Aclida.CLI.Native_Vectors.Element (Names, I);
+            begin
+               Bindings (I) := (Name => Vector_Of (Name), Value => Vector_Of (Read_Value (Name)));
+            end;
          end loop;
-         return Detect_Shell_From_Env (Registry, Bindings, Shell_Var_Name);
+         return Detect_Shell_From_Env (Registry, Bindings, SHELL_VARIABLE);
       end;
    end Detect_Shell;
 

@@ -381,9 +381,17 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       use type Shell_Detect.Detection_Status;
       use type Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access;
 
+      function Raw_Vector (Item : String) return Aclida.CLI.Native_Vectors.Vector is
+         Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
+      begin
+         if Item'Length > 0 then
+            Aclida.CLI.Native_Vectors.Append (Result, Item);
+         end if;
+         return Result;
+      end Raw_Vector;
+
       function Binding (Name : String; Value : Aclida.UTF_8.UTF_8_String) return Shell_Detect.Env_Binding
-      is (Shell_Detect.Env_Binding'
-            (Name => String_Types.To_String_Type (Name), Value => String_Types.To_String_Type (Value)));
+      is (Shell_Detect.Env_Binding'(Name => Raw_Vector (Name), Value => Raw_Vector (Value)));
 
       Registry : constant Shell_Registry.Shell_Backend_Registry_Access := new Shell_Registry.Shell_Backend_Registry;
       Ignored  : Shell_Registry.Result_Type;

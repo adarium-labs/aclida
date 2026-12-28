@@ -909,6 +909,10 @@ package body Aclida.CLI.Commands.Root_Command is
    function Quoted (S : String_Type) return String_Type
    is (To_String_Type ("'") & S & To_String_Type ("'"));
 
+   --  The octets of a shell-detection component (none or one element of a raw-octet vector), as received.
+   function Detected_Text (Item : Native_Vectors.Vector) return String_Type
+   is (if Native_Vectors.Length (Item) = 0 then Empty_String else To_String_Type (Native_Vectors.Element (Item, 1)));
+
    --  The exit code of a usage error of the command Id: 64 (EX_USAGE) when
    --  the command's installed style is Style_Sysexits, Exit_Usage_Error
    --  otherwise, so that the declared table is true (FUNC-DIAG-011, KI-033,
@@ -10601,11 +10605,11 @@ package body Aclida.CLI.Commands.Root_Command is
                           Params  =>
                             [1 =>
                                I18n_Calls.To_Param
-                                 (Aclida.CLI.String_Type_Text.Message_Text_Of (Detection.Shell_Name))],
+                                 (Aclida.CLI.String_Type_Text.Message_Text_Of (Detected_Text (Detection.Shell_Name)))],
                           Default =>
                             Aclida.CLI.String_Type_Text.Message_Text_Of
                               (To_String_Type ("the current shell ")
-                               & Quoted (Detection.Shell_Name)
+                               & Quoted (Detected_Text (Detection.Shell_Name))
                                & To_String_Type (" is not supported"))));
                begin
                   Diag.Add_Note
@@ -10629,10 +10633,11 @@ package body Aclida.CLI.Commands.Root_Command is
                           Params  =>
                             [1 => I18n_Calls.To_Param (Detection.Backend.Name),
                              2 =>
-                               I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Detection.Version))],
+                               I18n_Calls.To_Param
+                                 (Aclida.CLI.String_Type_Text.Message_Text_Of (Detected_Text (Detection.Version)))],
                           Default =>
                             "version "
-                            & Aclida.CLI.String_Type_Text.Message_Text_Of (Detection.Version)
+                            & Aclida.CLI.String_Type_Text.Message_Text_Of (Detected_Text (Detection.Version))
                             & " of "
                             & Detection.Backend.Name
                             & " is not supported"));

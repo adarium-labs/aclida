@@ -26,6 +26,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Completion.Shells;
@@ -65,8 +66,6 @@ package body Aclida_Shell_Backend_Tests is
    use type Detect.Detection_Status;
    use type Root.Exit_Code;
    use type Shells.Shell_Kind;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    function Has (Source : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (Source, Pattern) > 0);
@@ -721,8 +720,21 @@ package body Aclida_Shell_Backend_Tests is
       end loop;
    end Register_Builtins;
 
+   --  The raw octets of a binding component: none or one element of a raw-octet vector.
+   function Octets (Item : Aclida.CLI.Native_Vectors.Vector) return String
+   is (if Aclida.CLI.Native_Vectors.Length (Item) = 0 then "" else Aclida.CLI.Native_Vectors.Element (Item, 1));
+
+   function Raw_Vector (Item : String) return Aclida.CLI.Native_Vectors.Vector is
+      Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
+   begin
+      if Item'Length > 0 then
+         Aclida.CLI.Native_Vectors.Append (Result, Item);
+      end if;
+      return Result;
+   end Raw_Vector;
+
    function E (Var_Name : String; Env_Value : String) return Detect.Env_Binding
-   is (Detect.Env_Binding'(Name => To_String_Type (Var_Name), Value => To_String_Type (Env_Value)));
+   is (Detect.Env_Binding'(Name => Raw_Vector (Var_Name), Value => Raw_Vector (Env_Value)));
 
    function Detect_With
      (Reg : Registry.Shell_Backend_Registry_Access; Bindings : Detect.Env_Binding_Array) return Detect.Shell_Detection
@@ -1767,17 +1779,11 @@ package body Aclida_Shell_Backend_Tests is
 
       for K in Shells.Shell_Kind loop
          if Natural (Aclida.Containers.String_Vectors.Length (Shells.Version_Env_Vars (K))) > 0 then
-            Bindings (1) :=
-              Detect.Env_Binding'
-                (Name  => To_String_Type (Aclida.Containers.String_Vectors.Element (Shells.Version_Env_Vars (K), 1)),
-                 Value => +"5.9");
+            Bindings (1) := E (Aclida.Containers.String_Vectors.Element (Shells.Version_Env_Vars (K), 1), "5.9");
          elsif Natural (Aclida.Containers.String_Vectors.Length (Shells.Edition_Env_Vars (K))) > 0 then
-            Bindings (1) :=
-              Detect.Env_Binding'
-                (Name  => To_String_Type (Aclida.Containers.String_Vectors.Element (Shells.Edition_Env_Vars (K), 1)),
-                 Value => +"Core");
+            Bindings (1) := E (Aclida.Containers.String_Vectors.Element (Shells.Edition_Env_Vars (K), 1), "Core");
          else
-            Bindings (1) := Detect.Env_Binding'(Name => +"ACLIDA_NONE", Value => Empty_String);
+            Bindings (1) := E ("ACLIDA_NONE", "");
          end if;
 
          Detection := Detect_With (Reg, Bindings);
@@ -2125,7 +2131,7 @@ package body Aclida_Shell_Backend_Tests is
       Detected : constant Detect.Shell_Detection := Detect_With (Builtin_Registry, [E ("BASH_VERSION", Raw)]);
    begin
       Assert (Detected.Status = Detect.Detected, "a BASH_VERSION signal must detect Bash");
-      Assert (To_UTF_8 (Detected.Version) = Raw, "the version octets must reach the detection unchanged");
+      Assert (Octets (Detected.Version) = Raw, "the version octets must reach the detection unchanged");
    end Test_Detect_Version_Raw_Octets_Kept;
 
 end Aclida_Shell_Backend_Tests;
