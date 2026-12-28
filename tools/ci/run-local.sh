@@ -157,6 +157,32 @@ stage_snapshot () {
       -c commit.gpgsign=false commit -q -m "act snapshot: $(git -C "$ROOT" rev-parse --short HEAD) + working tree" \
       >/dev/null || return 1
    echo "    $(git -C "$STAGE" rev-parse --short HEAD) ($(git -C "$STAGE" ls-files | wc -l | tr -d ' ') files)"
+   stage_import_origin_main
+}
+
+# stage_import_origin_main: copy the source's origin/main, with its FULL history,
+# into the staging as refs/remotes/origin/main (the steps `check-spark-mode
+# BASE=origin/main` and `test-ci-plan` read it). The snapshot keeps its one root
+# commit: HEAD, the index and the captured tree are untouched, and the fetch
+# writes no FETCH_HEAD. The staging stays autonomous: its objects are copied
+# (no --depth, no alternates, no host path). Nothing falls back to main or
+# HEAD: on failure an explicit `run-local: ERROR:` line names the cause, the
+# staging of the other jobs goes on, and the step that needs origin/main fails.
+stage_import_origin_main () {
+   if ! git -C "$ROOT" rev-parse --verify -q 'refs/remotes/origin/main^{commit}' >/dev/null; then
+      echo "run-local: ERROR: origin/main is missing in $ROOT (no refs/remotes/origin/main);" \
+         "the SPARK_Mode ratchet and test-ci-plan will fail on it" >&2
+      return 0
+   fi
+   if git -C "$STAGE" fetch -q --no-tags --no-write-fetch-head "$ROOT" \
+         '+refs/remotes/origin/main:refs/remotes/origin/main'; then
+      echo "    origin/main imported: $(git -C "$STAGE" rev-parse --short refs/remotes/origin/main)" \
+         "($(git -C "$STAGE" rev-parse refs/remotes/origin/main))"
+   else
+      echo "run-local: ERROR: cannot import origin/main from $ROOT into the staging (git fetch failed);" \
+         "the SPARK_Mode ratchet and test-ci-plan will fail on it" >&2
+   fi
+   return 0
 }
 
 keep=0

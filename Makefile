@@ -105,7 +105,7 @@ ALL_TEST_CRATES := $(TEST_CRATES)
 .PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format format-all test-format-selection clean check-workflow pre-review test-pre-review check-spark-mode test-spark-mode-ratchet test-prove-tools test-prove-cold test-run-detached check-client check-readme-example check-unicode-version \
         test-build-all-crates \
         ci-local-fast ci-local-full ci-local-plan remote-gate remote-gate-wait local-gate-wait \
-        test-remote-gate test-gate-detach test-ci-plan \
+        test-remote-gate test-gate-detach test-ci-plan test-run-local-stage \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
@@ -208,6 +208,9 @@ test-build-all-crates: ## Self-test of tools/ci/build_all_crates.sh (fake alr; n
 
 test-ci-plan: ## Self-test of tools/ci/ci_plan.sh and its ignore list (throw-away repositories, stub curl; no network)
 	bash tools/test_ci_plan.sh
+
+test-run-local-stage: ## Self-test of the act staging of run-local.sh (origin/main import; no act)
+	bash tools/test_run_local_stage.sh
 
 # ----------------------------------------------------------------------------
 ##@ Build and test (Alire)

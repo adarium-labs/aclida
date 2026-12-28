@@ -89,6 +89,7 @@ container up (`--reuse`) when you need to inspect it.
 | Concern | What the script does | Why |
 |---|---|---|
 | Checkout | `git init` snapshot of the **working tree** (tracked files at their current content + untracked-unignored files), one commit, in `/tmp/act-src` | A Paseo/`git worktree` checkout has a `.git` **file** naming a host path the container cannot reach, so `git diff --exit-code` steps (migration map, `make format`) would all fail. The snapshot also lets an uncommitted fix be tested before it is committed. |
+| `origin/main` | full-history import into the snapshot's `.git` | `check-spark-mode`, `test-ci-plan`; see below |
 | Copy, not bind | `act` default (no `--bind`) | `tools/ci/checkout-siblings.sh` creates `.ci-siblings` and `ln -sfn` links into the checkout's parent; Alire writes `~/.local/share/alire` and per-crate `obj/`/`lib/`. All of it stays in the container. |
 | Image | `catthehacker/ubuntu:act-24.04` | The `full-*` image preinstalls a large tool set; this workflow installs what it needs (Alire, uv, gnatcov, gnatformat, bbt), so the small image matches the runner more closely. |
 | Architecture | `--container-architecture linux/amd64` | GitHub's `ubuntu-latest` is x86_64 and Alire publishes `gnat_native` binaries for x86_64-linux and (15.1.2+) aarch64-linux. Forcing amd64 matches the runner; it is emulated on Apple Silicon (about 3-5x slower than native, most visible in the GNAT compiles). |
@@ -136,6 +137,15 @@ per event, against the reference `ci_plan.sh`, and prints the table; it runs in
 | Job concurrency | `all` runs one job at a time: eight parallel emulated GNAT builds exhausted the host (`gnat1: Killed signal terminated program`) | the runner fleet's parallelism |
 | GitHub-hosted runner CPU/disk/network | local machine, emulated amd64, one job at a time (`all` passes `--concurrent-jobs 1`) | timeouts, download flakiness, the real per-job parallelism |
 | macOS/Windows runners | not modelled | n/a (the workflow is linux-only today) |
+
+**`origin/main` in the snapshot.** The snapshot keeps its one root commit, so `HEAD` has no parent. The
+`origin/main` ref is copied from the checkout's `refs/remotes/origin/main` with its full history, so the steps
+that compare against it (`check-spark-mode BASE=origin/main`, `test-ci-plan`) resolve the same commits as on
+GitHub. The import is a snapshot of the checkout's local ref: a local `origin/main` that is behind the remote
+is stale, and the local checkout's `origin/main` is the one that counts. When the checkout has no
+`refs/remotes/origin/main`, or the copy fails, the script prints a `run-local: ERROR:` line naming the cause.
+The other jobs keep their staging, and the step that needs `origin/main` fails on its own. There is no
+fallback to `main` or to `HEAD`. `gmake test-run-local-stage` checks the import without running act.
 
 ## Pre-push hook
 
