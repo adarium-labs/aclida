@@ -345,6 +345,30 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       end;
    end Test_Alignment_Facts;
 
+   --  Root metadata is dumped in the byte order of the keys, whatever the
+   --  order of insertion (ADR-0033 §3, ADR-0045).
+   procedure Test_Metadata_Dump_Byte_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.20
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := Root.New_Root_Command ("orderapp", "Order fixture");
+      E_Acute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);  --  dumped as \u00e9
+   begin
+      Root.Set_Metadata (App, E_Acute, "four");
+      Root.Set_Metadata (App, "z", "three");
+      Root.Set_Metadata (App, "a", "two");
+      Root.Set_Metadata (App, "Z", "one");
+      declare
+         Text     : constant String := Dump (App);
+         Metadata : constant String := Slice (Text, """metadata"": [", "]");
+      begin
+         Assert
+           (Pos (Metadata, """Z""") < Pos (Metadata, """a""")
+            and then Pos (Metadata, """a""") < Pos (Metadata, """z""")
+            and then Pos (Metadata, """z""") < Pos (Metadata, """\u00e9"""),
+            "metadata in byte order of the keys: " & Metadata);
+      end;
+   end Test_Metadata_Dump_Byte_Order;
+
    --  Root metadata, built-in markers, --help once (ADR-0033 §3, §4, §10.12).
    --  @relation(REQ-IRJSON-020) @relation(REQ-IRJSON-017)
    procedure Test_Metadata_And_Builtins (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -2071,6 +2095,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    begin
       Add (Test_Info_Settings'Access, "info: epilogue, parser settings, providers, shortcuts, hooks");
       Add (Test_Metadata_And_Builtins'Access, "root metadata, built-in commands and options, --help once");
+      Add (Test_Metadata_Dump_Byte_Order'Access, "root metadata dumped in key byte order");
       Add (Test_Typed_Kinds'Access, "x-aclida-type of every kind, acceptedValues, flags untyped");
       Add (Test_Enumeration_Members_Always_Emitted'Access, "enumeration: values and image always emitted");
       Add (Test_Flag_Environment_Entry_Has_No_Type'Access, "flag environment entry carries no type object");

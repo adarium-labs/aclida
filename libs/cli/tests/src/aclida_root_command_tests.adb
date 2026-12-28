@@ -1414,6 +1414,36 @@ package body Aclida_Root_Command_Tests is
       Assert (Contains (String_Types.To_UTF_8 (Root.Generate_Help (R)), Cafe), "Help should carry the epilogue bytes");
    end Test_Metadata_Non_ASCII_Round_Trip;
 
+   procedure Test_Metadata_Insertion_Orders (T : in out Root_Command_Test) is
+      --@covers llr_12_help.9
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "myapp", Description => "Test app");
+
+      function Key_Of (Number : Positive) return String
+      is ("k" & (if Number < 10 then "0" else "") & Ada.Strings.Fixed.Trim (Positive'Image (Number), Ada.Strings.Left));
+   begin
+      --  Decreasing keys (each lands before the others), then increasing keys
+      --  (each lands past or between), then a key past every other one.
+      for Number in reverse 31 .. 60 loop
+         Root.Set_Metadata (R, Key_Of (Number), "v" & Key_Of (Number));
+      end loop;
+      for Number in 1 .. 30 loop
+         Root.Set_Metadata (R, Key_Of (Number), "v" & Key_Of (Number));
+      end loop;
+      Root.Set_Metadata (R, "zz", "last");
+      Root.Set_Metadata (R, Key_Of (45), "replaced");
+
+      for Number in 1 .. 60 loop
+         Assert (Root.Has_Metadata (R, Key_Of (Number)), "Key " & Key_Of (Number) & " should be found");
+         Assert
+           (Root.Get_Metadata (R, Key_Of (Number)) = (if Number = 45 then "replaced" else "v" & Key_Of (Number)),
+            "Value of " & Key_Of (Number) & " should be the last one set");
+      end loop;
+      Assert (Root.Get_Metadata (R, "zz") = "last", "A key past the last one should be stored");
+      Assert (not Root.Has_Metadata (R, "zzz"), "A key past the last one should be absent");
+      Assert (Root.Get_Metadata (R, "zzz") = "", "An absent key past the last one should read empty");
+   end Test_Metadata_Insertion_Orders;
+
    procedure Test_Single_Line_Epilogue_In_Help (T : in out Root_Command_Test) is
       --@covers llr_12_help.9
       pragma Unreferenced (T);
@@ -1632,6 +1662,7 @@ package body Aclida_Root_Command_Tests is
       --  Epilogue tests
       S.Add_Test (Caller.Create ("Test_Set_Get_Epilogue", Test_Set_Get_Epilogue'Access));
       S.Add_Test (Caller.Create ("Test_Metadata_Non_ASCII_Round_Trip", Test_Metadata_Non_ASCII_Round_Trip'Access));
+      S.Add_Test (Caller.Create ("Test_Metadata_Insertion_Orders", Test_Metadata_Insertion_Orders'Access));
       S.Add_Test (Caller.Create ("Test_Single_Line_Epilogue_In_Help", Test_Single_Line_Epilogue_In_Help'Access));
       S.Add_Test (Caller.Create ("Test_Multi_Line_Epilogue_In_Help", Test_Multi_Line_Epilogue_In_Help'Access));
       S.Add_Test (Caller.Create ("Test_Empty_Epilogue_No_Output", Test_Empty_Epilogue_No_Output'Access));

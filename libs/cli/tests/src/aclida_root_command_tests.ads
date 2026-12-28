@@ -273,6 +273,8 @@ package Aclida_Root_Command_Tests is
 
    procedure Test_Metadata_Non_ASCII_Round_Trip (T : in out Root_Command_Test);
 
+   procedure Test_Metadata_Insertion_Orders (T : in out Root_Command_Test);
+
    --  Test single-line epilogue appears in help
    procedure Test_Single_Line_Epilogue_In_Help (T : in out Root_Command_Test);
 

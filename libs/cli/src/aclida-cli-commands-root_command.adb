@@ -2599,8 +2599,9 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  The index of the first entry whose key is not below Key (the entries are
-   --  kept in key order, as the former ordered map did), or the length + 1.
-   function Metadata_Position (Entries : Metadata_Vectors.Vector; Key : Aclida.UTF_8.UTF_8_String) return Positive is
+   --  kept in key order, as the former ordered map did), or 0 when every key is
+   --  below Key (the position is then past the end, and no index is computed).
+   function Metadata_Position (Entries : Metadata_Vectors.Vector; Key : Aclida.UTF_8.UTF_8_String) return Natural is
       Count : constant Natural := Natural (Metadata_Vectors.Length (Entries));
    begin
       for I in 1 .. Count loop
@@ -2610,12 +2611,12 @@ package body Aclida.CLI.Commands.Root_Command is
             return I;
          end if;
       end loop;
-      return Count + 1;
+      return 0;
    end Metadata_Position;
 
    function Metadata_Found
-     (Entries : Metadata_Vectors.Vector; Key : Aclida.UTF_8.UTF_8_String; Position : Positive) return Boolean
-   is (Position <= Natural (Metadata_Vectors.Length (Entries))
+     (Entries : Metadata_Vectors.Vector; Key : Aclida.UTF_8.UTF_8_String; Position : Natural) return Boolean
+   is (Position /= 0
        and then Aclida.UTF_8_Storage.Value
                   (Metadata_Vectors.Element (Entries, Metadata_Vectors.Extended_Index (Position)).Key)
                 = Key);
@@ -2623,11 +2624,13 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Set_Metadata
      (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String)
    is
-      Position : constant Positive := Metadata_Position (Root.Metadata_Map, Key);
+      Position : constant Natural := Metadata_Position (Root.Metadata_Map, Key);
       Entry_Of : constant Metadata_Entry :=
         (Key => Aclida.UTF_8_Storage.To_Stored (Key), Value => Aclida.UTF_8_Storage.To_Stored (Value));
    begin
-      if Metadata_Found (Root.Metadata_Map, Key, Position) then
+      if Position = 0 then
+         Metadata_Vectors.Append (Root.Metadata_Map, Entry_Of);
+      elsif Metadata_Found (Root.Metadata_Map, Key, Position) then
          Metadata_Vectors.Replace_Element (Root.Metadata_Map, Metadata_Vectors.Extended_Index (Position), Entry_Of);
       else
          Metadata_Vectors.Insert (Root.Metadata_Map, Metadata_Vectors.Extended_Index (Position), Entry_Of);
@@ -2636,7 +2639,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    function Get_Metadata (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is
-      Position : constant Positive := Metadata_Position (Root.Metadata_Map, Key);
+      Position : constant Natural := Metadata_Position (Root.Metadata_Map, Key);
    begin
       if Metadata_Found (Root.Metadata_Map, Key, Position) then
          return
