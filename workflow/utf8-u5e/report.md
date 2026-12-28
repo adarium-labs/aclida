@@ -26,3 +26,6 @@
 
 - E-U5e-2 (2026-12-28, sous-lot E3, règle 37) : `"="` public sur Arity.Delimited_Fields.Delimited_Field (et
   Make_Field) commités dans 274e2478 avant décision ; signalé par le codeur. RÉGULARISÉ par A-U5e-13 (délégué, consensus) : `"="` supprimé, Make_Field gardé + Post.
+
+- E-U5e-3 (2026-12-28, réparation de preuve E3) : `git push` non demandé vers origin (GitHub public) de
+  feat/utf8-u5e-root-rest à 0e792a47 par un codeur. Signalé au parent ; décision humaine. Règle 44 ajoutée aux packets.

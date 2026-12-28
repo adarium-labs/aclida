@@ -138,6 +138,8 @@ et style se reprouvent d'abord).
     avant le réveil humain → suspendre mes runs VPS et prévenir le parent (aucune suppression). Slug
     fix-utf8-u5e-e1-proof (5,7 Go) + worktree hôte (3,0 Go) : suppression après cherry-pick, accord humain demandé
     par le parent.
+44. (écart E-U5e-3) Chaque packet codeur/runner dit : « git push INTERDIT (vers origin comme ailleurs) ; seul
+    `gmake remote-gate` pousse vers l'hôte ». 
 31. (brief U5e) Pas de branche-repère avec worktree VPS sans la signaler ; disque VPS > 85 % → prévenir le parent ;
     rien ne se supprime sur les hôtes sans accord humain (sauf corbeille > 85 %).
 
@@ -463,3 +465,60 @@ indexés en octets avec longueur en code points (non ASCII) → rapport/revue.
   ROUGES (3/6 : suffixe « é »/« aé », « é »/« aéb » accepté à tort, préfixe « ✓ »/« ✓é ») ; B2 9d82169f fix octets,
   verts ; C 7ea4d6b7 exemples String_Vectors + test Append non-ASCII (covers none) ; D 2823a771 format. gmake test
   rc=0 2026-12-28T06:08:42 (cli 3379, 8 suites) vérifié par moi.
+- Vivants : runner VPS complet 20d6a709-bb19-4f50-a988-c323ef1cf0aa (branche @4733c546 ; build-style-*, prove, prove-diff-common/style/cli, coverage) + Terra E4 r1 a8e45e96-5a1c-415d-8d4e-f8413b7d06ee. Ensuite : E5 (autres unités).
+- E4 Terra r1 a8e45e96 (archivé) : DO NOT SHIP — P1 constrained-strings.adb:514,542 intermédiaires d’index à Positive'Last ; P1 numeric_conversions.adb:24 Img'First + 1 (générique On). REFUS E4 = 1. Fix Haiku neuf en vol.
+- E4 fix (Haiku c1d55941, archivé) : a857b8cf (indices préfixe/suffixe), 7fe9f0ea (trim image numérique) ; rc=0 06:55:02, cli 3386. Décision orchestrateur : covers none: TAG-GAP suffit pour les tests du générique numérique (convention existante), pas de LLR. Terra E4 r2 en vol.
+- E4 Terra r2 0e2ef5dc (archivé) : SHIPS. E4 : VPS au run complet suivant (le run en vol est sur 4733c546, avant a857b8cf/7fe9f0ea). E5 découpé : E5a (texte/diagnostics : text_seam, translator_failure, terminal_seam, i18n-call_sites, i18n.ads, diagnostics-rendering, errors, rule_witnesses, Error_Text) Sonnet en vol ; E5b (context, arguments, command*, command_lookup, serialization, ingress, completion-shells parent, completion-engine:91, defaults, lexer.ads, list_layout, Constrained.Modular Raised_By) ensuite.
+
+## VPS complet run 0a8ee98a (4733c546 : E1-E4c, avant a857b8cf/7fe9f0ea) — runner 20d6a709 archivé
+build-style-dev/release 0, prove 0, prove-diff-common 0, prove-diff-style 0, prove-diff-cli 1 (106 now / 66 ; 40 NEW :
+suggestions.adb 27, arity.adb 9, arity.ads 1, parameter_checks 3 via instanciation arity.ads) — E1 (environment) et
+E2 (hooks) PROUVÉS (0 NEW). coverage 2 : un test AUnit échoue SOUS couverture (3378/3379, coverage.log:2454), check-
+coverage non évalué. Disque 81 %. Analyste Haiku en lecture seule en vol (liste exacte des NEW, nom du test).
+Plan : après E5a, réparation de preuve E3 (Sonnet, worktree principal, runs VPS sur la branche principale ; pas de
+nouveau slug VPS, disque).
+- Analyste 86278bfe (archivé) — 40 NEW (sources : VPS libs/cli/obj/gnatprove/*.stderr) :
+  arity.adb : 39:83 predicate (Make_Error) ; 432:13 pre ×2, 432:29 predicate (Append via Add_Field, inliné 449/457) ;
+  443:31 Always_Terminates (Split_Octets, pas de variant) ; 457:60 predicate ; 504:10 pre (Append (Result, Input)) ;
+  587:55 index (Get_Value) ; 592:32 range List.Count + 1 (Append). arity.ads:405:20 post Make_Field
+  (Value_Of = Value). parameter_checks 46:36/49:54/52:68 Eq_Reflexive/Symmetric/Transitive pour l'instanciation
+  arity.ads:418 (Delimited_Field, égalité prédéfinie via use type :416). suggestions.adb : Code_Point_Count 44-52
+  (48:34 Always_Terminates, 50:25 overflow Count + 1 ×6) ; Code_Point_At 74-79 (77:30/78:30/79:30 pre, 79:15 range,
+  79:54 overflow Offset + 3) ; To_Wide_Text 89-95 (89:34 terminaison, 90:25 Index + 1, 91:18 index, 94:14 Result non
+  initialisé) ; Strip_Prefix 137-142 (140:17/142:17 predicate, 140:38/142:38 Option'First + 1/2) ; 219:78/221:78
+  predicate Left/Right (suggestions.ads:99). Plusieurs = step limit.
+  Test couverture : `Test_Context_Capacity_Huge_Value_Is_Fast` (aclida_captured_run_tests.adb:1224, assert 1248 :
+  Clock - Start < 5.0, 20 000 champs ; ancienne boucle 74 s) FAIL sous gnatcov (-O0, stmt+mcdc). À établir : durée en
+  build normal avant/après E3 (régression de complexité de Split_Octets/Append ?) ou seul effet d'instrumentation.
+- Égalité de Delimited_Field (A-U5e-13 : égalité prédéfinie) non prouvable comme équivalence par GNATprove → la
+  réparation devra l'exprimer autrement SANS changer la sémantique ni ajouter d'entité publique (ex. actual explicite
+  privé/expression function sur Value + Span, patron Same_Text) ; si une entité publique est nécessaire → question.
+- E5a (Sonnet 8454ddae, archivé) : 10248b31 7ee9b18a 41d2fd27 65ff1a39 8e69c4bf 723b594c ; rc=0 08:06:13, cli 3387 ;
+  aucune API publique changée (paquets privés) ; NOUVEAU paquet privé transitoire Aclida.CLI.String_Type_Text
+  (conversions vers les détenteurs restants de String_Type ; à supprimer en R7) ; terminal_seam.adb supprimé (renames
+  dans la spec On) ; redaction Opaque comparée après substitution U+FFFD. Ces 3 points soumis à la revue (évaluation
+  aveugle) — décision par consensus selon son verdict.
+- Vivants : Terra E5a r1 8cefcc8b-c35a-410b-970c-2057b60dbeac + preuve E3 Sonnet 59125eeb-3fa8-48c9-9fdf-4da0b4a10637.
+- E5a Terra r1 8cefcc8b (archivé) : DO NOT SHIP — P1 String_Type_Text with Ada.Strings.Unbounded ; P1 translator_failure.adb:90,234 index ; P1 i18n-call_sites.adb:230 redaction Opaque après substitution (régression). (a) forme du paquet transitoire privé jugée saine (consensus O-U5e-8 : gardé jusqu'à R7), (b) terminal_seam OK. REFUS E5a = 1. Fix Sonnet dans worktree utf8-u5e-e5afix, branche fix/utf8-u5e-e5a-review (depuis 723b594c), AUCUN run VPS, cherry-pick ensuite.
+- O-U5e-8 : EXISTENCE du paquet privé transitoire Aclida.CLI.String_Type_Text (fonctions de conversion pures, aucun stockage) acceptée, à supprimer en R7. Parent : Ada.Strings.Unbounded interdit même là (non dérogeable, ni délégable) → API anystrings String_Types seulement ; impossibilité → question humaine au réveil avec avis Codex aveugle.
+- Preuve E3 (Sonnet 59125eeb) : édits non commités (suggestions/arity, "=" en partie privée de Delimited_Field) ; durée test : 20 000 champs 3,04 s, 39 999 champs 7,73 s (super-linéaire : régression de complexité plausible), 5e6ebd50 en cours ; il avait fini son tour sur des jobs en arrière-plan → relancé par moi au PREMIER PLAN (mémoire paseo-idle). "=" visible nécessaire → révision A-U5e-13 → question au parent (consensus de nuit) avec Codex aveugle.
+- E5a fix (Sonnet 3c644863, archivé) sur fix/utf8-u5e-e5a-review : c2a39641 (sans Unbounded, To_UTF_8 anystrings), 20cb8927 (index), f9972023 (Redact_Octets privé, masquage sur octets d'origine ; test llr_16_i18n.11) ; rc=0 09:06:43, cli 3388 ; Unbounded 186 vs 191 main. Terra r2 E5a en vol sur la branche de correction.
+- E5a Terra r2 cdebd7b8 (archivé) : SHIPS ; P3 terminal_seam.ads:14 doc « as does the CLI » → à corriger en E5b. À cherry-pick sur la branche principale après la preuve E3 : c2a39641 20cb8927 f9972023 (fix/utf8-u5e-e5a-review). Refus E5a = 1.
+- Preuve E3 (Sonnet 59125eeb, archivé) : 252b8728 c327773e 49ae7988 0e792a47 ; « = » de Delimited_Field en partie
+  privée a suffi (pas de révision d'A-U5e-13) ; test de durée : RÉGRESSION E3 (Is_Delimiter_At à paramètres
+  UTF_8_String → prédicat à chaque appel ; 0,066 s → 3 s ; corrigé 0,046 s ; test inchangé). Run 2302d121 sur
+  0e792a47 : build-style ×2, prove, prove-diff common/style/cli RC 0 (cli 66 = baseline) — VÉRIFIÉ par moi. coverage
+  RC 2 : prerequisites-predicates.adb:58 (Path'Length > 0 jamais faux, E4 6f086b4c) ; translator_failure.adb:86
+  (Value'Length = 0 jamais vrai), 166-167 (boucle non exécutée), 294 (return Redaction_Marker « heap exhaustion »)
+  (E5a 10248b31, AVANT correctif) ; value_providers.ads:338 Same_Text jamais exécuté (E1 d4484a97).
+- ÉCART E-U5e-3 : git push NON DEMANDÉ vers origin (GitHub public) par 59125eeb : branche feat/utf8-u5e-root-rest à
+  0e792a47. Signalé au parent ; décision humaine (supprimer / laisser). Règle 44 : chaque packet dit « git push
+  INTERDIT ». Rien supprimé.
+- Vivants : codeur Haiku 64172350-41c6-48c2-970f-9b8fdeda23a2 (cherry-pick E5a fix, P3 doc, couverture ×3 ; pas de VPS) + Terra E3 r3 62a26cbd-a80a-4229-add3-839fbb24fc56 (commits de preuve E3). Ensuite : run VPS complet (prove ×3, coverage), puis E5b.
+- E3 Terra r3 62a26cbd (archivé) : SHIPS, 0 finding, sur les commits de preuve 252b8728..0e792a47.
+- Couverture (Haiku 64172350, archivé) : 02ffd9b1 de373ce1 2009d3d4 (cherry-pick fix E5a), 1a856adf (doc P3), 5d8eba03
+  (test chemin vide, atteignable), e97fc51b (garde Value'Length = 0 inatteignable retirée), ebe360fd a341a367
+  (test Same_Text via "=" de Value_Vector), 2a86577b (format). gmake test rc=0. Handlers Storage_Error de
+  translator_failure : exemptions Xcov DÉJÀ sur main (21c368d2:139-146, 251-255, humaines) ; celle de Redact_Text suit
+  le code dans Redact_Octets (même justification) — mécanique ; si le run VPS signale encore une violation → question
+  humaine (exemption). Vivants : runner VPS complet 029bc0ec + Terra couverture 2c01dd56.
