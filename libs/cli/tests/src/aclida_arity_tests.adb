@@ -16,6 +16,7 @@ with String_Types;     use String_Types;
 with Aclida.CLI.Arity; use Aclida.CLI.Arity;
 with Aclida.CLI.Validation;
 with Aclida.UTF_8.Substitution;
+with Aclida.CLI.I18n;
 
 package body Aclida_Arity_Tests is
 
@@ -953,6 +954,7 @@ package body Aclida_Arity_Tests is
    procedure Register_Tests (T : in out UTF_8_Values_Test_Case);
 
    procedure Test_Non_ASCII_Values_Truncated_At_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Non_ASCII_Error_Message (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : UTF_8_Values_Test_Case) return AUnit.Message_String is
@@ -968,6 +970,8 @@ package body Aclida_Arity_Tests is
         (T,
          (Test_Non_ASCII_Values_Truncated_At_Capacity'Access,
           AUnit.Format ("257 two-octet values keep 256 as UTF-8 and report the truncation")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Non_ASCII_Error_Message'Access, AUnit.Format ("a host message with octets C3 A9 is kept")));
    end Register_Tests;
 
    procedure Test_Non_ASCII_Values_Truncated_At_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1013,6 +1017,29 @@ package body Aclida_Arity_Tests is
         (Aclida.CLI.Arity.Delimited_Fields.Value_Of (Second) = Check, "the second field keeps the octets E2 9C 93");
       Assert (Span.First = 6 and then Span.Last = 6, "the second field is code point 6 of the raw value");
    end Test_Non_ASCII_Field_Spans;
+
+   --  A host translation whose result holds non-ASCII text: "erreur : é" (C3 A9).
+   function Accented_Translate (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
+      pragma Unreferenced (Request);
+   begin
+      return "erreur : " & Character'Val (16#C3#) & Character'Val (16#A9#);
+   end Accented_Translate;
+
+   procedure Test_Non_ASCII_Error_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_16_i18n.3
+      pragma Unreferenced (T);
+      Result : Arity_Result;
+   begin
+      Aclida.CLI.I18n.Deactivate;
+      Aclida.CLI.I18n.Activate (Accented_Translate'Access, "fr");
+      --  The host result is rendered verbatim (llr_16_i18n.3): the failed validation keeps its octets.
+      Result := Validate_Arity (Arity'(Exactly (1)), 2);
+      Aclida.CLI.I18n.Deactivate;
+      Assert (not Is_Valid_Of (Result), "two values for Exactly (1) fail");
+      Assert
+        (Error_Message_Of (Result) = "erreur : " & Character'Val (16#C3#) & Character'Val (16#A9#),
+         "the message keeps the octets C3 A9 of the host text");
+   end Test_Non_ASCII_Error_Message;
 
    type UTF_8_Spans_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 

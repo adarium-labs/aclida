@@ -730,6 +730,69 @@ package body Aclida_Error_Tests is
    --  Suite Construction
    ---------------------------------------------------------------------------
 
+   ---------------------------------------------------------------------------
+   --  Test Case: non-ASCII names in the unknown-name errors
+   ---------------------------------------------------------------------------
+   type UTF_8_Names_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : UTF_8_Names_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out UTF_8_Names_Test_Case);
+
+   procedure Test_Non_ASCII_Unknown_Command (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Non_ASCII_Unknown_Option (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : UTF_8_Names_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Error UTF-8 Name Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out UTF_8_Names_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Non_ASCII_Unknown_Command'Access, AUnit.Format ("an unknown command names a non-ASCII candidate")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Non_ASCII_Unknown_Option'Access, AUnit.Format ("an unknown option names a non-ASCII candidate")));
+   end Register_Tests;
+
+   --  One candidate, as the vector the error takes.
+   function One_Candidate (Text : String) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (1);
+   begin
+      Aclida.Containers.String_Vectors.Append (Result, Utf8 (Text));
+      return Result;
+   end One_Candidate;
+
+   --  "cafè" (C3 A8) is the typed name, "café" (C3 A9) the candidate: one code point apart.
+   Accented : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+   Grave    : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A8#);
+
+   procedure Test_Non_ASCII_Unknown_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+      Err       : constant CLI_Error := Unknown_Command_Error (Utf8 (Grave), One_Candidate (Accented));
+      Formatted : constant String := Plain (Format_Error (Err));
+   begin
+      Assert (Get_Suggestion_Count (Err) = 1, "the candidate one code point away is suggested");
+      Assert
+        (Ada.Strings.Fixed.Index (Formatted, Accented) > 0, "the message names the candidate with its octets C3 A9");
+   end Test_Non_ASCII_Unknown_Command;
+
+   procedure Test_Non_ASCII_Unknown_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+      Err       : constant CLI_Error := Unknown_Option_Error (Utf8 ("--" & Grave), One_Candidate ("--" & Accented));
+      Formatted : constant String := Plain (Format_Error (Err));
+   begin
+      Assert (Get_Suggestion_Count (Err) = 1, "the option one code point away is suggested");
+      Assert (Ada.Strings.Fixed.Index (Formatted, "--" & Accented) > 0, "the message names --café with its octets");
+   end Test_Non_ASCII_Unknown_Option;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
@@ -740,6 +803,7 @@ package body Aclida_Error_Tests is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Validation_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Custom_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Edge_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new UTF_8_Names_Test_Case));
       return Result;
    end Suite;
 

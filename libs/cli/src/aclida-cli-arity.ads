@@ -347,7 +347,7 @@ is
    --  @param Spec The delimiter specification
    --  @return Value_List containing the split values (never empty)
    --  Ill-formed input (KI-046 L5, decision 3a): Input is taken as code points
-   --  on every back end.  On standard, an ill-formed String_Type is decoded
+   --  on every back end.  An ill-formed text is decoded
    --  with one U+FFFD per ill-formed subpart, as on the other back ends; the
    --  bytes are not kept.  Argv and environment values are replaced at ingress
    --  (decisions Q11 and Q12), so the command line does not reach this function
