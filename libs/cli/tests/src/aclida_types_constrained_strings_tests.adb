@@ -891,6 +891,11 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Require_Suffix_Rejects_Wrong (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Prefix_Non_ASCII_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Suffix_Non_ASCII_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Require_Suffix_Full_Match_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Require_Suffix_Longer_Than_Value_Rejects (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Require_Suffix_Non_ASCII_Full_Match_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Require_Prefix_Full_Match_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Require_Prefix_Longer_Than_Value_Rejects (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Suffix_Non_ASCII_Rejects_Inner (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Prefix_Mixed_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Suffix_Mixed_Rejects_Wrong_Last (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -1073,6 +1078,26 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (T,
          (Test_Require_Suffix_Mixed_Rejects_Wrong_Last'Access,
           AUnit.Format ("Require_Suffix: mixed value with another last character is rejected")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Require_Suffix_Full_Match_Accepts'Access,
+          AUnit.Format ("Require_Suffix: value equal to the suffix is accepted")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Require_Suffix_Longer_Than_Value_Rejects'Access,
+          AUnit.Format ("Require_Suffix: suffix longer than the value is rejected")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Require_Suffix_Non_ASCII_Full_Match_Accepts'Access,
+          AUnit.Format ("Require_Suffix: non-ASCII value equal to the suffix is accepted")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Require_Prefix_Full_Match_Accepts'Access,
+          AUnit.Format ("Require_Prefix: value equal to the prefix is accepted")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Require_Prefix_Longer_Than_Value_Rejects'Access,
+          AUnit.Format ("Require_Prefix: prefix longer than the value is rejected")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Require_Prefix_Ascii_On_Non_ASCII_Accepts'Access,
@@ -1849,6 +1874,64 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Aclida_Value_Support.Add_Accepted (Arg.all, Check & Accent);
       Assert (Validation_Fails (Arg), "check mark e-acute must fail Require_Suffix(check mark)");
    end Test_Require_Suffix_Mixed_Rejects_Wrong_Last;
+
+   --  Prefix and suffix checks at the bounds of the value: a full-length match ends on Value'Last, and a required
+   --  text longer than the value is rejected before any index is formed.
+   --  @relation(FUNC-CS-005)
+   procedure Test_Require_Suffix_Full_Match_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "filename");
+   begin
+      String_Args.Require_Suffix (Arg, Suffix => ".json");
+      Aclida_Value_Support.Add_Accepted (Arg.all, ".json");
+      Assert (not Validation_Fails (Arg), "'.json' must pass Require_Suffix('.json')");
+   end Test_Require_Suffix_Full_Match_Accepts;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Require_Suffix_Longer_Than_Value_Rejects (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "filename");
+   begin
+      String_Args.Require_Suffix (Arg, Suffix => ".json");
+      Aclida_Value_Support.Add_Accepted (Arg.all, "n");
+      Assert (Validation_Fails (Arg), "'n' must fail Require_Suffix('.json')");
+   end Test_Require_Suffix_Longer_Than_Value_Rejects;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Require_Suffix_Non_ASCII_Full_Match_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Accent : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Arg    : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "word");
+   begin
+      String_Args.Require_Suffix (Arg, Suffix => Accent);
+      Aclida_Value_Support.Add_Accepted (Arg.all, Accent);
+      Assert (not Validation_Fails (Arg), "e-acute alone must pass Require_Suffix(e-acute)");
+   end Test_Require_Suffix_Non_ASCII_Full_Match_Accepts;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Require_Prefix_Full_Match_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "word");
+   begin
+      String_Args.Require_Prefix (Arg, Prefix => "ab");
+      Aclida_Value_Support.Add_Accepted (Arg.all, "ab");
+      Assert (not Validation_Fails (Arg), "'ab' must pass Require_Prefix('ab')");
+   end Test_Require_Prefix_Full_Match_Accepts;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Require_Prefix_Longer_Than_Value_Rejects (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "word");
+   begin
+      String_Args.Require_Prefix (Arg, Prefix => "abc");
+      Aclida_Value_Support.Add_Accepted (Arg.all, "ab");
+      Assert (Validation_Fails (Arg), "'ab' must fail Require_Prefix('abc')");
+   end Test_Require_Prefix_Longer_Than_Value_Rejects;
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Prefix_Ascii_On_Non_ASCII_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class) is

@@ -511,7 +511,7 @@ is
          begin
             if OK then
                for I in 1 .. Prefix_Len loop
-                  if Value (Value'First + I - 1) /= Prefix (Prefix'First + I - 1) then
+                  if Value (Value'First + (I - 1)) /= Prefix (Prefix'First + (I - 1)) then
                      OK := False;
                      exit;
                   end if;
@@ -539,7 +539,7 @@ is
          begin
             if OK then
                for I in 1 .. Suffix_Len loop
-                  if Value (Value'First + (Value'Length - Suffix_Len) + I - 1) /= Suffix (Suffix'First + I - 1) then
+                  if Value (Value'Last - Suffix_Len + I) /= Suffix (Suffix'First + (I - 1)) then
                      OK := False;
                      exit;
                   end if;
