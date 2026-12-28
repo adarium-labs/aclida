@@ -383,6 +383,25 @@ package body Aclida_Value_Providers_Tests is
       Assert (To_Latin_1 (To_String_Type (VP.Element (V, 3))) = "third", "Element 3 preserves order");
    end Test_Element_Preserves_Order;
 
+   --  The equality of two Value_Vector compares their texts element by element (Same_Text).
+   procedure Test_Value_Vector_Equality_Compares_Texts (T : in out Value_Providers_Test) is
+      --@covers none: Value_Vector is stated by review-verified llr_20_shell.10
+      pragma Unreferenced (T);
+      Left  : VP.Value_Vector := VP.Empty_Values;
+      Same  : VP.Value_Vector := VP.Empty_Values;
+      Other : VP.Value_Vector := VP.Empty_Values;
+   begin
+      VP.Append (Left, "alpha");
+      VP.Append (Left, "beta");
+      VP.Append (Same, "alpha");
+      VP.Append (Same, "beta");
+      VP.Append (Other, "alpha");
+      VP.Append (Other, "gamma");
+
+      Assert (Left = Same, "vectors with the same texts in the same order shall be equal");
+      Assert (not (Left = Other), "vectors that differ in one text shall not be equal");
+   end Test_Value_Vector_Equality_Compares_Texts;
+
    ---------------------------------------------------------------------------
    --  Register_Value_Provider Ordering (FUNC-SHELL-003-B)
    ---------------------------------------------------------------------------
@@ -2673,6 +2692,9 @@ package body Aclida_Value_Providers_Tests is
       S.Add_Test (Caller.Create ("Test_Empty_Values_Length_Zero", Test_Empty_Values_Length_Zero'Access));
       S.Add_Test (Caller.Create ("Test_Append_Grows_Length", Test_Append_Grows_Length'Access));
       S.Add_Test (Caller.Create ("Test_Element_Preserves_Order", Test_Element_Preserves_Order'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Value_Vector_Equality_Compares_Texts", Test_Value_Vector_Equality_Compares_Texts'Access));
 
       --  Register_Value_Provider ordering (GREEN)
       S.Add_Test (Caller.Create ("Test_Register_Three_Providers", Test_Register_Three_Providers'Access));
