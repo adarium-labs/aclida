@@ -240,7 +240,7 @@ package body Package_Manager_Handlers is
             end if;
          end loop;
 
-         Ctx.Report_Error (Context, Info_Package_Arg, To_String_Type ("package '" & Pkg_Name & "' not found"));
+         Ctx.Report_Error (Context, Info_Package_Arg, "package '" & Pkg_Name & "' not found");
       end;
    end Handle_Info;
 

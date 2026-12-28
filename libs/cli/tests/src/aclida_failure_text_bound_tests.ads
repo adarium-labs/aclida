@@ -55,6 +55,9 @@ package Aclida_Failure_Text_Bound_Tests is
    --  Record_Failure keeps the same bound for the first failure and its last text.
    procedure Test_Record_Failure_Keeps_The_Bound (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  Set_Error, Record_Failure and Append_Failure_Text keep the octets of a non-ASCII text.
+   procedure Test_Non_ASCII_Failure_Texts_Keep_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    --  A first later text of exactly the bound is kept whole, with no marker.
    procedure Test_First_Later_Text_Of_Exact_Bound_Kept_Whole (T : in out AUnit.Test_Cases.Test_Case'Class);
 

@@ -14,7 +14,6 @@
 
 with Aclida.CLI.Failure_Cut;
 with Aclida.CLI.I18n;
-with Aclida.CLI.String_Type_Text;
 with Aclida.Defaults;
 
 package body Aclida.CLI.Context
@@ -26,7 +25,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Case-insensitive comparison of two UTF-8 texts: the simple (Unicode) lower case of each, which is
-   --  what String_Types.Simple_To_Lower did on the String_Type texts (the same octets give the same result).
+   --  what String_Types.Simple_To_Lower did on the former String_Type texts (the same octets give the same result).
 
    ---------------------------------------------------------------------------
    --  Context Creation
@@ -550,15 +549,19 @@ is
       Add_Failure_Text (Ctx.State.Failure, Octets, Cut, Keyed);
    end Append_Text;
 
-   procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type) is
+   --  The text with lower bound 1 (the storage rebases it).
+   function Rebased (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Aclida.UTF_8_Storage.To_Stored (Text)));
+
+   procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : Aclida.UTF_8.UTF_8_String) is
    begin
-      Append_Text (Ctx, Aclida.CLI.String_Type_Text.Message_Text_Of (Text));
+      Append_Text (Ctx, Rebased (Text));
    end Append_Failure_Text;
 
    --  First failure wins (llr_1_cmd.22, human decision 2026-11-07): a failure
    --  already recorded keeps its exit code; a later text is added to the message.
-   procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type) is
-      Text    : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.String_Type_Text.Message_Text_Of (Message);
+   procedure Set_Error (Ctx : in out Execution_Context; Message : Aclida.UTF_8.UTF_8_String) is
+      Text    : constant Aclida.UTF_8.UTF_8_String := Rebased (Message);
       Bounded : constant Failure_Text := Bounded_Failure_Text (Text);
    begin
       Ctx.State.Error_Writes := Ctx.State.Error_Writes + 1;
@@ -577,8 +580,9 @@ is
       Ctx.State.Should_Exit := True;
    end Set_Error;
 
-   procedure Record_Failure (Ctx : in out Execution_Context; Message : String_Type; Exit_Code : Integer) is
-      Text    : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.String_Type_Text.Message_Text_Of (Message);
+   procedure Record_Failure (Ctx : in out Execution_Context; Message : Aclida.UTF_8.UTF_8_String; Exit_Code : Integer)
+   is
+      Text    : constant Aclida.UTF_8.UTF_8_String := Rebased (Message);
       Bounded : constant Failure_Text := Bounded_Failure_Text (Text);
    begin
       Ctx.State.Error_Writes := Ctx.State.Error_Writes + 1;
@@ -666,7 +670,7 @@ is
       begin
          Aclida.CLI.Diagnostics.Record_Reported (D);
          if Aclida.CLI.Diagnostics.Severity (D) = Aclida.CLI.Diagnostics.Error then
-            Set_Error (Ctx, To_String_Type (Aclida.CLI.I18n.Text (Aclida.CLI.Diagnostics.Message (D))));
+            Set_Error (Ctx, Aclida.CLI.I18n.Text (Aclida.CLI.Diagnostics.Message (D)));
             Set_Exit_Code
               (Ctx,
                (if Aclida.CLI.Diagnostics.Has_Explicit_Exit_Code (D)
@@ -676,11 +680,12 @@ is
       end Report;
 
       procedure Report_Error
-        (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type)
+        (Ctx     : in out Execution_Context;
+         Handle  : Aclida.CLI.Arguments.Argument_Access;
+         Message : Aclida.UTF_8.UTF_8_String)
       with SPARK_Mode => Off
       is
-         D : Aclida.CLI.Diagnostics.Diagnostic :=
-           Aclida.CLI.Diagnostics.Error ("application", Aclida.CLI.String_Type_Text.Message_Text_Of (Message));
+         D : Aclida.CLI.Diagnostics.Diagnostic := Aclida.CLI.Diagnostics.Error ("application", Rebased (Message));
       begin
          Aclida.CLI.Diagnostics.Point_At (D, Handle);
          Report (Ctx, D);

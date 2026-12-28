@@ -106,7 +106,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Hook_Ctx);
    begin
       Hook_Call_Count := Hook_Call_Count + 1;
-      Ctx.Set_Error (Context, To_String_Type ("hook error"));
+      Ctx.Set_Error (Context, "hook error");
       Result := Hks.Hook_Types.Hook_Error;
    end Error_Hook;
 
@@ -385,7 +385,7 @@ package body Aclida_CLI_Hooks_Tests is
    is
       pragma Unreferenced (Hook_Ctx);
    begin
-      Ctx.Set_Error (Context, To_String_Type ("custom hook stop"));
+      Ctx.Set_Error (Context, "custom hook stop");
       Result := Hks.Hook_Types.Hook_Short_Circuit;
    end Short_Circuit_With_Message_Hook;
 
@@ -395,7 +395,7 @@ package body Aclida_CLI_Hooks_Tests is
    is
       pragma Unreferenced (Hook_Ctx);
    begin
-      Ctx.Set_Error (Context, To_String_Type (""));
+      Ctx.Set_Error (Context, "");
       Result := Hks.Hook_Types.Hook_Short_Circuit;
    end Short_Circuit_With_Empty_Message_Hook;
 
@@ -427,7 +427,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Hook_Ctx);
    begin
       Event_Error_Count := Event_Error_Count + 1;
-      Ctx.Set_Error (Context, To_String_Type ("event hook failure"));
+      Ctx.Set_Error (Context, "event hook failure");
       Result := Hks.Hook_Types.Hook_Error;
    end Event_Error_Hook;
 
@@ -1979,7 +1979,7 @@ package body Aclida_CLI_Hooks_Tests is
    procedure Legacy_Set_Error_Then_Raise_Hook (Context : in out Ctx.Execution_Context) is
    begin
       Append_Order_Log ("legacy_set_error_raise");
-      Ctx.Set_Error (Context, To_String_Type ("leaked hook message"));
+      Ctx.Set_Error (Context, "leaked hook message");
       raise Legacy_Raise_Boom with "error boom";
    end Legacy_Set_Error_Then_Raise_Hook;
 

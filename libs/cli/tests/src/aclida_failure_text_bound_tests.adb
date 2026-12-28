@@ -37,6 +37,13 @@ package body Aclida_Failure_Text_Bound_Tests is
       return To_String_Type (Chars);
    end Filler_Text;
 
+   --  The same filler as UTF-8 text, for the failure texts of the context.
+   function Filler_UTF_8 (Count : Natural; C : Character := 'x') return Aclida.UTF_8.UTF_8_String is
+      Chars : constant String (1 .. Count) := (others => C);
+   begin
+      return Chars;
+   end Filler_UTF_8;
+
    --  A UTF-8 text of Count copies of C (an ASCII letter): distinct texts for the dedupe.
    function Letter_Text (Count : Natural; C : Character) return Aclida.UTF_8.UTF_8_String is
       Chars : constant String (1 .. Count) := (others => C);
@@ -58,7 +65,7 @@ package body Aclida_Failure_Text_Bound_Tests is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Make_Context;
    begin
-      Ctx.Set_Error (Context, Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH + 100));
+      Ctx.Set_Error (Context, Filler_UTF_8 (Ctx.MAX_FAILURE_TEXT_LENGTH + 100));
 
       declare
          Message : constant String_Type := To_String_Type (Ctx.Get_Error_Message (Context));
@@ -76,7 +83,7 @@ package body Aclida_Failure_Text_Bound_Tests is
       Context : Ctx.Execution_Context := Make_Context;
       Text    : constant String_Type := Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH);
    begin
-      Ctx.Set_Error (Context, Text);
+      Ctx.Set_Error (Context, To_UTF_8 (Text));
 
       Assert (To_String_Type (Ctx.Get_Error_Message (Context)) = Text, "a text of exactly the bound is kept whole");
       Assert
@@ -90,13 +97,13 @@ package body Aclida_Failure_Text_Bound_Tests is
       Context : Ctx.Execution_Context := Make_Context;
       Before  : String_Type;
    begin
-      Ctx.Set_Error (Context, To_String_Type ("first"));
+      Ctx.Set_Error (Context, "first");
 
       --  The later texts: 65000 + "; abcdef" (8) = 65008, then 516 characters of
       --  "; " & the long text fit before the marker: 65008 + 516 + 12 = the bound.
-      Ctx.Append_Failure_Text (Context, Filler_Text (65_000));
-      Ctx.Append_Failure_Text (Context, To_String_Type ("abcdef"));
-      Ctx.Append_Failure_Text (Context, Filler_Text (1_000, 'y'));
+      Ctx.Append_Failure_Text (Context, Filler_UTF_8 (65_000));
+      Ctx.Append_Failure_Text (Context, "abcdef");
+      Ctx.Append_Failure_Text (Context, Filler_UTF_8 (1_000, 'y'));
 
       declare
          Message : constant String_Type := To_String_Type (Ctx.Get_Error_Message (Context));
@@ -110,7 +117,7 @@ package body Aclida_Failure_Text_Bound_Tests is
          Before := Message;
       end;
 
-      Ctx.Append_Failure_Text (Context, To_String_Type ("ignored"));
+      Ctx.Append_Failure_Text (Context, "ignored");
       Assert
         (To_String_Type (Ctx.Get_Error_Message (Context)) = Before,
          "once the message is full, a later text is ignored");
@@ -121,8 +128,8 @@ package body Aclida_Failure_Text_Bound_Tests is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Make_Context;
    begin
-      Ctx.Set_Error (Context, Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH + 5));
-      Ctx.Append_Failure_Text (Context, Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH + 5, 'y'));
+      Ctx.Set_Error (Context, Filler_UTF_8 (Ctx.MAX_FAILURE_TEXT_LENGTH + 5));
+      Ctx.Append_Failure_Text (Context, Filler_UTF_8 (Ctx.MAX_FAILURE_TEXT_LENGTH + 5, 'y'));
 
       declare
          Message : constant String_Type := To_String_Type (Ctx.Get_Error_Message (Context));
@@ -141,11 +148,11 @@ package body Aclida_Failure_Text_Bound_Tests is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Make_Context;
    begin
-      Ctx.Set_Error (Context, To_String_Type ("first"));
-      Ctx.Append_Failure_Text (Context, To_String_Type ("alpha"));
-      Ctx.Append_Failure_Text (Context, To_String_Type ("alpha"));
-      Ctx.Append_Failure_Text (Context, To_String_Type ("first"));
-      Ctx.Append_Failure_Text (Context, Empty_String);
+      Ctx.Set_Error (Context, "first");
+      Ctx.Append_Failure_Text (Context, "alpha");
+      Ctx.Append_Failure_Text (Context, "alpha");
+      Ctx.Append_Failure_Text (Context, "first");
+      Ctx.Append_Failure_Text (Context, "");
 
       Assert
         (To_String_Type (Ctx.Get_Error_Message (Context)) = To_String_Type ("first; alpha"),
@@ -160,9 +167,9 @@ package body Aclida_Failure_Text_Bound_Tests is
       --  Each later text is added with its two NUL marks to the dedupe key, which stays within its bound by the
       --  type invariant of Failure_Record. Here 40 distinct texts of 2 000 octets fill the message; the message
       --  is then full and the later texts are ignored, and no text raises.
-      Ctx.Set_Error (Context, To_String_Type ("first"));
+      Ctx.Set_Error (Context, "first");
       for Index in 1 .. 40 loop
-         Ctx.Append_Failure_Text (Context, To_String_Type (Letter_Text (2_000, Character'Val (64 + Index))));
+         Ctx.Append_Failure_Text (Context, Letter_Text (2_000, Character'Val (64 + Index)));
       end loop;
       Assert
         (Ctx.Get_Error_Message (Context)'Length <= 2 * Ctx.MAX_FAILURE_TEXT_LENGTH + 2,
@@ -179,10 +186,10 @@ package body Aclida_Failure_Text_Bound_Tests is
    begin
       --  The first text is keyed by its append, then the second one: the key holds both entries, so it is
       --  2 * 65 536 + 4 octets. A repeat of either text is not added again: the dedupe is exact.
-      Ctx.Append_Failure_Text (Context, First_Text);
-      Ctx.Append_Failure_Text (Context, First_Text);
-      Ctx.Append_Failure_Text (Context, Second_Text);
-      Ctx.Append_Failure_Text (Context, Second_Text);
+      Ctx.Append_Failure_Text (Context, To_UTF_8 (First_Text));
+      Ctx.Append_Failure_Text (Context, To_UTF_8 (First_Text));
+      Ctx.Append_Failure_Text (Context, To_UTF_8 (Second_Text));
+      Ctx.Append_Failure_Text (Context, To_UTF_8 (Second_Text));
       Assert
         (Ctx.Get_Error_Message (Context)'Length = 2 * Ctx.MAX_FAILURE_TEXT_LENGTH + 2,
          "each text is reported once: the first text, the separator, the second text");
@@ -190,8 +197,8 @@ package body Aclida_Failure_Text_Bound_Tests is
 
       --  The third text does not fit: its entry is added to the key (at most 65 538 octets, so the key stays
       --  within its bound), the later text is cut with the marker, and the message is full.
-      Ctx.Append_Failure_Text (Context, Third_Text);
-      Ctx.Append_Failure_Text (Context, Third_Text);
+      Ctx.Append_Failure_Text (Context, To_UTF_8 (Third_Text));
+      Ctx.Append_Failure_Text (Context, To_UTF_8 (Third_Text));
       Assert (Ctx.Is_Later_Truncated (Context.State.Failure), "the third text cuts the message");
       Assert
         (Ctx.Get_Error_Message (Context)'Length = 2 * Ctx.MAX_FAILURE_TEXT_LENGTH + 2,
@@ -201,12 +208,35 @@ package body Aclida_Failure_Text_Bound_Tests is
          "the cut later text ends with the marker");
    end Test_Dedupe_Key_At_Its_Bound_Does_Not_Raise;
 
+   procedure Test_Non_ASCII_Failure_Texts_Keep_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.51
+      pragma Unreferenced (T);
+      CAFE_CHECK : constant String :=
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & ' '
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
+      Context    : Ctx.Execution_Context := Make_Context;
+   begin
+      Ctx.Record_Failure (Context, CAFE_CHECK, 4);
+      Assert (Ctx.Get_Error_Message (Context) = CAFE_CHECK, "Record_Failure keeps the octets");
+      Ctx.Append_Failure_Text (Context, "z" & CAFE_CHECK);
+      Assert
+        (Ctx.Get_Error_Message (Context) = CAFE_CHECK & "; z" & CAFE_CHECK, "Append_Failure_Text keeps the octets");
+      Context := Make_Context;
+      Ctx.Set_Error (Context, CAFE_CHECK);
+      Assert (Ctx.Get_Error_Message (Context) = CAFE_CHECK, "Set_Error keeps the octets");
+   end Test_Non_ASCII_Failure_Texts_Keep_Octets;
+
    procedure Test_Record_Failure_Keeps_The_Bound (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.51
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Make_Context;
    begin
-      Ctx.Record_Failure (Context, Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH + 1), 4);
+      Ctx.Record_Failure (Context, Filler_UTF_8 (Ctx.MAX_FAILURE_TEXT_LENGTH + 1), 4);
 
       Assert (Ctx.Get_Exit_Code (Context) = 4, "Record_Failure keeps its exit code");
       Assert
@@ -221,9 +251,9 @@ package body Aclida_Failure_Text_Bound_Tests is
    --  "first" (5), "; " (2), 65 000 characters, "; abcdef" (8).
    procedure Fill_Later_To_65008 (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Error (Context, To_String_Type ("first"));
-      Ctx.Append_Failure_Text (Context, Filler_Text (65_000));
-      Ctx.Append_Failure_Text (Context, To_String_Type ("abcdef"));
+      Ctx.Set_Error (Context, "first");
+      Ctx.Append_Failure_Text (Context, Filler_UTF_8 (65_000));
+      Ctx.Append_Failure_Text (Context, "abcdef");
    end Fill_Later_To_65008;
 
    procedure Test_First_Later_Text_Of_Exact_Bound_Kept_Whole (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -231,8 +261,8 @@ package body Aclida_Failure_Text_Bound_Tests is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Make_Context;
    begin
-      Ctx.Set_Error (Context, To_String_Type ("first"));
-      Ctx.Append_Failure_Text (Context, Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH));
+      Ctx.Set_Error (Context, "first");
+      Ctx.Append_Failure_Text (Context, Filler_UTF_8 (Ctx.MAX_FAILURE_TEXT_LENGTH));
 
       declare
          Message : constant String_Type := To_String_Type (Ctx.Get_Error_Message (Context));
@@ -252,7 +282,7 @@ package body Aclida_Failure_Text_Bound_Tests is
    begin
       Fill_Later_To_65008 (Context);
       --  "; " and 526 characters: 65 008 + 528 is exactly the bound.
-      Ctx.Append_Failure_Text (Context, Filler_Text (526, 'y'));
+      Ctx.Append_Failure_Text (Context, Filler_UTF_8 (526, 'y'));
 
       declare
          Message : constant String_Type := To_String_Type (Ctx.Get_Error_Message (Context));
@@ -274,7 +304,7 @@ package body Aclida_Failure_Text_Bound_Tests is
    begin
       Fill_Later_To_65008 (Context);
       --  One character over the room: the joined message is 65 537 characters.
-      Ctx.Append_Failure_Text (Context, Filler_Text (527, 'y'));
+      Ctx.Append_Failure_Text (Context, Filler_UTF_8 (527, 'y'));
 
       declare
          Message : constant String_Type := To_String_Type (Ctx.Get_Error_Message (Context));
@@ -287,7 +317,7 @@ package body Aclida_Failure_Text_Bound_Tests is
          Before := Message;
       end;
 
-      Ctx.Append_Failure_Text (Context, To_String_Type ("ignored"));
+      Ctx.Append_Failure_Text (Context, "ignored");
       Assert (To_String_Type (Ctx.Get_Error_Message (Context)) = Before, "after the marker, a later text is ignored");
    end Test_Later_Text_One_Over_Room_Cut_With_Marker;
 
@@ -298,7 +328,7 @@ package body Aclida_Failure_Text_Bound_Tests is
    begin
       Fill_Later_To_65008 (Context);
       --  Joined: 65 526 characters, which fit whole: 10 characters are left, fewer than the marker.
-      Ctx.Append_Failure_Text (Context, Filler_Text (516, 'y'));
+      Ctx.Append_Failure_Text (Context, Filler_UTF_8 (516, 'y'));
       Assert
         (Length (To_String_Type (Ctx.Get_Error_Message (Context))) = 5 + 2 + 65_526,
          "a text that fits whole is stored whole");
@@ -306,7 +336,7 @@ package body Aclida_Failure_Text_Bound_Tests is
 
       --  "; " and ten characters do not fit in the 10 left: the longest prefix that fits with
       --  the marker overwrites the tail.
-      Ctx.Append_Failure_Text (Context, To_String_Type ("zzzzzzzzzz"));
+      Ctx.Append_Failure_Text (Context, "zzzzzzzzzz");
       declare
          Message : constant String_Type := To_String_Type (Ctx.Get_Error_Message (Context));
       begin
@@ -326,13 +356,13 @@ package body Aclida_Failure_Text_Bound_Tests is
       Context : Ctx.Execution_Context := Make_Context;
    begin
       Fill_Later_To_65008 (Context);
-      Ctx.Append_Failure_Text (Context, Filler_Text (526, 'y'));
+      Ctx.Append_Failure_Text (Context, Filler_UTF_8 (526, 'y'));
       Assert
         (Length (To_String_Type (Ctx.Get_Error_Message (Context))) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH,
          "the message is exactly the bound");
       Assert (not Ctx.Is_Later_Truncated (Context.State.Failure), "an exact bound is not full");
 
-      Ctx.Append_Failure_Text (Context, To_String_Type ("zz"));
+      Ctx.Append_Failure_Text (Context, "zz");
       declare
          Message : constant String_Type := To_String_Type (Ctx.Get_Error_Message (Context));
       begin
@@ -349,9 +379,9 @@ package body Aclida_Failure_Text_Bound_Tests is
       Context : Ctx.Execution_Context := Make_Context;
       Before  : String_Type;
    begin
-      Ctx.Set_Error (Context, To_String_Type ("first"));
+      Ctx.Set_Error (Context, "first");
       --  A first later text longer than the bound: stored cut, with the marker, and the message is full.
-      Ctx.Append_Failure_Text (Context, Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH + 100, 'y'));
+      Ctx.Append_Failure_Text (Context, Filler_UTF_8 (Ctx.MAX_FAILURE_TEXT_LENGTH + 100, 'y'));
 
       declare
          Message : constant String_Type := To_String_Type (Ctx.Get_Error_Message (Context));
@@ -364,7 +394,7 @@ package body Aclida_Failure_Text_Bound_Tests is
          Before := Message;
       end;
 
-      Ctx.Append_Failure_Text (Context, To_String_Type ("zz"));
+      Ctx.Append_Failure_Text (Context, "zz");
       Assert
         (To_String_Type (Ctx.Get_Error_Message (Context)) = Before,
          "after a cut later text, a distinct text is ignored and the marker stays intact");
@@ -376,8 +406,8 @@ package body Aclida_Failure_Text_Bound_Tests is
       Context : Ctx.Execution_Context := Make_Context;
       Before  : String_Type;
    begin
-      Ctx.Set_Error (Context, To_String_Type ("first"));
-      Ctx.Set_Error (Context, Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH + 100, 'y'));
+      Ctx.Set_Error (Context, "first");
+      Ctx.Set_Error (Context, Filler_UTF_8 (Ctx.MAX_FAILURE_TEXT_LENGTH + 100, 'y'));
 
       Before := To_String_Type (Ctx.Get_Error_Message (Context));
       Assert
@@ -386,7 +416,7 @@ package body Aclida_Failure_Text_Bound_Tests is
          and then Ctx.Is_Later_Truncated (Context.State.Failure),
          "Set_Error with an oversized later text stores it cut, and the message is full");
 
-      Ctx.Set_Error (Context, To_String_Type ("zz"));
+      Ctx.Set_Error (Context, "zz");
       Assert
         (To_String_Type (Ctx.Get_Error_Message (Context)) = Before,
          "after a cut later text, a distinct Set_Error text is ignored and the marker stays intact");
@@ -398,8 +428,8 @@ package body Aclida_Failure_Text_Bound_Tests is
       Context : Ctx.Execution_Context := Make_Context;
       Before  : String_Type;
    begin
-      Ctx.Record_Failure (Context, To_String_Type ("first"), 3);
-      Ctx.Record_Failure (Context, Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH + 100, 'y'), 4);
+      Ctx.Record_Failure (Context, "first", 3);
+      Ctx.Record_Failure (Context, Filler_UTF_8 (Ctx.MAX_FAILURE_TEXT_LENGTH + 100, 'y'), 4);
 
       Before := To_String_Type (Ctx.Get_Error_Message (Context));
       Assert
@@ -408,7 +438,7 @@ package body Aclida_Failure_Text_Bound_Tests is
          and then Ctx.Is_Later_Truncated (Context.State.Failure),
          "Record_Failure with an oversized later text stores it cut, and the message is full");
 
-      Ctx.Record_Failure (Context, To_String_Type ("zz"), 5);
+      Ctx.Record_Failure (Context, "zz", 5);
       Assert
         (To_String_Type (Ctx.Get_Error_Message (Context)) = Before,
          "after a cut later text, a distinct Record_Failure text is ignored and the marker stays intact");
@@ -498,6 +528,9 @@ package body Aclida_Failure_Text_Bound_Tests is
          (Test_Oversized_Later_Text_Is_Full_Record_Failure'Access,
           AUnit.Format ("An oversized later text makes the message full (Record_Failure)")));
       AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Non_ASCII_Failure_Texts_Keep_Octets'Access, AUnit.Format ("A non-ASCII failure text keeps its octets")));
+      AUnit.Test_Cases.Add_Routine
         (T, (Test_Ascii_Text_Is_Kept_Identical'Access, AUnit.Format ("An ASCII text is kept identical")));
       AUnit.Test_Cases.Add_Routine
         (T,
@@ -552,7 +585,7 @@ package body Aclida_Failure_Text_Bound_Tests is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Make_Context;
    begin
-      Ctx.Set_Error (Context, To_String_Type ("plain ASCII failure"));
+      Ctx.Set_Error (Context, "plain ASCII failure");
       Assert (Ctx.Get_Error_Message (Context) = "plain ASCII failure", "an ASCII text is kept identical end to end");
    end Test_Ascii_Text_Is_Kept_Identical;
 
@@ -566,7 +599,7 @@ package body Aclida_Failure_Text_Bound_Tests is
         Repeated (65_523, 'x') & Octet (16#C3#) & Octet (16#A9#) & Repeated (20, 'y');
       Expect  : constant Aclida.UTF_8.UTF_8_String := Repeated (65_523, 'x') & Ctx.TRUNCATION_MARKER;
    begin
-      Ctx.Set_Error (Context, To_String_Type (Text));
+      Ctx.Set_Error (Context, Text);
       Assert
         (Ctx.Get_Error_Message (Context) = Expect,
          "a 2-octet character split by the bound is dropped whole, then the marker");
@@ -582,7 +615,7 @@ package body Aclida_Failure_Text_Bound_Tests is
         Repeated (65_522, 'x') & Octet (16#E2#) & Octet (16#82#) & Octet (16#AC#) & Repeated (20, 'y');
       Expect  : constant Aclida.UTF_8.UTF_8_String := Repeated (65_522, 'x') & Ctx.TRUNCATION_MARKER;
    begin
-      Ctx.Set_Error (Context, To_String_Type (Text));
+      Ctx.Set_Error (Context, Text);
       Assert
         (Ctx.Get_Error_Message (Context) = Expect,
          "a 3-octet character split by the bound is dropped whole, then the marker");
@@ -597,7 +630,7 @@ package body Aclida_Failure_Text_Bound_Tests is
         Repeated (65_521, 'x') & Octet (16#F0#) & Octet (16#9F#) & Octet (16#98#) & Octet (16#80#) & Repeated (20, 'y');
       Expect  : constant Aclida.UTF_8.UTF_8_String := Repeated (65_521, 'x') & Ctx.TRUNCATION_MARKER;
    begin
-      Ctx.Set_Error (Context, To_String_Type (Text));
+      Ctx.Set_Error (Context, Text);
       Assert
         (Ctx.Get_Error_Message (Context) = Expect,
          "a 4-octet character split by the bound is dropped whole, then the marker");
@@ -611,7 +644,7 @@ package body Aclida_Failure_Text_Bound_Tests is
       Text    : constant Aclida.UTF_8.UTF_8_String := Repeated (65_524, 'x') & Repeated (20, 'y');
       Expect  : constant Aclida.UTF_8.UTF_8_String := Repeated (65_524, 'x') & Ctx.TRUNCATION_MARKER;
    begin
-      Ctx.Set_Error (Context, To_String_Type (Text));
+      Ctx.Set_Error (Context, Text);
       Assert (Ctx.Get_Error_Message (Context) = Expect, "a cut on a character boundary keeps the whole prefix");
       Assert (Expect'Length = 65_536, "the cut text is exactly the bound");
    end Test_Cut_On_A_Character_Boundary_Keeps_The_Prefix;
@@ -631,7 +664,7 @@ package body Aclida_Failure_Text_Bound_Tests is
         & Octet (16#98#)
         & Octet (16#80#);
    begin
-      Ctx.Set_Error (Context, To_String_Type (Text));
+      Ctx.Set_Error (Context, Text);
       Assert (Ctx.Get_Error_Message (Context) = Text, "a non-ASCII message is reported with its exact octets");
       Assert (Ctx.Get_Last_Error_Message (Context) = Text, "the last error keeps the exact octets");
    end Test_Non_Ascii_Message_Is_End_To_End;
@@ -643,9 +676,9 @@ package body Aclida_Failure_Text_Bound_Tests is
       First   : constant Aclida.UTF_8.UTF_8_String := Repeated (65_524, 'x') & Ctx.TRUNCATION_MARKER;
       Later   : constant Aclida.UTF_8.UTF_8_String := Repeated (65_524, 'y') & Ctx.TRUNCATION_MARKER;
    begin
-      Ctx.Set_Error (Context, To_String_Type (Repeated (65_540, 'x')));
+      Ctx.Set_Error (Context, Repeated (65_540, 'x'));
       --  The later text is cut on its own to the bound, and the joined message is not cut again.
-      Ctx.Append_Failure_Text (Context, To_String_Type (Repeated (65_540, 'y')));
+      Ctx.Append_Failure_Text (Context, Repeated (65_540, 'y'));
       Assert
         (Ctx.Get_Error_Message (Context) = First & "; " & Later,
          "a later text already marked is kept as it is, with one marker");
@@ -659,9 +692,9 @@ package body Aclida_Failure_Text_Bound_Tests is
       Context  : Ctx.Execution_Context := Make_Context;
       Nul_Text : constant Aclida.UTF_8.UTF_8_String := "a" & Octet (0) & "b";
    begin
-      Ctx.Set_Error (Context, To_String_Type ("first"));
-      Ctx.Append_Failure_Text (Context, To_String_Type (Nul_Text));
-      Ctx.Append_Failure_Text (Context, To_String_Type (Nul_Text));
+      Ctx.Set_Error (Context, "first");
+      Ctx.Append_Failure_Text (Context, Nul_Text);
+      Ctx.Append_Failure_Text (Context, Nul_Text);
       Assert
         (Ctx.Get_Error_Message (Context) = "first; " & Nul_Text & "; " & Nul_Text,
          "a text holding a NUL is matched by exact equality only: reported twice");
@@ -673,13 +706,13 @@ package body Aclida_Failure_Text_Bound_Tests is
       Context : Ctx.Execution_Context := Make_Context;
    begin
       --  A first text of 300 000 octets (above 65 536) is cut to the bound.
-      Ctx.Set_Error (Context, To_String_Type (Repeated (300_000, 'x')));
+      Ctx.Set_Error (Context, Repeated (300_000, 'x'));
       Assert
         (Ctx.Get_Error_Message (Context) = Repeated (65_524, 'x') & Ctx.TRUNCATION_MARKER,
          "a 300 000-octet first text is cut to the bound");
 
       --  A later text of 300 000 octets: its cut joins the message, which is then full.
-      Ctx.Append_Failure_Text (Context, To_String_Type (Repeated (300_000, 'y')));
+      Ctx.Append_Failure_Text (Context, Repeated (300_000, 'y'));
       Assert
         (Ctx.Get_Error_Message (Context)
          = Repeated (65_524, 'x') & Ctx.TRUNCATION_MARKER & "; " & Repeated (65_524, 'y') & Ctx.TRUNCATION_MARKER,

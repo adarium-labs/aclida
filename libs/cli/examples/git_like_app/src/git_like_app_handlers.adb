@@ -56,13 +56,12 @@ package body Git_Like_App_Handlers is
       --  -m "" / --message= bind the empty value, so Has_Value is True and the
       --  handler can refuse the empty message the way git does.
       if not Message_Set then
-         Ctx.Report_Error (Context, Commit_Message_Option, To_String_Type ("no commit message provided"));
+         Ctx.Report_Error (Context, Commit_Message_Option, "no commit message provided");
          return;
       end if;
 
       if Message_Str = "" then
-         Ctx.Report_Error
-           (Context, Commit_Message_Option, To_String_Type ("Aborting commit due to empty commit message."));
+         Ctx.Report_Error (Context, Commit_Message_Option, "Aborting commit due to empty commit message.");
          return;
       end if;
 

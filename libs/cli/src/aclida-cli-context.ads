@@ -51,7 +51,7 @@
 --    them and remove the Options vector.
 --
 --    Per FUNC-ECN-010, no new public accessor may identify a registered
---    argument, option, or flag by name (String_Type) or by integer index.
+--    argument, option, or flag by name (text) or by integer index.
 --    All future additions to the public interface MUST operate through
 --    captured handles or through non-identity-resolution mechanisms such as
 --    command metadata or help-text introspection.
@@ -100,7 +100,6 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_State;
 with Aclida.CLI.Native_Vectors;
-with String_Types; use String_Types;
 with Aclida_Cli_Config;
 private with Aclida.UTF_8_Storage;
 private with Aclida.CLI.Bounded_Stored_Text;
@@ -562,7 +561,7 @@ is
    --  package header and tech-spec §2.2 Q2).
    --
    --  IMPORTANT: FUNC-ECN-010 applies — do NOT add new overloads that identify
-   --  an option by plain Name : String_Type without a Strategy discriminant.
+   --  an option by plain text Name without a Strategy discriminant.
 
    --  Get option using the configured conflict resolution strategy.
    --  Searches the command hierarchy according to the active strategy.
@@ -753,11 +752,11 @@ is
    procedure Set_Phase (Ctx : in out Execution_Context; Phase : Execution_Phase);
 
    --  Set error state.
-   procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type);
+   procedure Set_Error (Ctx : in out Execution_Context; Message : Aclida.UTF_8.UTF_8_String);
 
    --  Record a failure with its exact exit code. A first failure sets the
    --  message and the code; a later one only adds its text (first failure wins).
-   procedure Record_Failure (Ctx : in out Execution_Context; Message : String_Type; Exit_Code : Integer);
+   procedure Record_Failure (Ctx : in out Execution_Context; Message : Aclida.UTF_8.UTF_8_String; Exit_Code : Integer);
 
    --  Add a later failure text (a plain error or a rejection) to the reported
    --  message, after "; ". Empty text, the first message, and a text already
@@ -766,7 +765,7 @@ is
    --  fits with TRUNCATION_MARKER, inside MAX_FAILURE_TEXT_LENGTH; once the message is full,
    --  later texts are ignored (Later_Truncated).
    --  Total: never raises.
-   procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type);
+   procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : Aclida.UTF_8.UTF_8_String);
 
    --  Request exit with code (sets Should_Exit = True).
    procedure Request_Exit (Ctx : in out Execution_Context; Exit_Code : Integer := 0);
@@ -801,7 +800,9 @@ is
       procedure Report (Ctx : in out Execution_Context; D : Aclida.CLI.Diagnostics.Diagnostic);
 
       procedure Report_Error
-        (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type);
+        (Ctx     : in out Execution_Context;
+         Handle  : Aclida.CLI.Arguments.Argument_Access;
+         Message : Aclida.UTF_8.UTF_8_String);
 
    end Diagnostic_Reports;
 
@@ -811,7 +812,9 @@ is
    --  Report an error with Message and one primary span on Handle.
    --  @relation(FUNC-DIAG-009)
    procedure Report_Error
-     (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type)
+     (Ctx     : in out Execution_Context;
+      Handle  : Aclida.CLI.Arguments.Argument_Access;
+      Message : Aclida.UTF_8.UTF_8_String)
    renames Diagnostic_Reports.Report_Error;
 
 private

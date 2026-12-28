@@ -96,7 +96,7 @@ package body Aclida_Execution_Tests is
 
    procedure Error_Handler (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Error (Context, To_String_Type ("Handler error"));
+      Ctx.Set_Error (Context, "Handler error");
       Append_Log ("handler_error");
    end Error_Handler;
 
@@ -124,7 +124,7 @@ package body Aclida_Execution_Tests is
 
    procedure Pre_Hook_Abort (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Error (Context, To_String_Type ("Pre-hook abort"));
+      Ctx.Set_Error (Context, "Pre-hook abort");
       Append_Log ("pre_abort");
    end Pre_Hook_Abort;
 
@@ -161,7 +161,7 @@ package body Aclida_Execution_Tests is
 
    procedure Post_Hook_Error (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Error (Context, To_String_Type ("Post-hook error"));
+      Ctx.Set_Error (Context, "Post-hook error");
       Append_Log ("post_error");
    end Post_Hook_Error;
 
@@ -200,7 +200,7 @@ package body Aclida_Execution_Tests is
    procedure Middleware_Error (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
       pragma Unreferenced (Next);
    begin
-      Ctx.Set_Error (Context, To_String_Type ("Middleware error"));
+      Ctx.Set_Error (Context, "Middleware error");
       Append_Log ("mw_error");
    end Middleware_Error;
 
@@ -307,7 +307,7 @@ package body Aclida_Execution_Tests is
       pragma Unreferenced (Next);
    begin
       Ctx.Set_Exit_Code (Context, 5);
-      Ctx.Set_Error (Context, To_String_Type ("own error before next"));
+      Ctx.Set_Error (Context, "own error before next");
       raise Program_Error with "middleware boom";
    end Own_Effects_Then_Raise_Before_Next;
 
@@ -316,7 +316,7 @@ package body Aclida_Execution_Tests is
    procedure Own_Effects_Then_Raise_After_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
       Exec.Proceed (Next, Context);
-      Ctx.Set_Error (Context, To_String_Type ("own error after next"));
+      Ctx.Set_Error (Context, "own error after next");
       raise Program_Error with "middleware boom";
    end Own_Effects_Then_Raise_After_Next;
 
@@ -330,7 +330,7 @@ package body Aclida_Execution_Tests is
    procedure Failing_Handler (Context : in out Ctx.Execution_Context) is
    begin
       Append_Log ("handler");
-      Ctx.Set_Error (Context, To_String_Type ("handler error"));
+      Ctx.Set_Error (Context, "handler error");
    end Failing_Handler;
 
    procedure Exit_Four_Handler (Context : in out Ctx.Execution_Context) is
@@ -430,7 +430,7 @@ package body Aclida_Execution_Tests is
       Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Handler, "Phase should be Handler");
 
       --  Test error state
-      Ctx.Set_Error (Context, To_String_Type ("Test error"));
+      Ctx.Set_Error (Context, "Test error");
       Assert (Ctx.Has_Error (Context), "Should have error");
       Assert
         (To_String_Type (Ctx.Get_Error_Message (Context)) = To_String_Type ("Test error"),

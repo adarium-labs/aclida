@@ -132,7 +132,7 @@ package body Aclida_Middleware_Outcome_Tests is
    procedure Failing_Handler (Context : in out Ctx.Execution_Context) is
    begin
       Append_Log ("handler");
-      Ctx.Set_Error (Context, To_String_Type ("handler error"));
+      Ctx.Set_Error (Context, "handler error");
    end Failing_Handler;
 
    procedure Exit_Four_Handler (Context : in out Ctx.Execution_Context) is
@@ -181,7 +181,7 @@ package body Aclida_Middleware_Outcome_Tests is
    --  Legacy post hook: sets an error and then an exit code, and continues.
    procedure Post_Error_Then_Exit_Seven (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Error (Context, To_String_Type ("post error"));
+      Ctx.Set_Error (Context, "post error");
       Ctx.Set_Exit_Code (Context, 7);
       Append_Log ("post_error");
    end Post_Error_Then_Exit_Seven;
@@ -189,7 +189,7 @@ package body Aclida_Middleware_Outcome_Tests is
    --  Legacy post hook: sets the same error text as the handler, and continues.
    procedure Post_Repeats_Handler_Error (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Error (Context, To_String_Type ("handler error"));
+      Ctx.Set_Error (Context, "handler error");
       Append_Log ("post_repeat");
    end Post_Repeats_Handler_Error;
 
@@ -199,7 +199,7 @@ package body Aclida_Middleware_Outcome_Tests is
    is
       pragma Unreferenced (Hook_Ctx);
    begin
-      Ctx.Set_Error (Context, To_String_Type ("post rejection"));
+      Ctx.Set_Error (Context, "post rejection");
       Append_Log ("post_reject");
       Result := Hks.Hook_Types.Hook_Error;
    end Post_Rejects_With_Text;
@@ -217,7 +217,7 @@ package body Aclida_Middleware_Outcome_Tests is
    procedure Post_Clear_Then_Set_Later (Context : in out Ctx.Execution_Context) is
    begin
       Ctx.Clear_Error (Context);
-      Ctx.Set_Error (Context, To_String_Type ("later"));
+      Ctx.Set_Error (Context, "later");
       Append_Log ("post_clear_later");
    end Post_Clear_Then_Set_Later;
 
@@ -227,21 +227,21 @@ package body Aclida_Middleware_Outcome_Tests is
       Append_Log ("mw_before");
       Exec.Proceed (Next, Context);
       Ctx.Clear_Error (Context);
-      Ctx.Set_Error (Context, To_String_Type ("later"));
+      Ctx.Set_Error (Context, "later");
       Append_Log ("mw_clear_later");
    end Clear_Middleware_After_Next;
 
    --  Legacy post hook: records two later errors, the second repeating a part of the first.
    procedure Post_Sets_Ab_Then_B (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Error (Context, To_String_Type ("a; b"));
-      Ctx.Set_Error (Context, To_String_Type ("b"));
+      Ctx.Set_Error (Context, "a; b");
+      Ctx.Set_Error (Context, "b");
       Append_Log ("post_ab_b");
    end Post_Sets_Ab_Then_B;
 
    procedure Post_Error_Continue (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Error (Context, To_String_Type ("post error"));
+      Ctx.Set_Error (Context, "post error");
       Append_Log ("post_error");
    end Post_Error_Continue;
 
@@ -251,7 +251,7 @@ package body Aclida_Middleware_Outcome_Tests is
    is
       pragma Unreferenced (Hook_Ctx);
    begin
-      Ctx.Set_Error (Context, To_String_Type ("pre error"));
+      Ctx.Set_Error (Context, "pre error");
       Append_Log ("pre_error");
       Result := Hks.Hook_Types.Hook_Continue;
    end Pre_Error_Continue;
@@ -262,7 +262,7 @@ package body Aclida_Middleware_Outcome_Tests is
    is
       pragma Unreferenced (Hook_Ctx);
    begin
-      Ctx.Set_Error (Context, To_String_Type ("pre rejection"));
+      Ctx.Set_Error (Context, "pre rejection");
       Append_Log ("pre_reject");
       Result := Hks.Hook_Types.Hook_Error;
    end Pre_Rejects_With_Text;
@@ -293,7 +293,7 @@ package body Aclida_Middleware_Outcome_Tests is
    begin
       Append_Log ("mw_before");
       Exec.Proceed (Next, Context);
-      Ctx.Set_Error (Context, To_String_Type ("own error after next"));
+      Ctx.Set_Error (Context, "own error after next");
       raise Program_Error with "middleware boom";
    end Own_Error_After_Next_Then_Raise;
 
@@ -310,7 +310,7 @@ package body Aclida_Middleware_Outcome_Tests is
    begin
       Append_Log ("mw_before");
       Exec.Proceed (Next, Context);
-      Ctx.Set_Error (Context, To_String_Type ("outer error"));
+      Ctx.Set_Error (Context, "outer error");
       Append_Log ("mw_error_after_next");
    end Error_After_Next;
 
@@ -318,7 +318,7 @@ package body Aclida_Middleware_Outcome_Tests is
    procedure Error_Before_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
       Append_Log ("mw_before");
-      Ctx.Set_Error (Context, To_String_Type ("outer error"));
+      Ctx.Set_Error (Context, "outer error");
       Exec.Proceed (Next, Context);
       Append_Log ("mw_after");
    end Error_Before_Next;
@@ -335,7 +335,7 @@ package body Aclida_Middleware_Outcome_Tests is
    begin
       Append_Log ("mw_before");
       Exec.Proceed (Next, Context);
-      Ctx.Set_Error (Context, To_String_Type ("outer error"));
+      Ctx.Set_Error (Context, "outer error");
       Append_Log ("mw_error_after_inner");
    end Error_After_Inner_Raise;
 
@@ -354,7 +354,7 @@ package body Aclida_Middleware_Outcome_Tests is
    begin
       Append_Log ("mw_before");
       Exec.Proceed (Next, Context);
-      Ctx.Set_Error (Context, To_String_Type ("own error"));
+      Ctx.Set_Error (Context, "own error");
       Ctx.Set_Exit_Code (Context, 4);
       Append_Log ("mw_error_exit_after_next");
    end Error_And_Exit_Four_After_Next;
@@ -788,7 +788,7 @@ package body Aclida_Middleware_Outcome_Tests is
       use type Ctx.Execution_Phase;
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
-      Ctx.Set_Error (Context, To_String_Type ("first"));
+      Ctx.Set_Error (Context, "first");
       Ctx.Set_Phase (Context, Ctx.Phase_Handler);
       Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Error, "a phase transition keeps the error phase");
       Assert (Ctx.Has_Error (Context), "the failure is still an error after the transition");
@@ -808,35 +808,35 @@ package body Aclida_Middleware_Outcome_Tests is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
-      Ctx.Set_Error (Context, To_String_Type ("a"));
-      Ctx.Set_Error (Context, To_String_Type ("b"));
-      Ctx.Set_Error (Context, To_String_Type ("c"));
-      Ctx.Set_Error (Context, To_String_Type ("b"));
+      Ctx.Set_Error (Context, "a");
+      Ctx.Set_Error (Context, "b");
+      Ctx.Set_Error (Context, "c");
+      Ctx.Set_Error (Context, "b");
       Assert
         (To_String_Type (Ctx.Get_Error_Message (Context)) = To_String_Type ("a; b; c"),
          "a repeated later text is not reported again; got: "
          & As_UTF_8 (To_String_Type (Ctx.Get_Error_Message (Context))));
       --  A text is matched whole: "y" is not a repeat of the text "x; y" reported before it.
       Ctx.Clear_Error (Context);
-      Ctx.Set_Error (Context, To_String_Type ("a"));
-      Ctx.Set_Error (Context, To_String_Type ("x; y"));
-      Ctx.Set_Error (Context, To_String_Type ("y"));
+      Ctx.Set_Error (Context, "a");
+      Ctx.Set_Error (Context, "x; y");
+      Ctx.Set_Error (Context, "y");
       Assert
         (To_String_Type (Ctx.Get_Error_Message (Context)) = To_String_Type ("a; x; y; y"),
          "a text inside a reported text is still reported; got: "
          & As_UTF_8 (To_String_Type (Ctx.Get_Error_Message (Context))));
       --  A text with a NUL is not matched through the NUL-delimited key: "b" after "x<NUL>b" is a new text.
       Ctx.Clear_Error (Context);
-      Ctx.Set_Error (Context, To_String_Type ("a"));
-      Ctx.Set_Error (Context, To_String_Type ("x" & Character'Val (0) & "b"));
-      Ctx.Set_Error (Context, To_String_Type ("b"));
+      Ctx.Set_Error (Context, "a");
+      Ctx.Set_Error (Context, "x" & Character'Val (0) & "b");
+      Ctx.Set_Error (Context, "b");
       Assert
         (To_String_Type (Ctx.Get_Error_Message (Context)) = To_String_Type ("a; x" & Character'Val (0) & "b; b"),
          "a text after one with a NUL is not dropped as a repeat");
       --  A text containing a NUL equal to the first failure message is reported once: exact equality, not the key.
       Ctx.Clear_Error (Context);
-      Ctx.Set_Error (Context, To_String_Type ("a" & Character'Val (0) & "b"));
-      Ctx.Set_Error (Context, To_String_Type ("a" & Character'Val (0) & "b"));
+      Ctx.Set_Error (Context, "a" & Character'Val (0) & "b");
+      Ctx.Set_Error (Context, "a" & Character'Val (0) & "b");
       Assert
         (To_String_Type (Ctx.Get_Error_Message (Context)) = To_String_Type ("a" & Character'Val (0) & "b"),
          "a NUL text equal to the first message is reported once");
@@ -1333,7 +1333,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Ctx.Set_Exit_Code (Context, 4);
       Exec.Proceed (Next, Context);
       Append_Log ("inner_after_next");
-      Ctx.Set_Error (Context, To_String_Type ("inner after"));
+      Ctx.Set_Error (Context, "inner after");
       raise Inner_Boom with "inner failure";
    end Checkpoint_Inner;
 

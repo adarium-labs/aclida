@@ -9,8 +9,7 @@ with Aclida.CLI.Context.Observation;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
-with Aclida.CLI.String_Type_Text;
-with String_Types; use String_Types;
+with Aclida.CLI.Failure_Messages;
 with Aclida.CLI.Execution_Machine;
 with Aclida.Defaults;
 
@@ -39,9 +38,9 @@ is
    --  template and never renders this Error_Msg, so translating at the
    --  construction site cannot double-translate; standalone engine users
    --  get the seam here (identity when no callback is active).
-   function No_Handler_Message return String_Type with SPARK_Mode => Off is
+   function No_Handler_Message return Aclida.UTF_8.UTF_8_String with SPARK_Mode => Off is
    begin
-      return To_String_Type (I18n_Calls.Tr ("no handler is registered for the command", "error"));
+      return I18n_Calls.Tr ("no handler is registered for the command", "error");
    end No_Handler_Message;
 
    --  Failure-only / code-bearing accessors (Track 2 A7 N1 / opus:F19; A21 /
@@ -263,7 +262,8 @@ is
    --  (ADR-0042, first failure wins): a run that already failed keeps its code, a run that succeeded
    --  with a non-zero exit code keeps it too, and a clean run is the internal
    --  error. The message is reported on standard error by the root command.
-   function Raised_Callback_Result (Context : Ctx.Execution_Context; Message : String_Type) return Execution_Result is
+   function Raised_Callback_Result
+     (Context : Ctx.Execution_Context; Message : Aclida.UTF_8.UTF_8_String) return Execution_Result is
    begin
       if Ctx.Has_Error (Context) then
          return
@@ -271,23 +271,22 @@ is
             Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
             Error_Msg        => Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context)),
             Callback_Raised  => True,
-            Callback_Message => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.String_Type_Text.Message_Text_Of (Message)));
+            Callback_Message => Aclida.UTF_8_Storage.To_Stored (Message));
 
       elsif Ctx.Get_Exit_Code (Context) /= 0 then
          return
            (Status            => Exec_Success,
             Success_Exit_Code => Ctx.Get_Exit_Code (Context),
             Callback_Raised   => True,
-            Callback_Message  =>
-              Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.String_Type_Text.Message_Text_Of (Message)));
+            Callback_Message  => Aclida.UTF_8_Storage.To_Stored (Message));
 
       else
          return
            (Status           => Exec_Callback_Error,
             Error_Exit_Code  => Integer (Aclida.Defaults.Exit_Internal),
-            Error_Msg        => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.String_Type_Text.Message_Text_Of (Message)),
+            Error_Msg        => Aclida.UTF_8_Storage.To_Stored (Message),
             Callback_Raised  => True,
-            Callback_Message => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.String_Type_Text.Message_Text_Of (Message)));
+            Callback_Message => Aclida.UTF_8_Storage.To_Stored (Message));
       end if;
    end Raised_Callback_Result;
 
@@ -303,10 +302,9 @@ is
    procedure Record_Raised_Outcome (Context : in out Ctx.Execution_Context; Outcome : Execution_Result) is
    begin
       if Outcome.Status = Exec_Callback_Error then
-         Ctx.Record_Failure
-           (Context, To_String_Type (Aclida.UTF_8_Storage.Value (Outcome.Error_Msg)), Outcome.Error_Exit_Code);
+         Ctx.Record_Failure (Context, Aclida.UTF_8_Storage.Value (Outcome.Error_Msg), Outcome.Error_Exit_Code);
       elsif Outcome.Status = Exec_Success and then Outcome.Callback_Raised then
-         Ctx.Set_Error (Context, To_String_Type (Aclida.UTF_8_Storage.Value (Outcome.Callback_Message)));
+         Ctx.Set_Error (Context, Aclida.UTF_8_Storage.Value (Outcome.Callback_Message));
       end if;
    end Record_Raised_Outcome;
 
@@ -314,7 +312,7 @@ is
    --  (human decision 2026-11-07, first failure wins): a later frame's error or
    --  exit code does not change it.
    function Raised_Outcome
-     (Context : Ctx.Execution_Context; Raised_State : Ctx.Execution_State; Message : String_Type)
+     (Context : Ctx.Execution_Context; Raised_State : Ctx.Execution_State; Message : Aclida.UTF_8.UTF_8_String)
       return Execution_Result
    is
       At_Raise : Ctx.Execution_Context := Context;
@@ -340,24 +338,27 @@ is
    --  first, so the joined text is at most 2 * MAX_FAILURE_TEXT_LENGTH + 2 characters.
    --  The join of two bounded texts: a helper on the bounded values only, so that its proof does not carry the
    --  statement of Bounded_Failure_Text.
-   function Join_Bounded (Head : Ctx.Failure_Text; Tail : Ctx.Failure_Text) return String_Type is
+   function Join_Bounded (Head : Ctx.Failure_Text; Tail : Ctx.Failure_Text) return Aclida.UTF_8.UTF_8_String
+   with Pre => Head'First = 1 and then Tail'First = 1
+   is
    begin
       if Head'Length = 0 then
-         return To_String_Type (Tail);
+         return Tail;
       elsif Tail'Length = 0 or else Tail = Head then
-         return To_String_Type (Head);
+         return Head;
       else
-         return To_String_Type (Head) & String'("; ") & To_String_Type (Tail);
+         return Aclida.CLI.Failure_Messages.Join (Head, "; ", Tail);
       end if;
    end Join_Bounded;
 
-   function Join_Failure_Message (First : String_Type; Later : String_Type) return String_Type is
-      Head : constant Ctx.Failure_Text :=
-        Ctx.Bounded_Failure_Text (Aclida.CLI.String_Type_Text.Message_Text_Of (First));
-      Tail : constant Ctx.Failure_Text :=
-        Ctx.Bounded_Failure_Text (Aclida.CLI.String_Type_Text.Message_Text_Of (Later));
+   function Join_Failure_Message
+     (First : Aclida.UTF_8_Storage.Stored_String; Later : Aclida.UTF_8_Storage.Stored_String)
+      return Aclida.UTF_8_Storage.Stored_String
+   is
+      Head : constant Ctx.Failure_Text := Ctx.Bounded_Failure_Text (Aclida.UTF_8_Storage.Value (First));
+      Tail : constant Ctx.Failure_Text := Ctx.Bounded_Failure_Text (Aclida.UTF_8_Storage.Value (Later));
    begin
-      return Join_Bounded (Head, Tail);
+      return Aclida.UTF_8_Storage.To_Stored (Join_Bounded (Head, Tail));
    end Join_Failure_Message;
 
    --  The result of a plain failure (an error that was set, not raised) that a
@@ -434,10 +435,10 @@ is
       Chain       : Mw_Chain.Chain;
       Act         : Mach.Action;
       Mw_Raised   : Boolean := False;
-      Mw_Message  : String_Type := Empty_String;
+      Mw_Message  : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored ("");
       Mw_Result   : Execution_Result := (Status => Exec_Success, Success_Exit_Code => 0, others => <>);
       Hook_Raised : Boolean := False;
-      Hook_Text   : String_Type := Empty_String;
+      Hook_Text   : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored ("");
       --  The outcome the machine decided at its Stop action (the status and the exit code the driver must report).
       Decided     : Mach.Stop_Result;
       Final       : Execution_Result := (Status => Exec_Success, Success_Exit_Code => 0, others => <>);
@@ -464,8 +465,8 @@ is
 
          if Mw_Chain.Has_Raised (Chain) then
             Mw_Raised := True;
-            Mw_Message := To_String_Type (Mw_Chain.Value (Chain.Raised_Message));
-            Mw_Result := Raised_Outcome (Context, Chain.Raised_State, Mw_Message);
+            Mw_Message := Aclida.UTF_8_Storage.To_Stored (Mw_Chain.Value (Chain.Raised_Message));
+            Mw_Result := Raised_Outcome (Context, Chain.Raised_State, Aclida.UTF_8_Storage.Value (Mw_Message));
             Adopt_Raised_State (Context, Chain.Raised_State, Mw_Result);
          end if;
 
@@ -511,7 +512,7 @@ is
       --  The predicate is called here, through the dispatch of Evaluate_Predicate (B-CB-1); no wrapper encloses it.
       procedure Predicate_Reported (Index : Positive) is
          Evaluation : Pre.Evaluation_Result;
-         Failure    : String_Type;
+         Failure    : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored ("");
       begin
          --  The machine counts the predicates from the command the run has when the pre stage returns, and no user
          --  code runs between that count and this call, so the index is in range: a failure is a driver fault.
@@ -527,7 +528,7 @@ is
 
          else
             Ctx.Set_Prerequisite_Failure_Message (Context.Prerequisites, Pre.Error_Message_Of (Evaluation));
-            Failure := To_String_Type (Ctx.Get_Prerequisite_Failure_Message (Context.Prerequisites));
+            Failure := Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Prerequisite_Failure_Message (Context.Prerequisites));
             Context.Prerequisites.Last_Index := Pre.Failed_Index_Of (Evaluation);
             Context.Prerequisites.Failed := True;
 
@@ -535,20 +536,22 @@ is
                --  A raising predicate: the handler does not run; the post hooks and the finalizers do.
                Mw_Raised := True;
                Mw_Message := Failure;
-               Mw_Result := Raised_Callback_Result (Context, Failure);
+               Mw_Result := Raised_Callback_Result (Context, Aclida.UTF_8_Storage.Value (Failure));
                Mw_Callbacks.Drive_Report_Predicate
-                 (Chain.Run, Mach.Predicate_Raised, Obs.Observe (Context), Length (Failure) > 0);
+                 (Chain.Run, Mach.Predicate_Raised, Obs.Observe (Context), Aclida.UTF_8_Storage.Length (Failure) > 0);
                Record_Raised_Outcome (Context, Mw_Result);
 
             else
                Mw_Callbacks.Drive_Report_Predicate
-                 (Chain.Run, Mach.Predicate_Not_Holds, Obs.Observe (Context), Length (Failure) > 0);
-               Ctx.Set_Error (Context, Failure);
+                 (Chain.Run,
+                  Mach.Predicate_Not_Holds,
+                  Obs.Observe (Context),
+                  Aclida.UTF_8_Storage.Length (Failure) > 0);
+               Ctx.Set_Error (Context, Aclida.UTF_8_Storage.Value (Failure));
                Final :=
                  (Status          => Exec_Prerequisite_Error,
                   Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg       =>
-                    Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.String_Type_Text.Message_Text_Of (Failure)),
+                  Error_Msg       => Failure,
                   others          => <>);
             end if;
          end if;
@@ -559,7 +562,7 @@ is
       --  The pre-handler hooks. A rejection after a failure keeps the failure; a raising hook is the run's raise.
       procedure Pre_Hooks is
          Outcome      : Hks.Hook_Outcome;
-         Msg          : String_Type;
+         Msg          : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored ("");
          Hook_Message : Hks.Callback_Text;
       begin
          Ctx.Set_Phase (Context, Ctx.Phase_Pre_Hooks);
@@ -572,12 +575,12 @@ is
             Context    => Context,
             Outcome    => Outcome,
             Error_Msg  => Hook_Message);
-         Msg := To_String_Type (Hks.Value (Hook_Message));
+         Msg := Aclida.UTF_8_Storage.To_Stored (Hks.Value (Hook_Message));
          Mw_Callbacks.Drive_Report_Hooks
-           (Chain.Run, Machine_Outcome (Outcome), Obs.Observe (Context), Length (Msg) > 0);
+           (Chain.Run, Machine_Outcome (Outcome), Obs.Observe (Context), Aclida.UTF_8_Storage.Length (Msg) > 0);
 
          if Outcome = Hks.Outcome_Callback_Raised then
-            Final := Raised_Callback_Result (Context, Msg);
+            Final := Raised_Callback_Result (Context, Aclida.UTF_8_Storage.Value (Msg));
             Record_Raised_Outcome (Context, Final);
          end if;
 
@@ -591,10 +594,7 @@ is
                      others          => <>);
 
                when Mach.Pre_Hook_Rejected =>
-                  Final :=
-                    (Status    => Exec_Pre_Hook_Rejected,
-                     Error_Msg => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.String_Type_Text.Message_Text_Of (Msg)),
-                     others    => <>);
+                  Final := (Status => Exec_Pre_Hook_Rejected, Error_Msg => Msg, others => <>);
 
                when Mach.Success           =>
                   if Outcome /= Hks.Outcome_Callback_Raised then
@@ -615,7 +615,7 @@ is
       --  driver's (the raise, the hook, the failure recorded below).
       procedure Post_Hooks is
          Outcome      : Hks.Hook_Outcome;
-         Msg          : String_Type;
+         Msg          : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored ("");
          Hook_Message : Hks.Callback_Text;
       begin
          --  The hook flag of the context is the machine's indication (llr_1_cmd.46): set before the hooks run.
@@ -627,16 +627,16 @@ is
             Context    => Context,
             Outcome    => Outcome,
             Error_Msg  => Hook_Message);
-         Msg := To_String_Type (Hks.Value (Hook_Message));
+         Msg := Aclida.UTF_8_Storage.To_Stored (Hks.Value (Hook_Message));
          Mw_Callbacks.Drive_Report_Hooks
-           (Chain.Run, Machine_Outcome (Outcome), Obs.Observe (Context), Length (Msg) > 0);
+           (Chain.Run, Machine_Outcome (Outcome), Obs.Observe (Context), Aclida.UTF_8_Storage.Length (Msg) > 0);
 
          if Outcome = Hks.Outcome_Callback_Raised then
             Hook_Raised := True;
             Hook_Text := Msg;
             if not Mw_Raised and then not Chain.Run.Had_Error and then Chain.Run.Result.Status = Mach.Callback_Error
             then
-               Final := Raised_Callback_Result (Context, Msg);
+               Final := Raised_Callback_Result (Context, Aclida.UTF_8_Storage.Value (Msg));
                Record_Raised_Outcome (Context, Final);
             end if;
          end if;
@@ -645,13 +645,9 @@ is
             Final := Mw_Result;
             if Outcome = Hks.Outcome_Error or else Outcome = Hks.Outcome_Rejected_After_Failure then
                Final.Callback_Message :=
-                 Aclida.UTF_8_Storage.To_Stored
-                   (Aclida.CLI.String_Type_Text.Message_Text_Of
-                      (if Length (Msg) = 0 then Mw_Message else Join_Failure_Message (Mw_Message, Msg)));
+                 (if Aclida.UTF_8_Storage.Length (Msg) = 0 then Mw_Message else Join_Failure_Message (Mw_Message, Msg));
             elsif Hook_Raised then
-               Final.Callback_Message :=
-                 Aclida.UTF_8_Storage.To_Stored
-                   (Aclida.CLI.String_Type_Text.Message_Text_Of (Join_Failure_Message (Mw_Message, Hook_Text)));
+               Final.Callback_Message := Join_Failure_Message (Mw_Message, Hook_Text);
             end if;
 
          elsif Outcome = Hks.Outcome_Rejected_After_Failure then
@@ -667,10 +663,7 @@ is
             Final.Error_Msg := Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context));
 
          elsif Outcome = Hks.Outcome_Error then
-            Final :=
-              (Status    => Exec_Post_Hook_Rejected,
-               Error_Msg => Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.String_Type_Text.Message_Text_Of (Msg)),
-               others    => <>);
+            Final := (Status => Exec_Post_Hook_Rejected, Error_Msg => Msg, others => <>);
 
          elsif Chain.Run.Result.Status = Mach.Callback_Error then
             null;
@@ -681,8 +674,7 @@ is
                Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
                Error_Msg        => Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context)),
                Callback_Raised  => Hook_Raised,
-               Callback_Message =>
-                 Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.String_Type_Text.Message_Text_Of (Hook_Text)));
+               Callback_Message => Hook_Text);
 
          else
             Ctx.Set_Phase (Context, Ctx.Phase_Post_Hooks);
@@ -693,16 +685,14 @@ is
                      Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
                      Error_Msg        => Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context)),
                      Callback_Raised  => Hook_Raised,
-                     Callback_Message =>
-                       Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.String_Type_Text.Message_Text_Of (Hook_Text)));
+                     Callback_Message => Hook_Text);
                else
                   Final :=
                     (Status           => Exec_Handler_Error,
                      Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
                      Error_Msg        => Aclida.UTF_8_Storage.To_Stored (Ctx.Get_Error_Message (Context)),
                      Callback_Raised  => Hook_Raised,
-                     Callback_Message =>
-                       Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.String_Type_Text.Message_Text_Of (Hook_Text)));
+                     Callback_Message => Hook_Text);
                end if;
             else
                Ctx.Set_Phase (Context, Ctx.Phase_Completed);
@@ -710,8 +700,7 @@ is
                  (Status            => Exec_Success,
                   Success_Exit_Code => Ctx.Get_Exit_Code (Context),
                   Callback_Raised   => Hook_Raised,
-                  Callback_Message  =>
-                    Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.String_Type_Text.Message_Text_Of (Hook_Text)));
+                  Callback_Message  => Hook_Text);
             end if;
          end if;
 
@@ -721,10 +710,7 @@ is
    begin
       if Handler_Handle.Is_Null (Handler) then
          Result :=
-           (Status    => Exec_No_Handler,
-            Error_Msg =>
-              Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.String_Type_Text.Message_Text_Of (No_Handler_Message)),
-            others    => <>);
+           (Status => Exec_No_Handler, Error_Msg => Aclida.UTF_8_Storage.To_Stored (No_Handler_Message), others => <>);
          return;
       end if;
 

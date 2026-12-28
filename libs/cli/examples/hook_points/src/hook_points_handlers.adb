@@ -207,10 +207,9 @@ package body Hook_Points_Handlers is
          --  this Lifecycle point with a diagnostic (FUNC-HOOK-004).
          Ctx.Set_Error
            (Context,
-            To_String_Type
-              ("authentication rejected for environment '"
-               & (if Strings.Has_Value (Environment_Arg) then Strings.Get_Value (Environment_Arg) else "")
-               & "'"));
+            "authentication rejected for environment '"
+            & (if Strings.Has_Value (Environment_Arg) then Strings.Get_Value (Environment_Arg) else "")
+            & "'");
          Result := Hks.Hook_Types.Hook_Error;
          return;
       end if;

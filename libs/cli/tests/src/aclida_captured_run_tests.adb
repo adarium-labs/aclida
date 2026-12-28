@@ -187,7 +187,7 @@ package body Aclida_Captured_Run_Tests is
    is
       pragma Unreferenced (Hook_Ctx);
    begin
-      Ctx.Set_Error (Context, To_String_Type ("hook rejection check"));
+      Ctx.Set_Error (Context, "hook rejection check");
       Result := Hks.Hook_Types.Hook_Error;
    end Rejecting_Named_Hook;
 
@@ -313,7 +313,7 @@ package body Aclida_Captured_Run_Tests is
    procedure Exit_Four_Error_Program_Handler (Context : in out Ctx.Execution_Context) is
    begin
       Ctx.Set_Exit_Code (Context, 4);
-      Ctx.Set_Error (Context, To_String_Type ("handler failed"));
+      Ctx.Set_Error (Context, "handler failed");
    end Exit_Four_Error_Program_Handler;
 
    --  An On_Finalize hook that records its invocation and then raises
@@ -341,7 +341,7 @@ package body Aclida_Captured_Run_Tests is
    --  failure of the run).
    procedure Failing_Handler (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Error (Context, To_String_Type ("handler failed"));
+      Ctx.Set_Error (Context, "handler failed");
       Ctx.Set_Exit_Code (Context, 4);
    end Failing_Handler;
 
@@ -369,7 +369,7 @@ package body Aclida_Captured_Run_Tests is
    procedure Spoofing_Failing_Handler (Context : in out Ctx.Execution_Context) is
    begin
       Ctx.Set_Metadata (Context, "RAISED-hook-message", "spoofed boom");
-      Ctx.Set_Error (Context, To_String_Type ("handler failed"));
+      Ctx.Set_Error (Context, "handler failed");
       Ctx.Set_Exit_Code (Context, 4);
    end Spoofing_Failing_Handler;
 
@@ -4414,7 +4414,7 @@ package body Aclida_Captured_Run_Tests is
       Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
       pragma Unreferenced (Ignored);
    begin
-      Ctx.Set_Error (Context, To_String_Type ("handler failed"));
+      Ctx.Set_Error (Context, "handler failed");
       Ctx.Set_Exit_Code (Context, 4);
    end Probe_Then_Fail_Handler;
 

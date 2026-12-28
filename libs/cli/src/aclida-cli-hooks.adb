@@ -18,7 +18,6 @@
 --    @relation(FUNC-HOOK-007) -- Hook composition and deterministic ordering
 
 with Aclida.CLI.Diagnostics;
-with String_Types;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Recording;
 with Aclida.CLI.Translator_Failure;
@@ -403,9 +402,7 @@ package body Aclida.CLI.Hooks is
                         if Failed_Before then
                            Outcome := Outcome_Rejected_After_Failure;
                            --  The rejection's text is reported once, after the recorded failure.
-                           Ctx.Append_Failure_Text
-                             (Context,
-                              String_Types.To_String_Type (Rejection_Text (Context, Writes_Before, Hook_Point)));
+                           Ctx.Append_Failure_Text (Context, Rejection_Text (Context, Writes_Before, Hook_Point));
                         else
                            Outcome := Outcome_Error;
                         end if;

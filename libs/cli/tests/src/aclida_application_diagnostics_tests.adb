@@ -11,8 +11,6 @@
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
@@ -30,8 +28,6 @@ package body Aclida_Application_Diagnostics_Tests is
 
    LF : constant String := Integ.LF;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    ---------------------------------------------------------------------------
    --  Library-level handlers and hooks
    ---------------------------------------------------------------------------
@@ -40,12 +36,12 @@ package body Aclida_Application_Diagnostics_Tests is
 
    procedure Report_Port_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
    begin
-      Aclida.CLI.Context.Report_Error (Context, Args.Argument_Access (Port), +"port 80 is reserved");
+      Aclida.CLI.Context.Report_Error (Context, Args.Argument_Access (Port), "port 80 is reserved");
    end Report_Port_Handler;
 
    procedure Set_Error_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
    begin
-      Aclida.CLI.Context.Set_Error (Context, +"the service did not start");
+      Aclida.CLI.Context.Set_Error (Context, "the service did not start");
    end Set_Error_Handler;
 
    Pre_Parse_Count, Post_Parse_Count, Parse_Error_Count, Finalize_Count : Natural := 0;

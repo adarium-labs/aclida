@@ -984,8 +984,8 @@ package body Aclida.CLI.Commands.Root_Command is
    function Joined_Failure (Recorded : String_Type; Later : String_Type) return String_Type is
       Scratch : Ctx.Execution_Context := Ctx.Create_Context;
    begin
-      Ctx.Set_Error (Scratch, Recorded);
-      Ctx.Set_Error (Scratch, Later);
+      Ctx.Set_Error (Scratch, Aclida.CLI.String_Type_Text.Message_Text_Of (Recorded));
+      Ctx.Set_Error (Scratch, Aclida.CLI.String_Type_Text.Message_Text_Of (Later));
       return To_String_Type (Ctx.Get_Error_Message (Scratch));
    end Joined_Failure;
 
@@ -3347,8 +3347,9 @@ package body Aclida.CLI.Commands.Root_Command is
                if Raised then
                   Ctx.Record_Failure
                     (Context,
-                     Shortcut_Provider_Raised_Message
-                       (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message))),
+                     Aclida.CLI.String_Type_Text.Message_Text_Of
+                       (Shortcut_Provider_Raised_Message
+                          (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message)))),
                      Integer (Exit_Internal));
                   return;
                end if;
@@ -3356,8 +3357,9 @@ package body Aclida.CLI.Commands.Root_Command is
                if Raised then
                   Ctx.Record_Failure
                     (Context,
-                     Shortcut_Provider_Raised_Message
-                       (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message))),
+                     Aclida.CLI.String_Type_Text.Message_Text_Of
+                       (Shortcut_Provider_Raised_Message
+                          (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message)))),
                      Integer (Exit_Internal));
                   return;
                end if;
@@ -7949,7 +7951,7 @@ package body Aclida.CLI.Commands.Root_Command is
          else
             Ctx.Set_Command_Name (Hook_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
          end if;
-         Ctx.Set_Error (Hook_Context, Error_Message);
+         Ctx.Set_Error (Hook_Context, Aclida.CLI.String_Type_Text.Message_Text_Of (Error_Message));
          Hks.Execute_Hooks_At_Point
            (Hooks      => Root_Cmd.Engine.Hooks,
             Hook_Point => Point,
@@ -9886,7 +9888,10 @@ package body Aclida.CLI.Commands.Root_Command is
                --  layer 4). Here the hooks see the run's exit code and its last
                --  error, the one reported on stderr.
                if Length (Current_Run.Last_Error) > 0 then
-                  Ctx.Record_Failure (Fin_Context, Current_Run.Last_Error, Integer (Run_Outcome));
+                  Ctx.Record_Failure
+                    (Fin_Context,
+                     Aclida.CLI.String_Type_Text.Message_Text_Of (Current_Run.Last_Error),
+                     Integer (Run_Outcome));
                end if;
                Ctx.Set_Exit_Code (Fin_Context, Integer (Run_Outcome));
                Hks.Execute_Hooks_At_Point
@@ -11030,9 +11035,10 @@ package body Aclida.CLI.Commands.Root_Command is
          --  exit 3; a handler-run dump keeps the handler error with exit 3.
          Ctx.Record_Failure
            (Context,
-            Dump_Provider_Raised_Message
-              (To_String_Type (CO.Exception_Name_Of (Dump_Outcome)),
-               To_String_Type (CO.Exception_Message_Of (Dump_Outcome))),
+            Aclida.CLI.String_Type_Text.Message_Text_Of
+              (Dump_Provider_Raised_Message
+                 (To_String_Type (CO.Exception_Name_Of (Dump_Outcome)),
+                  To_String_Type (CO.Exception_Message_Of (Dump_Outcome)))),
             Integer (Exit_Internal));
          return;
       end if;
