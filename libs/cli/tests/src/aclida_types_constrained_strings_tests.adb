@@ -889,6 +889,12 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Require_Prefix_Rejects_Wrong (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Suffix_Accepts_Correct (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Suffix_Rejects_Wrong (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Require_Prefix_Non_ASCII_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Require_Suffix_Non_ASCII_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Require_Suffix_Non_ASCII_Rejects_Inner (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Require_Prefix_Mixed_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Require_Suffix_Mixed_Rejects_Wrong_Last (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Require_Prefix_Ascii_On_Non_ASCII_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Substring_Accepts_Containing (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Substring_Rejects_Missing (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -1047,6 +1053,30 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (T,
          (Test_Require_Suffix_Rejects_Wrong'Access,
           AUnit.Format ("Require_Suffix: rejects value missing required suffix")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Require_Prefix_Non_ASCII_Accepts'Access,
+          AUnit.Format ("Require_Prefix: non-ASCII prefix matches octet by octet")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Require_Suffix_Non_ASCII_Accepts'Access,
+          AUnit.Format ("Require_Suffix: non-ASCII suffix at the end is accepted")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Require_Suffix_Non_ASCII_Rejects_Inner'Access,
+          AUnit.Format ("Require_Suffix: non-ASCII suffix found inside the value is rejected")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Require_Prefix_Mixed_Accepts'Access,
+          AUnit.Format ("Require_Prefix: multi-octet prefix on a mixed value is accepted")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Require_Suffix_Mixed_Rejects_Wrong_Last'Access,
+          AUnit.Format ("Require_Suffix: mixed value with another last character is rejected")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Require_Prefix_Ascii_On_Non_ASCII_Accepts'Access,
+          AUnit.Format ("Require_Prefix: ASCII prefix on a non-ASCII value is accepted")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Require_Substring_Accepts_Containing'Access,
@@ -1756,6 +1786,81 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Aclida_Value_Support.Add_Accepted (Arg.all, "config.yaml");
       Assert (Validation_Fails (Arg), "'config.yaml' must fail Require_Suffix('.json')");
    end Test_Require_Suffix_Rejects_Wrong;
+
+   --  Required prefix and suffix are compared octet by octet against the UTF-8 octets of the value.
+   --  @relation(FUNC-CS-005)
+   procedure Test_Require_Prefix_Non_ASCII_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Accent : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Arg    : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "word");
+   begin
+      String_Args.Require_Prefix (Arg, Prefix => Accent);
+      Aclida_Value_Support.Add_Accepted (Arg.all, Accent & "a");
+      Assert (not Validation_Fails (Arg), "e-acute a must pass Require_Prefix(e-acute)");
+   end Test_Require_Prefix_Non_ASCII_Accepts;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Require_Suffix_Non_ASCII_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Accent : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Arg    : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "word");
+   begin
+      String_Args.Require_Suffix (Arg, Suffix => Accent);
+      Aclida_Value_Support.Add_Accepted (Arg.all, "a" & Accent);
+      Assert (not Validation_Fails (Arg), "a e-acute must pass Require_Suffix(e-acute)");
+   end Test_Require_Suffix_Non_ASCII_Accepts;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Require_Suffix_Non_ASCII_Rejects_Inner (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Accent : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Arg    : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "word");
+   begin
+      String_Args.Require_Suffix (Arg, Suffix => Accent);
+      Aclida_Value_Support.Add_Accepted (Arg.all, "a" & Accent & "b");
+      Assert (Validation_Fails (Arg), "a e-acute b must fail Require_Suffix(e-acute)");
+   end Test_Require_Suffix_Non_ASCII_Rejects_Inner;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Require_Prefix_Mixed_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Check  : constant String := Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#);
+      Accent : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Arg    : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "word");
+   begin
+      String_Args.Require_Prefix (Arg, Prefix => Check);
+      Aclida_Value_Support.Add_Accepted (Arg.all, Check & Accent);
+      Assert (not Validation_Fails (Arg), "check mark e-acute must pass Require_Prefix(check mark)");
+   end Test_Require_Prefix_Mixed_Accepts;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Require_Suffix_Mixed_Rejects_Wrong_Last (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Check  : constant String := Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#);
+      Accent : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Arg    : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "word");
+   begin
+      String_Args.Require_Suffix (Arg, Suffix => Check);
+      Aclida_Value_Support.Add_Accepted (Arg.all, Check & Accent);
+      Assert (Validation_Fails (Arg), "check mark e-acute must fail Require_Suffix(check mark)");
+   end Test_Require_Suffix_Mixed_Rejects_Wrong_Last;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Require_Prefix_Ascii_On_Non_ASCII_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Accent : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Arg    : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "word");
+   begin
+      String_Args.Require_Prefix (Arg, Prefix => "ab");
+      Aclida_Value_Support.Add_Accepted (Arg.all, "ab" & Accent);
+      Assert (not Validation_Fails (Arg), "ab e-acute must pass Require_Prefix(ab)");
+   end Test_Require_Prefix_Ascii_On_Non_ASCII_Accepts;
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Substring_Accepts_Containing (T : in out AUnit.Test_Cases.Test_Case'Class) is
