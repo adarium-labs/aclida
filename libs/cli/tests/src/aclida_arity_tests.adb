@@ -1069,9 +1069,7 @@ package body Aclida_Arity_Tests is
    begin
       Append (Values, Cafe);
       Assert (Value_Count (Values) = 1, "one value is appended");
-      Assert
-        (Aclida.CLI.Arity.Get_Value (Values, 1) = Cafe,
-         "the appended non-ASCII value must keep its UTF-8 octets");
+      Assert (Aclida.CLI.Arity.Get_Value (Values, 1) = Cafe, "the appended non-ASCII value must keep its UTF-8 octets");
    end Test_Append_Non_ASCII_Value;
 
    --  A host translation whose result holds non-ASCII text: "erreur : é" (C3 A9).

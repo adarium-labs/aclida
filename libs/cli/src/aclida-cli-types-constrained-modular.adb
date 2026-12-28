@@ -677,7 +677,7 @@ is
                   Result :=
                     Validation_Failure
                       (Validation_Failed_Message
-                          (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                         (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
                   return;
                end if;
             end if;
@@ -701,7 +701,7 @@ is
                   Result :=
                     Validation_Failure
                       (Validation_Failed_Message
-                          (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                         (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
                   return;
                end if;
             end loop;

@@ -34,9 +34,7 @@ with Aclida.UTF_8;
 generic
    type T is private;
    with function Image_Of (V : T) return Wide_Wide_String;
-package Aclida.CLI.Types.Numeric_Conversions
-  with SPARK_Mode => On
-is
+package Aclida.CLI.Types.Numeric_Conversions with SPARK_Mode => On is
 
    function Image (V : T) return Aclida.UTF_8.UTF_8_String
    with Post => Image'Result'First = 1;
