@@ -20,11 +20,12 @@
 --    @relation(FUNC-CS-012)
 --    @relation(FUNC-CS-013)
 
-with String_Types;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Text_Seam;
+with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Descriptions;
@@ -82,9 +83,6 @@ is
    LOWER_ALPHA_CHARACTERS   : constant String := "abcdefghijklmnopqrstuvwxyz";
    UPPER_ALPHA_CHARACTERS   : constant String := "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
    DECIMAL_DIGIT_CHARACTERS : constant String := "0123456789";
-   LOWER_ALPHA_STRING       : constant String_Type := To_String_Type (LOWER_ALPHA_CHARACTERS);
-   UPPER_ALPHA_STRING       : constant String_Type := To_String_Type (UPPER_ALPHA_CHARACTERS);
-   ALPHABETIC_STRING        : constant String_Type := LOWER_ALPHA_STRING & UPPER_ALPHA_STRING;
 
    type Character_Set is array (Character) of Boolean;
 
@@ -98,33 +96,18 @@ is
    end "=";
 
    ---------------------------------------------------------------------------
-   --  Internal helper: check if String_Type contains a substring
+   --  Internal helper: check if a text contains a substring
    ---------------------------------------------------------------------------
 
-   function Has_Substring (Source : String_Type; Sub : String_Type) return Boolean is
-      Source_Len : constant Natural := Length (Source);
-      Sub_Len    : constant Natural := Length (Sub);
+   function Has_Substring (Source : Aclida.UTF_8.UTF_8_String; Sub : Aclida.UTF_8.UTF_8_String) return Boolean is
    begin
-      if Sub_Len = 0 then
+      if Sub'Length = 0 then
          return True;
       end if;
-      if Source_Len < Sub_Len then
-         return False;
-      end if;
-      for I in 1 .. Source_Len - Sub_Len + 1 loop
-         declare
-            Match : Boolean := True;
-         begin
-            for J in 1 .. Sub_Len loop
-               if Element (Source, I + J - 1) /= Element (Sub, J) then
-                  Match := False;
-                  exit;
-               end if;
-            end loop;
-            if Match then
-               return True;
-            end if;
-         end;
+      for Offset in 0 .. Source'Length - Sub'Length loop
+         if Source (Source'First + Offset .. Source'First + Offset + Sub'Length - 1) = Sub then
+            return True;
+         end if;
       end loop;
       return False;
    end Has_Substring;
@@ -146,9 +129,8 @@ is
       return Result;
    end To_Character_Set;
 
-   function To_Character_Set (Characters : String_Type) return Character_Set is
-      --  One entry per code point on every back end (KI-046 H, 2026-11-18).
-      Points : constant Wide_Wide_String := To_Wide_Wide_String (Characters);
+   function To_Character_Set (Points : Wide_Wide_String) return Character_Set is
+      --  One entry per code point.
       Result : Character_Set := [others => False];
    begin
       for CP of Points loop
@@ -174,8 +156,8 @@ is
       return False;
    end Has_Code_Point;
 
-   function Format_Character_Literal (CT : Wide_Wide_Character) return String_Type;
-   function Format_Character_Literals_Only (Characters : String_Type) return String_Type;
+   function Format_Character_Literal (CT : Wide_Wide_Character) return Aclida.UTF_8.UTF_8_String;
+   function Format_Character_Literals_Only (Points : Wide_Wide_String) return Aclida.UTF_8.UTF_8_String;
 
    function Is_Subset (Candidate : Character_Set; Container : Character_Set) return Boolean is
    begin
@@ -188,10 +170,10 @@ is
       return True;
    end Is_Subset;
 
-   function Extract_Extra_Characters (Characters : String_Type; Base_Set : Character_Set) return String_Type is
+   function Extract_Extra_Characters (Points : Wide_Wide_String; Base_Set : Character_Set) return Wide_Wide_String is
       Seen   : Character_Set := Base_Set;
-      Points : constant Wide_Wide_String := To_Wide_Wide_String (Characters);
-      Result : String_Type := Empty_String;
+      Buffer : Wide_Wide_String (1 .. Points'Length);
+      Count  : Natural := 0;
    begin
       for CT of Points loop
          declare
@@ -203,22 +185,24 @@ is
                begin
                   if not Seen (C) then
                      Seen (C) := True;
-                     Result := Result & From_Wide_Wide_String ([CT]);
+                     Count := Count + 1;
+                     Buffer (Count) := CT;
                   end if;
                end;
             else
                --  Non-Latin-1 code points cannot be tracked in the Character_Set
                --  bitmap; include them once each (best-effort de-duplication).
-               Result := Result & From_Wide_Wide_String ([CT]);
+               Count := Count + 1;
+               Buffer (Count) := CT;
             end if;
          end;
       end loop;
 
-      return Result;
+      return Buffer (1 .. Count);
    end Extract_Extra_Characters;
 
-   function Format_Recognized_Character_Set (Characters : String_Type) return String_Type is
-      Provided_Set           : constant Character_Set := To_Character_Set (Characters);
+   function Format_Recognized_Character_Set (Points : Wide_Wide_String) return Aclida.UTF_8.UTF_8_String is
+      Provided_Set           : constant Character_Set := To_Character_Set (Points);
       Lower_Alpha_Set        : constant Character_Set := To_Character_Set (LOWER_ALPHA_CHARACTERS);
       Upper_Alpha_Set        : constant Character_Set := To_Character_Set (UPPER_ALPHA_CHARACTERS);
       Alphabetic_Set         : constant Character_Set :=
@@ -230,48 +214,61 @@ is
         To_Character_Set (UPPER_ALPHA_CHARACTERS & DECIMAL_DIGIT_CHARACTERS);
       Alphanumeric_Set       : constant Character_Set :=
         To_Character_Set (LOWER_ALPHA_CHARACTERS & UPPER_ALPHA_CHARACTERS & DECIMAL_DIGIT_CHARACTERS);
-      Base_Name              : String_Type := Empty_String;
-      Base_Set               : Character_Set := [others => False];
-      Extra_Characters       : String_Type := Empty_String;
+
+      --  The first recognised base set that Points contains (0: none).
+      Chosen : constant Natural :=
+        (if Is_Subset (Alphanumeric_Set, Provided_Set)
+         then 1
+         elsif Is_Subset (Alphabetic_Set, Provided_Set)
+         then 2
+         elsif Is_Subset (Lower_Alphanumeric_Set, Provided_Set)
+         then 3
+         elsif Is_Subset (Upper_Alphanumeric_Set, Provided_Set)
+         then 4
+         elsif Is_Subset (Lower_Alpha_Set, Provided_Set)
+         then 5
+         elsif Is_Subset (Upper_Alpha_Set, Provided_Set)
+         then 6
+         elsif Is_Subset (Digit_Set, Provided_Set)
+         then 7
+         else 0);
+
+      Base_Name : constant Aclida.UTF_8.UTF_8_String :=
+        (case Chosen is
+           when 1      => "alphanumeric",
+           when 2      => "alphabetic",
+           when 3      => "lower-alphanumeric",
+           when 4      => "upper-alphanumeric",
+           when 5      => "lower-alpha",
+           when 6      => "upper-alpha",
+           when 7      => "digits",
+           when others => "");
+
+      Base_Set : constant Character_Set :=
+        (case Chosen is
+           when 1      => Alphanumeric_Set,
+           when 2      => Alphabetic_Set,
+           when 3      => Lower_Alphanumeric_Set,
+           when 4      => Upper_Alphanumeric_Set,
+           when 5      => Lower_Alpha_Set,
+           when 6      => Upper_Alpha_Set,
+           when 7      => Digit_Set,
+           when others => [others => False]);
+
+      Extra_Characters : constant Wide_Wide_String := Extract_Extra_Characters (Points, Base_Set);
    begin
-      if Is_Subset (Alphanumeric_Set, Provided_Set) then
-         Base_Name := To_String_Type ("alphanumeric");
-         Base_Set := Alphanumeric_Set;
-      elsif Is_Subset (Alphabetic_Set, Provided_Set) then
-         Base_Name := To_String_Type ("alphabetic");
-         Base_Set := Alphabetic_Set;
-      elsif Is_Subset (Lower_Alphanumeric_Set, Provided_Set) then
-         Base_Name := To_String_Type ("lower-alphanumeric");
-         Base_Set := Lower_Alphanumeric_Set;
-      elsif Is_Subset (Upper_Alphanumeric_Set, Provided_Set) then
-         Base_Name := To_String_Type ("upper-alphanumeric");
-         Base_Set := Upper_Alphanumeric_Set;
-      elsif Is_Subset (Lower_Alpha_Set, Provided_Set) then
-         Base_Name := To_String_Type ("lower-alpha");
-         Base_Set := Lower_Alpha_Set;
-      elsif Is_Subset (Upper_Alpha_Set, Provided_Set) then
-         Base_Name := To_String_Type ("upper-alpha");
-         Base_Set := Upper_Alpha_Set;
-      elsif Is_Subset (Digit_Set, Provided_Set) then
-         Base_Name := To_String_Type ("digits");
-         Base_Set := Digit_Set;
+      if Base_Name'Length = 0 then
+         return "";
       end if;
 
-      if Length (Base_Name) = 0 then
-         return Empty_String;
-      end if;
-
-      Extra_Characters := Extract_Extra_Characters (Characters, Base_Set);
-
-      if Length (Extra_Characters) = 0 then
+      if Extra_Characters'Length = 0 then
          return Base_Name;
       end if;
 
-      return
-        Base_Name & To_String_Type (" + [") & Format_Character_Literals_Only (Extra_Characters) & To_String_Type ("]");
+      return Base_Name & " + [" & Format_Character_Literals_Only (Extra_Characters) & "]";
    end Format_Recognized_Character_Set;
 
-   function Format_Character_Literal (CT : Wide_Wide_Character) return String_Type is
+   function Format_Character_Literal (CT : Wide_Wide_Character) return Aclida.UTF_8.UTF_8_String is
       HT_CT  : constant Wide_Wide_Character := Wide_Wide_Character'Val (Character'Pos (ASCII.HT));
       LF_CT  : constant Wide_Wide_Character := Wide_Wide_Character'Val (Character'Pos (ASCII.LF));
       CR_CT  : constant Wide_Wide_Character := Wide_Wide_Character'Val (Character'Pos (ASCII.CR));
@@ -279,71 +276,72 @@ is
       BSL_CT : constant Wide_Wide_Character := Wide_Wide_Character'Val (Character'Pos ('\'));
    begin
       if CT = HT_CT then
-         return To_String_Type ("'\t'");
+         return "'\t'";
       elsif CT = LF_CT then
-         return To_String_Type ("'\n'");
+         return "'\n'";
       elsif CT = CR_CT then
-         return To_String_Type ("'\r'");
+         return "'\r'";
       elsif CT = NUL_CT then
-         return To_String_Type ("'\0'");
+         return "'\0'";
       elsif CT = BSL_CT then
-         return To_String_Type ("'\\'");
+         return "'\\'";
       else
-         return To_String_Type ("'") & From_Wide_Wide_String ([CT]) & To_String_Type ("'");
+         return "'" & Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode ([CT]) & "'";
       end if;
    end Format_Character_Literal;
 
-   function Format_Character_Literals_Only (Characters : String_Type) return String_Type is
-      Points : constant Wide_Wide_String := To_Wide_Wide_String (Characters);
-      Result : String_Type := Empty_String;
+   function Format_Character_Literals_Only (Points : Wide_Wide_String) return Aclida.UTF_8.UTF_8_String is
    begin
-      for I in Points'Range loop
-         if I > Points'First then
-            Result := Result & To_String_Type (", ");
-         end if;
-
-         Result := Result & Format_Character_Literal (Points (I));
-      end loop;
-
-      return Result;
+      --  The literals, joined by ", ", from the first point to the last.
+      if Points'Length = 0 then
+         return "";
+      elsif Points'Length = 1 then
+         return Format_Character_Literal (Points (Points'First));
+      else
+         return
+           Format_Character_Literals_Only (Points (Points'First .. Points'Last - 1))
+           & ", "
+           & Format_Character_Literal (Points (Points'Last));
+      end if;
    end Format_Character_Literals_Only;
 
-   function Format_Value_List (Values : Value_Vector) return String_Type is
-      Result : String_Type := Empty_String;
+   --  The first Count values, each in single quotes, joined by ", ".
+   function Format_Values_Up_To (Values : Value_Vector; Count : Natural) return Aclida.UTF_8.UTF_8_String is
    begin
-      for I in 1 .. Natural (Value_Vectors.Length (Values)) loop
-         if I > 1 then
-            Result := Result & To_String_Type (", ");
-         end if;
+      if Count = 0 then
+         return "";
+      elsif Count = 1 then
+         return "'" & Value_Vectors.Element (Values, 1) & "'";
+      else
+         return Format_Values_Up_To (Values, Count - 1) & ", '" & Value_Vectors.Element (Values, Count) & "'";
+      end if;
+   end Format_Values_Up_To;
 
-         Result :=
-           Result & To_String_Type ("'") & To_String_Type (Value_Vectors.Element (Values, I)) & To_String_Type ("'");
-      end loop;
+   function Format_Value_List (Values : Value_Vector) return Aclida.UTF_8.UTF_8_String
+   is (Format_Values_Up_To (Values, Natural (Value_Vectors.Length (Values))));
 
-      return Result;
-   end Format_Value_List;
-
-   function Format_Character_List (Characters : String_Type) return String_Type is
-      Named_Set : constant String_Type := Format_Recognized_Character_Set (Characters);
+   function Format_Character_List (Characters : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+      Points    : constant Wide_Wide_String := Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Characters);
+      Named_Set : constant Aclida.UTF_8.UTF_8_String := Format_Recognized_Character_Set (Points);
    begin
-      if Length (Named_Set) > 0 then
+      if Named_Set'Length > 0 then
          return Named_Set;
       end if;
 
-      return Format_Character_Literals_Only (Characters);
+      return Format_Character_Literals_Only (Points);
    end Format_Character_List;
 
    function Alphabetic_Characters (Case_Sensitive : Case_Sensitivity := False) return Aclida.UTF_8.UTF_8_String is
    begin
       case Case_Sensitive is
          when False     =>
-            return To_UTF_8 (ALPHABETIC_STRING);
+            return LOWER_ALPHA_CHARACTERS & UPPER_ALPHA_CHARACTERS;
 
          when Uppercase =>
-            return To_UTF_8 (UPPER_ALPHA_STRING);
+            return UPPER_ALPHA_CHARACTERS;
 
          when Lowercase =>
-            return To_UTF_8 (LOWER_ALPHA_STRING);
+            return LOWER_ALPHA_CHARACTERS;
       end case;
    end Alphabetic_Characters;
 
@@ -351,10 +349,11 @@ is
    --  Internal: Check built-in string constraints
    ---------------------------------------------------------------------------
 
-   function Check_String_Constraints (C : String_Constraint_Set; Value : String_Type) return Validation_Result is
-      --  Length bounds count Unicode code points, not storage units: Length
-      --  counts bytes on standard (KI-046 H, 2026-11-18).
-      Len : constant Natural := Code_Point_Length (Value);
+   function Check_String_Constraints
+     (C : String_Constraint_Set; Value : Aclida.UTF_8.UTF_8_String) return Validation_Result
+   is
+      --  Length bounds count Unicode code points, not octets.
+      Len : constant Natural := Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Value)'Length;
    begin
       --  Require_Non_Empty
       if C.Require_Non_Empty and then Len = 0 then
@@ -371,16 +370,12 @@ is
                 (Msgid   => "the length of the value is {0}, expected at least {1}",
                  Ctxt    => "error",
                  Params  =>
-                   [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (Len)))),
-                    I18n_Calls.To_Param
-                      (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (C.Min_Length_Bound))))],
+                   [I18n_Calls.To_Param (Count_Image (Len)), I18n_Calls.To_Param (Count_Image (C.Min_Length_Bound))],
                  Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type
-                        ("the length of the value is "
-                         & Count_Image (Len)
-                         & ", expected at least "
-                         & Count_Image (C.Min_Length_Bound)))));
+                   "the length of the value is "
+                   & Count_Image (Len)
+                   & ", expected at least "
+                   & Count_Image (C.Min_Length_Bound)));
       end if;
 
       --  Max length
@@ -391,16 +386,12 @@ is
                 (Msgid   => "the length of the value is {0}, expected at most {1}",
                  Ctxt    => "error",
                  Params  =>
-                   [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (Len)))),
-                    I18n_Calls.To_Param
-                      (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (C.Max_Length_Bound))))],
+                   [I18n_Calls.To_Param (Count_Image (Len)), I18n_Calls.To_Param (Count_Image (C.Max_Length_Bound))],
                  Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type
-                        ("the length of the value is "
-                         & Count_Image (Len)
-                         & ", expected at most "
-                         & Count_Image (C.Max_Length_Bound)))));
+                   "the length of the value is "
+                   & Count_Image (Len)
+                   & ", expected at most "
+                   & Count_Image (C.Max_Length_Bound)));
       end if;
 
       --  Allowed values
@@ -409,7 +400,7 @@ is
             Found : Boolean := False;
          begin
             for I in 1 .. Natural (Value_Vectors.Length (C.Allowed_Values)) loop
-               if Value = To_String_Type (Value_Vectors.Element (C.Allowed_Values, I)) then
+               if Value = Value_Vectors.Element (C.Allowed_Values, I) then
                   Found := True;
                   exit;
                end if;
@@ -423,15 +414,12 @@ is
                       (Msgid   => "value '{0}' is not one of the allowed values: {1}",
                        Ctxt    => "error",
                        Params  =>
-                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Value)),
-                          I18n_Calls.To_Param
-                            (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Value_List (C.Allowed_Values)))],
+                         [I18n_Calls.To_Param (Value), I18n_Calls.To_Param (Format_Value_List (C.Allowed_Values))],
                        Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("value '")
-                            & Value
-                            & To_String_Type ("' is not one of the allowed values: ")
-                            & Format_Value_List (C.Allowed_Values))));
+                         "value '"
+                         & Value
+                         & "' is not one of the allowed values: "
+                         & Format_Value_List (C.Allowed_Values)));
             end if;
          end;
       end if;
@@ -439,22 +427,19 @@ is
       --  Forbidden values
       if C.Has_Forbidden_Values then
          for I in 1 .. Natural (Value_Vectors.Length (C.Forbidden_Values)) loop
-            if Value = To_String_Type (Value_Vectors.Element (C.Forbidden_Values, I)) then
+            if Value = Value_Vectors.Element (C.Forbidden_Values, I) then
                return
                  Validation_Failure
                    (I18n_Calls.Tr_Template
                       (Msgid   => "value '{0}' is one of the forbidden values: {1}",
                        Ctxt    => "error",
                        Params  =>
-                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Value)),
-                          I18n_Calls.To_Param
-                            (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Value_List (C.Forbidden_Values)))],
+                         [I18n_Calls.To_Param (Value), I18n_Calls.To_Param (Format_Value_List (C.Forbidden_Values))],
                        Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("value '")
-                            & Value
-                            & To_String_Type ("' is one of the forbidden values: ")
-                            & Format_Value_List (C.Forbidden_Values))));
+                         "value '"
+                         & Value
+                         & "' is one of the forbidden values: "
+                         & Format_Value_List (C.Forbidden_Values)));
             end if;
          end loop;
       end if;
@@ -464,8 +449,8 @@ is
          declare
             --  Code points on every back end (KI-046 H, 2026-11-18).
             Allowed : constant Wide_Wide_String :=
-              To_Wide_Wide_String (To_String_Type (Aclida.UTF_8_Storage.Value (C.Allowed_Characters)));
-            Points  : constant Wide_Wide_String := To_Wide_Wide_String (Value);
+              Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Aclida.UTF_8_Storage.Value (C.Allowed_Characters));
+            Points  : constant Wide_Wide_String := Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Value);
          begin
             for CT of Points loop
                if not Has_Code_Point (Allowed, CT) then
@@ -475,18 +460,14 @@ is
                          (Msgid   => "the character {0} is not one of the allowed characters: {1}",
                           Ctxt    => "error",
                           Params  =>
-                            [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Character_Literal (CT))),
+                            [I18n_Calls.To_Param (Format_Character_Literal (CT)),
                              I18n_Calls.To_Param
-                               (Aclida.CLI.Text_Seam.Message_Text_Of
-                                  (Format_Character_List
-                                     (To_String_Type (Aclida.UTF_8_Storage.Value (C.Allowed_Characters)))))],
+                               (Format_Character_List (Aclida.UTF_8_Storage.Value (C.Allowed_Characters)))],
                           Default =>
-                            Aclida.CLI.Text_Seam.Message_Text_Of
-                              (To_String_Type ("the character ")
-                               & Format_Character_Literal (CT)
-                               & To_String_Type (" is not one of the allowed characters: ")
-                               & Format_Character_List
-                                   (To_String_Type (Aclida.UTF_8_Storage.Value (C.Allowed_Characters))))));
+                            "the character "
+                            & Format_Character_Literal (CT)
+                            & " is not one of the allowed characters: "
+                            & Format_Character_List (Aclida.UTF_8_Storage.Value (C.Allowed_Characters))));
                end if;
             end loop;
          end;
@@ -496,8 +477,8 @@ is
       if C.Has_Forbidden_Characters then
          declare
             Forbidden : constant Wide_Wide_String :=
-              To_Wide_Wide_String (To_String_Type (Aclida.UTF_8_Storage.Value (C.Forbidden_Characters)));
-            Points    : constant Wide_Wide_String := To_Wide_Wide_String (Value);
+              Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Aclida.UTF_8_Storage.Value (C.Forbidden_Characters));
+            Points    : constant Wide_Wide_String := Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Value);
          begin
             for CT of Points loop
                if Has_Code_Point (Forbidden, CT) then
@@ -507,18 +488,14 @@ is
                          (Msgid   => "the character {0} is one of the forbidden characters: {1}",
                           Ctxt    => "error",
                           Params  =>
-                            [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Format_Character_Literal (CT))),
+                            [I18n_Calls.To_Param (Format_Character_Literal (CT)),
                              I18n_Calls.To_Param
-                               (Aclida.CLI.Text_Seam.Message_Text_Of
-                                  (Format_Character_List
-                                     (To_String_Type (Aclida.UTF_8_Storage.Value (C.Forbidden_Characters)))))],
+                               (Format_Character_List (Aclida.UTF_8_Storage.Value (C.Forbidden_Characters)))],
                           Default =>
-                            Aclida.CLI.Text_Seam.Message_Text_Of
-                              (To_String_Type ("the character ")
-                               & Format_Character_Literal (CT)
-                               & To_String_Type (" is one of the forbidden characters: ")
-                               & Format_Character_List
-                                   (To_String_Type (Aclida.UTF_8_Storage.Value (C.Forbidden_Characters))))));
+                            "the character "
+                            & Format_Character_Literal (CT)
+                            & " is one of the forbidden characters: "
+                            & Format_Character_List (Aclida.UTF_8_Storage.Value (C.Forbidden_Characters))));
                end if;
             end loop;
          end;
@@ -527,13 +504,13 @@ is
       --  Required prefix
       if C.Has_Required_Prefix then
          declare
-            Prefix_Len : constant Natural := Length (To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Prefix)));
+            Prefix     : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8_Storage.Value (C.Required_Prefix);
+            Prefix_Len : constant Natural := Prefix'Length;
             OK         : Boolean := Len >= Prefix_Len;
          begin
             if OK then
                for I in 1 .. Prefix_Len loop
-                  if Element (Value, I) /= Element (To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Prefix)), I)
-                  then
+                  if Value (Value'First + I - 1) /= Prefix (Prefix'First + I - 1) then
                      OK := False;
                      exit;
                   end if;
@@ -545,16 +522,9 @@ is
                    (I18n_Calls.Tr_Template
                       (Msgid   => "the value does not start with '{0}'",
                        Ctxt    => "error",
-                       Params  =>
-                         [1 =>
-                            I18n_Calls.To_Param
-                              (Aclida.CLI.Text_Seam.Message_Text_Of
-                                 (To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Prefix))))],
+                       Params  => [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (C.Required_Prefix))],
                        Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("the value does not start with '")
-                            & To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Prefix))
-                            & To_String_Type ("'"))));
+                         "the value does not start with '" & Aclida.UTF_8_Storage.Value (C.Required_Prefix) & "'"));
             end if;
          end;
       end if;
@@ -562,14 +532,13 @@ is
       --  Required suffix
       if C.Has_Required_Suffix then
          declare
-            Suffix_Len : constant Natural := Length (To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Suffix)));
+            Suffix     : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8_Storage.Value (C.Required_Suffix);
+            Suffix_Len : constant Natural := Suffix'Length;
             OK         : Boolean := Len >= Suffix_Len;
          begin
             if OK then
                for I in 1 .. Suffix_Len loop
-                  if Element (Value, Len - Suffix_Len + I)
-                    /= Element (To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Suffix)), I)
-                  then
+                  if Value (Value'First + Len - Suffix_Len + I - 1) /= Suffix (Suffix'First + I - 1) then
                      OK := False;
                      exit;
                   end if;
@@ -581,38 +550,24 @@ is
                    (I18n_Calls.Tr_Template
                       (Msgid   => "the value does not end with '{0}'",
                        Ctxt    => "error",
-                       Params  =>
-                         [1 =>
-                            I18n_Calls.To_Param
-                              (Aclida.CLI.Text_Seam.Message_Text_Of
-                                 (To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Suffix))))],
+                       Params  => [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (C.Required_Suffix))],
                        Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("the value does not end with '")
-                            & To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Suffix))
-                            & To_String_Type ("'"))));
+                         "the value does not end with '" & Aclida.UTF_8_Storage.Value (C.Required_Suffix) & "'"));
             end if;
          end;
       end if;
 
       --  Required substring
       if C.Has_Required_Substring then
-         if not Has_Substring (Value, To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Substring))) then
+         if not Has_Substring (Value, Aclida.UTF_8_Storage.Value (C.Required_Substring)) then
             return
               Validation_Failure
                 (I18n_Calls.Tr_Template
                    (Msgid   => "the value does not contain '{0}'",
                     Ctxt    => "error",
-                    Params  =>
-                      [1 =>
-                         I18n_Calls.To_Param
-                           (Aclida.CLI.Text_Seam.Message_Text_Of
-                              (To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Substring))))],
+                    Params  => [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (C.Required_Substring))],
                     Default =>
-                      Aclida.CLI.Text_Seam.Message_Text_Of
-                        (To_String_Type ("the value does not contain '")
-                         & To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Substring))
-                         & To_String_Type ("'"))));
+                      "the value does not contain '" & Aclida.UTF_8_Storage.Value (C.Required_Substring) & "'"));
          end if;
       end if;
 
@@ -620,7 +575,7 @@ is
    end Check_String_Constraints;
 
    ---------------------------------------------------------------------------
-   --  Internal: Apply all validators on a String_Type value
+   --  Internal: Apply all validators on a value
    ---------------------------------------------------------------------------
 
    --  Validator store (ADR-0042 layer 8).  Off: the formal vector of access
@@ -647,9 +602,10 @@ is
    --  The outcome of a user validator that raised (ADR-0042 § 3).
    function Raised_By (Error : Ada.Exceptions.Exception_Occurrence) return Aclida.CLI.Callback_Outcome.Outcome
    is (Aclida.CLI.Callback_Outcome.Raised_Outcome
-         (Aclida.CLI.Text_Seam.Message_Text_Of (String_Types.To_String_Type (Ada.Exceptions.Exception_Name (Error))),
-          Aclida.CLI.Text_Seam.Message_Text_Of
-            (String_Types.To_String_Type (Ada.Exceptions.Exception_Message (Error)))));
+         (Aclida.CLI.Text_Seam.Message_Text
+            (Ada.Exceptions.Exception_Name (Error), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
+          Aclida.CLI.Text_Seam.Message_Text
+            (Ada.Exceptions.Exception_Message (Error), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)));
 
    --  Runs the type-level validator, then the instance validators, in order,
    --  and stops at the first failure or raise.  A raise is caught here and is
@@ -658,7 +614,7 @@ is
    procedure Apply_Validators_String
      (Type_Validator : Type_Validator_Access;
       Validators     : Validator_List;
-      Value          : String_Type;
+      Value          : Aclida.UTF_8.UTF_8_String;
       Result         : out Validation_Result;
       Outcome        : out Aclida.CLI.Callback_Outcome.Outcome)
    with SPARK_Mode => Off
@@ -670,14 +626,11 @@ is
 
       if Type_Validator /= null then
          begin
-            Result := Type_Validator (To_UTF_8 (Value));
+            Result := Type_Validator (Value);
          exception
             when Error : others =>
                Outcome := Raised_By (Error);
-               Result :=
-                 Validation_Failure
-                   (Aclida.CLI.Text_Seam.Message_Text_Of
-                      (To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome))));
+               Result := Validation_Failure (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome));
                return;
          end;
 
@@ -690,14 +643,11 @@ is
          declare
             Validator : constant Validator_Function := Validator_Store.Vectors.Element (Vec, I);
          begin
-            Result := Validator (To_UTF_8 (Value));
+            Result := Validator (Value);
          exception
             when Error : others =>
                Outcome := Raised_By (Error);
-               Result :=
-                 Validation_Failure
-                   (Aclida.CLI.Text_Seam.Message_Text_Of
-                      (To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome))));
+               Result := Validation_Failure (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome));
                return;
          end;
 
@@ -724,7 +674,7 @@ is
 
       for I in 1 .. Natural (Value_Vectors.Length (Values)) loop
          declare
-            Value : constant String_Type := To_String_Type (Value_Vectors.Element (Values, I));
+            Value : constant Aclida.UTF_8.UTF_8_String := Value_Vectors.Element (Values, I);
          begin
             Result := Check_String_Constraints (Constraints, Value);
             if Validation_Results.Is_Failure (Result) then
@@ -764,78 +714,87 @@ is
       end;
    end Completion_Values_Of;
 
-   function Build_Constraint_Description (C : String_Constraint_Set) return String_Type is
-      Desc : String_Type := Empty_String;
+   function Build_Constraint_Description (C : String_Constraint_Set) return Aclida.UTF_8.UTF_8_String is
 
       --  Natural'Image without its leading blank.
-      function Image (N : Natural) return String_Type is
+      function Image (N : Natural) return Aclida.UTF_8.UTF_8_String is
          S : constant String := Natural'Image (N);
       begin
-         return To_String_Type (S (S'First + 1 .. S'Last));
+         return S (S'First + 1 .. S'Last);
       end Image;
 
-      procedure Append (S : String_Type) is
-      begin
-         if Length (Desc) > 0 then
-            Desc := Desc & To_String_Type ("; ");
-         end if;
-         Desc := Desc & S;
-      end Append;
+      --  The clauses, in order: whether clause K applies, then its text.
+      Clause_Count : constant := 9;
 
-   begin
-      if C.Require_Non_Empty then
-         Append (To_String_Type ("non-empty"));
-      end if;
-      if C.Min_Length_Bound > 0 or else C.Max_Length_Bound < Natural'Last then
-         if C.Min_Length_Bound > 0 and then C.Max_Length_Bound < Natural'Last then
-            Append
-              (To_String_Type ("length ")
-               & Image (C.Min_Length_Bound)
-               & To_String_Type (" .. ")
-               & Image (C.Max_Length_Bound));
-         elsif C.Min_Length_Bound > 0 then
-            Append (To_String_Type ("length >= ") & Image (C.Min_Length_Bound));
+      function Applies (K : Positive) return Boolean
+      is (case K is
+            when 1      => C.Require_Non_Empty,
+            when 2      => C.Min_Length_Bound > 0 or else C.Max_Length_Bound < Natural'Last,
+            when 3      => C.Has_Allowed_Values,
+            when 4      => C.Has_Forbidden_Values,
+            when 5      => C.Has_Allowed_Characters,
+            when 6      => C.Has_Forbidden_Characters,
+            when 7      => C.Has_Required_Prefix,
+            when 8      => C.Has_Required_Suffix,
+            when others => C.Has_Required_Substring);
+
+      function Clause (K : Positive) return Aclida.UTF_8.UTF_8_String is
+      begin
+         case K is
+            when 1      =>
+               return "non-empty";
+
+            when 2      =>
+               if C.Min_Length_Bound > 0 and then C.Max_Length_Bound < Natural'Last then
+                  return "length " & Image (C.Min_Length_Bound) & " .. " & Image (C.Max_Length_Bound);
+               elsif C.Min_Length_Bound > 0 then
+                  return "length >= " & Image (C.Min_Length_Bound);
+               else
+                  return "length <= " & Image (C.Max_Length_Bound);
+               end if;
+
+            when 3      =>
+               --  The help prints "Allowed: " before this text: the list carries no
+               --  label of its own (FUNC-HELP-017).
+               return Format_Value_List (C.Allowed_Values);
+
+            when 4      =>
+               return "forbidden values: " & Format_Value_List (C.Forbidden_Values);
+
+            when 5      =>
+               return
+                 "allowed characters: " & Format_Character_List (Aclida.UTF_8_Storage.Value (C.Allowed_Characters));
+
+            when 6      =>
+               return
+                 "forbidden characters: " & Format_Character_List (Aclida.UTF_8_Storage.Value (C.Forbidden_Characters));
+
+            when 7      =>
+               return "starts with '" & Aclida.UTF_8_Storage.Value (C.Required_Prefix) & "'";
+
+            when 8      =>
+               return "ends with '" & Aclida.UTF_8_Storage.Value (C.Required_Suffix) & "'";
+
+            when others =>
+               return "contains '" & Aclida.UTF_8_Storage.Value (C.Required_Substring) & "'";
+         end case;
+      end Clause;
+
+      --  The applying clauses among the first K, joined by "; " (a separator follows any text already built).
+      function Joined (K : Natural) return Aclida.UTF_8.UTF_8_String is
+      begin
+         if K = 0 then
+            return "";
+         elsif not Applies (K) then
+            return Joined (K - 1);
+         elsif Joined (K - 1)'Length > 0 then
+            return Joined (K - 1) & "; " & Clause (K);
          else
-            Append (To_String_Type ("length <= ") & Image (C.Max_Length_Bound));
+            return Clause (K);
          end if;
-      end if;
-      --  The help prints "Allowed: " before this text: the list carries no
-      --  label of its own (FUNC-HELP-017).
-      if C.Has_Allowed_Values then
-         Append (Format_Value_List (C.Allowed_Values));
-      end if;
-      if C.Has_Forbidden_Values then
-         Append (To_String_Type ("forbidden values: ") & Format_Value_List (C.Forbidden_Values));
-      end if;
-      if C.Has_Allowed_Characters then
-         Append
-           (To_String_Type ("allowed characters: ")
-            & Format_Character_List (To_String_Type (Aclida.UTF_8_Storage.Value (C.Allowed_Characters))));
-      end if;
-      if C.Has_Forbidden_Characters then
-         Append
-           (To_String_Type ("forbidden characters: ")
-            & Format_Character_List (To_String_Type (Aclida.UTF_8_Storage.Value (C.Forbidden_Characters))));
-      end if;
-      if C.Has_Required_Prefix then
-         Append
-           (To_String_Type ("starts with '")
-            & To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Prefix))
-            & To_String_Type ("'"));
-      end if;
-      if C.Has_Required_Suffix then
-         Append
-           (To_String_Type ("ends with '")
-            & To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Suffix))
-            & To_String_Type ("'"));
-      end if;
-      if C.Has_Required_Substring then
-         Append
-           (To_String_Type ("contains '")
-            & To_String_Type (Aclida.UTF_8_Storage.Value (C.Required_Substring))
-            & To_String_Type ("'"));
-      end if;
-      return Desc;
+      end Joined;
+   begin
+      return Joined (Clause_Count);
    end Build_Constraint_Description;
 
    ---------------------------------------------------------------------------
@@ -1592,10 +1551,10 @@ is
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Argument) return Aclida.UTF_8.UTF_8_String is
-      Desc : constant String_Type := Build_Constraint_Description (Arg.Constraints);
+      Desc : constant Aclida.UTF_8.UTF_8_String := Build_Constraint_Description (Arg.Constraints);
    begin
-      if Length (Desc) > 0 then
-         return "[" & To_UTF_8 (Desc) & "]";
+      if Desc'Length > 0 then
+         return "[" & Desc & "]";
       else
          return "";
       end if;
@@ -1677,10 +1636,10 @@ is
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Option) return Aclida.UTF_8.UTF_8_String is
-      Desc : constant String_Type := Build_Constraint_Description (Arg.Constraints);
+      Desc : constant Aclida.UTF_8.UTF_8_String := Build_Constraint_Description (Arg.Constraints);
    begin
-      if Length (Desc) > 0 then
-         return "[" & To_UTF_8 (Desc) & "]";
+      if Desc'Length > 0 then
+         return "[" & Desc & "]";
       else
          return "";
       end if;
@@ -1717,7 +1676,7 @@ is
    ---------------------------------------------------------------------------
    --  Constraint Builder Implementation                              @relation(FUNC-CS-008)
    --
-   --  String conditions are implemented directly here using String_Type
+   --  String conditions are implemented directly here on UTF-8 text
    --  comparisons, since the generic Typed_Constraints is designed for
    --  ordered types with relational operators.  String-specific conditions
    --  (length, prefix, suffix, contains, character sets, value membership)
@@ -1865,12 +1824,12 @@ is
          return False;
       end if;
       declare
-         Val   : constant String_Type :=
-           To_String_Type (Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref));
+         Val   : constant Aclida.UTF_8.UTF_8_String :=
+           Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
          Found : Boolean := False;
       begin
          for I in 1 .. Natural (Value_Vectors.Length (Self.Allowed)) loop
-            if Val = To_String_Type (Value_Vectors.Element (Self.Allowed, I)) then
+            if Val = Value_Vectors.Element (Self.Allowed, I) then
                Found := True;
                exit;
             end if;
@@ -1891,28 +1850,18 @@ is
       --  descriptions surface in typed-rule " when …" messages.
       if Self.Negated then
          return
-           Aclida.CLI.Text_Seam.Message_Text_Of
-             (String_Types.To_String_Type
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the value of '{0}' is not one of the allowed values",
-                    Ctxt    => "error",
-                    Params  =>
-                      [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name)))],
-                    Default =>
-                      Aclida.CLI.Text_Seam.Message_Text_Of
-                        (To_String_Type ("the value of '" & Name & "' is not one of the allowed values")))));
+           I18n_Calls.Tr_Template
+             (Msgid   => "the value of '{0}' is not one of the allowed values",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Name)],
+              Default => "the value of '" & Name & "' is not one of the allowed values");
       else
          return
-           Aclida.CLI.Text_Seam.Message_Text_Of
-             (String_Types.To_String_Type
-                (I18n_Calls.Tr_Template
-                   (Msgid   => "the value of '{0}' is one of the allowed values",
-                    Ctxt    => "error",
-                    Params  =>
-                      [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name)))],
-                    Default =>
-                      Aclida.CLI.Text_Seam.Message_Text_Of
-                        (To_String_Type ("the value of '" & Name & "' is one of the allowed values")))));
+           I18n_Calls.Tr_Template
+             (Msgid   => "the value of '{0}' is one of the allowed values",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Name)],
+              Default => "the value of '" & Name & "' is one of the allowed values");
       end if;
    end To_String;
 
@@ -1972,10 +1921,10 @@ is
          return False;
       end if;
       declare
-         Val : constant String_Type :=
-           To_String_Type (Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref));
-         --  Code points, as the built-in length checks (KI-046 H, 2026-11-18).
-         Len : constant Natural := Code_Point_Length (Val);
+         Val : constant Aclida.UTF_8.UTF_8_String :=
+           Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
+         --  Code points, as the built-in length checks.
+         Len : constant Natural := Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Val)'Length;
       begin
          case Self.Kind is
             when Lt            =>
@@ -2008,69 +1957,43 @@ is
       case Self.Kind is
          when Lt            =>
             return
-              Aclida.CLI.Text_Seam.Message_Text_Of
-                (String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "the length of '{0}' is less than {1}",
-                       Ctxt    => "error",
-                       Params  =>
-                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
-                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Low)))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Head & "is less than " & Low)))));
+              I18n_Calls.Tr_Template
+                (Msgid   => "the length of '{0}' is less than {1}",
+                 Ctxt    => "error",
+                 Params  => [I18n_Calls.To_Param (Name), I18n_Calls.To_Param (Low)],
+                 Default => Head & "is less than " & Low);
 
          when Le            =>
             return
-              Aclida.CLI.Text_Seam.Message_Text_Of
-                (String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "the length of '{0}' is at most {1}",
-                       Ctxt    => "error",
-                       Params  =>
-                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
-                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Low)))],
-                       Default => Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Head & "is at most " & Low)))));
+              I18n_Calls.Tr_Template
+                (Msgid   => "the length of '{0}' is at most {1}",
+                 Ctxt    => "error",
+                 Params  => [I18n_Calls.To_Param (Name), I18n_Calls.To_Param (Low)],
+                 Default => Head & "is at most " & Low);
 
          when Gt            =>
             return
-              Aclida.CLI.Text_Seam.Message_Text_Of
-                (String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "the length of '{0}' is more than {1}",
-                       Ctxt    => "error",
-                       Params  =>
-                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
-                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Low)))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Head & "is more than " & Low)))));
+              I18n_Calls.Tr_Template
+                (Msgid   => "the length of '{0}' is more than {1}",
+                 Ctxt    => "error",
+                 Params  => [I18n_Calls.To_Param (Name), I18n_Calls.To_Param (Low)],
+                 Default => Head & "is more than " & Low);
 
          when Ge            =>
             return
-              Aclida.CLI.Text_Seam.Message_Text_Of
-                (String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "the length of '{0}' is at least {1}",
-                       Ctxt    => "error",
-                       Params  =>
-                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
-                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Low)))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Head & "is at least " & Low)))));
+              I18n_Calls.Tr_Template
+                (Msgid   => "the length of '{0}' is at least {1}",
+                 Ctxt    => "error",
+                 Params  => [I18n_Calls.To_Param (Name), I18n_Calls.To_Param (Low)],
+                 Default => Head & "is at least " & Low);
 
          when In_Range_Kind =>
             return
-              Aclida.CLI.Text_Seam.Message_Text_Of
-                (String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "the length of '{0}' is in the range {1} .. {2}",
-                       Ctxt    => "error",
-                       Params  =>
-                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
-                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Low))),
-                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (High)))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type (Head & "is in the range " & Low & " .. " & High)))));
+              I18n_Calls.Tr_Template
+                (Msgid   => "the length of '{0}' is in the range {1} .. {2}",
+                 Ctxt    => "error",
+                 Params  => [I18n_Calls.To_Param (Name), I18n_Calls.To_Param (Low), I18n_Calls.To_Param (High)],
+                 Default => Head & "is in the range " & Low & " .. " & High);
       end case;
    end To_String;
 
@@ -2129,11 +2052,11 @@ is
          return False;
       end if;
       declare
-         Val     : constant String_Type :=
-           To_String_Type (Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref));
-         Pattern : constant String_Type := To_String_Type (Aclida.UTF_8_Storage.Value (Self.Pattern));
-         Val_Len : constant Natural := Length (Val);
-         Pat_Len : constant Natural := Length (Pattern);
+         Val     : constant Aclida.UTF_8.UTF_8_String :=
+           Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
+         Pattern : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8_Storage.Value (Self.Pattern);
+         Val_Len : constant Natural := Val'Length;
+         Pat_Len : constant Natural := Pattern'Length;
       begin
          case Self.Kind is
             when Starts_With_Kind =>
@@ -2141,7 +2064,7 @@ is
                   return False;
                end if;
                for I in 1 .. Pat_Len loop
-                  if Element (Val, I) /= Element (Pattern, I) then
+                  if Val (Val'First + I - 1) /= Pattern (Pattern'First + I - 1) then
                      return False;
                   end if;
                end loop;
@@ -2152,7 +2075,7 @@ is
                   return False;
                end if;
                for I in 1 .. Pat_Len loop
-                  if Element (Val, Val_Len - Pat_Len + I) /= Element (Pattern, I) then
+                  if Val (Val'First + Val_Len - Pat_Len + I - 1) /= Pattern (Pattern'First + I - 1) then
                      return False;
                   end if;
                end loop;
@@ -2174,45 +2097,27 @@ is
       case Self.Kind is
          when Starts_With_Kind =>
             return
-              Aclida.CLI.Text_Seam.Message_Text_Of
-                (String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "the value of '{0}' starts with '{1}'",
-                       Ctxt    => "error",
-                       Params  =>
-                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
-                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Pattern)))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("the value of '" & Name & "' starts with '" & Pattern & "'")))));
+              I18n_Calls.Tr_Template
+                (Msgid   => "the value of '{0}' starts with '{1}'",
+                 Ctxt    => "error",
+                 Params  => [I18n_Calls.To_Param (Name), I18n_Calls.To_Param (Pattern)],
+                 Default => "the value of '" & Name & "' starts with '" & Pattern & "'");
 
          when Ends_With_Kind   =>
             return
-              Aclida.CLI.Text_Seam.Message_Text_Of
-                (String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "the value of '{0}' ends with '{1}'",
-                       Ctxt    => "error",
-                       Params  =>
-                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
-                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Pattern)))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("the value of '" & Name & "' ends with '" & Pattern & "'")))));
+              I18n_Calls.Tr_Template
+                (Msgid   => "the value of '{0}' ends with '{1}'",
+                 Ctxt    => "error",
+                 Params  => [I18n_Calls.To_Param (Name), I18n_Calls.To_Param (Pattern)],
+                 Default => "the value of '" & Name & "' ends with '" & Pattern & "'");
 
          when Contains_Kind    =>
             return
-              Aclida.CLI.Text_Seam.Message_Text_Of
-                (String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "the value of '{0}' contains '{1}'",
-                       Ctxt    => "error",
-                       Params  =>
-                         [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name))),
-                          I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Pattern)))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("the value of '" & Name & "' contains '" & Pattern & "'")))));
+              I18n_Calls.Tr_Template
+                (Msgid   => "the value of '{0}' contains '{1}'",
+                 Ctxt    => "error",
+                 Params  => [I18n_Calls.To_Param (Name), I18n_Calls.To_Param (Pattern)],
+                 Default => "the value of '" & Name & "' contains '" & Pattern & "'");
       end case;
    end To_String;
 
@@ -2273,10 +2178,10 @@ is
       declare
          --  Code points on every back end (KI-046 H, 2026-11-18).
          Points : constant Wide_Wide_String :=
-           To_Wide_Wide_String
-             (To_String_Type (Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref)));
+           Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode
+             (Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref));
          Set    : constant Wide_Wide_String :=
-           To_Wide_Wide_String (To_String_Type (Aclida.UTF_8_Storage.Value (Self.Char_Set)));
+           Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Aclida.UTF_8_Storage.Value (Self.Char_Set));
       begin
          case Self.Kind is
             when Only_Chars_Kind    =>
@@ -2875,10 +2780,10 @@ is
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Environment_Variable) return Aclida.UTF_8.UTF_8_String is
-      Desc : constant String_Type := Build_Constraint_Description (Arg.Constraints);
+      Desc : constant Aclida.UTF_8.UTF_8_String := Build_Constraint_Description (Arg.Constraints);
    begin
-      if Length (Desc) > 0 then
-         return "[" & To_UTF_8 (Desc) & "]";
+      if Desc'Length > 0 then
+         return "[" & Desc & "]";
       else
          return "";
       end if;

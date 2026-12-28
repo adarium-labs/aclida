@@ -901,7 +901,7 @@ private
       Outcome : out Aclida.CLI.Types.Validation_Result)
    with Pre => Limit <= Aclida.Conversion.MAX_INPUT_LENGTH / 3;
 
-   --  The String_Type ingress of each kind: the length check, then the conversion and the call of the overload
+   --  The text ingress of each kind: the length check, then the conversion and the call of the overload
    --  above.  The overriding primitives pass Aclida.CLI.Ingress.Argv_Limit; the tests of the length boundary pass
    --  a small Limit (through the test-crate children).
    --  The validators are an opaque list (ADR-0042 layer 8).  A formal vector of

@@ -11,7 +11,6 @@
 --    @relation(FUNC-VAL-010)
 --    @relation(FUNC-VAL-011)
 
-with String_Types; use String_Types;
 with Aclida.Containers.String_Vectors;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
@@ -31,12 +30,6 @@ is
 
    package Seam renames Aclida.CLI.Text_Seam;
 
-   --  The UTF-8 text of a message (user data included), byte for byte at any length: no bound, no
-   --  replacement. The caller establishes that the octets are well formed (contract, not a guard).
-   function Text_Of (Value : String_Type) return Aclida.UTF_8.UTF_8_String
-   is (String_Types.To_UTF_8 (Value))
-   with Pre => Aclida.UTF_8.Is_Well_Formed (String_Types.To_UTF_8 (Value));
-
    --  I18N-LOCALIZATION (§4.6.W, ctxt "error", D4): the conversion-failure
    --  message is routed through the seam BEFORE the raise (the composed
    --  text surfaces through the failure outcome (ADR-0041).  Slot 1
@@ -45,29 +38,21 @@ is
 
    --  One message for a value that is not a number and for a number out of
    --  the range of T: the range is the useful fact in both cases.
-   function Invalid_Fixed_Message (Value : Aclida.UTF_8.UTF_8_String) return String_Type is
+   function Invalid_Fixed_Message (Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       return
-        String_Types.To_String_Type
-          (I18n_Calls.Tr_Template
-             (Msgid   => "value '{0}' is not a number in the range {1}",
-              Ctxt    => "error",
-              Params  =>
-                [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Value))),
-                 I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Range_Description)))],
-              Default =>
-                Aclida.CLI.Text_Seam.Message_Text_Of
-                  (To_String_Type ("value '")
-                   & To_String_Type (Value)
-                   & To_String_Type ("' is not a number in the range ")
-                   & To_String_Type (Range_Description))));
+        I18n_Calls.Tr_Template
+          (Msgid   => "value '{0}' is not a number in the range {1}",
+           Ctxt    => "error",
+           Params  => [I18n_Calls.To_Param (Value), I18n_Calls.To_Param (Range_Description)],
+           Default => "value '" & Value & "' is not a number in the range " & Range_Description);
    end Invalid_Fixed_Message;
 
    --  A custom validator failure is reported with the validator's own text
    --  alone (no framework header around it, KI-029): the text belongs to
    --  the application, which translates it itself.
-   function Validation_Failed_Message (Inner : Aclida.UTF_8.UTF_8_String) return String_Type
-   is (To_String_Type (Inner));
+   function Validation_Failed_Message (Inner : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Inner);
 
    --  The validator store (ADR-0042 layer 8).  Off: the formal vector of access
    --  values is not in SPARK; the store is declared in the Validator_Store
@@ -93,9 +78,10 @@ is
    --  The outcome of a user validator that raised (ADR-0042 § 3).
    function Raised_By (Error : Ada.Exceptions.Exception_Occurrence) return Aclida.CLI.Callback_Outcome.Outcome
    is (Aclida.CLI.Callback_Outcome.Raised_Outcome
-         (Aclida.CLI.Text_Seam.Message_Text_Of (String_Types.To_String_Type (Ada.Exceptions.Exception_Name (Error))),
-          Aclida.CLI.Text_Seam.Message_Text_Of
-            (String_Types.To_String_Type (Ada.Exceptions.Exception_Message (Error)))));
+         (Aclida.CLI.Text_Seam.Message_Text
+            (Ada.Exceptions.Exception_Name (Error), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH),
+          Aclida.CLI.Text_Seam.Message_Text
+            (Ada.Exceptions.Exception_Message (Error), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)));
 
    --  Checks each value: the type-level validator, then the instance validators,
    --  in order, and stops at the first failure or raise.  A failure is wrapped as
@@ -123,19 +109,15 @@ is
                exception
                   when Error : others =>
                      Outcome := Raised_By (Error);
-                     Result :=
-                       Validation_Failure
-                         (Aclida.CLI.Text_Seam.Message_Text_Of
-                            (String_Types.To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome))));
+                     Result := Validation_Failure (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Aclida.CLI.Text_Seam.Message_Text_Of
-                         (Validation_Failed_Message
-                            (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
+                      (Validation_Failed_Message
+                         (Seam.Message_Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
                   return;
                end if;
             end if;
@@ -148,19 +130,15 @@ is
                exception
                   when Error : others =>
                      Outcome := Raised_By (Error);
-                     Result :=
-                       Validation_Failure
-                         (Aclida.CLI.Text_Seam.Message_Text_Of
-                            (String_Types.To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome))));
+                     Result := Validation_Failure (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Aclida.CLI.Text_Seam.Message_Text_Of
-                         (Validation_Failed_Message
-                            (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result))))));
+                      (Validation_Failed_Message
+                         (Seam.Message_Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
                   return;
                end if;
             end loop;
@@ -171,28 +149,10 @@ is
    --  Instantiate Vaton's generic fixed-point converter for our type
    package Fixed_Conv is new Aclida.Conversion.Fixed_Point_Conversion (Fixed_Type => T);
 
-   --  Generic adapter bridging T'Wide_Wide_Image with String_Type (display path).
+   --  Generic adapter bridging T'Wide_Wide_Image (display path).
    --  The parse path uses Fixed_Conv.To_Fixed for finer-grained error
    --  reporting and is intentionally left untouched.
    package Numeric is new Aclida.CLI.Types.Numeric_Conversions (T => T, Image_Of => T'Wide_Wide_Image);
-
-   --  Text without its leading blank and, after a point, without its
-   --  trailing zeros (nor a trailing point).
-   function Trimmed_Image (Image : Wide_Wide_String) return String_Type is
-      First : constant Positive :=
-        (if Image'Length > 0 and then Image (Image'First) = ' ' then Image'First + 1 else Image'First);
-      Last  : Natural := Image'Last;
-   begin
-      if (for some C of Image => C = '.') then
-         while Last > First and then Image (Last) = '0' loop
-            Last := Last - 1;
-         end loop;
-         if Image (Last) = '.' then
-            Last := Last - 1;
-         end if;
-      end if;
-      return From_Wide_Wide_String (Image (First .. Last));
-   end Trimmed_Image;
 
    --  A decimal image for messages and help, in the same form as the float
    --  one: "0.5", "1" (no trailing zero after the point).  @relation(FUNC-DIAG-010)
@@ -223,7 +183,7 @@ is
    --  T'Aft), then drops the trailing zeros: T'Aft alone rounded a delta of
    --  0.25 to "0.3" (ADR-0033 §5: no precision loss).
    --  @relation(FUNC-HELP-007)
-   function Delta_Image return String_Type is
+   function Delta_Image return Aclida.UTF_8.UTF_8_String is
       package F_IO is new Ada.Text_IO.Float_IO (Long_Long_Float);
       Aft : constant Natural := Natural'Max (T'Aft, Long_Long_Float'Digits);
 
@@ -243,7 +203,7 @@ is
       Buffer : String (1 .. Integer_Digits + Aft + 3);
    begin
       F_IO.Put (Buffer, Long_Long_Float (T'Delta), Aft => Aft, Exp => 0);
-      return Trimmed_Image (To_Wide_Wide_String (To_String_Type (Ada.Strings.Fixed.Trim (Buffer, Ada.Strings.Both))));
+      return Trimmed_Text (Ada.Strings.Fixed.Trim (Buffer, Ada.Strings.Both));
    end Delta_Image;
 
    ---------------------------------------------------------------------------
@@ -858,8 +818,7 @@ is
       end if;
       Conv_Result := Fixed_Conv.To_Fixed (Value);
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Invalid_Fixed_Message (Value)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
          return;
       end if;
 
@@ -962,8 +921,7 @@ is
       end if;
       Conv_Result := Fixed_Conv.To_Fixed (Value);
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Invalid_Fixed_Message (Value)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
          return;
       end if;
 
@@ -1308,8 +1266,7 @@ is
       end if;
       Conv_Result := Fixed_Conv.To_Fixed (Value);
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
-         Outcome :=
-           Aclida.CLI.Types.Validation_Failure (Aclida.CLI.Text_Seam.Message_Text_Of (Invalid_Fixed_Message (Value)));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
          return;
       end if;
 
@@ -1615,9 +1572,7 @@ is
           Aclida.CLI.Arguments.Type_Info_Text.Make
             (Min_Text   => Implicit_Image (T'First),
              Max_Text   => Implicit_Image (T'Last),
-             Delta_Text =>
-               Aclida.CLI.Text_Seam.Message_Text
-                 (String_Types.To_UTF_8 (Delta_Image), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)),
+             Delta_Text => Aclida.CLI.Text_Seam.Message_Text (Delta_Image, Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)),
         Validator_Count    => Count_Of_Validators (Validators),
         Has_Type_Validator => Type_Validator /= null,
         others             => <>));
