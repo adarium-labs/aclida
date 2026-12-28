@@ -5,7 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.CLI.String_Type_Text;
 with Aclida.Errors;
 
 package body Aclida.CLI.Ingress
@@ -28,10 +27,11 @@ is
       return 0;
    end First_Oversized;
 
-   function Cursor_Value (Value : String_Type; Limit : Natural) return Aclida.Conversion.Integer_Results.Result is
+   function Cursor_Value
+     (Value : Aclida.UTF_8.UTF_8_String; Limit : Natural) return Aclida.Conversion.Integer_Results.Result is
    begin
-      if Length_OK (Length (Value), Limit) then
-         return Aclida.Conversion.To_Integer (Aclida.CLI.String_Type_Text.To_UTF_8_Text (Value));
+      if Length_OK (Value'Length, Limit) then
+         return Aclida.Conversion.To_Integer (Value);
       end if;
       return Aclida.Conversion.Integer_Results.Failure (Aclida.Errors.Make_Error (Oversized_Message));
    end Cursor_Value;

@@ -12,7 +12,7 @@
 --
 --  @description
 --  A value from the process (an OS argument, an environment variable), or from
---  a seam, is checked once before Aclida.CLI.String_Type_Text.To_UTF_8_Text: its
+--  a seam, is checked once before the UTF-8 text is handed on: its
 --  length must be at most Argv_Limit. The decision functions take the limit as
 --  a parameter, so they are tested with a small limit; Run and the completion
 --  cursor call them with Argv_Limit.
@@ -26,7 +26,7 @@
 --  value that bypasses the process check (a typed seam value) reaches it.
 
 with Aclida.Conversion;
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 
 private package Aclida.CLI.Ingress
   with SPARK_Mode
@@ -60,7 +60,8 @@ is
    --  The completion cursor outcome of a value: the integer it parses to, or a
    --  failure when the value is above Limit (an oversized value is a rejected
    --  value: the caller keeps the default cursor, ADR-0041).
-   function Cursor_Value (Value : String_Type; Limit : Natural) return Aclida.Conversion.Integer_Results.Result
+   function Cursor_Value
+     (Value : Aclida.UTF_8.UTF_8_String; Limit : Natural) return Aclida.Conversion.Integer_Results.Result
    with Pre => Limit <= Argv_Limit;
 
 end Aclida.CLI.Ingress;
