@@ -1613,7 +1613,8 @@ expect "TRACE FAIL: make validate-reqs fails" 1 \
 # --- make target -------------------------------------------------------------
 
 # The real Makefile, run in a fixture that holds the gate script: the output of `make pre-review`
-# is the gate's lines only, the recipe is not echoed.
+# is the gate's lines only, the recipe is not echoed. PRE_REVIEW_SELFTESTS is emptied: the
+# self-tests read the real clone (its history), not this fixture; the next case covers them.
 new_repo
 mkdir -p "$REPO/tools/ci"
 cp "$GATE" "$REPO/tools/pre_review.sh"
@@ -1626,7 +1627,7 @@ set +e
 # MAKELEVEL and MAKEFLAGS are unset: this run is a top-level one, not a sub-make of the test
 # target (a sub-make prints "Entering directory").
 make_out="$(cd "$REPO" && env -u MAKELEVEL -u MAKEFLAGS -u MFLAGS \
-   make -f "$REPO_ROOT/Makefile" pre-review BASE=main 2>&1)"
+   make -f "$REPO_ROOT/Makefile" pre-review BASE=main PRE_REVIEW_SELFTESTS= 2>&1)"
 make_rc=$?
 set -e
 if [[ "$make_rc" -eq 0 ]] \
@@ -1637,6 +1638,28 @@ else
    echo "FAIL  make pre-review: RC $make_rc, recipe echoed or first line wrong; output:"
    while IFS= read -r out_line; do echo "      $out_line"; done <<<"$make_out"
    failures=$((failures + 1))
+fi
+
+# A failing self-test of the gate stops `make pre-review`: its prerequisite fails and
+# pre_review.sh does not run (no PRE-REVIEW line). A fixture target stands in for the self-test.
+new_repo
+mkdir -p "$REPO/tools/ci"
+cp "$GATE" "$REPO/tools/pre_review.sh"
+cp "$REPO_ROOT/Makefile" "$REPO/Makefile"
+printf 'fixture-selftest-fail:\n\t@false\n' >>"$REPO/Makefile"
+commit
+set +e
+fail_out="$(cd "$REPO" && env -u MAKELEVEL -u MAKEFLAGS -u MFLAGS \
+   make pre-review BASE=main PRE_REVIEW_SELFTESTS=fixture-selftest-fail 2>&1)"
+fail_rc=$?
+set -e
+if [[ "$fail_rc" -ne 0 ]] && ! grep -q 'PRE-REVIEW' <<<"$fail_out" \
+   && grep -q 'fixture-selftest-fail' <<<"$fail_out"; then
+    echo "ok    make pre-review: a failing self-test stops the gate (RC $fail_rc)"
+else
+    echo "FAIL  make pre-review: failing self-test did not stop the gate (RC $fail_rc); output:"
+    while IFS= read -r out_line; do echo "      $out_line"; done <<<"$fail_out"
+    failures=$((failures + 1))
 fi
 
 if [[ $failures -ne 0 ]]; then

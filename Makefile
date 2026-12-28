@@ -179,11 +179,13 @@ check-workflow: ## Check the feature-workflow surface (task specs, thin agents, 
 
 # The coder's pre-review gate (tools/pre_review.sh). BASE is target-specific so that
 # prove-changed keeps its own default. Builds, tests and proofs stay in the lot GATE.
-# The self-tests run before pre_review.sh: make stops at the first failing recipe line.
+# The self-tests are prerequisites: a failing one stops the gate before pre_review.sh runs.
+# PRE_REVIEW_SELFTESTS is overridden by tools/test_pre_review.sh (empty), whose fixture has
+# no git history of its own: the self-tests read the real clone.
+PRE_REVIEW_SELFTESTS ?= test-ci-plan test-run-local-stage
 pre-review: BASE ?= $(shell git merge-base HEAD main 2>/dev/null)
+pre-review: $(PRE_REVIEW_SELFTESTS)
 pre-review: ## Pre-review checks on BASE...HEAD before independent review (BASE=<ref>, default merge-base with main)
-	bash tools/test_ci_plan.sh
-	bash tools/test_run_local_stage.sh
 	@PRE_REVIEW_MAKE="$(MAKE)" bash tools/pre_review.sh --base "$(BASE)"
 
 test-pre-review: ## Self-test of the pre-review gate (throw-away git repositories)
@@ -209,10 +211,10 @@ test-build-all-crates: ## Self-test of tools/ci/build_all_crates.sh (fake alr; n
 	bash tools/test_build_all_crates.sh
 
 test-ci-plan: ## Self-test of tools/ci/ci_plan.sh and its ignore list (throw-away repositories, stub curl; no network)
-	bash tools/test_ci_plan.sh
+	@bash tools/test_ci_plan.sh
 
 test-run-local-stage: ## Self-test of the act staging of run-local.sh (origin/main import; no act)
-	bash tools/test_run_local_stage.sh
+	@bash tools/test_run_local_stage.sh
 
 # ----------------------------------------------------------------------------
 ##@ Build and test (Alire)
