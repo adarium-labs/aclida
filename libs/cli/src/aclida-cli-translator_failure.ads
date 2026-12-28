@@ -92,6 +92,11 @@ is
    --  joined by anything else.
    function Redact_Text (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
+   --  Redact_Text over the octets of a text that need not be UTF-8 (the message of an exception),
+   --  the masking applying to those octets themselves: the caller repairs the result afterwards,
+   --  so that a value cannot hide behind an ill-formed subpart that the repair would replace.
+   function Redact_Octets (Octets : String) return String;
+
    --  Longest message the observer receives, in octets (UTF-8, ADR-0045).
    Max_Failure_Text : constant := 200;
 

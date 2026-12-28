@@ -282,7 +282,12 @@ package body Aclida.CLI.Translator_Failure is
 
    function Redact_Text (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Mask_Text (Text);
+      return Redact_Octets (Text);
+   end Redact_Text;
+
+   function Redact_Octets (Octets : String) return String is
+   begin
+      return Mask_Text (Octets);
    exception
       when others =>
          --  The declarations of Mask_Text included: nothing the examination raises leaves the
@@ -291,11 +296,11 @@ package body Aclida.CLI.Translator_Failure is
            Annotate
              (Xcov,
               Exempt_On,
-              "fail-closed handler of Redact_Text: reached only when the examination raises Storage_Error "
+              "fail-closed handler of Redact_Octets: reached only when the examination raises Storage_Error "
                 & "(heap exhaustion), which no test can provoke; the text is replaced by the marker");
          return Redaction_Marker;
          pragma Annotate (Xcov, Exempt_Off);
-   end Redact_Text;
+   end Redact_Octets;
 
    --  The longest complete UTF-8 prefix of Message within Max_Failure_Text octets
    --  (A-U5c-5): Failure_Cut.Kept_Octets finds the last character boundary that does

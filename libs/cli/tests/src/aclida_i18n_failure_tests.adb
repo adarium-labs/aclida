@@ -556,6 +556,42 @@ package body Aclida_I18n_Failure_Tests is
          "an unredacted consultation keeps the message: " & To_Latin_1 (Observed_Message));
    end Test_Sensitive_Value_Failure_Report_Is_Masked;
 
+   --  Raises with a message that is not UTF-8: a lone 16#FF# octet before the value "hunter2".
+   function Raising_Ill_Formed (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
+      pragma Unreferenced (Request);
+   begin
+      raise Spy_Failure with "pre" & Character'Val (16#FF#) & "hunter2";
+      return "";  --  not reached; GNAT requires a return on every path
+   end Raising_Ill_Formed;
+
+   --  The masking is applied to the octets of the exception message as they are, THEN the ill-formed
+   --  subpart becomes U+FFFD: the value is masked, and a registered value that equals U+FFFD does not
+   --  mask the substitute of an octet it never matched.
+   procedure Test_Failure_Report_Masks_Original_Octets (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      Replacement : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
+   begin
+      Arm (Raising_Ill_Formed'Access);
+      Seam.Set_Observer (Observe'Access);
+      Seam.Add_Sensitive_Value (To_String_Type ("hunter2"));
+      Assert (To_Latin_1 (To_String_Type (Sites.Tr ("text", "error"))) = "text", "the call returns its default");
+      Assert (Observed_Calls = 1, "the failure is observed once");
+      Assert
+        (To_UTF_8 (Observed_Message) = "pre" & Replacement & "<redacted>",
+         "the value is masked on the original octets, the lone octet becomes U+FFFD: " & To_UTF_8 (Observed_Message));
+
+      Seam.Clear_Translator_Disabled;
+      Seam.Clear_Sensitive_Values;
+      Seam.Add_Sensitive_Value (To_String_Type (Replacement));
+      Observed_Calls := 0;
+      Assert (To_Latin_1 (To_String_Type (Sites.Tr ("text", "error"))) = "text", "the call returns its default");
+      Assert (Observed_Calls = 1, "the second failure is observed");
+      Assert
+        (To_UTF_8 (Observed_Message) = "pre" & Replacement & "hunter2",
+         "the substitute is not masked by a value it was never equal to: " & To_UTF_8 (Observed_Message));
+   end Test_Failure_Report_Masks_Original_Octets;
+
    --  An empty value registers nothing (it would redact every parameter), and
    --  clearing the registry restores the pass-through.
    procedure Test_Sensitive_Registry_Ignores_Empty_And_Clears (T : in out I18n_Failure_Test) is
@@ -1082,6 +1118,8 @@ package body Aclida_I18n_Failure_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Sensitive_Value_Failure_Report_Is_Masked", Test_Sensitive_Value_Failure_Report_Is_Masked'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Failure_Report_Masks_Original_Octets", Test_Failure_Report_Masks_Original_Octets'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Sensitive_Registry_Ignores_Empty_And_Clears",

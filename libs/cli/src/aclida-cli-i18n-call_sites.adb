@@ -44,9 +44,9 @@ package body Aclida.CLI.I18n.Call_Sites is
               (if Redacted
                then Aclida.CLI.Translator_Failure.Redaction_Marker
                else
-                 Aclida.CLI.Translator_Failure.Redact_Text
-                   (Aclida.CLI.Text_Seam.Message_Text
-                      (Ada.Exceptions.Exception_Message (Occurrence), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)));
+                 Aclida.CLI.Text_Seam.Message_Text
+                   (Aclida.CLI.Translator_Failure.Redact_Octets (Ada.Exceptions.Exception_Message (Occurrence)),
+                    Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
             --  The longest complete UTF-8 prefix within Max_Failure_Text octets (A-U5c-5).
             Message  : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Translator_Failure.Bounded_Message (Whole);
          begin
