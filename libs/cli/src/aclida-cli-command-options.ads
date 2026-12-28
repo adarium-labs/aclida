@@ -64,9 +64,9 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Value_State;
 with Aclida.UTF_8;
-with String_Types; use String_Types;
 
 private with Aclida.UTF_8_Storage;
+private with Aclida.CLI.Native_Vectors;
 private with Aclida.CLI.Stored_String_Vectors;
 
 package Aclida.CLI.Command.Options
@@ -168,23 +168,21 @@ is
    private
 
       --  The text, well-formed by the Stored_String invariant, and the octets it
-      --  was received as (possibly ill-formed, kept exactly)
+      --  was received as (possibly ill-formed, kept exactly): the single element of a native vector, or none
+      --  for the default value
       type Stored_Value is record
          Text_Value : Aclida.UTF_8_Storage.Stored_String;
-         Raw_Value  : String_Types.String_Type := String_Types.Empty_String;
+         Raw_Value  : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
       end record;
-
-      --  The octets of a text, with lower bound 1
-      function Text_Octets (Text : String_Types.String_Type) return String
-      is (String_Types.To_UTF_8 (Text))
-      with Post => Text_Octets'Result'First = 1 and then Text_Octets'Result = String_Types.To_UTF_8 (Text);
 
       --  The completions of the accessors above, as expression functions, so that the proof sees the structure
       function Text (Item : Stored_Value) return Aclida.UTF_8.UTF_8_String
       is (Aclida.UTF_8_Storage.Value (Item.Text_Value));
 
       function Raw (Item : Stored_Value) return String
-      is (Text_Octets (Item.Raw_Value));
+      is (if Aclida.CLI.Native_Vectors.Length (Item.Raw_Value) = 0
+          then ""
+          else Aclida.CLI.Native_Vectors.Element (Item.Raw_Value, 1));
 
       function Equal (Left, Right : Stored_Value) return Boolean
       is (Text (Left) = Text (Right) and then Raw (Left) = Raw (Right));

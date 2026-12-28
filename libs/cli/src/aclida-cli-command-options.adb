@@ -33,8 +33,12 @@ is
 
    package body Option_Values is
 
-      function Make (Value : Aclida.UTF_8.UTF_8_String; Octets : String) return Stored_Value
-      is (Stored_Value'(Text_Value => Aclida.UTF_8_Storage.To_Stored (Value), Raw_Value => To_String_Type (Octets)));
+      function Make (Value : Aclida.UTF_8.UTF_8_String; Octets : String) return Stored_Value is
+         Result : Stored_Value := (Text_Value => Aclida.UTF_8_Storage.To_Stored (Value), Raw_Value => <>);
+      begin
+         Aclida.CLI.Native_Vectors.Append (Result.Raw_Value, Octets);
+         return Result;
+      end Make;
 
    end Option_Values;
 
