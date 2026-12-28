@@ -23,7 +23,7 @@
 --      representation: the occurrence state and value source (ADR-0043 D1,
 --      D11), and one vector of values per slot (the multi-occurrence list
 --      of ADR-0043): integers as Number within the descriptor's bounds,
---      enumerations by position within the bounds, strings as String_Type.
+--      enumerations by position within the bounds, strings as UTF-8 text.
 --    * Expose the declaration view (Decl_View), the frame of a declaration
 --      (Extends) and the public, non-ghost membership test Owns.
 --
@@ -64,7 +64,8 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Identities; use Aclida.CLI.Identities;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_State;
-with String_Types;          use String_Types;
+with Aclida.UTF_8;
+private with Aclida.UTF_8_Storage;
 private with Ada.Containers;
 private with SPARK.Containers.Formal.Unbounded_Vectors;
 
@@ -156,7 +157,7 @@ is
       Flag_Family,          --  No value, only the occurrence state
       Integer_Family,       --  Numbers within the descriptor's bounds
       Enumeration_Family,   --  Positions within the descriptor's bounds
-      String_Family);       --  String_Type values
+      String_Family);       --  UTF-8 text values
 
    --  The families whose values are Numbers.
    subtype Number_Family is Family range Integer_Family .. Enumeration_Family;
@@ -488,7 +489,8 @@ is
    --  @param Position The position in the slot's value list
    --  @return The value
    function Text_At
-     (Values : Arena; Ref : Slot_Reference; Expected : Descriptor; Position : Value_Position) return String_Type
+     (Values : Arena; Ref : Slot_Reference; Expected : Descriptor; Position : Value_Position)
+      return Aclida.UTF_8.UTF_8_String
    with
      Global => null,
      Pre    =>
@@ -569,7 +571,11 @@ is
    --  Raw has an empty text (the replacement of nothing is nothing).
    --  @param Raw The raw octets the ingress stored for the value
    procedure Append_Text
-     (Values : in out Arena; Ref : Slot_Reference; Expected : Descriptor; Value : String_Type; Raw : String)
+     (Values   : in out Arena;
+      Ref      : Slot_Reference;
+      Expected : Descriptor;
+      Value    : Aclida.UTF_8.UTF_8_String;
+      Raw      : String)
    with
      Global => null,
      Pre    =>
@@ -579,7 +585,7 @@ is
        and then (Expected.Kind = String_Family or else raise Ada.Assertions.Assertion_Error with WRONG_FAMILY_MESSAGE)
        and then (Value_Count (Values, Ref, Expected) < MAX_VALUES
                  or else raise Ada.Assertions.Assertion_Error with VALUES_FULL_MESSAGE)
-       and then (if Raw'Length = 0 then To_UTF_8 (Value)'Length = 0),
+       and then (if Raw'Length = 0 then Value'Length = 0),
      Post   =>
        Is_Valid (Values)
        and then View (Values) = View (Values)'Old
@@ -643,8 +649,15 @@ private
    package Number_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Value_Position, Element_Type => Number);
 
+   --  Equality of the stored texts: an equivalence by construction, for the formal vector.
+   function Same_Text (Left, Right : Aclida.UTF_8_Storage.Stored_String) return Boolean
+   is (Aclida.UTF_8_Storage.Value (Left) = Aclida.UTF_8_Storage.Value (Right));
+
    package Text_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Value_Position, Element_Type => String_Type);
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type   => Value_Position,
+        Element_Type => Aclida.UTF_8_Storage.Stored_String,
+        "="          => Same_Text);
 
    --  The raw octets the ingress stored before UTF-8 replacement, one per text: the octets for a text the
    --  ingress replaced something in, else empty (no raw copy, ADR-0045 section 4).
@@ -756,8 +769,9 @@ private
    is (Number_Vectors.Element (Values.Table (Ref.Index).Value.Numbers, Position));
 
    function Text_At
-     (Values : Arena; Ref : Slot_Reference; Expected : Descriptor; Position : Value_Position) return String_Type
-   is (Text_Vectors.Element (Values.Table (Ref.Index).Value.Texts, Position));
+     (Values : Arena; Ref : Slot_Reference; Expected : Descriptor; Position : Value_Position)
+      return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Text_Vectors.Element (Values.Table (Ref.Index).Value.Texts, Position)));
 
    --  Item with lower bound 1.
    function Rebased (Item : String) return String
@@ -771,6 +785,6 @@ private
      (Values : Arena; Ref : Slot_Reference; Expected : Descriptor; Position : Value_Position) return String
    is (if Has_Raw_Copy (Values, Ref, Expected, Position)
        then Rebased (Raw_Vectors.Element (Values.Table (Ref.Index).Value.Raws, Position))
-       else Rebased (To_UTF_8 (Text_At (Values, Ref, Expected, Position))));
+       else Rebased (Text_At (Values, Ref, Expected, Position)));
 
 end Aclida.CLI.Argument_Arena;

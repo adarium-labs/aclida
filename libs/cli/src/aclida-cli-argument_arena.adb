@@ -181,10 +181,14 @@ is
    -----------------
 
    procedure Append_Text
-     (Values : in out Arena; Ref : Slot_Reference; Expected : Descriptor; Value : String_Type; Raw : String) is
+     (Values   : in out Arena;
+      Ref      : Slot_Reference;
+      Expected : Descriptor;
+      Value    : Aclida.UTF_8.UTF_8_String;
+      Raw      : String) is
    begin
-      Text_Vectors.Append (Values.Table (Ref.Index).Value.Texts, Value);
-      if To_UTF_8 (Value) = Raw then
+      Text_Vectors.Append (Values.Table (Ref.Index).Value.Texts, Aclida.UTF_8_Storage.To_Stored (Value));
+      if Value = Raw then
          Raw_Vectors.Append (Values.Table (Ref.Index).Value.Raws, "");
       else
          Raw_Vectors.Append (Values.Table (Ref.Index).Value.Raws, Raw);
