@@ -333,6 +333,10 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   PRE_REVIEW_ALLOW=MASKING = décision HUMAINE (hors délégation de nuit) : Q-TG-9 envoyée au parent 2026-12-28 (A
   recommandé : dérogation justifiée par A-TG-8 ; B retirer b34c69d9). Re-run ciblé après closing : test-cli +
   pre-review (+ rouges).
+- Runner 70ce99ba (archivé, HANDOFF ~150 waits) : run TG5 2a6c… state=ok gate_rc=0 sur 1ff5d9c7 : prove 0 (5104 s),
+  prove-diff-cli 0 (66 = baseline, no new), coverage 0 (91.08 % ≥ 87.34 %, none grown) → TG5 oracle-passed (VPS).
+  Closing b05a7d193d8f49ba96b529372147d110 lancé, gelé sur bbd8c9a1, running ; runner d'attente 79dfe41d (aucun
+  lancement). Disque VPS 62 %. Ensuite : re-run ciblé sur la tête (décision parent) + ci-local-fast.
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
