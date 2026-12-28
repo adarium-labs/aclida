@@ -592,6 +592,31 @@ package body Aclida_I18n_Failure_Tests is
          "the substitute is not masked by a value it was never equal to: " & To_UTF_8 (Observed_Message));
    end Test_Failure_Report_Masks_Original_Octets;
 
+   function Raising_Single_Character_Last
+     (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String
+   is
+      pragma Unreferenced (Request);
+   begin
+      raise Spy_Failure with "pin 7";
+      return "";  --  not reached; GNAT requires a return on every path
+   end Raising_Single_Character_Last;
+
+   --  A one-character sensitive value that is the last character of the exception message: its
+   --  occurrence starts at the last place of the text, and the message is still masked.
+   procedure Test_Failure_Report_Masks_Last_Character (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+   begin
+      Arm (Raising_Single_Character_Last'Access);
+      Seam.Set_Observer (Observe'Access);
+      Seam.Add_Sensitive_Value (To_String_Type ("7"));
+      Assert (To_Latin_1 (To_String_Type (Sites.Tr ("text", "error"))) = "text", "the call returns its default");
+      Assert (Observed_Calls = 1, "the failure is observed once");
+      Assert
+        (To_UTF_8 (Observed_Message) = "pin <redacted>",
+         "the last character is masked: " & To_UTF_8 (Observed_Message));
+   end Test_Failure_Report_Masks_Last_Character;
+
    --  An empty value registers nothing (it would redact every parameter), and
    --  clearing the registry restores the pass-through.
    procedure Test_Sensitive_Registry_Ignores_Empty_And_Clears (T : in out I18n_Failure_Test) is
@@ -1120,6 +1145,8 @@ package body Aclida_I18n_Failure_Tests is
            ("Test_Sensitive_Value_Failure_Report_Is_Masked", Test_Sensitive_Value_Failure_Report_Is_Masked'Access));
       S.Add_Test
         (Caller.Create ("Test_Failure_Report_Masks_Original_Octets", Test_Failure_Report_Masks_Original_Octets'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Failure_Report_Masks_Last_Character", Test_Failure_Report_Masks_Last_Character'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Sensitive_Registry_Ignores_Empty_And_Clears",
