@@ -449,7 +449,13 @@ package body Aclida_Suggestions_Tests is
       Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("--v"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for '--v'");
-   --  Should prefer --verbose over -v due to matching prefix
+      --  Should prefer --verbose over -v due to matching prefix
+      --  An input that is only its prefix has an empty bare name: the prefix strip leaves nothing.
+      Assert
+        (Suggest_Option (To_String_Type ("--"), Valid)'Length <= Suggestion_Count'Last,
+         "A bare '--' is a usable input");
+      Assert
+        (Suggest_Option (To_String_Type ("-"), Valid)'Length <= Suggestion_Count'Last, "A bare '-' is a usable input");
    end Test_Option_Mixed_Prefix;
 
    ---------------------------------------------------------------------------
