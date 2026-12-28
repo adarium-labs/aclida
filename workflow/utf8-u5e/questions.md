@@ -145,3 +145,8 @@ Value_Operations (On hérité, Off par fonction, renommages au niveau d'Arity, n
 (2) B : Pre `Split_Delimited_Fits (Raw'Length)` sur Split_Delimited seul ; prédicat PUBLIC Split_Delimited_Fits (Length)
 (expression function, formule exacte) testé à la borne ; À FAIRE RELIRE par l'humain au réveil ; vérifier les 3 appels
 de production (argv borné ; chaînes programmatiques : note au rapport).
+
+**Relecture humaine A-U5e-14.2 (via parent, 2026-12-28) : GARDÉE** (prédicat public Split_Delimited_Fits).
+**E-U5e-3 (humain via parent, 2026-12-28) : A** — branche distante origin/feat/utf8-u5e-root-rest supprimée par le
+parent (vérifié ls-remote). VPS (accord humain) : worktree hôte aclida-fix-utf8-u5e-e1-proof, slug
+~/remote-gate/fix-utf8-u5e-e1-proof et branche fix/utf8-u5e-e1-proof du bare supprimés (disque 82 % → 67 %).

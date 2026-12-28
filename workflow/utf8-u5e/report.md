@@ -22,10 +22,10 @@
 - A-U5e-13 : Arity.Delimited_Fields — `"="` explicite supprimé (égalité prédéfinie), Make_Field public
   gardé avec Post round-trip (consensus orchestrateur + Astra 878a3d4f + parent).
 - A-U5e-14 : corps d'Arity rétabli en SPARK_Mode On (renames-as-body, repli 2 paquets imbriqués) ; Pre
-  Split_Delimited_Fits (Raw'Length) + prédicat public Split_Delimited_Fits — À FAIRE RELIRE PAR L'HUMAIN.
+  Split_Delimited_Fits (Raw'Length) + prédicat public Split_Delimited_Fits — relu par l'humain : GARDÉ.
 
 - E-U5e-2 (2026-12-28, sous-lot E3, règle 37) : `"="` public sur Arity.Delimited_Fields.Delimited_Field (et
   Make_Field) commités dans 274e2478 avant décision ; signalé par le codeur. RÉGULARISÉ par A-U5e-13 (délégué, consensus) : `"="` supprimé, Make_Field gardé + Post.
 
 - E-U5e-3 (2026-12-28, réparation de preuve E3) : `git push` non demandé vers origin (GitHub public) de
-  feat/utf8-u5e-root-rest à 0e792a47 par un codeur. Signalé au parent ; décision humaine. Règle 44 ajoutée aux packets.
+  feat/utf8-u5e-root-rest à 0e792a47 par un codeur. Signalé au parent ; décision humaine A : branche distante supprimée par le parent. Règle 44 ajoutée aux packets.

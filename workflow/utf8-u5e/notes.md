@@ -522,3 +522,61 @@ nouveau slug VPS, disque).
   translator_failure : exemptions Xcov DÉJÀ sur main (21c368d2:139-146, 251-255, humaines) ; celle de Redact_Text suit
   le code dans Redact_Octets (même justification) — mécanique ; si le run VPS signale encore une violation → question
   humaine (exemption). Vivants : runner VPS complet 029bc0ec + Terra couverture 2c01dd56.
+- Terra couverture 2c01dd56 (archivé) : SHIPS (cherry-picks = originaux par patch-id ; exemptions Xcov inchangées). E5b Sonnet lancé (tout libs/cli/src hors root_command et completion-shells-* ; KI-052 Arguments si légal). Vivants : runner VPS 029bc0ec + E5b.
+- E5b (Sonnet fe302e5a) partie 1 : 198570fc (Arguments implicit/default display), 5dcf1f2b (booleans, enumerations,
+  boolean_forms), 81e41ab0 (Types.Parse_Results.Failure UTF-8 ; types.ad? sans String_Type), 8bb4d3fe (Ingress),
+  27105741 (format), 74c53678 (fix délimiteur), 16980145 (Pre Add_Alias_For gardée en String_Type : sinon
+  aclida_completion_runtime_tests.adb (interdit, lot TG) ne compile plus → à reprendre après merge TG / U5f) ; rc=0
+  14:10:36, cli 3392. Bloqué par MON packet contradictoire (conversions vers Root_Command mais root_command interdit) →
+  réponse (a) : édition des SEULS sites d'appel de root_command par conversion locale. Relancé.
+- VPS complet run 712cb055 sur df98600e (= 2a86577b + docs) — runner 029bc0ec archivé : build-style ×2, prove,
+  prove-diff common 8=8 / style 8=8 / cli 66=66 RC 0 → PREUVE E1-E5a ACQUISE. coverage RC 2 : translator_failure.adb
+  0 → 1 (non exemptée probable : l.236 décision `Found >= Whole` TRUE jamais exercée, garde de 20cb8927 ; 167-170 et
+  302 dans les blocs Xcov exemptés préexistants). Ajouté à la file du codeur E5b (test si atteignable, sinon
+  restructuration sans garde). Disque 82 %.
+- Parent : Found >= Whole : inatteignable → retirer (type/Pre locale/invariant), atteignable → test réel ; jamais de test artificiel ni exemption ; doute → Terra aveugle. Add_Alias_For : après merge TG + rebase (sous-lot Z), aclida_completion_runtime_tests.adb redevient dans mon périmètre → migrer la Pre et le test dans U5e.
+- E5b (Sonnet fe302e5a, archivé) partie 2 : 78cf8b26 (Context Set_Error/Record_Failure/Append_Failure_Text/Report_Error
+  ; Execution, Hooks, sites d'appel root_command par conversion locale), a38b4fec (Command_Lookup, Command,
+  completion-engine:91), 75a4b56c (test Found = Whole ATTEIGNABLE : secret d'1 caractère en dernière position, garde
+  gardée, llr_16_i18n.11) ; rc=0 15:05:19, cli 3394. Restent String_Type : root_command, completion-shells-*,
+  string_type_text, conversion_boundary + argument_arena.ad? + command-options.ads (Raw_Value : octets argv bruts
+  possiblement mal formés) + parent completion-shells.ad? (Is_Version_Supported, appelants dans completion-shells-* →
+  Z après merge TG). KI-052 Arguments non posé (check non lancé). Report_Error sans test non-ASCII propre.
+
+## Position Q-U5e-E5b (écrite AVANT l'avis Astra)
+Argument_Arena : migrer, la preuve se vérifie au VPS (pas un blocage). Command_Options.Raw_Value (octets argv bruts) :
+réutiliser le porteur d'octets bruts DÉJÀ introduit par U0/U3 (arène : « stored text plus raw octets », Get_Raw_Value*)
+s'il existe ; s'il n'existe pas de type public/privé adéquat → question (nouvelle entité). Pas de Stored_String (exige
+UTF-8 bien formé).
+- Vivants : Astra 8e598b48-406d-4616-a454-81808a9e3ad5 (Raw_Value, Argument_Arena) + Terra E5b r1.
+
+## Avis Astra 8e598b48 (Q-U5e-E5b, aveugle, lu APRÈS ma position) — archivé
+Raw_Value → Aclida.CLI.Native_Vectors.Vector (existant, prouvé, octets arbitraires ; précédent completion-shells-
+backend.adb:22) : aucune entité nouvelle. Arena : Texts → Stored_String (patron Same_Text), Raws String, API : Text_At
+→ UTF_8_String, Append_Text.Value → UTF_8_String (traductions directes). Accord.
+- O-U5e-9 : Option_Values.Raw_Value porté par Native_Vectors.Vector (privé), Make/Raw inchangés.
+- O-U5e-10 : Argument_Arena.Texts en Stored_String ; Text_At / Append_Text.Value en UTF_8_String.
+- E5c Sonnet lancé (+ run VPS complet). Vivants : Terra E5b r1 3af700fb + E5c.
+- E5b Terra r1 3af700fb (archivé) : DO NOT SHIP — P1 Report_Error sans test non-ASCII (llr_15_diagnostics.9). REFUS E5b = 1. Ajouté à la file du codeur E5c ec1cc885. Terra r2 E5b+E5c ensuite.
+- Nettoyage local restant à la clôture (moi) : worktrees locaux utf8-u5e-proof, utf8-u5e-e3fix, utf8-u5e-e5afix et branches fix/* locales. Merge TG imminent → rebase Z au signal du parent.
+
+## Lot outillage MERGÉ (parent, 2026-12-28) : main = origin/main = bare VPS = b8fae578 (ff de 21c368d2).
+- Rebase de feat/utf8-u5e-root-rest sur b8fae578 OBLIGATOIRE avant clôture ; point choisi : APRÈS E5c (fin du codeur
+  ec1cc885 et de son run VPS), par un codeur Sonnet neuf (conflits possibles : tests completion, completion-shells-*,
+  tools/), gate build + gmake test + trace-check + check-spark-mode.
+- Nouveaux contrôles après rebase : ratchet SPARK_Mode (check-spark-mode, liste 79 ; entrée corrigée = FIXED),
+  presets `closing` (avec test, check-client, 3 sondes) et `fast`, check-truncation-config.
+- Règles 32/33 levées : aclida_completion_tests.adb, aclida_completion_runtime_tests.adb, completion-shells-*
+  redeviennent dans mon périmètre (après rebase) → Add_Alias_For, parent completion-shells.ad?, completion-shells-*
+  String_Type (28 refs) à migrer (sous-lot E6 avant R).
+- E5c (Sonnet ec1cc885, archivé) : f464fe2b (test Report_Error non-ASCII), fe30b31c (Raw_Value Native_Vectors),
+  52d8732d (arena Texts Stored_String), 5c059af7 + revert b250bd49 (égalité par défaut : 4 NEW), 01f0676a (test valeur
+  stockée par défaut). VPS 35c86de7 (52d8732d) : prove ×3 0 NEW (E5b + arena PROUVÉS), coverage 2 (argument_arena.ads:654
+  Same_Text jamais exécuté) ; VPS 9739e62a (01f0676a, égalité défaut) : prove-diff-cli 1 (70/66), coverage 0. HEAD
+  b250bd49 = Same_Text (preuve verte, 1 violation). Arena = `limited private` : aucune égalité publique → (c) impossible.
+
+## Position Q-U5e-E5c (écrite AVANT l'avis Astra)
+Same_Text de l'arène n'existe que pour l'instanciation (aucune opération ne compare des vecteurs Texts). Préférence :
+(d) réutiliser Aclida.CLI.Stored_String_Vectors pour Texts (son Same_Text est couvert ; coût de preuve sur la relecture
+du texte) ; ou (e) Same_Text en expression function si gnatcov ne la compte pas comme instruction ; sinon question
+humaine (exemption hors frontière Off, ou Post sur Stored_String."=" dans libs/common).

@@ -9,7 +9,7 @@ mesurés par le prove-diff du sous-lot. Statuts : todo / in-progress / oracle-pa
 | Id | Contenu | Refs | Statut |
 |---|---|---|---|
 | C | Décision humaine C : Make_Annotation, Make_Env_Annotation, Make_Definition_Entry en partie privée de Help ; tests via Help.Test_Seam | — | oracle-passed (aca84da4 ; SHIPS r1 ; VPS run 0887d839 sur 1a64196d : prove 0, prove-diff-cli NEW 0 (66=baseline), coverage 0 91.07 %) |
-| E1 | environment, env_reader, env_diagnostics, value_providers(+handle-callbacks) ; conversions env (env_reader:59, environment:53, env_diagnostics:34) | 57 | in-progress (SHIPS r2 ; preuve VERTE run 99c3bcb6 sur fix/utf8-u5e-e1-proof ; cherry-pick + couverture au run complet) |
+| E1 | environment, env_reader, env_diagnostics, value_providers(+handle-callbacks) ; conversions env (env_reader:59, environment:53, env_diagnostics:34) | 57 | oracle-passed sauf couverture globale (SHIPS r2 ; prove-diff 0 au run 712cb055 ; coverage : 1 violation translator_failure E5a) |
 | E2 | execution, hooks, hook_types, hook/legacy/predicate handle callbacks, middleware_chain(+callbacks), callback_outcome | 64 | in-progress (SHIPS r3 ; VPS cd0be5df rouge → fix d4a155b6 a7988896 7317afdf SHIPS r4 ; VPS au run complet ; restes Context → E5) |
 | E3 | arity (To_Wide ×5), code_point_slice (To_Wide), suggestions | 47 | in-progress (preuve réparée 252b8728..0e792a47, VPS 2302d121 prove-diff 0 ; revue r3 ; couverture en correction) |
 | E4 | types-* restes (constrained-strings.adb 36, floats/fixed/integers/modular, numeric_conversions), validation-concrete_effects, validation.adb, prerequisites-predicates (+ Directories anystrings) | 97 | in-progress (f8ce2cab..7fe9f0ea ; SHIPS r2 après 1 refus ; VPS au prochain run complet) |
@@ -23,7 +23,7 @@ mesurés par le prove-diff du sous-lot. Statuts : todo / in-progress / oracle-pa
 | R7 | Retrait de `Conversion_Boundary` (dernier consommateur) ; `Types.Failure` en UTF-8 et retrait du `use String_Types` de types.ads ; contrôle 0 `String_Type` dans libs/cli/src hors completion-shells-* | — | todo |
 | K | KI-052 : SPARK_Mode explicite des fichiers touchés (commits séparés par famille, Root_Command, Hooks… ; Aclida/Aclida.CLI seulement après mesure) | — | todo (au fil des sous-lots) |
 | T | Tests libs/cli vs U7 : A-U5e-1 → lot U5f (après U5e, ∥ U6, avant U7), HORS U5e ; maj migration-plan.md (commit docs séparé, après retour du codeur C) | — | todo (docs seulement) |
-| Z | Rebase sur l'outillage mergé ; gate `closing` complet au VPS ; rapport | — | todo |
+| Z | Rebase sur l’"’"’outillage mergé (main b8fae578, FAIT après E5c) ; gate `closing` complet au VPS ; rapport | —  ; + Pre d’Enumerations.Add_Alias_For en UTF-8 et migration d’aclida_completion_runtime_tests.adb (après merge TG) | todo |
 
 Ordre : C → E1 → E2 → E3 → E4 → E5 → R1 … R7 → Z (feuilles avant root_command ; un sous-lot à la fois dans le
 worktree ; revue du sous-lot n pendant le codage de n+1 si fichiers disjoints).
