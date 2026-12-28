@@ -9,9 +9,7 @@
 --    @relation(FUNC-VAL-012)
 
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Validation.Descriptions;
-with String_Types; use String_Types;
 
 package body Aclida.CLI.Validation.Concrete_Conditions is
 
@@ -42,13 +40,11 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error", D4 identity): surfaces in
       --  typed-rule " when …" contexts.
       return
-        Aclida.CLI.Text_Seam.Message_Text_Of
-          (String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "'{0}' is present",
-                 Ctxt    => "error",
-                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name)))],
-                 Default => Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type ("'" & Name & "' is present")))));
+        I18n_Calls.Tr_Template
+          (Msgid   => "'{0}' is present",
+           Ctxt    => "error",
+           Params  => [1 => I18n_Calls.To_Param (Name)],
+           Default => "'" & Name & "' is present");
    end To_String;
 
    overriding
@@ -78,13 +74,11 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    begin
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error", D4 identity).
       return
-        Aclida.CLI.Text_Seam.Message_Text_Of
-          (String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "'{0}' is absent",
-                 Ctxt    => "error",
-                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Name)))],
-                 Default => Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type ("'" & Name & "' is absent")))));
+        I18n_Calls.Tr_Template
+          (Msgid   => "'{0}' is absent",
+           Ctxt    => "error",
+           Params  => [1 => I18n_Calls.To_Param (Name)],
+           Default => "'" & Name & "' is absent");
    end To_String;
 
    overriding
@@ -244,13 +238,11 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error", D4 identity): the parens
       --  are part of the template (structural condition syntax).
       return
-        Aclida.CLI.Text_Seam.Message_Text_Of
-          (String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "not ({0})",
-                 Ctxt    => "error",
-                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Inner)))],
-                 Default => Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type ("not (" & Inner & ")")))));
+        I18n_Calls.Tr_Template
+          (Msgid   => "not ({0})",
+           Ctxt    => "error",
+           Params  => [1 => I18n_Calls.To_Param (Inner)],
+           Default => "not (" & Inner & ")");
    end To_String;
 
    overriding
@@ -280,7 +272,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    begin
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error"): surfaces in
       --  " when always" contexts.
-      return Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (I18n_Calls.Tr ("always", "error")));
+      return I18n_Calls.Tr ("always", "error");
    end To_String;
 
    overriding
@@ -310,7 +302,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       pragma Unreferenced (Self);
    begin
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error").
-      return Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (I18n_Calls.Tr ("never", "error")));
+      return I18n_Calls.Tr ("never", "error");
    end To_String;
 
    overriding
