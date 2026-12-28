@@ -1550,7 +1550,7 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Set_Metadata
      (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String);
 
-   --  Get a metadata value by key (returns Empty_String if not found)
+   --  Get a metadata value by key (returns an empty string if not found)
    function Get_Metadata (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    --  Check if a metadata key exists
