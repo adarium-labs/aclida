@@ -2286,7 +2286,7 @@ package body Aclida_Help_Pipeline_Tests is
            (Aclida.CLI.Arguments.Get_Default_Hint (Optional) = "the user home",
             "020: an optional env entity keeps its hint verbatim");
          Assert
-           ((Ada.Strings.Unbounded.To_String (Aclida.CLI.Arguments.Get_Default_Display (Optional))) = "the user home",
+           (Aclida.CLI.Arguments.Get_Default_Display (Optional) = "the user home",
             "020: Get_Default_Display falls back on the hint when no default is declared");
       end;
    end Test_Env_Default_Hint_Precondition;

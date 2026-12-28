@@ -613,8 +613,7 @@ is
         and then not Identity_Only
       then
          declare
-            Def_S : constant Aclida.UTF_8.UTF_8_String :=
-              Aclida.CLI.String_Type_Text.Message_Text_Of (Args.Get_Default_Display (Arg));
+            Def_S : constant Aclida.UTF_8.UTF_8_String := Args.Get_Default_Display (Arg);
             Ann   : Annotation (Annot_Default_Value);
          begin
             if Def_S'Length > 0 then

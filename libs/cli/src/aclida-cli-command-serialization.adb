@@ -65,7 +65,6 @@
 
 with Ada.Characters.Handling;
 with Aclida.CLI.Arity;
-with Aclida.CLI.String_Type_Text;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Environment;
@@ -664,7 +663,7 @@ is
       function Value_Name_Of
         (Provider : Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access) return Aclida.UTF_8.UTF_8_String
       is
-         --  The callback dispatch still carries String_Type (its own migration).
+         --  The callback dispatch carries Callback_Text.
          Name        : VPC.Callback_Text;
          Name_Raised : Boolean;
          Exc_Name    : VPC.Callback_Text;
@@ -914,7 +913,7 @@ is
          if not Env_Bound then
             return "";
          end if;
-         --  Environment resolution still takes String_Type (its own migration).
+         --  Environment resolution takes the UTF-8 text.
          return
            Env.Resolve_Effective_Name
              (Long_Name       => Args.Get_Long_Name (Handle),
@@ -1617,7 +1616,7 @@ is
                Info         => Args.Get_Type_Info (Handle.all),
                Delimiters   => (Args.Get_Delimiters (Handle)),
                Word_Capture => Args.Get_Word_Capture (Handle),
-               Implicit     => Aclida.CLI.String_Type_Text.To_UTF_8_Text (Args.Get_Implicit_Value_As_String (Handle)),
+               Implicit     => Args.Get_Implicit_Value_As_String (Handle),
                Has_Implicit => Args.Implicit_Count (Handle) > 0);
          end if;
 

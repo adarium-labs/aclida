@@ -135,6 +135,7 @@ with Aclida.CLI.User_Code;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_State;
 with String_Types; use String_Types;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 
 package Aclida.CLI.Arguments is
 
@@ -145,7 +146,7 @@ package Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    --  The texts an argument stores (allowed values, aliases): private, so the
-   --  storage holds Stored_String elements and no String_Type is visible (A9).
+   --  storage holds Stored_String elements and no String_Types text is visible (A9).
    --  Read with Length and Element (UTF-8 texts, lower bound 1), filled with
    --  Append, and handed out as a bounded Aclida.Containers.String_Vectors.Vector
    --  by To_Vector, whose capacity is the length at the time of the call.
@@ -355,7 +356,7 @@ package Aclida.CLI.Arguments is
    --  (Default_Hint => "<title> <version>"); runtime text goes through Hint.
    --  A distinct type, so that the Default_Hint overloads are never
    --  homographs of the Default overloads of the Strings generic (T =
-   --  String_Type).  Unbounded storage; every operation is total.
+   --  the string type of the generic).  Unbounded storage; every operation is total.
    --
    --  @relation(FUNC-HELP-020)
    type Hint_Text is private with String_Literal => To_Hint_Text;
@@ -1265,7 +1266,7 @@ package Aclida.CLI.Arguments is
    function Default_Count (Argument_Instance : access Abstract_Argument) return Natural
    is (0);
 
-   --  Returns the Index-th declared default value rendered as String_Type, so
+   --  Returns the Index-th declared default value rendered as UTF-8 text, so
    --  it re-enters the standard Add_Value_From_String coercion path.
    --
    --  Defaults are 1-based and ordered as declared.  The base value is the
@@ -1416,7 +1417,7 @@ package Aclida.CLI.Arguments is
    --  value: its text; none: "").  This is the attached spelling that would
    --  bind the same values ("a,b" for --tags=a,b).
    --  @relation(FUNC-PARSE-029, REQ-IRJSON-018)
-   function Get_Implicit_Value_As_String (Argument_Instance : Argument_Access) return String_Type;
+   function Get_Implicit_Value_As_String (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String;
 
    --  Returns the display-only default text ("" when none).
    --  @relation(FUNC-HELP-020)
@@ -1427,7 +1428,7 @@ package Aclida.CLI.Arguments is
    --  (one value), when non-empty, else Get_Default_Hint.  The single display
    --  source for help, legacy help and the environment-entity feed.
    --  @relation(FUNC-HELP-020) @relation(FUNC-HELP-007)
-   function Get_Default_Display (Argument_Instance : Argument_Access) return String_Type;
+   function Get_Default_Display (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String;
 
    --  Returns True when one occurrence of the option captures the following
    --  bare words: an option whose arity maximum is > 1, which is not an
@@ -1767,7 +1768,7 @@ private
    is ((Text =>
           Aclida.UTF_8_Storage.To_Stored
             (Aclida.CLI.Text_Seam.Message_Text
-               (String_Types.To_UTF_8 (From_Wide_Wide_String (S)), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH))));
+               (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (S), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH))));
 
    function Hint (S : Aclida.UTF_8.UTF_8_String) return Hint_Text
    is ((Text => Aclida.UTF_8_Storage.To_Stored (S)));
@@ -1789,7 +1790,7 @@ private
    is ((Characters =>
           Aclida.UTF_8_Storage.To_Stored
             (Aclida.CLI.Text_Seam.Message_Text
-               (String_Types.To_UTF_8 (From_Wide_Wide_String (S)), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH))));
+               (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (S), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH))));
 
    function Delimiters (S : Aclida.UTF_8.UTF_8_String) return Delimiter_Set
    is ((Characters => Aclida.UTF_8_Storage.To_Stored (S)));

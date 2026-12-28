@@ -1446,7 +1446,7 @@ package body Aclida_Option_Arity_Tests is
       Assert (Args.Get_Value_Source (Source) = VS.Unset, "020-AC2: the value source is Unset");
       Assert (Args.Get_Default_Hint (Source) = "<title> <version>", "020-AC2: the hint is stored verbatim");
       Assert
-        (Args.Get_Default_Display (Source) = +"<title> <version>",
+        (Args.Get_Default_Display (Source) = "<title> <version>",
          "020-AC2: the display default falls back to the hint");
    end Test_Help_020_AC2_Hint_Binds_Nothing;
 

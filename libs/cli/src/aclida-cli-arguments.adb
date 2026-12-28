@@ -703,23 +703,38 @@ package body Aclida.CLI.Arguments is
    end Get_Implicit_Value;
 
    --  @relation(FUNC-PARSE-029, REQ-IRJSON-018)
-   function Get_Implicit_Value_As_String (Argument_Instance : Argument_Access) return String_Type is
+   function Get_Implicit_Value_As_String (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String is
       Count      : constant Natural := Implicit_Count (Argument_Instance);
       Delimiters : constant Aclida.UTF_8.UTF_8_String := Get_Delimiters (Argument_Instance);
-      Result     : String_Type := Empty_String;
+      --  The canonical delimiter: the octets of its first code point
+      Width      : constant Natural := Aclida.UTF_8.Sequence_Width_At (Delimiters, 0);
+      Total      : Natural := 0;
    begin
       for I in 1 .. Count loop
-         if I > 1 then
-            --  The canonical delimiter: the octets of its first code point
-            declare
-               Width : constant Natural := Aclida.UTF_8.Sequence_Width_At (Delimiters, 0);
-            begin
-               Result := Result & To_String_Type (Delimiters (Delimiters'First .. Delimiters'First + Width - 1));
-            end;
-         end if;
-         Result := Result & To_String_Type (Get_Implicit_Value (Argument_Instance, I));
+         Total := Total + Get_Implicit_Value (Argument_Instance, I)'Length;
       end loop;
-      return Result;
+      if Count > 1 then
+         Total := Total + (Count - 1) * Width;
+      end if;
+      declare
+         Result   : String (1 .. Total);
+         Position : Natural := 0;
+      begin
+         for I in 1 .. Count loop
+            if I > 1 then
+               Result (Position + 1 .. Position + Width) :=
+                 Delimiters (Delimiters'First .. Delimiters'First + Width - 1);
+               Position := Position + Width;
+            end if;
+            declare
+               Value : constant Aclida.UTF_8.UTF_8_String := Get_Implicit_Value (Argument_Instance, I);
+            begin
+               Result (Position + 1 .. Position + Value'Length) := Value;
+               Position := Position + Value'Length;
+            end;
+         end loop;
+         return Result;
+      end;
    end Get_Implicit_Value_As_String;
 
    --  @relation(FUNC-HELP-020)
@@ -729,22 +744,46 @@ package body Aclida.CLI.Arguments is
    end Get_Default_Hint;
 
    --  @relation(FUNC-HELP-020)
-   function Get_Default_Display (Argument_Instance : Argument_Access) return String_Type is
-      Count   : constant Natural := Default_Count (Argument_Instance);
-      Default : String_Type := To_String_Type (Get_Default_Value_As_String (Argument_Instance));
+   function Get_Default_Display (Argument_Instance : Argument_Access) return Aclida.UTF_8.UTF_8_String is
+      Count : constant Natural := Default_Count (Argument_Instance);
    begin
       --  Several declared defaults: every value, in declaration order,
       --  joined by ", " (the documentation tool prints the same text).
       if Count > 1 then
-         Default := To_String_Type (Get_Default_Value (Argument_Instance, 1));
-         for I in 2 .. Count loop
-            Default := Default & String'(", ") & To_String_Type (Get_Default_Value (Argument_Instance, I));
-         end loop;
+         declare
+            Total : Natural := (Count - 1) * 2;
+         begin
+            for I in 1 .. Count loop
+               Total := Total + Get_Default_Value (Argument_Instance, I)'Length;
+            end loop;
+            declare
+               Result   : String (1 .. Total);
+               Position : Natural := 0;
+            begin
+               for I in 1 .. Count loop
+                  if I > 1 then
+                     Result (Position + 1 .. Position + 2) := ", ";
+                     Position := Position + 2;
+                  end if;
+                  declare
+                     Value : constant Aclida.UTF_8.UTF_8_String := Get_Default_Value (Argument_Instance, I);
+                  begin
+                     Result (Position + 1 .. Position + Value'Length) := Value;
+                     Position := Position + Value'Length;
+                  end;
+               end loop;
+               return Result;
+            end;
+         end;
       end if;
-      if Length (Default) > 0 then
-         return Default;
-      end if;
-      return To_String_Type (Get_Default_Hint (Argument_Instance));
+      declare
+         Default : constant Aclida.UTF_8.UTF_8_String := Get_Default_Value_As_String (Argument_Instance);
+      begin
+         if Default'Length > 0 then
+            return Default;
+         end if;
+      end;
+      return Get_Default_Hint (Argument_Instance);
    end Get_Default_Display;
 
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-029)

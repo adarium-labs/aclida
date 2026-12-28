@@ -309,7 +309,7 @@ package body Aclida_Optional_Value_Tests is
       Assert (Args.Get_Implicit_Value (A, 1) = "x", "029 A: the implicit value is 'x'");
       Assert (Args.Get_Default_Hint (A) = "the user name", "029 A / HELP-020: the default hint is stored verbatim");
       Assert
-        (Args.Get_Default_Display (A) = To_String_Type ("the user name"),
+        (Args.Get_Default_Display (A) = "the user name",
          "029 A / HELP-020: the display falls back to the hint");
       --  B
       Assert (Args.Is_Optional_Value (B) and then Args.Implicit_Count (B) = 1, "029 B: one implicit value");
@@ -403,7 +403,7 @@ package body Aclida_Optional_Value_Tests is
          Assert (Args.Get_Default_Hint (Step) = "automatic", "029: fixed-point Default_Hint is stored");
          Assert (Args.Is_Optional_Value (Bytes) and then Args.Implicit_Count (Bytes) = 2, "029: modular declaration");
          Assert
-           (Args.Get_Implicit_Value_As_String (Bytes) = To_String_Type ("7,9"),
+           (Args.Get_Implicit_Value_As_String (Bytes) = "7,9",
             "029: modular implicit values joined with the canonical delimiter");
       end;
    end Test_Numeric_Generics_Declare;
@@ -456,7 +456,7 @@ package body Aclida_Optional_Value_Tests is
       Assert_Zero_Implicit (Bytes, "029-D16a modular");
       Assert_Zero_Implicit (Color, "029-D16a enumerations");
       Assert_Zero_Implicit (Pair, "029-D16a delimited Exactly (2) with no implicit value");
-      Assert (Args.Get_Implicit_Value_As_String (Pair) = Empty_String, "029-D16a: the implicit text is empty");
+      Assert (Args.Get_Implicit_Value_As_String (Pair) = "", "029-D16a: the implicit text is empty");
    end Test_No_Implicit_Values_Declare;
 
    --  Get_Implicit_Value_As_String: one value gives its text; several are
@@ -476,14 +476,14 @@ package body Aclida_Optional_Value_Tests is
       Pos   : constant Args.Argument_Access := New_Pos ("word");
    begin
       Assert
-        (Args.Get_Implicit_Value_As_String (New_Color) = To_String_Type (Color_Args.Representation_Of (Always)),
+        (Args.Get_Implicit_Value_As_String (New_Color) = Color_Args.Representation_Of (Always),
          "one value");
-      Assert (Args.Get_Implicit_Value_As_String (Tags) = To_String_Type ("a,b"), "two values joined with ','");
+      Assert (Args.Get_Implicit_Value_As_String (Tags) = "a,b", "two values joined with ','");
       Assert
-        (Args.Get_Implicit_Value_As_String (Multi) = To_String_Type ("a;b"), "joined with the canonical delimiter ';'");
+        (Args.Get_Implicit_Value_As_String (Multi) = "a;b", "joined with the canonical delimiter ';'");
       Assert (not Args.Is_Optional_Value (Plain), "Create_Option is not an optional-value option");
       Assert (Args.Implicit_Count (Plain) = 0, "Create_Option: no implicit value");
-      Assert (Args.Get_Implicit_Value_As_String (Plain) = Empty_String, "Create_Option: '' (none)");
+      Assert (Args.Get_Implicit_Value_As_String (Plain) = "", "Create_Option: '' (none)");
       Assert (not Args.Is_Optional_Value (Pos) and then Args.Implicit_Count (Pos) = 0, "positional: neutral values");
    end Test_Implicit_Value_As_String;
 
@@ -507,11 +507,11 @@ package body Aclida_Optional_Value_Tests is
    begin
       Args.Set_Optional_Value (Args.Option'Class (Delimited.all), Text_Values ("a", "b"));
       Assert
-        (Args.Get_Implicit_Value_As_String (Delimited) = To_String_Type ("a,b"),
+        (Args.Get_Implicit_Value_As_String (Delimited) = "a,b",
          "two values with a declared delimiter are accepted and joined");
       Args.Set_Optional_Value (Args.Option'Class (Bare.all), Text_Values ("a"));
       Assert
-        (Args.Get_Implicit_Value_As_String (Bare) = To_String_Type ("a"), "one value without a delimiter is accepted");
+        (Args.Get_Implicit_Value_As_String (Bare) = "a", "one value without a delimiter is accepted");
       begin
          Args.Set_Optional_Value (Args.Option'Class (Bare.all), Text_Values ("a", "b"));
       exception
@@ -552,7 +552,7 @@ package body Aclida_Optional_Value_Tests is
       end;
       Assert (Refused, "clearing the delimiter of two implicit values is refused by the precondition");
       Assert (Args.Has_Delimiters (Several), "the refused call changes nothing");
-      Assert (Args.Get_Implicit_Value_As_String (Several) = To_String_Type ("a,b"), "the values are still joined");
+      Assert (Args.Get_Implicit_Value_As_String (Several) = "a,b", "the values are still joined");
 
       Args.Set_Optional_Value (Args.Option'Class (Single.all), Text_Values ("a"));
       Args.Set_Delimiters (Args.Option'Class (Single.all), "");
@@ -575,9 +575,35 @@ package body Aclida_Optional_Value_Tests is
            Implicit_Values => Str_Values ("a", "b"));
    begin
       Assert
-        (Args.Get_Implicit_Value_As_String (Dotted) = To_String_Type ("a" & MIDDLE_DOT_UTF_8 & "b"),
+        (Args.Get_Implicit_Value_As_String (Dotted) = "a" & MIDDLE_DOT_UTF_8 & "b",
          "two values joined by the two octets of U+00B7");
    end Test_Implicit_Join_Multibyte_Delimiter;
+
+   --  The implicit text and the display default carry non-ASCII octets unchanged
+   --  (A-U5e-11: UTF_8_String profiles).
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
+   procedure Test_Implicit_And_Display_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.19 llr_8_parse.45
+      pragma Unreferenced (T);
+      CAFE_CHECK : constant String :=
+        "caf" & Character'Val (16#C3#) & Character'Val (16#A9#) & ' '
+        & Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#);
+      Hinted     : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name => "name", Implicit_Value => +CAFE_CHECK, Default_Hint => Args.Hint (CAFE_CHECK));
+      Joined     : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name       => "tags",
+           Arity_In        => Ari.One_Plus,
+           Delimiters      => ",",
+           Implicit_Values => Str_Values (CAFE_CHECK, CAFE_CHECK));
+   begin
+      Assert (Args.Get_Default_Display (Hinted) = CAFE_CHECK, "the display hint keeps its octets");
+      Assert (Args.Get_Implicit_Value_As_String (Hinted) = CAFE_CHECK, "the implicit text keeps its octets");
+      Assert
+        (Args.Get_Implicit_Value_As_String (Joined) = CAFE_CHECK & ',' & CAFE_CHECK,
+         "two non-ASCII values are joined octet by octet");
+   end Test_Implicit_And_Display_Non_ASCII;
 
    --  "No greedy capture ... whatever the arity": an optional-value option
    --  never captures the following words, even with an arity maximum > 1.
@@ -1639,6 +1665,10 @@ package body Aclida_Optional_Value_Tests is
         (T,
          (Test_Implicit_Value_As_String'Access,
           AUnit.Format ("029: Get_Implicit_Value_As_String joins with the canonical delimiter")));
+      Add_Routine
+        (T,
+         (Test_Implicit_And_Display_Non_ASCII'Access,
+          AUnit.Format ("029: the implicit text and the display default keep non-ASCII octets")));
       Add_Routine
         (T,
          (Test_Several_Values_Need_Delimiter'Access,
