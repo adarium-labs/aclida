@@ -94,3 +94,8 @@ b34c69d9 du lot. Exemption = humain seulement (hors délégation de nuit). Envoy
 ## Q-TG-12 — 2026-12-28 — orchestrateur TG — ordre et fixture des autotests de pre-review (divergence a posteriori)
 O-TG-11 (c67b13fe) a été décidé sans avis Codex préalable ; avis Terra 7f0e3a86 a posteriori : converge sur l'essentiel,
 diverge sur (a) l'ordre (après pre_review.sh) et (b) la fixture (chemin absolu au lieu de stubs). Question au réveil.
+
+A-TG-9 — 2026-12-28 — humain (via parent 2ccd117a) : A — `pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING` sur la
+branche poussée, waiver justifié par A-TG-8 (baseline cli normalisée b34c69d9).
+A-TG-12 — 2026-12-28 — humain : A pour (a) ordre (autotests avant pre_review.sh) et (b) fixture (stubs) : c67b13fe reste.
+Merge + push : approuvés par l'humain, faits par le parent après pre-review RC 0 (pas par l'orchestrateur TG).

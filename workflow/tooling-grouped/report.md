@@ -1,7 +1,7 @@
 # tooling-grouped — rapport de lot (lot outillage groupé)
 Base : main 21c368d2 (= origin/main). Branche : chore/tooling-grouped. Tête : voir le message « prêt à merger ».
-28 commits de code/outils (b9175c31 … c67b13fe) + commits workflow/. Statut : PRÊT À MERGER sous réserve de
-Q-TG-9 (dérogation pre-review MASKING, humain) et Q-TG-12 (détail ordre/fixture, au réveil) ; merge/push = humain.
+28 commits de code/outils (b9175c31 … c67b13fe) + commits workflow/. Statut : A-TG-9 = A (dérogation pre-review
+MASKING, justifiée A-TG-8), A-TG-12 = A ; merge + push approuvés par l'humain, faits par le parent après pre-review RC 0.
 
 ## Contenu livré
 - TG1 ratchet KI-052 : tools/spark_mode.awk (partagé avec pre_review.sh), tools/check_spark_mode_ratchet.sh,
@@ -46,7 +46,7 @@ staging act 0 · autotests pre-review 3 (Haiku 2, Sonnet 1 ; cadre de revue pos�
 - TG5 2a6c7da8… sur 1ff5d9c7 : prove 0, prove-diff-cli 0, coverage 0.
 - Re-run c5362117 sur 2eee0d8a : test-cli 0, dco 0. ci-local-fast 2e88ba09 sur 0e057d68 : 0.
 - Final 38841d87279e4d5e9856036a19c6a741 sur 20d00c6a : dco 0, ci-local-fast 0 (origin/main importé, workflow-push PASS).
-- Reste : pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING sur la tête (après Q-TG-9).
+- pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING sur la tête (A-TG-9) : voir notes.md (run final).
 
 ## Backlog par destinataire
 
