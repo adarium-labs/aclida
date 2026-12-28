@@ -294,6 +294,49 @@ package body Aclida_Argument_Arena_Tests is
       Assert (Arena.Count (Values) = 0 and then Arena.Capacity (Values) = 0, "a cleared arena is empty");
    end Test_Growth_And_Cap;
 
+   --  A filled string slot survives the growth of the table: Grow moves every slot (Move_Slot, whose
+   --  postcondition compares the stored texts), and the texts and raw octets are read back through the
+   --  reference taken before the growth.
+   procedure Test_String_Slot_Kept_Across_Growth (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_4_handler_captured_arg_access_backlog.3
+      pragma Unreferenced (T);
+      Values   : Arena.Arena;
+      Name     : Arena.Slot_Reference;
+      Fillers   : array (1 .. 4) of Arena.Slot_Reference;
+      --  "café ✓"
+      Accented : constant String :=
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & " "
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
+      --  FF 41: the octet FF is replaced by one U+FFFD
+      Bad      : constant String := Character'Val (16#FF#) & "A";
+      Replaced : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "A";
+   begin
+      Arena.Open (Values);
+      Arena.Insert (Values, Sample.all, NAME_SLOT, Name);
+      Arena.Append_Text (Values, Name, NAME_SLOT, Accented, Accented);
+      Arena.Append_Text (Values, Name, NAME_SLOT, Replaced, Bad);
+      for K in 1 .. 3 loop
+         Arena.Insert (Values, Sample.all, FLAG_SLOT, Fillers (K));
+      end loop;
+      Assert (Arena.Capacity (Values) = 4, "the table is full before the fifth insertion");
+      Arena.Insert (Values, Sample.all, FLAG_SLOT, Fillers (4));
+      Assert (Arena.Capacity (Values) = 8, "the fifth insertion grew the table");
+      Assert (Arena.Owns (Arena.View (Values), Name, NAME_SLOT), "the string slot is still owned after growth");
+      Assert (Arena.Value_Count (Values, Name, NAME_SLOT) = 2, "both values survive the growth");
+      Assert (Arena.Text_At (Values, Name, NAME_SLOT, 1) = Accented, "the non-ASCII text survives the growth");
+      Assert (Arena.Raw_At (Values, Name, NAME_SLOT, 1) = Accented, "its raw value survives the growth");
+      Assert (not Arena.Has_Raw_Copy (Values, Name, NAME_SLOT, 1), "its raw copy flag survives the growth");
+      Assert (Arena.Text_At (Values, Name, NAME_SLOT, 2) = Replaced, "the replacement text survives the growth");
+      Assert (Arena.Raw_At (Values, Name, NAME_SLOT, 2) = Bad, "the ill-formed octets survive the growth");
+      Assert (Arena.Has_Raw_Copy (Values, Name, NAME_SLOT, 2), "the raw copy flag of ill-formed octets survives");
+      Arena.Clear (Values);
+   end Test_String_Slot_Kept_Across_Growth;
+
    procedure Test_Stale_Reference_After_Reinitialization (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: K2 unit not used by the root yet; its statements are traced in K3 and K4 (PLAN K2)
       pragma Unreferenced (T);
@@ -795,6 +838,7 @@ package body Aclida_Argument_Arena_Tests is
       Register_Routine (T, Test_Default_And_Open'Access, "default arena and Open");
       Register_Routine (T, Test_Lifecycle_Preconditions'Access, "Open and Insert preconditions");
       Register_Routine (T, Test_Growth_And_Cap'Access, "growth 4, 8, ..., 256 and the MAX_ARGUMENTS cap");
+      Register_Routine (T, Test_String_Slot_Kept_Across_Growth'Access, "a string slot is kept across arena growth");
       Register_Routine
         (T, Test_Stale_Reference_After_Reinitialization'Access, "stale reference after re-initialization");
       Register_Routine (T, Test_Foreign_Reference'Access, "foreign reference");
