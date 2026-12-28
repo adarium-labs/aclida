@@ -168,8 +168,20 @@ is
    --  @param Spec The arity specification to validate against
    --  @param Value_Count The actual number of values provided
    --  @return Arity_Result indicating success or failure with error message
+   --  Arity_Validation and Value_Operations hold the functions that return a private type and stay
+   --  SPARK_Mode Off.  GNAT 16.1 loses the Off of such a function declared directly in a SPARK_Mode On
+   --  body and refuses the body ("incorrect application of SPARK_Mode", A-T2-4,
+   --  workflow/utf8-string-type/questions.md:141).  In a nested package, which inherits On, the
+   --  function keeps its Off; the renaming keeps the name Aclida.CLI.Arity.Validate_Arity (A-U5e-14).
+   package Arity_Validation is
+
+      function Validate_Arity (Spec : Arity; Value_Count : Natural) return Arity_Result
+      with SPARK_Mode => Off;
+
+   end Arity_Validation;
+
    function Validate_Arity (Spec : Arity; Value_Count : Natural) return Arity_Result
-   with SPARK_Mode => Off;
+   renames Arity_Validation.Validate_Arity;
 
    --  Checks if a value count satisfies an arity specification.
    --  @param Spec The arity specification
@@ -423,9 +435,43 @@ is
    --  @param Limit The largest number of fields kept
    --  @return The kept fields and the truncation flag
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
+   --  Value_Operations holds the three value functions that stay SPARK_Mode Off (A-T2-4: see
+   --  Arity_Validation above); the renamings below keep their names in Aclida.CLI.Arity.
+   package Value_Operations is
+
+      function Split_Delimited
+        (Raw : Aclida.UTF_8.UTF_8_String; Delimiters : Aclida.UTF_8.UTF_8_String; Limit : Positive)
+         return Delimited_Split
+      with SPARK_Mode => Off;
+
+      --  Validates a value list against an arity specification.
+      function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result
+      with SPARK_Mode => Off;
+
+      --  Parses a delimited string and validates against arity.
+      --  @param Input The input string (possibly delimiter-separated)
+      --  @param Delim The delimiter to split by
+      --  @param Arity_Spec The arity to validate against
+      --  @param Values Output: the parsed values
+      --  @return Arity_Result indicating validation success/failure
+      function Parse_And_Validate
+        (Input : Aclida.UTF_8.UTF_8_String; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List)
+         return Arity_Result
+      with SPARK_Mode => Off;
+
+   end Value_Operations;
+
    function Split_Delimited
      (Raw : Aclida.UTF_8.UTF_8_String; Delimiters : Aclida.UTF_8.UTF_8_String; Limit : Positive) return Delimited_Split
-   with SPARK_Mode => Off;
+   renames Value_Operations.Split_Delimited;
+
+   function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result
+   renames Value_Operations.Validate_Value_List;
+
+   function Parse_And_Validate
+     (Input : Aclida.UTF_8.UTF_8_String; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List)
+      return Arity_Result
+   renames Value_Operations.Parse_And_Validate;
 
    --  min (Total, Limit): the number of fields Split_Delimited keeps, computed
    --  without building them.  The parser uses it to bound a continuation run.
@@ -463,25 +509,6 @@ is
    --  Adds a value to the list.
    procedure Append (List : in out Value_List; Value : Aclida.UTF_8.UTF_8_String)
    with Pre => Value_Count (List) < Max_Values;
-
-   --  Validates a value list against an arity specification.
-   function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result
-   with SPARK_Mode => Off;
-
-   ---------------------------------------------------------------------------
-   --  Combined Parsing and Validation
-   ---------------------------------------------------------------------------
-
-   --  Parses a delimited string and validates against arity.
-   --  @param Input The input string (possibly delimiter-separated)
-   --  @param Delim The delimiter to split by
-   --  @param Arity_Spec The arity to validate against
-   --  @param Values Output: the parsed values
-   --  @return Arity_Result indicating validation success/failure
-   function Parse_And_Validate
-     (Input : Aclida.UTF_8.UTF_8_String; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List)
-      return Arity_Result
-   with SPARK_Mode => Off;
 
 private
 

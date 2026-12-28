@@ -12,7 +12,9 @@
 
 with Aclida.CLI.I18n.Call_Sites;
 
-package body Aclida.CLI.Arity is
+package body Aclida.CLI.Arity
+  with SPARK_Mode
+is
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
@@ -121,95 +123,143 @@ package body Aclida.CLI.Arity is
       end case;
    end Satisfies_Arity;
 
-   function Validate_Arity (Spec : Arity; Value_Count : Natural) return Arity_Result with SPARK_Mode => Off is
-      --  I18N-LOCALIZATION (§4.6.L): route the arity-mismatch composition
-      --  through the seam (D4, ADR-0027).  With no callback the Default
-      --  composition below is returned byte-identical; with a callback the
-      --  (template, ordered params) request is forwarded and the host's
-      --  result is rendered verbatim (FUNC-I18N-004).  Singular/plural
-      --  selection is spec-known (count-driven two-msgid precedent) — the
-      --  framework never selects plural forms.  The literal msgid is written
-      --  at the seam call (FUNC-I18N-006: static, source-extractable).
-   begin
-      if Satisfies_Arity (Spec, Value_Count) then
-         return Valid_Arity;
-      end if;
+   package body Arity_Validation is
 
-      --  Generate appropriate error message
-      case Spec.Kind is
-         when Exactly_N    =>
-            if Spec.Exact_Count = 1 then
+      function Validate_Arity (Spec : Arity; Value_Count : Natural) return Arity_Result with SPARK_Mode => Off is
+         --  I18N-LOCALIZATION (§4.6.L): route the arity-mismatch composition
+         --  through the seam (D4, ADR-0027).  With no callback the Default
+         --  composition below is returned byte-identical; with a callback the
+         --  (template, ordered params) request is forwarded and the host's
+         --  result is rendered verbatim (FUNC-I18N-004).  Singular/plural
+         --  selection is spec-known (count-driven two-msgid precedent) — the
+         --  framework never selects plural forms.  The literal msgid is written
+         --  at the seam call (FUNC-I18N-006: static, source-extractable).
+      begin
+         if Satisfies_Arity (Spec, Value_Count) then
+            return Valid_Arity;
+         end if;
+
+         --  Generate appropriate error message
+         case Spec.Kind is
+            when Exactly_N    =>
+               if Spec.Exact_Count = 1 then
+                  return
+                    Make_Error
+                      (((I18n_Calls.Tr_Template
+                           (Msgid   => "expected exactly {0} value, got {1}",
+                            Ctxt    => "error",
+                            Params  =>
+                              [I18n_Calls.To_Param (((Natural_Image (Spec.Exact_Count)))),
+                               I18n_Calls.To_Param (((Natural_Image (Value_Count))))],
+                            Default =>
+
+                               (("expected exactly "
+                                 & Natural_Image (Spec.Exact_Count)
+                                 & " value, got "
+                                 & Natural_Image (Value_Count)))))));
+               else
+                  return
+                    Make_Error
+                      (((I18n_Calls.Tr_Template
+                           (Msgid   => "expected exactly {0} values, got {1}",
+                            Ctxt    => "error",
+                            Params  =>
+                              [I18n_Calls.To_Param (((Natural_Image (Spec.Exact_Count)))),
+                               I18n_Calls.To_Param (((Natural_Image (Value_Count))))],
+                            Default =>
+
+                               (("expected exactly "
+                                 & Natural_Image (Spec.Exact_Count)
+                                 & " values, got "
+                                 & Natural_Image (Value_Count)))))));
+               end if;
+
+            when At_Least_N   =>
+               if Spec.Min_Count = 1 then
+                  return
+                    Make_Error
+                      (((I18n_Calls.Tr_Template
+                           (Msgid   => "expected at least {0} value, got none",
+                            Ctxt    => "error",
+                            Params  => [1 => I18n_Calls.To_Param (((Natural_Image (Spec.Min_Count))))],
+                            Default =>
+
+                               (("expected at least " & Natural_Image (Spec.Min_Count) & " value, got none"))))));
+               else
+                  return
+                    Make_Error
+                      (((I18n_Calls.Tr_Template
+                           (Msgid   => "expected at least {0} values, got {1}",
+                            Ctxt    => "error",
+                            Params  =>
+                              [I18n_Calls.To_Param (((Natural_Image (Spec.Min_Count)))),
+                               I18n_Calls.To_Param (((Natural_Image (Value_Count))))],
+                            Default =>
+
+                               (("expected at least "
+                                 & Natural_Image (Spec.Min_Count)
+                                 & " values, got "
+                                 & Natural_Image (Value_Count)))))));
+               end if;
+
+            when At_Most_N    =>
+               if Spec.Max_Count = 0 then
+                  return
+                    Make_Error
+                      (((I18n_Calls.Tr_Template
+                           (Msgid   => "expected no value, got {0}",
+                            Ctxt    => "error",
+                            Params  => [1 => I18n_Calls.To_Param (((Natural_Image (Value_Count))))],
+                            Default =>
+
+                               (("expected no value, got " & Natural_Image (Value_Count)))))));
+               elsif Spec.Max_Count = 1 then
+                  return
+                    Make_Error
+                      (((I18n_Calls.Tr_Template
+                           (Msgid   => "expected at most 1 value, got {0}",
+                            Ctxt    => "error",
+                            Params  => [1 => I18n_Calls.To_Param (((Natural_Image (Value_Count))))],
+                            Default =>
+
+                               (("expected at most 1 value, got " & Natural_Image (Value_Count)))))));
+               else
+                  return
+                    Make_Error
+                      (((I18n_Calls.Tr_Template
+                           (Msgid   => "expected at most {0} values, got {1}",
+                            Ctxt    => "error",
+                            Params  =>
+                              [I18n_Calls.To_Param (((Natural_Image (Spec.Max_Count)))),
+                               I18n_Calls.To_Param (((Natural_Image (Value_Count))))],
+                            Default =>
+
+                               (("expected at most "
+                                 & Natural_Image (Spec.Max_Count)
+                                 & " values, got "
+                                 & Natural_Image (Value_Count)))))));
+               end if;
+
+            when Range_N_M    =>
                return
                  Make_Error
                    (((I18n_Calls.Tr_Template
-                        (Msgid   => "expected exactly {0} value, got {1}",
+                        (Msgid   => "expected {0} to {1} values, got {2}",
                          Ctxt    => "error",
                          Params  =>
-                           [I18n_Calls.To_Param (((Natural_Image (Spec.Exact_Count)))),
+                           [I18n_Calls.To_Param (((Natural_Image (Spec.Range_Min)))),
+                            I18n_Calls.To_Param (((Natural_Image (Spec.Range_Max)))),
                             I18n_Calls.To_Param (((Natural_Image (Value_Count))))],
                          Default =>
 
-                            (("expected exactly "
-                              & Natural_Image (Spec.Exact_Count)
-                              & " value, got "
-                              & Natural_Image (Value_Count)))))));
-            else
-               return
-                 Make_Error
-                   (((I18n_Calls.Tr_Template
-                        (Msgid   => "expected exactly {0} values, got {1}",
-                         Ctxt    => "error",
-                         Params  =>
-                           [I18n_Calls.To_Param (((Natural_Image (Spec.Exact_Count)))),
-                            I18n_Calls.To_Param (((Natural_Image (Value_Count))))],
-                         Default =>
-
-                            (("expected exactly "
-                              & Natural_Image (Spec.Exact_Count)
+                            (("expected "
+                              & Natural_Image (Spec.Range_Min)
+                              & " to "
+                              & Natural_Image (Spec.Range_Max)
                               & " values, got "
                               & Natural_Image (Value_Count)))))));
-            end if;
 
-         when At_Least_N   =>
-            if Spec.Min_Count = 1 then
-               return
-                 Make_Error
-                   (((I18n_Calls.Tr_Template
-                        (Msgid   => "expected at least {0} value, got none",
-                         Ctxt    => "error",
-                         Params  => [1 => I18n_Calls.To_Param (((Natural_Image (Spec.Min_Count))))],
-                         Default =>
-
-                            (("expected at least " & Natural_Image (Spec.Min_Count) & " value, got none"))))));
-            else
-               return
-                 Make_Error
-                   (((I18n_Calls.Tr_Template
-                        (Msgid   => "expected at least {0} values, got {1}",
-                         Ctxt    => "error",
-                         Params  =>
-                           [I18n_Calls.To_Param (((Natural_Image (Spec.Min_Count)))),
-                            I18n_Calls.To_Param (((Natural_Image (Value_Count))))],
-                         Default =>
-
-                            (("expected at least "
-                              & Natural_Image (Spec.Min_Count)
-                              & " values, got "
-                              & Natural_Image (Value_Count)))))));
-            end if;
-
-         when At_Most_N    =>
-            if Spec.Max_Count = 0 then
-               return
-                 Make_Error
-                   (((I18n_Calls.Tr_Template
-                        (Msgid   => "expected no value, got {0}",
-                         Ctxt    => "error",
-                         Params  => [1 => I18n_Calls.To_Param (((Natural_Image (Value_Count))))],
-                         Default =>
-
-                            (("expected no value, got " & Natural_Image (Value_Count)))))));
-            elsif Spec.Max_Count = 1 then
+            when Zero_Or_One  =>
                return
                  Make_Error
                    (((I18n_Calls.Tr_Template
@@ -219,66 +269,22 @@ package body Aclida.CLI.Arity is
                          Default =>
 
                             (("expected at most 1 value, got " & Natural_Image (Value_Count)))))));
-            else
+
+            when Zero_Or_More =>
+               return Valid_Arity;
+
+            when One_Or_More  =>
                return
                  Make_Error
                    (((I18n_Calls.Tr_Template
-                        (Msgid   => "expected at most {0} values, got {1}",
+                        (Msgid   => "expected at least {0} value, got none",
                          Ctxt    => "error",
-                         Params  =>
-                           [I18n_Calls.To_Param (((Natural_Image (Spec.Max_Count)))),
-                            I18n_Calls.To_Param (((Natural_Image (Value_Count))))],
-                         Default =>
+                         Params  => [1 => I18n_Calls.To_Param ("1")],
+                         Default => "expected at least 1 value, got none"))));
+         end case;
+      end Validate_Arity;
 
-                            (("expected at most "
-                              & Natural_Image (Spec.Max_Count)
-                              & " values, got "
-                              & Natural_Image (Value_Count)))))));
-            end if;
-
-         when Range_N_M    =>
-            return
-              Make_Error
-                (((I18n_Calls.Tr_Template
-                     (Msgid   => "expected {0} to {1} values, got {2}",
-                      Ctxt    => "error",
-                      Params  =>
-                        [I18n_Calls.To_Param (((Natural_Image (Spec.Range_Min)))),
-                         I18n_Calls.To_Param (((Natural_Image (Spec.Range_Max)))),
-                         I18n_Calls.To_Param (((Natural_Image (Value_Count))))],
-                      Default =>
-
-                         (("expected "
-                           & Natural_Image (Spec.Range_Min)
-                           & " to "
-                           & Natural_Image (Spec.Range_Max)
-                           & " values, got "
-                           & Natural_Image (Value_Count)))))));
-
-         when Zero_Or_One  =>
-            return
-              Make_Error
-                (((I18n_Calls.Tr_Template
-                     (Msgid   => "expected at most 1 value, got {0}",
-                      Ctxt    => "error",
-                      Params  => [1 => I18n_Calls.To_Param (((Natural_Image (Value_Count))))],
-                      Default =>
-
-                         (("expected at most 1 value, got " & Natural_Image (Value_Count)))))));
-
-         when Zero_Or_More =>
-            return Valid_Arity;
-
-         when One_Or_More  =>
-            return
-              Make_Error
-                (((I18n_Calls.Tr_Template
-                     (Msgid   => "expected at least {0} value, got none",
-                      Ctxt    => "error",
-                      Params  => [1 => I18n_Calls.To_Param ("1")],
-                      Default => "expected at least 1 value, got none"))));
-      end case;
-   end Validate_Arity;
+   end Arity_Validation;
 
    function Describe_Arity (Spec : Arity) return Aclida.UTF_8.UTF_8_String with SPARK_Mode => Off is
       --  I18N-LOCALIZATION (§4.6.L): the parameterizable branches route the
@@ -557,59 +563,6 @@ package body Aclida.CLI.Arity is
       return Count;
    end Field_Count_Up_To;
 
-   --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
-   function Split_Delimited
-     (Raw : Aclida.UTF_8.UTF_8_String; Delimiters : Aclida.UTF_8.UTF_8_String; Limit : Positive) return Delimited_Split
-   with SPARK_Mode => Off
-   is
-      Result : Delimited_Split;
-
-      --  Offsets are zero-based octets of Raw; the code point numbers of the
-      --  spans count the code points, as the lexer gives them.
-      Octet       : Natural := 0;
-      Code_Point  : Natural := 0;
-      Field_Octet : Natural := 0;
-      Field_First : Positive := 1;
-
-      --  Keeps the field of the code points First .. Last (its octets
-      --  Field_Octet .. Stop_Octet - 1 of Raw) while the limit has room; past
-      --  it only records the truncation.
-      procedure Add_Field (First : Positive; Last : Natural; Stop_Octet : Natural) is
-      begin
-         if Natural (Delimited_Field_Vectors.Length (Result.Fields)) < Limit then
-            declare
-               --  An empty field starts at Raw'Length when a delimiter ends Raw: no index past Raw'Last.
-               Value : constant Aclida.UTF_8.UTF_8_String :=
-                 (if Field_Octet = Stop_Octet
-                  then ""
-                  else Raw (Raw'First + Field_Octet .. Raw'First + (Stop_Octet - 1)));
-            begin
-               Delimited_Field_Vectors.Append
-                 (Result.Fields, Delimited_Fields.Make_Field (Value, (First => First, Last => Last)));
-            end;
-         else
-            Result.Truncated := True;
-         end if;
-      end Add_Field;
-
-   begin
-      while Octet < Raw'Length loop
-         declare
-            Width : constant Positive := Aclida.UTF_8.Sequence_Width_At (Raw, Octet);
-         begin
-            Code_Point := Code_Point + 1;
-            if Is_Delimiter_At (Raw, Delimiters, Octet, Width) then
-               Add_Field (Field_First, Code_Point - 1, Octet);
-               Field_First := Code_Point + 1;
-               Field_Octet := Octet + Width;
-            end if;
-            Octet := Octet + Width;
-         end;
-      end loop;
-      Add_Field (Field_First, Code_Point, Raw'Length);
-      return Result;
-   end Split_Delimited;
-
    ---------------------------------------------------------------------------
    --  Value List Operations
    ---------------------------------------------------------------------------
@@ -640,23 +593,85 @@ package body Aclida.CLI.Arity is
       List.Values (List.Count) := Aclida.UTF_8_Storage.To_Stored (Value);
    end Append;
 
-   function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result with SPARK_Mode => Off is
-   begin
-      return Validate_Arity (Spec, List.Count);
-   end Validate_Value_List;
-
    ---------------------------------------------------------------------------
    --  Combined Parsing and Validation
    ---------------------------------------------------------------------------
 
-   function Parse_And_Validate
-     (Input : Aclida.UTF_8.UTF_8_String; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List)
-      return Arity_Result
-   with SPARK_Mode => Off
-   is
-   begin
-      Values := Split_By_Delimiter (Input, Delim);
-      return Validate_Value_List (Values, Arity_Spec);
-   end Parse_And_Validate;
+   ---------------------------------------------------------------------------
+   --  Value-list operations kept out of SPARK (A-T2-4, see the specification)
+   ---------------------------------------------------------------------------
+
+   package body Value_Operations is
+
+      --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
+      function Split_Delimited
+        (Raw : Aclida.UTF_8.UTF_8_String; Delimiters : Aclida.UTF_8.UTF_8_String; Limit : Positive)
+         return Delimited_Split
+      with SPARK_Mode => Off
+      is
+         Result : Delimited_Split;
+
+         --  Offsets are zero-based octets of Raw; the code point numbers of the
+         --  spans count the code points, as the lexer gives them.
+         Octet       : Natural := 0;
+         Code_Point  : Natural := 0;
+         Field_Octet : Natural := 0;
+         Field_First : Positive := 1;
+
+         --  Keeps the field of the code points First .. Last (its octets
+         --  Field_Octet .. Stop_Octet - 1 of Raw) while the limit has room; past
+         --  it only records the truncation.
+         procedure Add_Field (First : Positive; Last : Natural; Stop_Octet : Natural) is
+         begin
+            if Natural (Delimited_Field_Vectors.Length (Result.Fields)) < Limit then
+               declare
+                  --  An empty field starts at Raw'Length when a delimiter ends Raw: no index past Raw'Last.
+                  Value : constant Aclida.UTF_8.UTF_8_String :=
+                    (if Field_Octet = Stop_Octet
+                     then ""
+                     else Raw (Raw'First + Field_Octet .. Raw'First + (Stop_Octet - 1)));
+               begin
+                  Delimited_Field_Vectors.Append
+                    (Result.Fields, Delimited_Fields.Make_Field (Value, (First => First, Last => Last)));
+               end;
+            else
+               Result.Truncated := True;
+            end if;
+         end Add_Field;
+
+      begin
+         while Octet < Raw'Length loop
+            declare
+               Width : constant Positive := Aclida.UTF_8.Sequence_Width_At (Raw, Octet);
+            begin
+               Code_Point := Code_Point + 1;
+               if Is_Delimiter_At (Raw, Delimiters, Octet, Width) then
+                  Add_Field (Field_First, Code_Point - 1, Octet);
+                  Field_First := Code_Point + 1;
+                  Field_Octet := Octet + Width;
+               end if;
+               Octet := Octet + Width;
+            end;
+         end loop;
+         Add_Field (Field_First, Code_Point, Raw'Length);
+         return Result;
+      end Split_Delimited;
+
+      function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result with SPARK_Mode => Off is
+      begin
+         return Validate_Arity (Spec, List.Count);
+      end Validate_Value_List;
+
+      function Parse_And_Validate
+        (Input : Aclida.UTF_8.UTF_8_String; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List)
+         return Arity_Result
+      with SPARK_Mode => Off
+      is
+      begin
+         Values := Split_By_Delimiter (Input, Delim);
+         return Validate_Value_List (Values, Arity_Spec);
+      end Parse_And_Validate;
+
+   end Value_Operations;
 
 end Aclida.CLI.Arity;
