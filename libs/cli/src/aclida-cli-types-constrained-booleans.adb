@@ -3,12 +3,11 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.CLI.String_Type_Text;
 with Aclida.CLI.Text_Seam;
 with Aclida.UTF_8_Storage;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms;
-with String_Types;
+with Aclida.UTF_8.Case_Mapping;
 
 package body Aclida.CLI.Types.Constrained.Booleans
   with SPARK_Mode => Off
@@ -29,9 +28,7 @@ is
      (Value : Aclida.UTF_8.UTF_8_String; Allowed : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       return
-        Aclida.CLI.String_Type_Text.To_UTF_8_Text
-          (String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
+        I18n_Calls.Tr_Template
                 (Msgid   => "value '{0}' is not one of the allowed values: {1}",
                  Ctxt    => "error",
                  Params  =>
@@ -39,7 +36,7 @@ is
                     I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Allowed))],
                  Default =>
                    Aclida.CLI.Text_Seam.Message_Text_Of
-                     ("value '" & Value & "' is not one of the allowed values: " & Allowed))));
+                     ("value '" & Value & "' is not one of the allowed values: " & Allowed));
    end Invalid_Enum_Message;
 
    ---------------------------------------------------------------------------
@@ -60,7 +57,7 @@ is
       Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       Lower      : constant Aclida.UTF_8.UTF_8_String :=
-        Aclida.CLI.String_Type_Text.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Value)));
+        Aclida.UTF_8.Case_Mapping.Simple_Lower (Value);
       Translated : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored (Value);
    begin
       if Arg.Numeric_Enabled and then (Lower = "1" or else Lower = "0") then

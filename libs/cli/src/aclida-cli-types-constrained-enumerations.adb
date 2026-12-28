@@ -14,7 +14,8 @@ with Aclida.CLI.Stored_String_Vectors;
 with Aclida.UTF_8.Substitution;
 with Ada.Exceptions;
 with SPARK.Containers.Formal.Ordered_Maps;
-with Aclida.CLI.String_Type_Text;
+with Aclida.UTF_8.Case_Mapping;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with Aclida.CLI.Text_Seam;
 with Aclida.Errors;
 with Aclida.UTF_8_Storage;
@@ -106,13 +107,12 @@ is
 
    function Derived_Representation (Value : T) return Aclida.UTF_8.UTF_8_String is
       Base      : constant Aclida.UTF_8.UTF_8_String :=
-        Aclida.CLI.String_Type_Text.To_UTF_8_Text (Simple_To_Lower (From_Wide_Wide_String (T'Wide_Wide_Image (Value))));
+        Aclida.UTF_8.Case_Mapping.Simple_Lower
+          (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (T'Wide_Wide_Image (Value)));
       Prefix    : constant Aclida.UTF_8.UTF_8_String :=
-        Aclida.CLI.String_Type_Text.To_UTF_8_Text
-          (Simple_To_Lower (To_String_Type (Storage.Value (Representation_Prefix))));
+        Aclida.UTF_8.Case_Mapping.Simple_Lower (Storage.Value (Representation_Prefix));
       Suffix    : constant Aclida.UTF_8.UTF_8_String :=
-        Aclida.CLI.String_Type_Text.To_UTF_8_Text
-          (Simple_To_Lower (To_String_Type (Storage.Value (Representation_Suffix))));
+        Aclida.UTF_8.Case_Mapping.Simple_Lower (Storage.Value (Representation_Suffix));
       First_Idx : Positive := 1;
       Last_Idx  : Natural := Base'Length;
    begin
@@ -137,7 +137,8 @@ is
 
    function Matches_Representation (Input : Aclida.UTF_8.UTF_8_String; Value : T) return Boolean is
    begin
-      return Simple_To_Lower (To_String_Type (Input)) = Simple_To_Lower (To_String_Type (Representation_Of (Value)));
+      return Aclida.UTF_8.Case_Mapping.Simple_Lower (Input)
+        = Aclida.UTF_8.Case_Mapping.Simple_Lower (Representation_Of (Value));
    end Matches_Representation;
 
    function Try_Parse_Representation (Input : Aclida.UTF_8.UTF_8_String; Parsed_Value : out T) return Boolean is
@@ -157,7 +158,7 @@ is
    --  attribute: leading and trailing blanks ignored (not tabs), identifiers matched
    --  case-insensitively, character literals exactly.
    function Try_Literal (Input : Aclida.UTF_8.UTF_8_String; Parsed_Value : out T) return Boolean is
-      Text  : constant Wide_Wide_String := To_Wide_Wide_String (To_String_Type (Input));
+      Text  : constant Wide_Wide_String := Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Input);
       First : Positive := Text'First;
       Last  : Natural := Text'Last;
 
@@ -182,8 +183,10 @@ is
               and then (if Image (Image'First) = '''
                         then Image = Word
                         else
-                          Simple_To_Lower (From_Wide_Wide_String (Image))
-                          = Simple_To_Lower (From_Wide_Wide_String (Word)))
+                          Aclida.UTF_8.Case_Mapping.Simple_Lower
+                            (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (Image))
+                          = Aclida.UTF_8.Case_Mapping.Simple_Lower
+                              (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (Word)))
             then
                Parsed_Value := Value;
                return True;
@@ -218,7 +221,7 @@ is
 
    procedure Find_Registered_Alias (Value : Aclida.UTF_8.UTF_8_String; Found : out Boolean; Target : out T) is
       Key : constant Aclida.UTF_8.UTF_8_String :=
-        Aclida.CLI.String_Type_Text.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Value)));
+        Aclida.UTF_8.Case_Mapping.Simple_Lower (Value);
    begin
       Found := Alias_Maps.Contains (Alias_Map, Storage.To_Stored (Key));
       if Found then
@@ -1121,9 +1124,7 @@ is
    function Format_Invalid_Value_Error (Input : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       return
-        Aclida.CLI.String_Type_Text.To_UTF_8_Text
-          (String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
+        I18n_Calls.Tr_Template
                 (Msgid   => "value '{0}' is not one of the allowed values: {1}",
                  Ctxt    => "error",
                  Params  =>
@@ -1135,7 +1136,7 @@ is
                      ("value '"
                       & Input
                       & "' is not one of the allowed values: "
-                      & Valid_Values_Description (Quoted => True)))));
+                      & Valid_Values_Description (Quoted => True)));
    end Format_Invalid_Value_Error;
 
    ---------------------------------------------------------------------------
@@ -1170,7 +1171,7 @@ is
       Outcome : out Aclida.CLI.Types.Validation_Result)
    with
      Pre =>
-       (if To_UTF_8 (To_String_Type (Text))'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+       (if Text'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
         then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
    begin
@@ -1189,7 +1190,7 @@ is
       Outcome : out Aclida.CLI.Types.Validation_Result)
    with
      Pre =>
-       (if To_UTF_8 (To_String_Type (Text))'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+       (if Text'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
         then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
    begin
@@ -1208,7 +1209,7 @@ is
       Outcome : out Aclida.CLI.Types.Validation_Result)
    with
      Pre =>
-       (if To_UTF_8 (To_String_Type (Text))'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
+       (if Text'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH
         then Raw'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)
    is
    begin
@@ -1233,7 +1234,7 @@ is
       declare
          Provided : constant Aclida.UTF_8.UTF_8_String := Value;
       begin
-         Store_Typed (Arg, Parsed_Value, Provided, To_UTF_8 (To_String_Type (Provided)), Outcome);
+         Store_Typed (Arg, Parsed_Value, Provided, Provided, Outcome);
       end;
    end Add_Value_From_String;
 
@@ -1318,7 +1319,7 @@ is
       declare
          Provided : constant Aclida.UTF_8.UTF_8_String := Value;
       begin
-         Store_Typed (Arg, Parsed_Value, Provided, To_UTF_8 (To_String_Type (Provided)), Outcome);
+         Store_Typed (Arg, Parsed_Value, Provided, Provided, Outcome);
       end;
    end Add_Value_From_String;
 
@@ -1484,7 +1485,7 @@ is
    is
       pragma Unreferenced (Entity);
       Key : constant Aclida.UTF_8.UTF_8_String :=
-        Aclida.CLI.String_Type_Text.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Alias)));
+        Aclida.UTF_8.Case_Mapping.Simple_Lower (Alias);
    begin
       if Alias_Maps.Contains (Alias_Map, Storage.To_Stored (Key)) then
          if Alias_Maps.Element (Alias_Map, Storage.To_Stored (Key)) /= Value then
@@ -1604,7 +1605,7 @@ is
       declare
          Provided : constant Aclida.UTF_8.UTF_8_String := Value;
       begin
-         Store_Typed (Arg, Parsed_Value, Provided, To_UTF_8 (To_String_Type (Provided)), Outcome);
+         Store_Typed (Arg, Parsed_Value, Provided, Provided, Outcome);
       end;
    end Add_Value_From_String;
 

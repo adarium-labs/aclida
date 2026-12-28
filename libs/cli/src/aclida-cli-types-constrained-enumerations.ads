@@ -57,7 +57,6 @@ with Aclida.CLI.User_Code;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Effects;
-with String_Types; use String_Types;
 
 generic
    --  The enumeration type provided by the user.
@@ -852,7 +851,7 @@ package Aclida.CLI.Types.Constrained.Enumerations with SPARK_Mode => On is
    --  @param Alias  The alternative string representation (non-empty)
    --  @relation(FUNC-CE-001)
    procedure Add_Alias_For (Entity : Aclida.CLI.Arguments.Argument_Access; Value : T; Alias : Aclida.UTF_8.UTF_8_String)
-   with Pre => Length (To_String_Type (Alias)) > 0;
+   with Pre => Alias'Length > 0;
 
    ---------------------------------------------------------------------------
    --  Enumeration Information

@@ -6,10 +6,9 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.String_Type_Text;
 with Aclida.CLI.Text_Seam;
 with Aclida.UTF_8_Storage;
-with String_Types;
+with Aclida.UTF_8.Case_Mapping;
 
 --  SPARK_Mode Off boundary (human decision A5, lot 3, 2026-11-30). The body
 --  allocates the tagged extensions of the parent's private Enum_Argument and
@@ -112,7 +111,7 @@ is
    --  representations and literals.  The match is case-insensitive under the
    --  simple lowercase folding (llr_40_typed_booleans.4).
    function Parse_Form (Value : Aclida.UTF_8.UTF_8_String; Set : Toggle_Set; Parsed : out T) return Boolean is
-      Lower : constant Aclida.UTF_8.UTF_8_String := To_UTF_8 (Simple_To_Lower (To_String_Type (Value)));
+      Lower : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8.Case_Mapping.Simple_Lower (Value);
       Found : Boolean;
    begin
       if Lower = "true" then
@@ -256,9 +255,7 @@ is
      (Value : Aclida.UTF_8.UTF_8_String; Allowed : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       return
-        Aclida.CLI.String_Type_Text.To_UTF_8_Text
-          (String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
+        I18n_Calls.Tr_Template
                 (Msgid   => "value '{0}' is not one of the allowed values: {1}",
                  Ctxt    => "error",
                  Params  =>
@@ -266,7 +263,7 @@ is
                     I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Allowed))],
                  Default =>
                    Aclida.CLI.Text_Seam.Message_Text_Of
-                     ("value '" & Value & "' is not one of the allowed values: " & Allowed))));
+                     ("value '" & Value & "' is not one of the allowed values: " & Allowed));
    end Invalid_Message;
 
    ---------------------------------------------------------------------------
