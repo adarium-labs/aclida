@@ -337,6 +337,10 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   prove-diff-cli 0 (66 = baseline, no new), coverage 0 (91.08 % ≥ 87.34 %, none grown) → TG5 oracle-passed (VPS).
   Closing b05a7d193d8f49ba96b529372147d110 lancé, gelé sur bbd8c9a1, running ; runner d'attente 79dfe41d (aucun
   lancement). Disque VPS 62 %. Ensuite : re-run ciblé sur la tête (décision parent) + ci-local-fast.
+- Closing b05a7d19 (runner 79dfe41d, archivé) : state=failed gate_rc=1 sur bbd8c9a1, 26 étapes, 24 RC 0 ; test-cli 2
+  (uniquement check-truncation-config ubuntu/debian → 48651d5b), pre-review 2 (uniquement MASKING cli.txt → Q-TG-9) ;
+  prove-diff ×7 no new ; coverage 91.08 % none grown. Disque VPS 78 %. RC + proposition de re-run (test-cli +
+  ci-local-fast ; pre-review avec dérogation après Q-TG-9) envoyés au parent, attente feu vert.
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
