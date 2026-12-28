@@ -235,6 +235,11 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   powershell ; F2 → nouvelle LLR llr_20_shell.<n> sous la même HLR que llr_20_shell.37 (directives) : « la ligne 1 de la
   sortie __complete est l'entier décimal de la directive, sans espace ni signe, suivi de LF » ; test retaggé sur elle.
 
+## État au 2026-12-28 (HANDOFF possible depuis ici)
+- Final 38841d87 sur 20d00c6a : dco 0, ci-local-fast 0. report.md écrit (7a1f864e). « Prêt à merger » EN ATTENTE envoyé
+  au parent. Aucun agent vivant. Prochaine action : à la réponse Q-TG-9 → A : runner pre-review avec
+  PRE_REVIEW_ALLOW=MASKING sur la tête ; B : revert b34c69d9 + pre-review. Q-TG-12 : A par défaut. Merge/push : humain.
+
 ## Agents en vol
 - TG1 codeur Haiku 110903e8-2f86-4e63-a53d-51a1d0c434be : livré b9175c31 (gates 1-5 RC 0 ; check-spark-mode 79/79 PASS ;
   pre-review seul FAIL = TREE, liste non suivie). Gardé vivant pour le round de findings. Refus TG1 : 0.
