@@ -372,7 +372,13 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   test_pre_review 159/159. Terra r2 b8784d80 : DO NOT SHIP (refus = 2) F1 P1 `?=` → l'environnement peut sauter les
   autotests (gates ne filtrent que PRE_REVIEW_ALLOW) ; F2 P2 sortie verbeuse / entrelacée sous -j. Escalade Sonnet 5.5
   neuf (fix r2). Sonnet 2a81d88d (archivé) → e4ae72de : `=` (seule la ligne de commande écrase), macro
-  run_quiet_selftest (résumé au succès, journal + RC à l'échec) ; test_pre_review 159 ; preuves env vs CLI. Terra r3.
+  run_quiet_selftest (résumé au succès, journal + RC à l'échec) ; test_pre_review 159 ; preuves env vs CLI.
+  Terra r3 5c10fd9b : DO NOT SHIP (refus = 3 ; Sonnet 1) F1 P1 contournable via MAKEFLAGS ; F2 P2 entrelacement en échec
+  sous -j, pas de trap. O-TG-11 (orchestrateur) : supprimer l'interrupteur (la cause) — autotests lancés en séquence
+  dans la recette avant pre_review.sh, capture + trap, fixture avec autotests STUB. Sonnet neuf (fix r3). Prochain
+  refus → Opus 5.5 (dernier essai) ; cadre de revue posé au round suivant (nature, limites acceptées).
+  Sonnet c1117b5f (archivé) → c67b13fe : variable supprimée ; tools/run_quiet_selftest.sh (mktemp + trap) ; recette
+  séquentielle `|| exit $$?` ; fixture avec stubs (STUB_RC) ; test_pre_review 158. Terra r4 (cadre posé).
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
