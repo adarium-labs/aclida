@@ -98,8 +98,9 @@ is
       function Make_Entry (Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String) return Entry_Type
       is ((Key => Aclida.UTF_8_Storage.To_Stored (Key), Value => Aclida.UTF_8_Storage.To_Stored (Value)));
 
+      --  Same key text: an equivalence by construction, for the formal vector.
       function Entry_Equal (Left, Right : Entry_Type) return Boolean
-      is (Aclida.UTF_8_Storage."=" (Left.Key, Right.Key));
+      is (Aclida.UTF_8_Storage.Value (Left.Key) = Aclida.UTF_8_Storage.Value (Right.Key));
 
    end Hook_Context_Entries;
 
