@@ -369,7 +369,10 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   lancé. Runner ci-local-fast 4845ab4a sur 0e057d68 en cours (CI non concernée par pre-review).
 - Fix codeur 327008e1 (archivé) → 2b46b363 : F1/F2 CONFIRMED (introduits par b4cf0b71) ; autotests en prérequis
   `PRE_REVIEW_SELFTESTS ?= test-ci-plan test-run-local-stage` ; fixture passe PRE_REVIEW_SELFTESTS= ; recettes `@` ;
-  test_pre_review 159/159. Terra r2 à lancer.
+  test_pre_review 159/159. Terra r2 b8784d80 : DO NOT SHIP (refus = 2) F1 P1 `?=` → l'environnement peut sauter les
+  autotests (gates ne filtrent que PRE_REVIEW_ALLOW) ; F2 P2 sortie verbeuse / entrelacée sous -j. Escalade Sonnet 5.5
+  neuf (fix r2). Sonnet 2a81d88d (archivé) → e4ae72de : `=` (seule la ligne de commande écrase), macro
+  run_quiet_selftest (résumé au succès, journal + RC à l'échec) ; test_pre_review 159 ; preuves env vs CLI. Terra r3.
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
