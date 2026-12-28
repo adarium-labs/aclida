@@ -9,9 +9,10 @@
 --  Seam from the CLI to Aclida.Terminal (ADR-0045, utf8-string-type U4-T, decision O-U4-1).
 --
 --  @description
---  Aclida.Terminal takes and returns Aclida.UTF_8.UTF_8_String, as does the CLI
---  (sub-lot U5e). This private package re-exports the terminal names, so the call
---  sites keep their prefix; Plain, Styled and Render_To_Text are renamings.
+--  Aclida.Terminal takes and returns Aclida.UTF_8.UTF_8_String. The terminal seam
+--  and its migrated CLI call sites (sub-lot U5e) use the same type. This private
+--  package re-exports the terminal names, so the call sites keep their prefix;
+--  Plain, Styled and Render_To_Text are renamings.
 --
 --  The terminal type names are subtypes of the Aclida.Terminal types, so a
 --  Terminal or Terminal_Buffer of this package is the same type in the public
