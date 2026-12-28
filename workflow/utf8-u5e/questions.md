@@ -89,3 +89,59 @@ No_Raised_Text + Value (composant Chain.Raised_Message). Recommandé A/A (garder
 **A-U5e-9.1 (humain via parent, 2026-12-27) : A.** Hooks.Callback_Text + Value approuvés (extension d'A-U5e-5 à Hooks).
 **A-U5e-9.2 (humain via parent, 2026-12-27) : A.** Middleware_Chain.Raised_Text + No_Raised_Text + Value approuvés
 (porteur privé, Chain reste public). Test non-ASCII de Raised_Text à ajouter AVANT le gate VPS d'E2.
+
+## Q-U5e-10 (orchestrateur, 2026-12-27) — contrats publics de la réparation de preuve E1
+(1) posts Empty_Vector/Append de Aclida.Containers.String_Vectors (A accepter) ; (2) Pre 3×Case_Length de
+Derive_Env_Name/Resolve_Effective_Name (A accepter + test à la borne ; B prouver Case_Map ; C baseline). Divergence
+orchestrateur/Astra 88b290e9 sur (2). Envoyée.
+
+**A-U5e-10.1 (humain via parent, 2026-12-27) : A.** Postconditions de String_Vectors (Empty_Vector, Append, Length
+avancée) acceptées ; prouvées au round 3 (prove-diff common/style/cli).
+**A-U5e-10.2 (humain via parent, 2026-12-27) : A.** Borne 3× sur Derive_Env_Name / Resolve_Effective_Name acceptée,
+test à (Natural'Last - 2)/3 et successeur, listée au rapport (Pre publique décidée par l'humain, divergence
+tranchée). Backlog Track 3 : prouver que Case_Map + '-'→'_' préservent la bonne formation, retirer To_Well_Formed,
+revenir à la borne exacte. O-U5e-6/7 : pris acte.
+
+## Q-U5e-11 (orchestrateur, 2026-12-27) — E3 tableaux publics
+(1) Suggestions.String_Array → String_Vectors (4 fonctions) ; (2) Arity.Value_Array supprimé, Value_List privé +
+Truncated_Of ; (3) Delimited_Field en paquet imbriqué Delimited_Fields ; accords permanents P1 (tableau → String_Vectors)
+et P2 (paquet imbriqué pour élément de vecteur du même paquet). Accord Astra 4769ca34. Envoyée.
+
+**A-U5e-11.1 (humain via parent, 2026-12-27) : A pour les trois.** String_Array supprimé → String_Vectors.Vector pour
+les 4 paramètres ; Value_Array supprimé, Value_List privé + Truncated_Of (lecteurs UTF-8, limite 256 et troncature
+inchangées) ; paquet imbriqué visible Delimited_Fields dans Arity.
+**A-U5e-11.2 (P1) : OUI, accord permanent.** Tableau public de String_Type → Aclida.Containers.String_Vectors.Vector
+(entrée ou résultat), type tableau supprimé ; chaque cas au rapport.
+**A-U5e-11.3 (P2) : OUI, accord permanent.** Record à texte rendu privé et élément d'un vecteur formel du même paquet →
+paquet imbriqué visible portant le type (patron A-U5e-8.1), noms conservés ; chaque cas au rapport.
+Hors de ces patrons et de A-U5e-5/7.2 : toujours question.
+
+## Q-U5e-12 (orchestrateur, 2026-12-27) — test de borne de la Pre 3× (A-U5e-10.2)
+Prédicat en partie privée refusé par GNAT (environment.ads:127:13 "Derived_Name_Fits" is undefined) — ma piste était
+fausse. A (recommandée) fonction publique Environment.Derived_Name_Fits appelée par les 2 Pre + test de borne ;
+B renoncer au test de borne. Envoyée.
+
+**A-U5e-12 (humain via parent, 2026-12-27) : A.** Nouvelle fonction publique
+`Aclida.CLI.Environment.Derived_Name_Fits (Mapped_Length, Prefix_Length : Long_Long_Integer) return Boolean`
+(expression function, formule exacte), appelée par les deux Pre ; test à la borne ((Natural'Last - 2)/3 accepté,
+successeur refusé) ; documentée « predicate of the precondition » ; au rapport. Dans le round 3 VPS si prête.
+
+## Q-U5e-13 (orchestrateur, 2026-12-28) — E-U5e-2 : `"="` et Make_Field de Arity.Delimited_Fields
+A (recommandée, accord Astra 878a3d4f) supprimer `"="` (égalité prédéfinie), garder Make_Field + Post round-trip ;
+B garder les deux ; C supprimer les deux. Envoyée au parent (délégation de nuit).
+
+**A-U5e-13 (délégué, consensus orchestrateur + Astra 878a3d4f + parent, 2026-12-28) : A.** Supprimer le `"="`
+explicite de Delimited_Field (commit de correction ; test : égalité texte+position inchangée ; prove-diff au prochain
+round VPS) ; garder Make_Field public + `Post => Value_Of (Make_Field'Result) = Value and then Span_Of
+(Make_Field'Result) = Span`. Rapport : décisions déléguées de nuit ; E-U5e-2 régularisé.
+
+## Q-U5e-14 (orchestrateur, 2026-12-28) — E3 : (1) SPARK_Mode du corps d'Arity (renames-as-body, repli 2 paquets
+imbriqués) ; (2) Pre Raw'Length < Positive'Last sur Split_Delimited (test : preuve + test existant, ou prédicat public).
+Accord Astra 8b1830a1. Envoyée (délégation de nuit).
+
+**A-U5e-14 (délégué, consensus orchestrateur + Astra 8b1830a1 + parent, 2026-12-28).** (1) A : essai renames-as-body
+local ; si GNAT refuse (erreur exacte consignée), repli sur 2 paquets imbriqués visibles Arity_Validation et
+Value_Operations (On hérité, Off par fonction, renommages au niveau d'Arity, noms/profils inchangés), commentaire A-T2-4.
+(2) B : Pre `Split_Delimited_Fits (Raw'Length)` sur Split_Delimited seul ; prédicat PUBLIC Split_Delimited_Fits (Length)
+(expression function, formule exacte) testé à la borne ; À FAIRE RELIRE par l'humain au réveil ; vérifier les 3 appels
+de production (argv borné ; chaînes programmatiques : note au rapport).

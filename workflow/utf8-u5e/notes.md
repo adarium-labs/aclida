@@ -120,6 +120,20 @@ et style se reprouvent d'abord).
 37. (parent 2026-12-27, écart E2b) Chaque packet codeur dit : « tout type/sous-programme public non couvert par une
     décision citée (A-U5e-n, O-U5e-n, accord permanent) → STOP avant commit, rapport ». Mon packet E2b disait « STOP,
     QUESTION » mais pas « avant commit » explicitement pour la partie 1 : formulation à durcir.
+38. (A-U5e-11.2) Tableau public de String_Type → Aclida.Containers.String_Vectors.Vector (entrée ou résultat), type
+    tableau supprimé : accord permanent, au rapport.
+39. (A-U5e-11.3) Record à texte rendu privé, élément d'un vecteur formel du même paquet → paquet imbriqué visible
+    portant le type (patron A-U5e-8.1), noms conservés : accord permanent, au rapport. Hors 35/36/38/39 : question.
+40. (parent, DÉLÉGATION HUMAINE nuit 2026-12-27 → retour humain) Questions humaines (API publique non prévue, contrat
+    public, LLR/HLR) tranchées par consensus : ma position écrite + Astra aveugle + accord parent → « A-U5e-n (délégué,
+    consensus) ». Divergence → attend le réveil, j'avance sur le reste. Restent humains : merge/push, baselines,
+    exemptions, PRE_REVIEW_ALLOW, CONOPS/ADR, suppressions sur hôtes. Rapport § « décisions déléguées de nuit ».
+41. (leçon E3 r1) Chaque packet codeur exige : ne jamais retirer un `SPARK_Mode` d'unité existant ; avant commit,
+    `git diff -U0 | grep -n "SPARK_Mode\|^[-+]package body\|^[-+]package "` sur les fichiers modifiés et justifier toute ligne.
+42. (leçon E2 VPS) Toute pose de SPARK_Mode (KI-052) se vérifie par `gnatprove --mode=check` sur l'unité
+    (légalité seulement, sous flock) AVANT commit ; la compilation GNAT ne suffit pas. (parent) Limité à la crate
+    concernée, `--mode=check` uniquement, jamais de preuve locale ; si > 15 min en local → VPS. Disque VPS ≥ 85 % →
+    prévenir le parent (78 % le 2026-12-28).
 31. (brief U5e) Pas de branche-repère avec worktree VPS sans la signaler ; disque VPS > 85 % → prévenir le parent ;
     rien ne se supprime sur les hôtes sans accord humain (sauf corbeille > 85 %).
 
@@ -131,8 +145,10 @@ et style se reprouvent d'abord).
 - C : commit aca84da4 (codeur 9e9956dd archivé ; build/test 3348/3348/trace/reqs RC 0). Make_Example reste public
   (constructeur vivant : Root_Command.Add_Example, root_command.adb:3433,10250) — hors décision C, pas de question.
   Revue Terra r1 247fd27b SHIPS (archivé). Runner 5e1e38e9 (archivé) : run 0887d839, 1a64196d, prove/prove-diff-cli/coverage RC 0 vérifiés par moi (ssh .rc+.meta). C ORACLE-PASSED. Disque VPS 52 %.
-- E1 : b6baa2cd + fix 3f6be959 ; r2 SHIPS. VPS run 94b110ac (3f6be959) : prove 0, coverage 0 (91.08 %), prove-diff-cli FAIL 19 NEW (environment.adb ×16, parameter_checks via value_providers.ads ×3). Réparation : Sonnet c568b411-a2b6-4722-869f-f0818f58b054 dans worktree utf8-u5e-proof, branche fix/utf8-u5e-e1-proof (depuis 3f6be959), à cherry-pick ; signalé au parent (worktree hôte aclida-fix-utf8-u5e-e1-proof à retirer plus tard, accord humain).
+- E1 : b6baa2cd + 3f6be959 ; r2 SHIPS ; VPS 94b110ac 19 NEW → réparation Sonnet c568b411 (IDLE, worktree utf8-u5e-proof) : 1 NEW restant, round 3 bf981f2c prêt ; A-U5e-10.1/10.2 acceptés ; relancé en LOCAL (test de la Pre à la borne, build style, gmake test), puis round 3 VPS au feu vert parent. Vivants : E3 74e1c3a3 + preuve c568b411 = 2.
 - E2 : e65feb1d..50bea18b. r1 DO NOT SHIP (test Raised_Text), r2 5c1fce41 DO NOT SHIP (tests non-ASCII des autres lecteurs : Outcome, Callback_Text ×5, Hook_Context covers none) → REFUS E2 = 2 → ESCALADE Sonnet d08eb469 (archivé) : bfbf679f, 7 tests non-ASCII (cli 3358). Terra r3 7be4a2a1 SHIPS (archivé). Run VPS E2 détaché cd0be5df11ab43cdb325c47761bc8f31 sur bfbf679f (runner 8c44c7f2 archivé ; à relire par un runner neuf : remote-gate-wait RUN=cd0be5df11ab43cdb325c47761bc8f31). VPS : clôture TG en cours → AUCUN nouveau run avant feu vert parent. Leçon : la règle « test non-ASCII par lecteur public » doit être DANS le packet codeur dès le départ.
+- E3 : cac2deb2 274e2478 59076af1 55d70006 (codeur 74e1c3a3 archivé ; cli 3366 ; 0 String_Type arity/suggestions). Terra r1 4712c385 (archivé) DO NOT SHIP : P1-001 corps Arity sans SPARK_Mode (274e2478 a retiré `with SPARK_Mode`) ; P1-002 index à Positive'Last (code_point_slice, arity). REFUS E3 = 1. Fix Sonnet neuf, worktree utf8-u5e-e3fix, branche fix/utf8-u5e-e3-review (depuis 55d70006), à cherry-pick.
+- E4 : f8ce2cab, d1a7704c (build seul) ; Haiku 634572a9 archivé (s’"’"’arrêtait à chaque étape). Décision orchestrateur : Types.Failure reste String_Type jusqu’"’"’en fin de lot (use String_Types sert aux enfants) → R7. Suite E4b : Sonnet neuf. Fix E3 Sonnet 47809187 archivé (d5605064 sur fix/utf8-u5e-e3-review)  ; A-U5e-14 → fix2 Sonnet a1dd239b-6695-4d2d-88e0-5b9b24fef06b (même worktree e3fix). Vivants : E4b 2958cf67 + fix2 = 2.
 - Docs : 24b35698 (U5f dans migration-plan), 1a64196d (état U5e).
 - Leçon : `gprbuild -j0` tué par OOM → packets avec ACLIDA_CI_BUILD_SWITCHES="-s -m -m2 -j2".
 
@@ -295,3 +311,121 @@ par la bibliothèque/tests seulement (moins de churn) ; sinon A-U5e-7.2 strict. 
 (a) garder Hooks.Callback_Text, approbation humaine (extension A-U5e-5) ; (b) garder Raised_Text, Chain privé
 déborde A-U5e-7.2 (Run/Count mutés, contrats) → approbation humaine. Accord. Q-U5e-9 envoyée.
 - E2 : ajouter test non-ASCII Raised_Text (A-U5e-9.2) avant VPS E2 ; à joindre aux corrections de la revue r1.
+
+## Preuve E1 (Sonnet c568b411, worktree utf8-u5e-proof, branche fix/utf8-u5e-e1-proof)
+9908116d (posts String_Vectors, common), 4af30a40 (Same_Text égalité vecteur), f28a557b, 9c3ab755 (Join isolé),
+bf981f2c (Join Pre Left'Length > 0, non éprouvé). Rounds VPS : r1 3bc6d2a2 (f28a557b) 1 NEW ; r2 9499e4d0
+(9c3ab755) 1 NEW (Join'Result'First = 1). 19 → 1. Round 3 en attente VPS (clôture TG).
+
+## Position Q-U5e-E1c (écrite AVANT l'avis Astra)
+1. Posts ajoutés à Aclida.Containers.String_Vectors.Empty_Vector (Capacity, Length = 0) et Append
+   (Length'Old + 1) : renforcement de contrat public de common, sans effet sur les appelants ; exige prove-diff-common
+   au VPS. Hors A-P-Repr (Post, pas Pre) → question humaine, recommandation : accepter.
+2. Pre de Derive_Env_Name/Resolve_Effective_Name en `3 * Case_Length (…) + Prefix'Length + 1 <= Natural'Last` :
+   représentabilité (borne d'octets) → A-P-Repr si aucun appelant réel touché (prove-diff sans NEW chez les
+   appelants) + test + rapport. Le facteur 3 est un artefact (To_Well_Formed sur un texte déjà bien formé) :
+   acceptable si l'alternative (Post de bonne formation sur Case_Map dans common) coûte une campagne de preuve.
+3. Join (unité locale du corps, privée) Pre Left'Length > 0 : interne → consensus suffit.
+- Parent : la preuve E1 touche libs/common → round 3 VPS = `build-style-dev build-style-release prove prove-diff-common
+  prove-diff-style prove-diff-cli` (règle 5 + CLAUDE.md : style compile common/src avec switches plus stricts).
+  Idem pour TOUT sous-lot qui touche libs/common.
+
+## Avis Astra 88b290e9 (Q-U5e-E1c, aveugle, lu APRÈS ma position) — archivé
+1. posts String_Vectors corrects, publics → humain (accord). 2. Pre 3× : exclut des résultats représentables,
+6 appelants non analysés SPARK → humain (DIVERGENCE avec ma lecture A-P-Repr) ; alternative Case_Map Post = campagne de
+preuve ; test à la borne via un prédicat de longueur. 3. Join local du corps → O-U5e-6. 4. Same_Text → O-U5e-7.
+Q-U5e-10 envoyée.
+- O-U5e-6 : Join (local au corps d'Environment) Pre Left'Length > 0.
+- O-U5e-7 : Same_Text comme égalité du vecteur formel privé de Value_Providers (même sémantique).
+
+## E3 (Haiku 74e1c3a3, IDLE) — cac2deb2 code_point_slice (privé ; To_Wide retiré ; test non-ASCII, covers none :
+llr_8_parse.68 vérifiée par preuve seulement) ; cli 3359. arity + suggestions BLOQUÉS : tableaux publics
+`Suggestions.String_Array` (paramètre Suggest_Command/Suggest_Option) et `Arity.Value_Array` (composant de Value_List).
+
+## Position Q-U5e-E3 (écrite AVANT l'avis Astra)
+String_Array → Aclida.Containers.String_Vectors.Vector (précédent O-U5b-3 : Arguments.String_Type_Array supprimé
+pareil) ; Value_Array → disparaît dans la partie privée de Value_List (A-U5e-7.2). Retrait de types publics hors
+plan explicite → question humaine, + accord permanent demandé (« tableau public de String_Type → String_Vectors »).
+
+## Avis Astra 4769ca34 (Q-U5e-E3, aveugle, lu APRÈS ma position) — archivé
+Accord : String_Array → String_Vectors (4 fonctions : Suggest_Command, Suggest_Option, Errors.Unknown_Command_Error,
+Errors.Unknown_Option_Error) ; O-U5b-3 visait des résultats → confirmation humaine. Value_Array supprimé, tableau fixe
+privé de Stored_String dans Value_List (+ Truncated_Of). Records Suggestion/Arity_Result : A-U5e-7.2. Delimited_Field :
+gel du vecteur du même paquet → paquet imbriqué (patron A-U5e-8.1). Q-U5e-11 envoyée (+ accords permanents P1/P2).
+- Preuve E1 : +ba859c50 (lemmes fantômes Ghost => Static : référence ___ghost non liée en build de test), +912d27a8
+  (test straße → PRÉFIXE_STRASSE, llr_18_env_prefix_binding.4) ; local : style dev/release, build, gmake test RC 0
+  (cli 3351). Test de borne de la Pre : prédicat de longueur en PARTIE PRIVÉE d'Environment (Pre résolue en fin de
+  spec, RM 13.1.1(11)) + Environment.Test_Seam (projet de test) — décision orchestrateur (implémentation, aucune API).
+  Round 3 VPS : 1 round restant sur 4.
+- Ma piste « prédicat en partie privée » : FAUSSE (GNAT : nom indéfini depuis une Pre visible). Q-U5e-12 envoyée.
+- Preuve E1 : +500bb4e1 Derived_Name_Fits (A-U5e-12 ; sa propre Pre AoRTE : Mapped_Length in 0 .. LLI'Last/4,
+  Prefix_Length in 0 .. Natural'Last — appelants conformes, Case_Length <= 12 × longueur ; à lister au rapport),
+  +7c6f426c test de borne (llr_18_env_prefix_binding.4). Local RC 0 (cli 3352, style dev/release). Tête 7c6f426c.
+  PRÊT pour le round 3 VPS (dernier sur 4 ; codeur c568b411 ARCHIVÉ, relancer NEUF au signal VPS, packet autonome) :
+  build-style-dev build-style-release prove prove-diff-common prove-diff-style prove-diff-cli.
+
+## E3 suite — 274e2478 (arity, suggestions, Delimited_Fields ; 22 fichiers ; cli 3362). Écart E-U5e-2 : `"="` public
+sur Arity.Delimited_Fields.Delimited_Field commité sans décision (le codeur l'a signalé). Make_Field public
+(constructeur ; le corps d'Arity ne voit pas la partie privée du paquet imbriqué). Restes : String_Type dans
+Describe_Text / messages de Validate_Arity ; tests non-ASCII manquants pour Arity_Result.Error_Message_Of et
+Errors.Unknown_*_Error.
+
+## Position Q-U5e-E3b (écrite AVANT l'avis Astra)
+`"="` et Make_Field : nécessités techniques du patron paquet imbriqué (A-U5e-8.1 comportait Make_Entry + égalité ;
+A-U5e-11.3 l'étend) — accepter, à valider par délégation de nuit (consensus + parent). Si une égalité/constructeur
+visible peut être évité (ex. égalité privée passée au générique, constructeur dans la partie privée de Arity via
+une unité enfant) à coût faible, le préférer.
+
+## Avis Astra 878a3d4f (Q-U5e-E3b, aveugle, lu APRÈS ma position) — archivé
+`"="` explicite inutile (égalité prédéfinie du type privé non limité : texte via égalité primitive de Stored_String +
+span) → supprimer ; Make_Field nécessaire (le corps d'Arity ne voit pas la partie privée imbriquée), garder avec
+Post round-trip, décision requise. Concorde avec ma position. Q-U5e-13 envoyée (délégation de nuit).
+
+## Fix E3 (Sonnet 47809187) — d5605064 (branche fix/utf8-u5e-e3-review) : P1-002 partiellement confirmé (index de tranche
+à Positive'Last corrigés ; Number+1, Octet+Width réfutés : bornés par Length), tests bornes hautes (covers none).
+cli 3368. P1-001 CONFIRMÉ mais BLOQUÉ : `with SPARK_Mode` sur le corps d'Arity → GNAT « incorrect application of
+SPARK_Mode » (arity.adb:126 ; Validate_Arity Off à arity.ads:172) pour les fonctions Off renvoyant les types devenus
+privés (Arity_Result, Delimited_Split) = défaut GNAT 16.1 A-T2-4 (comme Execute_Command, A-U5e-8.2). Reste AoRTE :
+champ vide final après un délimiteur au code point Positive'Last → Field_Span.First = Positive'Last + 1 non représentable.
+
+## Position Q-U5e-E3c (écrite AVANT l'avis Astra)
+(1) Même contournement qu'A-U5e-8.2 : les fonctions Off concernées dans un paquet imbriqué visible (On hérité, Off
+gardé sur chaque fonction) réexportées par renames ; corps d'Arity rétabli `with SPARK_Mode`. Nouveau nom de paquet
+public → décision (consensus de nuit). (2) Reste AoRTE : Pre de représentabilité `Text'Length < Natural'Last` (ou
+équivalent sur le nombre de code points) sur les découpeurs publics → A-P-Repr (consensus + Codex, test, rapport),
+appelants à vérifier.
+
+## Avis Astra 8b1830a1 (Q-U5e-E3c, aveugle, lu APRÈS ma position) — archivé
+(1) essayer renames-as-body local au corps (aucune entité publique) ; repli : 2 paquets imbriqués Arity_Validation
+(Validate_Arity) et Value_Operations (Validate_Value_List, Parse_And_Validate, Split_Delimited). Accord sur le repli.
+(2) atteignable (arity.adb:603) ; Pre `Raw'Length < Positive'Last` sur Split_Delimited seul ; test de borne exécutable
+impossible sans prédicat public. Q-U5e-14 envoyée (consensus de nuit).
+
+## VPS E2 — run cd0be5df (bfbf679f) lu par moi (ssh .rc/.meta/logs), 2026-12-28 après la clôture TG (b05a7d19)
+prove RC 1, prove-diff-cli RC 1 (108 now = 20 errors + 88 unproved ; 66 baseline ; 42 NEW : environment.adb 16
+[connus, corrigés sur fix/utf8-u5e-e1-proof], hooks.adb 20 ERREURS SPARK, parameter_checks 6 [3 value_providers
+connus + 3 instanciation hook_types.ads : égalité du vecteur de Hook_Context_Entry]), coverage RC 2 (hooks.adb
+violations non exemptées 0 → 1). Disque VPS 78 %.
+- Cause des 20 erreurs : commit KI-052 5b5e4600 (corps Hooks On) ILLÉGAL pour GNATprove : appels à
+  Default_Hook_Error_Message, Invoke_Hook_Entry, Raised_Hook_Message (Off) et à Rejection_Text (fonction à sorties
+  globales), hooks.adb:396,412,416,424… Le codeur n'avait vérifié que la compilation GNAT.
+- DÉCISION orchestrateur (exécution, pas d'API) : `git revert 5b5e4600` ; Hooks reste dans la liste KI-052 (Track 3,
+  frontière de callbacks ADR-0042) → rapport. LEÇON (règle 42) : toute pose de SPARK_Mode KI-052 se vérifie par
+  `gnatprove --mode=check` (légalité, pas de preuve) sur l'unité AVANT commit.
+- E2 fix à faire : revert 5b5e4600 ; égalité du vecteur Hook_Context_Vectors (patron E1 4af30a40 Same_Text /
+  équivalence) ; couverture hooks.adb (violation nouvelle à identifier : ssh coverage.log / reports).
+- Séquence (plafond 2 agents, 1 run lourd) : fin fix2 E3 → runner/Sonnet E1 round 3 (branche fix/utf8-u5e-e1-proof) ;
+  fin E4b → codeur E2 fix (worktree principal) ; puis cherry-picks (e1-proof, e3-review) et un run complet.
+- Fix E3 terminé (branche fix/utf8-u5e-e3-review) : d5605064 (index), 599dc085 (corps Arity On, repli 1b : paquets
+  imbriqués Arity_Validation / Value_Operations ; renames-as-body refusé : arity.adb:287,619,658,674 « incorrect
+  application of SPARK_Mode » + 665:86 E0015 ; gnatprove --mode=check 0 erreur), 59a3b2e1 (Split_Delimited_Fits public
+  + Pre ; appels de production Arguments.adb:780, Root_Command.adb:4679,6034 = argv, bornés ARG_MAX) ; cli 3369. Codeur
+  a1dd239b archivé. Revue Terra r2 d'E3 après cherry-pick.
+- E1 round 3 : Sonnet neuf (VPS, dernier round). Vivants : E4b 2958cf67 + E1 r3 = 2.
+
+## E4b (Sonnet 2958cf67, archivé) — 9c7c6aea (validation), 6f086b4c (prerequisites), f9bcd47a (types constrained),
+b6fbe79f (KI-052 Numeric_Conversions On ; légalité vérifiée sur copie non générique seulement → VPS), 4e52224e +
+revert f072038c (KI-052 corps Validation : GNAT A-T2-4 Validate_All). Concrete_Effects KI-052 non posé (gnatprove
+E0003 freezing ×7). Aucune signature publique changée. cli 3366. Restes : Error_Text (String_Type, via Text_Seam) →
+E5 ; Constrained.Modular Raised_By String_Types → E5/R7. Défaut latent signalé : Constrained.Strings préfixe/suffixe
+indexés en octets avec longueur en code points (non ASCII) → rapport/revue.
