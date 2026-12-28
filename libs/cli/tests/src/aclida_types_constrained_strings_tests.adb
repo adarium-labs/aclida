@@ -13,6 +13,7 @@ with Ada.Unchecked_Deallocation;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Value_State;
@@ -52,6 +53,25 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
    package String_Args2 is new Aclida.CLI.Types.Constrained.Strings;
+
+   --  Image_Of is unconstrained, so it may return text that starts at Positive'Last; the built-in 'Image never does.
+   function Lone_Blank_At_Top (V : Integer) return Wide_Wide_String is
+      pragma Unreferenced (V);
+      Buffer : constant Wide_Wide_String (Positive'Last .. Positive'Last) := (others => ' ');
+   begin
+      return Buffer;
+   end Lone_Blank_At_Top;
+
+   function Blank_Digit_At_Top (V : Integer) return Wide_Wide_String is
+      pragma Unreferenced (V);
+      Buffer : constant Wide_Wide_String (Positive'Last - 1 .. Positive'Last) := (' ', '7');
+   begin
+      return Buffer;
+   end Blank_Digit_At_Top;
+
+   package Lone_Blank_Numeric is new Aclida.CLI.Types.Numeric_Conversions (T => Integer, Image_Of => Lone_Blank_At_Top);
+   package Blank_Digit_Numeric is new
+     Aclida.CLI.Types.Numeric_Conversions (T => Integer, Image_Of => Blank_Digit_At_Top);
 
    ---------------------------------------------------------------------------
    --  Evaluation Helpers
@@ -896,6 +916,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Require_Suffix_Non_ASCII_Full_Match_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Prefix_Full_Match_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Prefix_Longer_Than_Value_Rejects (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Numeric_Lone_Blank_At_Top_Image (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Numeric_Blank_Digit_At_Top_Image (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Suffix_Non_ASCII_Rejects_Inner (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Prefix_Mixed_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Suffix_Mixed_Rejects_Wrong_Last (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -1098,6 +1120,14 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (T,
          (Test_Require_Prefix_Longer_Than_Value_Rejects'Access,
           AUnit.Format ("Require_Prefix: prefix longer than the value is rejected")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Numeric_Lone_Blank_At_Top_Image'Access,
+          AUnit.Format ("Numeric image: lone blank at Positive'Last trims to empty")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Numeric_Blank_Digit_At_Top_Image'Access,
+          AUnit.Format ("Numeric image: blank then digit at the top indices trims to the digit")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Require_Prefix_Ascii_On_Non_ASCII_Accepts'Access,
@@ -1932,6 +1962,22 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Aclida_Value_Support.Add_Accepted (Arg.all, "ab");
       Assert (Validation_Fails (Arg), "'ab' must fail Require_Prefix('abc')");
    end Test_Require_Prefix_Longer_Than_Value_Rejects;
+
+   --  The numeric adapter's trimming of a leading blank at the top index: the constrained-type bodies never produce
+   --  such an image, but the generic's unconstrained formal accepts it.
+   procedure Test_Numeric_Lone_Blank_At_Top_Image (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, the numeric image adapter is an internal helper that no LLR states (U5e-E4-FIX)
+      pragma Unreferenced (T);
+   begin
+      Assert (Lone_Blank_Numeric.Image (0) = "", "a lone blank image at Positive'Last trims to the empty text");
+   end Test_Numeric_Lone_Blank_At_Top_Image;
+
+   procedure Test_Numeric_Blank_Digit_At_Top_Image (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, the numeric image adapter is an internal helper that no LLR states (U5e-E4-FIX)
+      pragma Unreferenced (T);
+   begin
+      Assert (Blank_Digit_Numeric.Image (7) = "7", "a blank then a digit at the top indices trims to the digit");
+   end Test_Numeric_Blank_Digit_At_Top_Image;
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Prefix_Ascii_On_Non_ASCII_Accepts (T : in out AUnit.Test_Cases.Test_Case'Class) is

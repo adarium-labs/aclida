@@ -20,8 +20,14 @@ is
 
    function Image (V : T) return Aclida.UTF_8.UTF_8_String is
       Img     : constant Wide_Wide_String := Image_Of (V);
+      --  A lone blank is trimmed to the empty text before Img'First + 1 is formed: with Img'First = Positive'Last that
+      --  successor does not exist. Otherwise Img has a successor of Img'First within Img'Last.
       Trimmed : constant Wide_Wide_String :=
-        (if Img'Length > 0 and then Img (Img'First) = ' ' then Img (Img'First + 1 .. Img'Last) else Img);
+        (if Img'Length > 1 and then Img (Img'First) = ' '
+         then Img (Img'First + 1 .. Img'Last)
+         elsif Img'Length = 1 and then Img (Img'First) = ' '
+         then ""
+         else Img);
       Text    : constant String := Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (Trimmed);
    begin
       --  An image is ASCII and at most T'Width long: Message_Text returns it unchanged (never above the limit).
