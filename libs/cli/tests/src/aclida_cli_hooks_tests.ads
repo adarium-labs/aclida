@@ -306,6 +306,9 @@ package Aclida_CLI_Hooks_Tests is
    --  but prints nothing (no message)
    procedure Test_Hook_Rejection_Short_Circuit_No_Message (T : in out Hooks_Test);
 
+   --  A hook that wrote an empty error supplied no message: the default text of the point is shown
+   procedure Test_Short_Circuit_Empty_Hook_Message_Prints_Generic (T : in out Hooks_Test);
+
    --  A Short_Circuit at On_Pre_Handler is unchanged: the run proceeds
    procedure Test_Hook_Short_Circuit_Pre_Handler_Proceeds (T : in out Hooks_Test);
 

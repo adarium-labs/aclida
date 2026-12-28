@@ -389,6 +389,16 @@ package body Aclida_CLI_Hooks_Tests is
       Result := Hks.Hook_Types.Hook_Short_Circuit;
    end Short_Circuit_With_Message_Hook;
 
+   --  A terminating Short_Circuit whose hook wrote an empty error: the write count moves, the message is empty.
+   procedure Short_Circuit_With_Empty_Message_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Ctx.Set_Error (Context, To_String_Type (""));
+      Result := Hks.Hook_Types.Hook_Short_Circuit;
+   end Short_Circuit_With_Empty_Message_Hook;
+
    --  T3: reads what an On_Parse_Error / On_Command_Not_Found hook can see.
    Error_Hook_Diagnostic      : String_Type := Empty_String;
    Error_Hook_Argument_Vector : String_Type := Empty_String;
@@ -2294,6 +2304,24 @@ package body Aclida_CLI_Hooks_Tests is
       end;
    end Test_Short_Circuit_Post_Parse_Prints_Hook_Message;
 
+   --  A hook that wrote an empty error supplied no message: the default text of the point is shown.
+   procedure Test_Short_Circuit_Empty_Hook_Message_Prints_Generic (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.4 llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Short_Circuit_With_Empty_Message_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Hook_Rejected, "a Post_Parse Short_Circuit exits 4, got" & Run.Code'Image);
+         Assert
+           (Stderr_Contains (Run.Stderr, "a hook stopped the run at On_Post_Parse"),
+            "an empty hook message falls back to the generic text naming the point");
+      end;
+   end Test_Short_Circuit_Empty_Hook_Message_Prints_Generic;
+
    --  Q11-a: the same rule at On_Validation_Success.
    procedure Test_Short_Circuit_Validation_Success_Prints_Generic (T : in out Hooks_Test) is
       --@covers llr_3_hooks.2 llr_3_hooks.4 llr_3_hooks.14
@@ -3005,6 +3033,10 @@ package body Aclida_CLI_Hooks_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Hook_Rejection_Short_Circuit_No_Message", Test_Hook_Rejection_Short_Circuit_No_Message'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Short_Circuit_Empty_Hook_Message_Prints_Generic",
+            Test_Short_Circuit_Empty_Hook_Message_Prints_Generic'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Hook_Short_Circuit_Pre_Handler_Proceeds", Test_Hook_Short_Circuit_Pre_Handler_Proceeds'Access));
