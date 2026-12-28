@@ -10,10 +10,9 @@
 --    @relation(FUNC-VAL-015)
 --    @relation(FUNC-DIAG-007)
 
-with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;
-
-with String_Types; use String_Types;
+with Aclida.Errors;
+with Aclida.UTF_8;
 
 package body Aclida.CLI.Rule_Witnesses is
 
@@ -33,9 +32,11 @@ package body Aclida.CLI.Rule_Witnesses is
    --  Invariant (Evaluate_With_Witnesses returns before this call): Cond and
    --  Eff are both non-null, so the condition and the effect are described
    --  directly, with no null fallback.
-   function Generate_Auto_Message (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref) return String_Type is
-      Cond_Desc : constant String_Type := To_String_Type (Cond.To_String);
-      Eff_Desc  : constant String_Type := To_String_Type (Eff.To_String);
+   function Generate_Auto_Message
+     (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref) return Aclida.UTF_8.UTF_8_String
+   is
+      Cond_Desc : constant Aclida.UTF_8.UTF_8_String := Cond.To_String;
+      Eff_Desc  : constant Aclida.UTF_8.UTF_8_String := Eff.To_String;
    begin
       --  Generate a message based on the condition and effect.
       --  Format: "Effect_Description when Condition_Description"
@@ -45,31 +46,25 @@ package body Aclida.CLI.Rule_Witnesses is
       --  INTERNAL sentinel compared here by exact bytes — it is compared,
       --  never rendered, and must NOT be translated (otherwise this
       --  sentinel match silently breaks).
-      if Eff_Desc = To_String_Type ("unconditional failure") then
+      if Eff_Desc = "unconditional failure" then
          --  I18N-LOCALIZATION (§4.6.Q, ctxt "error", D4 identity).
          return
-           String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "this combination is not allowed: {0}",
-                 Ctxt    => "error",
-                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Cond_Desc))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type ("this combination is not allowed: ") & Cond_Desc)));
+           I18n_Calls.Tr_Template
+             (Msgid   => "this combination is not allowed: {0}",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Cond_Desc)],
+              Default => "this combination is not allowed: " & Cond_Desc);
       end if;
 
       --  General case: describe what's required and when.
       --  I18N-LOCALIZATION (§4.6.Q, D4): the "when" join is routed as one
       --  template carrying the two already-translated descriptions.
       return
-        String_Types.To_String_Type
-          (I18n_Calls.Tr_Template
-             (Msgid   => "{0} when {1}",
-              Ctxt    => "error",
-              Params  =>
-                [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Eff_Desc)),
-                 I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Cond_Desc))],
-              Default => Aclida.CLI.Text_Seam.Message_Text_Of (Eff_Desc & To_String_Type (" when ") & Cond_Desc)));
+        I18n_Calls.Tr_Template
+          (Msgid   => "{0} when {1}",
+           Ctxt    => "error",
+           Params  => [I18n_Calls.To_Param (Eff_Desc), I18n_Calls.To_Param (Cond_Desc)],
+           Default => Eff_Desc & " when " & Cond_Desc);
    end Generate_Auto_Message;
 
    ---------------------------------------------------------------------------
@@ -135,9 +130,10 @@ package body Aclida.CLI.Rule_Witnesses is
             --  not Is_Success), so Get_Error is always defined.
             declare
                use Single_Results;
-               Effect_Error : constant String_Type := Aclida.CLI.Text_Seam.Error_Text (Get_Error (Effect_Result));
+               Effect_Error : constant Aclida.UTF_8.UTF_8_String :=
+                 Aclida.Errors.Get_Message (Get_Error (Effect_Result));
             begin
-               if Length (Effect_Error) > 0 then
+               if Effect_Error'Length > 0 then
                   --  Effect generated its own message - use it,
                   --  enhanced with condition context.
                   --  I18N-LOCALIZATION (§4.6.Q, D4): the " when …" suffix
@@ -145,27 +141,16 @@ package body Aclida.CLI.Rule_Witnesses is
                   --  description.
                   return
                     Validation_Failure
-                      (Aclida.CLI.Text_Seam.Message_Text_Of
-                         (String_Types.To_String_Type
-                            (I18n_Calls.Tr_Template
-                               (Msgid   => "{0} when {1}",
-                                Ctxt    => "error",
-                                Params  =>
-                                  [I18n_Calls.To_Param
-                                     (Aclida.CLI.I18n.Call_Sites.Opaque
-                                        (Aclida.CLI.Text_Seam.Message_Text_Of (Effect_Error))),
-                                   I18n_Calls.To_Param
-                                     (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (R.Condition.To_String)))],
-                                Default =>
-                                  Aclida.CLI.Text_Seam.Message_Text_Of
-                                    (Effect_Error
-                                     & To_String_Type (" when ")
-                                     & To_String_Type (R.Condition.To_String))))));
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "{0} when {1}",
+                          Ctxt    => "error",
+                          Params  =>
+                            [I18n_Calls.To_Param (Aclida.CLI.I18n.Call_Sites.Opaque (Effect_Error)),
+                             I18n_Calls.To_Param (R.Condition.To_String)],
+                          Default => Effect_Error & " when " & R.Condition.To_String));
                else
                   --  Generate message from condition and effect
-                  return
-                    Validation_Failure
-                      (Aclida.CLI.Text_Seam.Message_Text_Of (Generate_Auto_Message (R.Condition, R.Effect)));
+                  return Validation_Failure (Generate_Auto_Message (R.Condition, R.Effect));
                end if;
             end;
          end if;
