@@ -578,6 +578,20 @@ package body Aclida_CLI_Prerequisites_Tests is
          raise;
    end Test_Directory_Prerequisite_Checks_Directory;
 
+   --  An empty path names no file and no directory: both prerequisites fail for it.
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Filesystem_Prerequisite_Empty_Path_Fails (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.2
+      pragma Unreferenced (T);
+      Result : Pri.Evaluation_Result;
+   begin
+      Evaluate_Single (Pri.Require_File (""), Result);
+      Assert (not Pri.Is_Satisfied (Result), "an empty path shall not satisfy the file prerequisite");
+
+      Evaluate_Single (Pri.Require_Directory (""), Result);
+      Assert (not Pri.Is_Satisfied (Result), "an empty path shall not satisfy the directory prerequisite");
+   end Test_Filesystem_Prerequisite_Empty_Path_Fails;
+
    --  Environment prerequisites: an unset variable fails with the default message;
    --  a variable that is set holds for presence and for equality with its value.
    --  @relation(FUNC-CMD-018)
@@ -1464,6 +1478,9 @@ package body Aclida_CLI_Prerequisites_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Directory_Prerequisite_Checks_Directory", Test_Directory_Prerequisite_Checks_Directory'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Filesystem_Prerequisite_Empty_Path_Fails", Test_Filesystem_Prerequisite_Empty_Path_Fails'Access));
       S.Add_Test
         (Caller.Create ("Test_Environment_Prerequisites_Evaluated", Test_Environment_Prerequisites_Evaluated'Access));
       S.Add_Test
