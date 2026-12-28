@@ -14,7 +14,6 @@ with Ada.Containers.Indefinite_Vectors;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.UTF_8.Case_Mapping;
 with Aclida.UTF_8.Simple_Case;
-with String_Types;
 with Aclida.Defaults;
 with Aclida.Style;
 with Umwi;
@@ -22,8 +21,6 @@ with Umwi;
 with Aclida.CLI.Terminal_Seam;
 
 package body Aclida.CLI.Diagnostics.Rendering is
-
-   use String_Types;
 
    package Term renames Aclida.CLI.Terminal_Seam;
    package Calls renames Aclida.CLI.I18n.Call_Sites;
@@ -35,8 +32,6 @@ package body Aclida.CLI.Diagnostics.Rendering is
    subtype WWC is Wide_Wide_Character;
 
    ELLIPSIS : constant WWC := WWC'Val (16#2026#);
-
-   function Cat (Left, Right : String_Type) return String_Type renames String_Types."&";
 
    --  The code points of a UTF-8 text: one Wide_Wide_Character per scalar
    --  value (the input is well formed, so every sequence is canonical).
@@ -222,8 +217,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
 
    type Placed_Array is array (Positive range <>) of Placed;
 
-   --  The rendered text of a translated text, as the String_Type the renderer works on
-   --  (the same octets, A-U5c: the renderer keeps its String_Type helpers).
+   --  The rendered text of a translated text.
    function Label_Text (Item : Translated_Text) return Aclida.UTF_8.UTF_8_String
    is (Aclida.CLI.I18n.Text (Item));
 
@@ -356,7 +350,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
    --  "  | " & the row, trailing blanks removed, one styled run per style.
    function Row_Buffer (R : Row; Severity : Severity_Level) return Term.Terminal_Buffer is
       Last   : Natural := 0;
-      Result : Term.Terminal_Buffer := Term.Plain (To_String_Type ("  | "));
+      Result : Term.Terminal_Buffer := Term.Plain ("  | ");
       Pos    : Positive := R'First;
    begin
       for K in R'Range loop
@@ -365,7 +359,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
          end if;
       end loop;
       if Last = 0 then
-         return Term.Append_Newline (Term.Plain (To_String_Type ("  |")));
+         return Term.Append_Newline (Term.Plain ("  |"));
       end if;
 
       while Pos <= Last loop
@@ -377,23 +371,25 @@ package body Aclida.CLI.Diagnostics.Rendering is
                Stop := Stop + 1;
             end loop;
             declare
-               Run  : WWS (1 .. Stop - Pos + 1);
-               Text : String_Type;
+               Run : WWS (1 .. Stop - Pos + 1);
             begin
                for K in Run'Range loop
                   Run (K) := R (Pos + K - 1).C;
                end loop;
-               Text := From_Wide_Wide_String (Run);
-               case Style is
-                  when Plain_Cell     =>
-                     Result := Result & Term.Plain (Text);
+               declare
+                  Text : constant Aclida.UTF_8.UTF_8_String := Encode (Run);
+               begin
+                  case Style is
+                     when Plain_Cell     =>
+                        Result := Result & Term.Plain (Text);
 
-                  when Primary_Cell   =>
-                     Result := Result & Term.Styled (Severity_Style (Severity), Text);
+                     when Primary_Cell   =>
+                        Result := Result & Term.Styled (Severity_Style (Severity), Text);
 
-                  when Secondary_Cell =>
-                     Result := Result & Term.Styled (Secondary_Style, Text);
-               end case;
+                     when Secondary_Cell =>
+                        Result := Result & Term.Styled (Secondary_Style, Text);
+                  end case;
+               end;
             end;
             Pos := Stop + 1;
          end;
@@ -642,7 +638,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
                J := J + 1;
             end loop;
             declare
-               Piece : constant String_Type := From_Wide_Wide_String (W (I .. J));
+               Piece : constant Aclida.UTF_8.UTF_8_String := Encode (W (I .. J));
             begin
                if Marks (I) = No_Mark and then not Bold then
                   Result := Result & Term.Plain (Piece);
@@ -657,11 +653,12 @@ package body Aclida.CLI.Diagnostics.Rendering is
    end Highlighted;
 
    function Line_Of
-     (D : Diagnostic; Argv_Wide : Wide_Tokens; Word : String_Type; Text : Translated_Text) return Term.Terminal_Buffer
+     (D : Diagnostic; Argv_Wide : Wide_Tokens; Word : Aclida.UTF_8.UTF_8_String; Text : Translated_Text)
+      return Term.Terminal_Buffer
    is (Term.Append_Newline
-         (Term.Plain (To_String_Type ("  = "))
+         (Term.Plain ("  = ")
           & Term.Styled (Bold_Style, Word)
-          & Term.Plain (To_String_Type (": "))
+          & Term.Plain (": ")
           & Highlighted (D, Argv_Wide, Label_Text (Text), Bold => False)));
 
    --  The command-line rows of D.  Dropped receives the notes of the
@@ -748,11 +745,11 @@ package body Aclida.CLI.Diagnostics.Rendering is
          All_Keep : constant Bool_Array (0 .. N - 1) := [others => True];
          Starts_0 : Col_Array (0 .. N - 1);
          Line_0   : constant WWS := Build_Line (Q, All_Keep, Starts_0);
-         Header   : constant Term.Terminal_Buffer := Term.Append_Newline (Term.Plain (To_String_Type ("  |")));
+         Header   : constant Term.Terminal_Buffer := Term.Append_Newline (Term.Plain ("  |"));
 
          function Rows (Line : WWS; Placed_Spans : Placed_Array) return Term.Terminal_Buffer
          is (Header
-             & Term.Append_Newline (Term.Plain (Cat (To_String_Type ("  | "), From_Wide_Wide_String (Line))))
+             & Term.Append_Newline (Term.Plain ("  | " & Encode (Line)))
              & Marker_Rows (Placed_Spans, Severity (D)));
       begin
          Place (Spans, Starts_0);
@@ -872,10 +869,10 @@ package body Aclida.CLI.Diagnostics.Rendering is
 
    function Render (D : Diagnostic; Width : Positive := Termicap.Dimensions.DEFAULT_COLUMNS) return Term.Terminal_Buffer
    is
-      Word      : constant String_Type :=
+      Word      : constant Aclida.UTF_8.UTF_8_String :=
         (case Severity (D) is
-           when Error   => To_String_Type (Calls.Tr ("error", "severity")),
-           when Warning => To_String_Type (Calls.Tr ("warning", "severity")));
+           when Error   => Calls.Tr ("error", "severity"),
+           when Warning => Calls.Tr ("warning", "severity"));
       --  The argv tokens of D, each converted once for this rendering.
       Argv_Wide : constant Wide_Tokens := Wide_Argv (D);
       Result    : Term.Terminal_Buffer :=
@@ -889,13 +886,13 @@ package body Aclida.CLI.Diagnostics.Rendering is
       end if;
 
       for K in 1 .. Help_Count (D) loop
-         Result := Result & Line_Of (D, Argv_Wide, To_String_Type (Calls.Tr ("help", "severity")), Help_At (D, K));
+         Result := Result & Line_Of (D, Argv_Wide, Calls.Tr ("help", "severity"), Help_At (D, K));
       end loop;
       for K in 1 .. Note_Count (D) loop
-         Result := Result & Line_Of (D, Argv_Wide, To_String_Type (Calls.Tr ("note", "severity")), Note_At (D, K));
+         Result := Result & Line_Of (D, Argv_Wide, Calls.Tr ("note", "severity"), Note_At (D, K));
       end loop;
       for T of Dropped loop
-         Result := Result & Line_Of (D, Argv_Wide, To_String_Type (Calls.Tr ("note", "severity")), T);
+         Result := Result & Line_Of (D, Argv_Wide, Calls.Tr ("note", "severity"), T);
       end loop;
       return Result;
    end Render;

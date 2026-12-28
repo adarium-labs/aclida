@@ -192,16 +192,25 @@ package body Aclida.CLI.Ingress_Tests is
       Ill_Formed  : constant String := Character'Val (16#C3#) & "(";
       Replacement : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
       Cafe        : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      --  "café ✓": C3 A9 20 E2 9C 93.
+      Cafe_Check  : constant String :=
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & ' '
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
       Bad         : constant String_Type := To_String_Type (Ill_Formed);
       Good        : constant String_Type := To_String_Type (Cafe);
    begin
-      Assert (Seam.To_Text (Bad) = Replacement & "(", "seam: C3 28 becomes U+FFFD then (");
       Assert (Term.To_Text (Bad) = Replacement & "(", "facade: C3 28 becomes U+FFFD then (");
-      Assert (Aclida.Terminal.Text (Seam.Plain (Bad)) = Replacement & "(", "seam Plain: the text is substituted");
       Assert
-        (Aclida.Terminal.Text (Seam.Styled (Aclida.Style.Default_Style, Good)) = Cafe,
-         "seam Styled keeps a valid text");
-      Assert (Seam.To_Text (Good) = Cafe and then Term.To_Text (Good) = Cafe, "a valid multi-octet text is kept");
+        (Aclida.Terminal.Text (Seam.Plain (Cafe_Check)) = Cafe_Check, "seam Plain: non-ASCII text octet for octet");
+      Assert
+        (Aclida.Terminal.Text (Seam.Styled (Aclida.Style.Default_Style, Cafe_Check)) = Cafe_Check,
+         "seam Styled: non-ASCII text octet for octet");
+      Assert (Term.To_Text (Good) = Cafe, "a valid multi-octet text is kept");
    end Test_Terminal_Seam_To_Text;
 
    --  Make_Error (String_Type) with the production limit: a short message, well formed or not.

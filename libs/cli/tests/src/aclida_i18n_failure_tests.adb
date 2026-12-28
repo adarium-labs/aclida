@@ -664,6 +664,27 @@ package body Aclida_I18n_Failure_Tests is
       Check ("hunter", False);
    end Test_Quoted_Folded_And_Joined_Values_Are_Masked;
 
+   --  A non-ASCII sensitive value is masked in an opaque text, and a non-ASCII text without it comes
+   --  back octet for octet (UTF-8 round trip of Redact_Text through Opaque).
+   procedure Test_Opaque_Text_Keeps_Non_ASCII_Octets (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      --  "café ✓": C3 A9 20 E2 9C 93.
+      Cafe_Check : constant String :=
+        "caf" & Character'Val (16#C3#) & Character'Val (16#A9#) & ' ' & Character'Val (16#E2#)
+        & Character'Val (16#9C#) & Character'Val (16#93#);
+   begin
+      Reset;
+      Assert (Sites.Opaque (Cafe_Check) = Cafe_Check, "no value registered: the octets are unchanged");
+      Seam.Add_Sensitive_Value (To_String_Type (Cafe_Check));
+      Assert (Sites.Opaque (Cafe_Check) = "<redacted>", "the whole value is masked");
+      Assert (Sites.Opaque ("a " & Cafe_Check & " b") = "a <redacted> b", "the value inside a text is masked");
+      Assert
+        (Sites.Opaque ("caf" & Character'Val (16#C3#) & Character'Val (16#A9#) & " ok")
+         = "caf" & Character'Val (16#C3#) & Character'Val (16#A9#) & " ok",
+         "a text that only starts like the value is unchanged");
+   end Test_Opaque_Text_Keeps_Non_ASCII_Octets;
+
    --  An opaque text loses every occurrence of a value, inside words and whatever the
    --  case, and a text cut at its bound loses the beginning of a value at the cut.
    procedure Test_Opaque_Text_Loses_Every_Occurrence (T : in out I18n_Failure_Test) is
@@ -1069,6 +1090,8 @@ package body Aclida_I18n_Failure_Tests is
            ("Test_Quoted_Folded_And_Joined_Values_Are_Masked", Test_Quoted_Folded_And_Joined_Values_Are_Masked'Access));
       S.Add_Test
         (Caller.Create ("Test_Opaque_Text_Loses_Every_Occurrence", Test_Opaque_Text_Loses_Every_Occurrence'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Opaque_Text_Keeps_Non_ASCII_Octets", Test_Opaque_Text_Keeps_Non_ASCII_Octets'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Opaque_Text_Handles_Overlapping_And_Marker_Values",

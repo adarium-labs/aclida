@@ -855,8 +855,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  diagnostic code is still internal-error at the source level.
    procedure Emit_Nested_Run_Rejection is
    begin
-      Term.Emit
-        (Active_Stderr.all, Term.Append_Newline (Term.Plain (To_String_Type ("error: nested Run is not supported"))));
+      Term.Emit (Active_Stderr.all, Term.Append_Newline (Term.Plain ("error: nested Run is not supported")));
    end Emit_Nested_Run_Rejection;
 
    --  The one nested-Run gate every public Run overload calls before it
@@ -3009,7 +3008,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Emit_Topic_Description (Root : Root_Command_Access; Topic_Id : Cmd.Command_Id) is
       Topic_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Topic_Id);
    begin
-      Term.Emit (Active_Stdout.all, Term.Plain (To_String_Type (Cmd.Get_Long_Description (Topic_Cmd))));
+      Term.Emit (Active_Stdout.all, Term.Plain (Cmd.Get_Long_Description (Topic_Cmd)));
    end Emit_Topic_Description;
 
    --  One command-line token of a bound argument: the option word (No_Loc
@@ -3084,7 +3083,8 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Arg_Count = 0 then
          --  No arguments: show root help
-         Term.Emit (Active_Stdout.all, Term.Plain (Generate_Help (Current_Root)));
+         Term.Emit
+           (Active_Stdout.all, Term.Plain (Aclida.CLI.Text_Seam.Message_Text_Of (Generate_Help (Current_Root))));
       else
          --  Resolve command path from positional arguments
          declare
@@ -3157,7 +3157,9 @@ package body Aclida.CLI.Commands.Root_Command is
 
             if Found then
                --  Generate help for the resolved command with full path
-               Term.Emit (Active_Stdout.all, Term.Plain (Generate_Help (Current_Root, Current_Id, Path)));
+               Term.Emit
+                 (Active_Stdout.all,
+                  Term.Plain (Aclida.CLI.Text_Seam.Message_Text_Of (Generate_Help (Current_Root, Current_Id, Path))));
             end if;
          end;
       end if;
@@ -3171,19 +3173,20 @@ package body Aclida.CLI.Commands.Root_Command is
          App_Name : constant String_Type := Get_Name (Current_Root);
       begin
          if String_Types.Length (Ver) > 0 then
-            Term.Emit_Line (Active_Stdout.all, Term.Plain (App_Name & To_String_Type (" ") & Ver));
+            Term.Emit_Line
+              (Active_Stdout.all,
+               Term.Plain (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name & To_String_Type (" ") & Ver)));
          else
             --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
             Term.Emit_Line
               (Active_Stdout.all,
                Term.Plain
-                 (String_Types.To_String_Type
-                    (I18n_Calls.Tr_Template
-                       (Msgid   => "{0} (no version set)",
-                        Ctxt    => "info",
-                        Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name))],
-                        Default =>
-                          Aclida.CLI.Text_Seam.Message_Text_Of (App_Name & To_String_Type (" (no version set)"))))));
+                 (I18n_Calls.Tr_Template
+                    (Msgid   => "{0} (no version set)",
+                     Ctxt    => "info",
+                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name))],
+                     Default =>
+                       Aclida.CLI.Text_Seam.Message_Text_Of (App_Name & To_String_Type (" (no version set)")))));
          end if;
       end;
    end Handle_Version;
@@ -3241,14 +3244,13 @@ package body Aclida.CLI.Commands.Root_Command is
             Term.Emit_Line
               (Active_Stdout.all,
                Term.Plain
-                 (String_Types.To_String_Type
-                    (I18n_Calls.Tr_Template
-                       (Msgid   => "Shortcut '{0}' registered.",
-                        Ctxt    => "info",
-                        Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Tok))],
-                        Default =>
-                          Aclida.CLI.Text_Seam.Message_Text_Of
-                            (To_String_Type ("Shortcut '") & Tok & To_String_Type ("' registered."))))));
+                 (I18n_Calls.Tr_Template
+                    (Msgid   => "Shortcut '{0}' registered.",
+                     Ctxt    => "info",
+                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Tok))],
+                     Default =>
+                       Aclida.CLI.Text_Seam.Message_Text_Of
+                         (To_String_Type ("Shortcut '") & Tok & To_String_Type ("' registered.")))));
          end if;
       end;
    end Handle_Shortcut_Add;
@@ -3290,14 +3292,13 @@ package body Aclida.CLI.Commands.Root_Command is
             Term.Emit_Line
               (Active_Stdout.all,
                Term.Plain
-                 (String_Types.To_String_Type
-                    (I18n_Calls.Tr_Template
-                       (Msgid   => "Shortcut '{0}' removed.",
-                        Ctxt    => "info",
-                        Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Tok))],
-                        Default =>
-                          Aclida.CLI.Text_Seam.Message_Text_Of
-                            (To_String_Type ("Shortcut '") & Tok & To_String_Type ("' removed."))))));
+                 (I18n_Calls.Tr_Template
+                    (Msgid   => "Shortcut '{0}' removed.",
+                     Ctxt    => "info",
+                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Tok))],
+                     Default =>
+                       Aclida.CLI.Text_Seam.Message_Text_Of
+                         (To_String_Type ("Shortcut '") & Tok & To_String_Type ("' removed.")))));
          end if;
       end;
    end Handle_Shortcut_Remove;
@@ -3406,7 +3407,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               Aclida.CLI.Text_Seam.Message_Text_Of
                                 (To_String_Type ("(from ") & Rows (I).Row_Provider_Name & To_String_Type (")"))));
                end if;
-               Term.Emit_Line (Active_Stdout.all, Term.Plain (Line));
+               Term.Emit_Line (Active_Stdout.all, Term.Plain (Aclida.CLI.Text_Seam.Message_Text_Of (Line)));
             end;
          end loop;
       end;
@@ -4252,28 +4253,30 @@ package body Aclida.CLI.Commands.Root_Command is
                      App_Name : constant String_Type := Get_Name (Root_Cmd);
                   begin
                      if String_Types.Length (Ver) > 0 then
-                        Term.Emit_Line (Active_Stdout.all, Term.Plain (App_Name & To_String_Type (" ") & Ver));
+                        Term.Emit_Line
+                          (Active_Stdout.all,
+                           Term.Plain (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name & To_String_Type (" ") & Ver)));
                      else
                         --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
                         Term.Emit_Line
                           (Active_Stdout.all,
                            Term.Plain
-                             (String_Types.To_String_Type
-                                (I18n_Calls.Tr_Template
-                                   (Msgid   => "{0} (no version set)",
-                                    Ctxt    => "info",
-                                    Params  =>
-                                      [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name))],
-                                    Default =>
-                                      Aclida.CLI.Text_Seam.Message_Text_Of
-                                        (App_Name & To_String_Type (" (no version set)"))))));
+                             (I18n_Calls.Tr_Template
+                                (Msgid   => "{0} (no version set)",
+                                 Ctxt    => "info",
+                                 Params  =>
+                                   [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name))],
+                                 Default =>
+                                   Aclida.CLI.Text_Seam.Message_Text_Of
+                                     (App_Name & To_String_Type (" (no version set)")))));
                      end if;
                   end;
                   Should_Return := True;
                   Exit_Code_Out := Exit_Success;
 
                when Show_Help    =>
-                  Term.Emit (Active_Stdout.all, Term.Plain (Generate_Help (Root_Cmd)));
+                  Term.Emit
+                    (Active_Stdout.all, Term.Plain (Aclida.CLI.Text_Seam.Message_Text_Of (Generate_Help (Root_Cmd))));
                   Should_Return := True;
                   Exit_Code_Out := Exit_Success;
 
@@ -8849,7 +8852,9 @@ package body Aclida.CLI.Commands.Root_Command is
                         if Help_Wanted then
                            Term.Emit
                              (Active_Stdout.all,
-                              Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
+                              Term.Plain
+                                (Aclida.CLI.Text_Seam.Message_Text_Of
+                                   (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path))));
                            return
                              Builtin_Request_Exit
                                (Root_Cmd, Resolved_Cmd_Id, Diags, Pending_Failure, Hook_Raised, Exit_Success);
@@ -8859,23 +8864,24 @@ package body Aclida.CLI.Commands.Root_Command is
                               App_Name : constant String_Type := Get_Name (Root_Cmd);
                            begin
                               if String_Types.Length (Ver) > 0 then
-                                 Term.Emit_Line (Active_Stdout.all, Term.Plain (App_Name & To_String_Type (" ") & Ver));
+                                 Term.Emit_Line
+                                   (Active_Stdout.all,
+                                    Term.Plain
+                                      (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name & To_String_Type (" ") & Ver)));
                               else
                                  --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
                                  Term.Emit_Line
                                    (Active_Stdout.all,
                                     Term.Plain
-                                      (String_Types.To_String_Type
-                                         (I18n_Calls.Tr_Template
-                                            (Msgid   => "{0} (no version set)",
-                                             Ctxt    => "info",
-                                             Params  =>
-                                               [1 =>
-                                                  I18n_Calls.To_Param
-                                                    (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name))],
-                                             Default =>
-                                               Aclida.CLI.Text_Seam.Message_Text_Of
-                                                 (App_Name & To_String_Type (" (no version set)"))))));
+                                      (I18n_Calls.Tr_Template
+                                         (Msgid   => "{0} (no version set)",
+                                          Ctxt    => "info",
+                                          Params  =>
+                                            [1 =>
+                                               I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name))],
+                                          Default =>
+                                            Aclida.CLI.Text_Seam.Message_Text_Of
+                                              (App_Name & To_String_Type (" (no version set)")))));
                               end if;
                            end;
                            return
@@ -9685,7 +9691,9 @@ package body Aclida.CLI.Commands.Root_Command is
                               if Cmd.Subcommand_Count (Resolved_Cmd) > 0 then
                                  Term.Emit
                                    (Active_Stdout.all,
-                                    Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
+                                    Term.Plain
+                                      (Aclida.CLI.Text_Seam.Message_Text_Of
+                                         (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path))));
                                  return Exit_Success;
                               end if;
 
@@ -10456,13 +10464,13 @@ package body Aclida.CLI.Commands.Root_Command is
          Term.Emit_Line
            (Active_Stdout.all,
             Term.Plain
-              (To_String_Type ("Installed ")
-               & App_Name
-               & To_String_Type (" completions for ")
+              ("Installed "
+               & Aclida.CLI.Text_Seam.Message_Text_Of (App_Name)
+               & " completions for "
                & Backend.Name
-               & To_String_Type (": ")
-               & To_String_Type (Path)));
-         Term.Emit_Line (Active_Stdout.all, Term.Plain (To_String_Type (Backend.Reload_Hint)));
+               & ": "
+               & Path));
+         Term.Emit_Line (Active_Stdout.all, Term.Plain (Backend.Reload_Hint));
       end Write_And_Report;
    begin
 
@@ -10591,9 +10599,7 @@ package body Aclida.CLI.Commands.Root_Command is
             --  Detection succeeded: emit the script for the detected backend.
             Term.Emit
               (Active_Stdout.all,
-               Term.Plain
-                 (To_String_Type
-                    (Detection.Backend.Generate_Script (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name)))));
+               Term.Plain (Detection.Backend.Generate_Script (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name))));
             return;
          end;
       else
@@ -10633,8 +10639,7 @@ package body Aclida.CLI.Commands.Root_Command is
                --  Default mode: emit the backend's script to stdout.
                Term.Emit
                  (Active_Stdout.all,
-                  Term.Plain
-                    (To_String_Type (Selected.Generate_Script (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name)))));
+                  Term.Plain (Selected.Generate_Script (Aclida.CLI.Text_Seam.Message_Text_Of (App_Name))));
                return;
             end if;
 
@@ -10758,7 +10763,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
             if Selected /= null then
                --  Output formatted result for the shell to parse
-               Term.Emit (Active_Stdout.all, Term.Plain (To_String_Type (Selected.Format_Output (Result))));
+               Term.Emit (Active_Stdout.all, Term.Plain (Selected.Format_Output (Result)));
             end if;
          end;
       end;
@@ -10978,7 +10983,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Integer (Exit_Internal));
          return;
       end if;
-      Term.Emit (Active_Stdout.all, Term.Plain (To_String_Type (Ser.Value (Doc))));
+      Term.Emit (Active_Stdout.all, Term.Plain (Ser.Value (Doc)));
       Ctx.Set_Exit_Code (Context, 0);
    end Handle_Dump_Registry;
 

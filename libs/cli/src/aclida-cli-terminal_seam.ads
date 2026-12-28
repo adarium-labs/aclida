@@ -6,23 +6,12 @@
 -------------------------------------------------------------------------------
 
 --  @summary
---  Transitional seam from the CLI's String_Type text to the UTF-8 text of
---  Aclida.Terminal (ADR-0045, utf8-string-type U4-T, decision O-U4-1).
+--  Seam from the CLI to Aclida.Terminal (ADR-0045, utf8-string-type U4-T, decision O-U4-1).
 --
 --  @description
---  Aclida.Terminal takes and returns Aclida.UTF_8.UTF_8_String (sub-lot U4-T).
---  The CLI still holds its text as String_Type until sub-lot U5. This private
---  package re-exports the terminal names with the String_Type profiles the CLI
---  uses, so the call sites change only in their prefix. Text crosses with
---  To_Text.
---
---  To_Text is total, with no precondition on Item (decision O-U4-7): it is
---  Aclida.CLI.Text_Seam.Message_Text at the limit
---  Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH. A well-formed text of any
---  length is kept unchanged; an ill-formed text within the limit has each
---  ill-formed subpart replaced by U+FFFD; an ill-formed text above the limit
---  becomes the fixed diagnostic Aclida.CLI.Text_Seam.OVERSIZED_MALFORMED_MESSAGE.
---  The package goes away when U5 moves the CLI to UTF_8_String.
+--  Aclida.Terminal takes and returns Aclida.UTF_8.UTF_8_String, as does the CLI
+--  (sub-lot U5e). This private package re-exports the terminal names, so the call
+--  sites keep their prefix; Plain, Styled and Render_To_Text are renamings.
 --
 --  The terminal type names are subtypes of the Aclida.Terminal types, so a
 --  Terminal or Terminal_Buffer of this package is the same type in the public
@@ -34,7 +23,6 @@
 with Aclida.Style;
 with Aclida.Terminal;
 with Aclida.UTF_8;
-with String_Types;
 with Termicap.Capabilities;
 
 private package Aclida.CLI.Terminal_Seam
@@ -57,14 +45,10 @@ is
 
    Empty_Buffer : constant Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
 
-   --  The UTF-8 text of Item (total, O-U4-7): well formed, kept unchanged;
-   --  ill formed within the limit, U+FFFD per ill-formed subpart; ill formed
-   --  above the limit, the fixed diagnostic of Message_Text.
-   function To_Text (Item : String_Types.String_Type) return Aclida.UTF_8.UTF_8_String;
+   function Plain (S : Aclida.UTF_8.UTF_8_String) return Terminal_Buffer renames Aclida.Terminal.Plain;
 
-   function Plain (Item : String_Types.String_Type) return Terminal_Buffer;
-
-   function Styled (Style : Aclida.Style.Style_Type; Item : String_Types.String_Type) return Terminal_Buffer;
+   function Styled (Style : Aclida.Style.Style_Type; Text : Aclida.UTF_8.UTF_8_String) return Terminal_Buffer
+   renames Aclida.Terminal.Styled;
 
    function Display_Width (Buffer : Terminal_Buffer) return Natural renames Aclida.Terminal.Display_Width;
 
@@ -102,10 +86,11 @@ is
 
    function Write_Failure_Number (T : Terminal) return Integer renames Aclida.Terminal.Write_Failure_Number;
 
-   function Render_To_String_Type
+   function Render_To_Text
      (B          : Terminal_Buffer;
       Caps       : Termicap.Capabilities.Terminal_Capabilities;
-      Background : Aclida.Style.Background_Mode) return String_Types.String_Type;
+      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String
+   renames Aclida.Terminal.Render_To_Text;
 
    function Needs_Background_Mode
      (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return Boolean

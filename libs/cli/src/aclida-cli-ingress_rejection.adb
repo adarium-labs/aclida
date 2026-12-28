@@ -6,7 +6,6 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Ingress;
-with String_Types; use String_Types;
 
 with Aclida.CLI.Terminal_Seam;
 
@@ -20,7 +19,7 @@ package body Aclida.CLI.Ingress_Rejection is
       Aclida.CLI.Terminal_Seam.Emit
         (Stderr,
          Aclida.CLI.Terminal_Seam.Append_Newline
-           (Aclida.CLI.Terminal_Seam.Plain (To_String_Type (Aclida.CLI.Ingress.Oversized_Message))));
+           (Aclida.CLI.Terminal_Seam.Plain (Aclida.CLI.Ingress.Oversized_Message)));
       Code := Usage;
    end Reject_Oversized;
 
