@@ -163,7 +163,7 @@ procedure Client is
 
    Status : Root.Exit_Code;
 begin
-   Root.Set_Version (App, To_String_Type ("0.1.0"));
+   Root.Set_Version (App, "0.1.0");
    Root.Set_Direct_Mode (App);
    Status := Root.Run (App);
    Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Status));
