@@ -387,6 +387,7 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Value_Vector_Equality_Compares_Texts (T : in out Value_Providers_Test) is
       --@covers none: Value_Vector is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
+      use type VP.Value_Vector;
       Left  : VP.Value_Vector := VP.Empty_Values;
       Same  : VP.Value_Vector := VP.Empty_Values;
       Other : VP.Value_Vector := VP.Empty_Values;
