@@ -754,33 +754,18 @@ package body Aclida.CLI.Arguments is
       --  Several declared defaults: every value, in declaration order,
       --  joined by ", " (the documentation tool prints the same text).
       if Count > 1 then
+         --  The default values come from a dispatching operation a client may override: each value is read
+         --  once, straight into the joined text, so a value that changes between calls cannot outgrow it.
          declare
-            Total : Natural := (Count - 1) * 2;
+            Joined : Aclida.UTF_8_Storage.Stored_String;
          begin
             for I in 1 .. Count loop
-               Total := Total + Get_Default_Value (Argument_Instance, I)'Length;
+               if I > 1 then
+                  Aclida.UTF_8_Storage.Append (Joined, ", ");
+               end if;
+               Aclida.UTF_8_Storage.Append (Joined, Get_Default_Value (Argument_Instance, I));
             end loop;
-            declare
-               Result   : String (1 .. Total);
-               Position : Natural := 0;
-            begin
-               for I in 1 .. Count loop
-                  if I > 1 then
-                     Result (Position + 1 .. Position + 2) := ", ";
-                     Position := Position + 2;
-                  end if;
-                  declare
-                     Value : constant Aclida.UTF_8.UTF_8_String := Get_Default_Value (Argument_Instance, I);
-                  begin
-                     --  An empty value copies nothing: see Get_Implicit_Value_As_String.
-                     if Value'Length > 0 then
-                        Result (Position + 1 .. Position + Value'Length) := Value;
-                        Position := Position + Value'Length;
-                     end if;
-                  end;
-               end loop;
-               return Result;
-            end;
+            return Aclida.UTF_8_Storage.Value (Joined);
          end;
       end if;
       declare

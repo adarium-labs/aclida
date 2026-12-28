@@ -514,6 +514,47 @@ package body Aclida_Optional_Value_Tests is
       Assert (Args.Get_Default_Display (First_Empty) = ", b", "a non-final empty default value");
    end Test_Join_Keeps_Empty_Values;
 
+   --  An option whose declared default values grow at every read, as a legal override of the
+   --  dispatching Get_Default_Value may do: the n-th read answers n octets.
+   type Growing_Default_Option is new Args.Option with null record;
+
+   Growing_Reads : Natural := 0;
+
+   overriding
+   function Default_Count (Self : access Growing_Default_Option) return Natural;
+
+   overriding
+   function Get_Default_Value (Self : access Growing_Default_Option; Index : Positive) return Aclida.UTF_8.UTF_8_String;
+
+   overriding
+   function Default_Count (Self : access Growing_Default_Option) return Natural is
+      pragma Unreferenced (Self);
+   begin
+      return 2;
+   end Default_Count;
+
+   overriding
+   function Get_Default_Value (Self : access Growing_Default_Option; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   is
+      pragma Unreferenced (Self, Index);
+   begin
+      Growing_Reads := Growing_Reads + 1;
+      return String'(1 .. Growing_Reads => 'v');
+   end Get_Default_Value;
+
+   --  The display reads each declared default once: a value that grows between reads
+   --  neither overflows the joined text nor is read twice.
+   --  @relation(FUNC-HELP-020)
+   procedure Test_Display_Reads_Each_Default_Once (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.19
+      pragma Unreferenced (T);
+      Growing : constant Args.Argument_Access := new Growing_Default_Option;
+   begin
+      Growing_Reads := 0;
+      Assert (Args.Get_Default_Display (Growing) = "v, vv", "each default value is read once, in order");
+      Assert (Growing_Reads = 2, "two declared defaults, two reads");
+   end Test_Display_Reads_Each_Default_Once;
+
    --  Several implicit values need a declared delimiter (the canonical one
    --  joins them): with one, they are accepted; one value is always legal, and
    --  a refused call changes nothing.
@@ -1700,6 +1741,10 @@ package body Aclida_Optional_Value_Tests is
         (T,
          (Test_Join_Keeps_Empty_Values'Access,
           AUnit.Format ("029: an empty implicit or default value joins as nothing, last or not")));
+      Add_Routine
+        (T,
+         (Test_Display_Reads_Each_Default_Once'Access,
+          AUnit.Format ("020: the default display reads each declared default value once")));
       Add_Routine
         (T,
          (Test_Implicit_And_Display_Non_ASCII'Access,
