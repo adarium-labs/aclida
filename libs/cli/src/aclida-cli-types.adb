@@ -5,8 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.CLI.String_Type_Text;
-
 package body Aclida.CLI.Types
   with SPARK_Mode
 is
@@ -31,9 +29,9 @@ is
 
    package body Parse_Results is
 
-      function Failure (Message : String_Type) return Result is
+      function Failure (Message : Aclida.UTF_8.UTF_8_String) return Result is
       begin
-         return Impl.Failure (Aclida.CLI.String_Type_Text.Make_Error (Message));
+         return Impl.Failure (Aclida.Errors.Make_Error (Message));
       end Failure;
 
    end Parse_Results;

@@ -90,6 +90,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Long_Multibyte_Description_Intact (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Parse_Failure_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Port_Test_Case) return AUnit.Message_String is
@@ -101,6 +102,8 @@ package body Aclida_Types_Constrained_Integers_Tests is
    overriding
    procedure Register_Tests (T : in out Port_Test_Case) is
    begin
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Failure_Keeps_Octets'Access, AUnit.Format ("Parse_Results.Failure keeps non-ASCII octets")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Option_No_Default'Access, AUnit.Format ("Create option without default")));
       AUnit.Test_Cases.Add_Routine
@@ -315,6 +318,21 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Assert (Aclida.CLI.Arguments.Is_Sensitive (Port_Opt), "Sensitive flag should match");
       Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Port_Opt), "Allow_Empty_Env should match");
    end Test_Create_Option_With_Metadata_Parity;
+
+   --  Parse_Results.Failure takes UTF-8 text and keeps its octets (ADR-0045).
+   procedure Test_Parse_Failure_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: Parse_Results.Failure is a result constructor with no LLR clause
+      pragma Unreferenced (T);
+      CAFE_CHECK : constant String :=
+        "caf" & Character'Val (16#C3#) & Character'Val (16#A9#) & ' '
+        & Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#);
+      Failed     : constant Port_Args.Parse_Result := Port_Args.Integer_Parse_Results.Failure (CAFE_CHECK);
+   begin
+      Assert (Port_Args.Integer_Parse_Results.Impl.Is_Failure (Failed), "the result is a failure");
+      Assert
+        (Aclida.Errors.Message (Port_Args.Integer_Parse_Results.Impl.Get_Error (Failed)) = CAFE_CHECK,
+         "the message keeps the octets");
+   end Test_Parse_Failure_Keeps_Octets;
 
    procedure Test_Long_Multibyte_Description_Intact (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the text of a user-supplied description is not governed by a test-verified LLR

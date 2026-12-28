@@ -44,7 +44,6 @@
 with Aclida.Errors;
 with Aclida.Results;
 with Aclida.UTF_8;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Types
   with SPARK_Mode
@@ -93,7 +92,7 @@ is
 
       function Success (Value : Value_Type) return Result renames Impl.Success;
 
-      function Failure (Message : String_Type) return Result;
+      function Failure (Message : Aclida.UTF_8.UTF_8_String) return Result;
       --  Creates a failure result with the given error message
 
       function Is_Success (R : Result) return Boolean renames Impl.Is_Success;

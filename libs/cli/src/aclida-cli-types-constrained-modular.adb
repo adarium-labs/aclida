@@ -591,7 +591,7 @@ is
       Limit      : constant Natural := Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
    begin
       --  Message_Text of well-formed octets with the limit MAX_INPUT_LENGTH is the octets unchanged
-      --  (the identity composition of the former String_Type round trip).
+      --  (the identity composition of the former round trip).
       return
         I18n_Calls.Tr_Template
           (Msgid   => "value '{0}' is not an integer in the range {1}",
