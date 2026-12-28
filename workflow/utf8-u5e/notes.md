@@ -580,3 +580,52 @@ Same_Text de l'arène n'existe que pour l'instanciation (aucune opération ne co
 (d) réutiliser Aclida.CLI.Stored_String_Vectors pour Texts (son Same_Text est couvert ; coût de preuve sur la relecture
 du texte) ; ou (e) Same_Text en expression function si gnatcov ne la compte pas comme instruction ; sinon question
 humaine (exemption hors frontière Off, ou Post sur Stored_String."=" dans libs/common).
+- 0f1942ef (docs). Rebase Sonnet 1a18e833-30c1-4b38-b01e-e264f0b660a4 en vol (89 commits sur main b8fae578 ; sauvegarde locale backup/u5e-pre-rebase). Astra 7560a288-c8d5-438d-880a-f14fd497af06 sur Same_Text de l'arène. Vivants = 2.
+
+## Avis Astra 7560a288 (Q-U5e-E5c, aveugle, lu APRÈS ma position) — archivé
+Chemin RÉEL : Grow → Move_Slot (argument_arena.adb:54) Post `To.Value = From.Value'Old` (assertions activées,
+aclida_cli.gpr:33) compare les vecteurs Texts → Same_Text ; le test de croissance existant
+(aclida_argument_arena_tests.adb:268) n'a que des drapeaux/nombres. Stored_String_Vectors est couvert par
+aclida_utf8_argv_tests.adb:137. Same_Text est déjà une expression function (gnatcov la compte).
+- O-U5e-11 (consensus, ma position corrigée par le fait) : garder Same_Text ; test : texte à octets bruts distincts
+  ajouté avant la 5e insertion, croissance forcée, Text_At / Raw_At / Has_Raw_Copy vérifiés par la référence
+  d'origine. Après le rebase.
+- REBASE FAIT (Sonnet 1a18e833, archivé) : 0f1942ef → 51b5f079 sur main b8fae578, 89 commits, 0 conflit ; rien
+  d'annulé de main ; build, gmake test (rc=0 19:33:51), trace-check, validate-reqs, check-spark-mode (77 omissions,
+  79 listées, 2 FIXED : numeric_conversions .ads/.adb, 0 failing), check-truncation-config RC 0 ; format stable.
+  Sauvegarde locale backup/u5e-pre-rebase. Liste du ratchet SPARK_Mode : retrait des 2 FIXED = mise à jour de
+  ratchet → à la clôture, commit dédié, décision humaine (comme les baselines).
+- Suite : test O-U5e-11 (arène), puis E6 (completion-shells-* + parent + Add_Alias_For + tests completion), puis R1-R7.
+- REPLI relecteur : codex/gpt-5.6-terra refusé (« not supported when using Codex with a ChatGPT account », 2026-12-28) → codex/gpt-6.1-terra medium (même fournisseur, autre que le codeur), annoncé. Revue r2 E5b/E5c relancée. Vivants : E6 Sonnet 7e79d59a + Terra 6.1.
+- Terra 6.1 medium 702fb857 : « SHIPS » PARTIEL (échantillon) → NON RETENU ; R1 arguments.adb:729 Position + 1 avec valeur vide à Positive'Last (AoRTE, classé P2 à tort → traité comme à corriger). Revue complète relancée en Terra 6.1 high.
+- Terra 6.1 high dab47549 (archivé) : DO NOT SHIP, revue incomplète (diff tronqué, 0/16 commits complets) ; P1 confirmés arguments.adb:729 (implicites) et :771 (affichage des défauts) : Position + 1 sur valeur vide à Natural'Last. REFUS E5b = 2 (r1 Report_Error, r2 AoRTE) → correction par Sonnet neuf (E6 7e79d59a, ajoutée à sa file). Revue r3 E5b/E5c à DÉCOUPER en 3 parts (arguments/types/ingress ; context/execution/hooks/command/lookup/engine ; E5c arena/command-options).
+- E5c revue Terra 6.1 high part c 7cc76eb7 (archivé) : SHIPS, 6/6 commits (revert exact). Part b (e31ff2d6 4acb9d97 d54c8f9f) lancée ; part a (f2afe51f eb2cf8fe 738f5e40 02befcf0 4164c3b3 da16537b + fix arguments) après le correctif d'E6.
+- E5b revue part b 483977bc (archivé) : SHIPS, 3/3 commits, 24/24 paires commit-fichier. Reste part a après correctif arguments (E6). Leçon : avec Terra 6.1, revue commit par commit / fichier par fichier (diff combiné tronqué).
+- E6 (Sonnet 7e79d59a) : 30c8206c + 69fb9584 (test croissance arène, covers none : aucune LLR non-backlog), b23caf10
+  (fix P1 arguments.adb ~729/~771 : pas de tranche pour valeur vide ; test llr_8_parse.45), ea9e13a6 (Add_Alias_For Pre
+  Alias'Length > 0), 1a2022e0 (version de shell en String brut : parent, backend, builtins ; tests llr_20_shell.30),
+  3c69412f (style), 6a67484c (completion-shells-detect : Env_Binding/Shell_Detection → Native_Vectors.Vector ; 3 sites
+  root_command). rc=0 20:43:13, cli 3401 ; check-spark-mode PASS. String_Type restants : root_command,
+  conversion_boundary, string_type_text. Candidat AoRTE non corrigé : completion-engine.adb:49 (Text'First +
+  Prefix'Length - 1).
+
+## Position Q-U5e-E6 (écrite AVANT l'avis Astra)
+(1) Env_Binding / Shell_Detection : octets d'environnement → porteur d'octets bruts (A5 d'U3, O-U5e-9) correct sur le
+fond ; mais si ces records sont PUBLICS à composants visibles, changer le type d'un champ public n'est pas une
+traduction directe → décision (consensus de nuit si encore délégué, sinon humaine) ; alternative A-U5e-7.2 (privé +
+lecteurs `…_Of` rendant String). (2) Is_Version_Supported / Version_Meets_Minimum en String brut : même logique (la
+version vient de l'environnement) → acceptable, à décider avec (1). (3) completion-engine.adb:49 : à corriger (AoRTE,
+périmètre U5e), commit dédié.
+- Codeur E6 7e79d59a archivé. Vivants : Astra 0965f715-6387-4182-8633-6a679e020594 (formes E6) + Terra 6.1 part a E5b.
+- E5b part a 57804878 (archivé) : DO NOT SHIP — P1 arguments.adb:762 double appel dispatchant (Get_Default_Display) ;
+  P2 covers none (integers_tests:324), P2 ligne > 120 (ingress_tests:165). REFUS E5b = 3 (1er au niveau Sonnet).
+- Astra 0965f715 (formes E6, archivé) : (1) Env_Binding/Shell_Detection publics à composants visibles → privés +
+  lecteurs + Make_Env_Binding (A-U5e-7.2, accord ; ma position concordait) ; (2) Version : String brut — accord, mais
+  hors traduction directe → Q-U5e-15 au parent ; DÉFAUT : chemin réel passe Value_Outcome (réparé) au lieu de
+  Raw_Outcome ; (3) Shell_Var_Name UTF_8_String ; (4) completion-engine.adb:48-49 overflow confirmé.
+- Correctif Sonnet en vol (6 points). Vivants : 1.
+- Correctif Sonnet c5d8d97d (archivé) : 420f8d25 (Get_Default_Display lit chaque défaut une fois ; implicites RÉFUTÉ),
+  171f5d28 (raison du covers none ; ligne ingress déjà coupée), 613e36ac (completion-engine prefix), 79b31cde
+  (Env_Binding/Shell_Detection privés + 7 lecteurs/constructeur, A-U5e-7.2 ; Shell_Var_Name UTF_8_String ; Raw_Outcome
+  sur le chemin réel), dab364c4 (with redondant). rc=0 21:42:02, cli 3404 ; check-spark-mode PASS.
+- Vivants : Terra 6.1 E6 r1 488e89ad + Terra 6.1 E5b r4 71b815a4. Ensuite : run VPS complet de la branche.

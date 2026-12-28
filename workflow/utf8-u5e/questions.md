@@ -150,3 +150,6 @@ de production (argv borné ; chaînes programmatiques : note au rapport).
 **E-U5e-3 (humain via parent, 2026-12-28) : A** — branche distante origin/feat/utf8-u5e-root-rest supprimée par le
 parent (vérifié ls-remote). VPS (accord humain) : worktree hôte aclida-fix-utf8-u5e-e1-proof, slug
 ~/remote-gate/fix-utf8-u5e-e1-proof et branche fix/utf8-u5e-e1-proof du bare supprimés (disque 82 % → 67 %).
+
+## Q-U5e-15 (orchestrateur, 2026-12-28) — Version : String (octets bruts, A5 U3) pour Is_Version_Supported ×2 et
+Version_Meets_Minimum. A (recommandée, accord Astra 0965f715) / B UTF_8_String. Envoyée au parent. Sans réponse : A.
