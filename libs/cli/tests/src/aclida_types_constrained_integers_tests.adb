@@ -321,7 +321,8 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    --  Parse_Results.Failure takes UTF-8 text and keeps its octets (ADR-0045).
    procedure Test_Parse_Failure_Keeps_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Parse_Results.Failure is a result constructor with no LLR clause
+      --@covers none: llr_9_val.28 and llr_9_val.31 state when Aclida.Conversion returns a Failure and what it says;
+      --  no clause states that the Failure constructor of the result package keeps the octets of its message
       pragma Unreferenced (T);
       CAFE_CHECK : constant String :=
         "caf"
