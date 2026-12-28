@@ -3114,7 +3114,8 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Length (Arg_Value) > 0 then
                      --  Look for subcommand with this name
                      Sub_Id :=
-                       Aclida.CLI.Command_Lookup.Find_Subcommand_Text (Current_Root.Registry, Current_Id, Arg_Value);
+                       Aclida.CLI.Command_Lookup.Find_Subcommand_Text
+                         (Current_Root.Registry, Current_Id, Aclida.CLI.String_Type_Text.Message_Text_Of (Arg_Value));
 
                      if Sub_Id = Cmd.No_Command then
                         --  Unknown command: the same diagnostic as the run's,
@@ -4172,7 +4173,7 @@ package body Aclida.CLI.Commands.Root_Command is
             exit when Cmd.Is_Topic_Mode (Cmd.Get_Command (Root_Cmd.Registry, Leaf_Id));
             Found :=
               Aclida.CLI.Command_Lookup.Find_Subcommand_Text
-                (Root_Cmd.Registry, Leaf_Id, To_String_Type (AST.Get_Argument (Result.Tree, Words + 1)));
+                (Root_Cmd.Registry, Leaf_Id, AST.Get_Argument (Result.Tree, Words + 1));
             exit when Found = Cmd.No_Command;
             Cmd.Path_Vectors.Append (Path, Cmd.Command_Id (Found));
             Words := Words + 1;

@@ -12,7 +12,6 @@
 --    @relation(FUNC-SHELL-007)
 
 with Aclida.CLI.I18n.Call_Sites;
-with String_Types;
 with Aclida.CLI.Command_Lookup;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Short_Names;
@@ -88,7 +87,7 @@ package body Aclida.CLI.Completion.Engine is
    function Find_Sub_Text
      (Registry : Cmd.Command_Registry; Parent_Id : Cmd.Command_Id; Name : Aclida.UTF_8.UTF_8_String)
       return Cmd.Command_Id_Extended
-   is (Lookup.Find_Subcommand_Text (Registry, Parent_Id, String_Types.To_String_Type (Name)));
+   is (Lookup.Find_Subcommand_Text (Registry, Parent_Id, Name));
 
    ---------------------------------------------------------------------------
    --  Option lookup along the command chain (FUNC-SHELL-019)

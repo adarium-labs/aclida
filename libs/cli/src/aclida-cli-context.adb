@@ -25,7 +25,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Case-insensitive comparison of two UTF-8 texts: the simple (Unicode) lower case of each, which is
-   --  what String_Types.Simple_To_Lower did on the former String_Type texts (the same octets give the same result).
+   --  what String_Types.Simple_To_Lower did on the former string-type texts (the same octets give the same result).
 
    ---------------------------------------------------------------------------
    --  Context Creation

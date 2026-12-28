@@ -14,7 +14,6 @@
 --    @relation(FUNC-CMD-007)
 --    @relation(FUNC-PARSE-006)
 
-with String_Types; use String_Types;
 with Aclida.CLI.Command_Lookup;
 
 package body Aclida.CLI.Command
@@ -196,10 +195,8 @@ is
    --  Command Name Matching
    ---------------------------------------------------------------------------
 
-   --  Case-insensitive match against the octets of an input name (String_Type,
-   --  the argv/AST text, never converted); the stored names are read as their
-   --  String_Type image, so the comparison is the String_Type helper's, unchanged.
-   function Matches_Text (Cmd : Command; Name : String_Type) return Boolean is
+   --  Case-insensitive match against an input name (the argv/AST text) under the simple lower case folding.
+   function Matches_Text (Cmd : Command; Name : Aclida.UTF_8.UTF_8_String) return Boolean is
    begin
       --  Check primary name (case-insensitive)
       if Aclida.CLI.Command_Lookup.Same_Name (Aclida.UTF_8_Storage.Value (Cmd.Name), Name) then
@@ -220,7 +217,7 @@ is
 
    function Matches_Name (Cmd : Command; Name : Aclida.UTF_8.UTF_8_String) return Boolean is
    begin
-      return Matches_Text (Cmd, To_String_Type (Name));
+      return Matches_Text (Cmd, Name);
    end Matches_Name;
 
    ---------------------------------------------------------------------------
@@ -570,12 +567,12 @@ is
 
    --  The shared sub-command walk, in Command_Lookup (same order and comparison as the engine).
    function Find_Text
-     (Registry : Command_Registry; Parent_Id : Command_Id; Name : String_Type) return Command_Id_Extended
+     (Registry : Command_Registry; Parent_Id : Command_Id; Name : Aclida.UTF_8.UTF_8_String) return Command_Id_Extended
    is (Aclida.CLI.Command_Lookup.Find_Subcommand_Text (Registry, Parent_Id, Name));
 
    function Find_Subcommand
      (Registry : Command_Registry; Parent_Id : Command_Id; Name : Aclida.UTF_8.UTF_8_String) return Command_Id_Extended
-   is (Find_Text (Registry, Parent_Id, To_String_Type (Name)));
+   is (Find_Text (Registry, Parent_Id, Name));
 
    function Has_Circular_Dependency
      (Registry : Command_Registry; Parent_Id : Command_Id; New_Child_Id : Command_Id) return Boolean
@@ -676,7 +673,7 @@ is
             First_Arg : constant Aclida.UTF_8.UTF_8_String := AST.Get_Argument (Tree, 1);
             Root_Cmd  : constant Command := Get_Command (Registry, Command_Id (Registry.Root_Id));
          begin
-            if not Matches_Text (Root_Cmd, To_String_Type (First_Arg)) then
+            if not Matches_Text (Root_Cmd, First_Arg) then
                return Resolution_Error_Result (Resolution_Unknown_Cmd, First_Arg, 1);
             end if;
             Arg_Index := 2;  --  Start from second argument
@@ -693,7 +690,7 @@ is
       --  Resolve each argument as a subcommand (Normal and Hybrid modes)
       while Arg_Index <= Limit and then Path_Vectors.Length (Path) < Max_Path_Depth loop
          declare
-            Arg_Name : constant String_Type := To_String_Type (AST.Get_Argument (Tree, Arg_Index));
+            Arg_Name : constant Aclida.UTF_8.UTF_8_String := AST.Get_Argument (Tree, Arg_Index);
          begin
             --  Try to find matching subcommand
             Found_Id := Find_Text (Registry, Command_Id (Current_Id), Arg_Name);

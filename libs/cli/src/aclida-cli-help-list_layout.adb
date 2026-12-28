@@ -23,7 +23,7 @@
 --  fields of Aclida.CLI.Help (Entry_Texts columns, Annotation_Texts text) are
 --  private UTF-8 Stored_String values (ADR-0045 A9), written by their
 --  constructors and read through Left_Column_Of, Right_Column_Of, Text_Of and
---  Env_Name_Of, which return UTF_8_String; no String_Type conversion happens
+--  Env_Name_Of, which return UTF_8_String; no string-type conversion happens
 --  here.  Annotations accumulate in Aclida.UTF_8_Storage.Stored_String
 --  (a UTF_8_String variable cannot grow: its bounds are fixed by its initial
 --  value).  Cuts happen only at ASCII characters, so every slice is

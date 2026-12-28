@@ -5,7 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with String_Types; use String_Types;
+with Aclida.UTF_8.Case_Mapping;
 
 package body Aclida.CLI.Command_Lookup
   with SPARK_Mode => On
@@ -13,14 +13,15 @@ is
 
    package Cmd renames Aclida.CLI.Command;
 
-   function Same_Name (Declared : Aclida.UTF_8.UTF_8_String; Name : String_Types.String_Type) return Boolean is
-      Declared_Text : constant String_Type := To_String_Type (Declared);
+   function Same_Name (Declared : Aclida.UTF_8.UTF_8_String; Name : Aclida.UTF_8.UTF_8_String) return Boolean is
    begin
-      return Simple_To_Lower (Declared_Text) = Simple_To_Lower (Name);
+      return Aclida.UTF_8.Case_Mapping.Simple_Lower (Declared) = Aclida.UTF_8.Case_Mapping.Simple_Lower (Name);
    end Same_Name;
 
    --  Primary name first, then aliases, case-insensitively.
-   function Named_Like (Registry : Cmd.Command_Registry; Sub_Id : Cmd.Command_Id; Name : String_Type) return Boolean is
+   function Named_Like
+     (Registry : Cmd.Command_Registry; Sub_Id : Cmd.Command_Id; Name : Aclida.UTF_8.UTF_8_String) return Boolean
+   is
       Sub : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
    begin
       if Same_Name (Cmd.Get_Name (Sub), Name) then
@@ -37,7 +38,8 @@ is
    end Named_Like;
 
    function Find_Subcommand_Text
-     (Registry : Cmd.Command_Registry; Parent_Id : Cmd.Command_Id; Name : String_Type) return Cmd.Command_Id_Extended
+     (Registry : Cmd.Command_Registry; Parent_Id : Cmd.Command_Id; Name : Aclida.UTF_8.UTF_8_String)
+      return Cmd.Command_Id_Extended
    is
       Parent : constant Cmd.Command := Cmd.Get_Command (Registry, Parent_Id);
       Sub_Id : Cmd.Command_Id;
