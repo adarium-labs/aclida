@@ -649,12 +649,15 @@ private
    package Number_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Value_Position, Element_Type => Number);
 
-   use type Aclida.UTF_8_Storage.Stored_String;
+   --  Equality of the stored texts: an equivalence by construction, for the formal vector.
+   function Same_Text (Left, Right : Aclida.UTF_8_Storage.Stored_String) return Boolean
+   is (Aclida.UTF_8_Storage.Value (Left) = Aclida.UTF_8_Storage.Value (Right));
 
    package Text_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors
        (Index_Type   => Value_Position,
-        Element_Type => Aclida.UTF_8_Storage.Stored_String);
+        Element_Type => Aclida.UTF_8_Storage.Stored_String,
+        "="          => Same_Text);
 
    --  The raw octets the ingress stored before UTF-8 replacement, one per text: the octets for a text the
    --  ingress replaced something in, else empty (no raw copy, ADR-0045 section 4).
