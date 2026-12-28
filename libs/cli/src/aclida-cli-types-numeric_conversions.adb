@@ -10,7 +10,9 @@ with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with Aclida.CLI.Text_Seam;
 with Aclida.UTF_8.Substitution;
 
-package body Aclida.CLI.Types.Numeric_Conversions is
+package body Aclida.CLI.Types.Numeric_Conversions
+  with SPARK_Mode => On
+is
 
    ---------------------------------------------------------------------------
    --  Image
