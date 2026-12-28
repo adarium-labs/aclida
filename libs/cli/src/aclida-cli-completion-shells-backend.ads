@@ -310,8 +310,7 @@ is
    --  @param Version The observed shell version.
    --  @return True when Version is not below Minimum.
    --  @relation(FUNC-SHELL-009)
-   function Version_Meets_Minimum
-     (Minimum : Aclida.UTF_8.UTF_8_String; Version : String) return Boolean
+   function Version_Meets_Minimum (Minimum : Aclida.UTF_8.UTF_8_String; Version : String) return Boolean
    with Global => null;
 
    ---------------------------------------------------------------------------

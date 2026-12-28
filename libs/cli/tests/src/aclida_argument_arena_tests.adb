@@ -302,7 +302,7 @@ package body Aclida_Argument_Arena_Tests is
       pragma Unreferenced (T);
       Values   : Arena.Arena;
       Name     : Arena.Slot_Reference;
-      Fillers   : array (1 .. 4) of Arena.Slot_Reference;
+      Fillers  : array (1 .. 4) of Arena.Slot_Reference;
       --  "café ✓"
       Accented : constant String :=
         "caf"
