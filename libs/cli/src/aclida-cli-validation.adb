@@ -15,7 +15,9 @@ with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 
 with Aclida.CLI.I18n.Call_Sites;
 
-package body Aclida.CLI.Validation is
+package body Aclida.CLI.Validation
+  with SPARK_Mode => On
+is
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
