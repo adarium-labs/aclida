@@ -222,8 +222,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Result : Shr.Result_Type := Shr.Make_Success;
    begin
       Root.Add_Subcommand (App, Net, Net_Id);
-      Root.Set_Version (App, +"3.1.4");
-      Root.Set_Epilogue (App, +"See the manual.");
+      Root.Set_Version (App, "3.1.4");
+      Root.Set_Epilogue (App, "See the manual.");
       Root.Set_Unknown_Parameter_Mode (App, Aclida.CLI.Parsing.Parser.Mode_Collector);
       Root.Set_Collected_Argument_Warning (App, False);
       Root.Set_Conflict_Strategy (App, Aclida.CLI.Command.Options.Merge_Values);
@@ -355,8 +355,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Net_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (App, Net, Net_Id);
-      Root.Set_Metadata (App, +"homepage", +"https://example.com");
-      Root.Set_Metadata (App, +"a-key", +"first");
+      Root.Set_Metadata (App, "homepage", "https://example.com");
+      Root.Set_Metadata (App, "a-key", "first");
       Root.Register_Builtin_Shortcut_Command (App, Static_Shortcuts'Access);
       declare
          Text     : constant String := Dump (App);

@@ -26,8 +26,6 @@ package body Aclida_Doc_Facts_Tests is
 
    use type Root.Exit_Code;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    function Has (Text : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (Text, Pattern) > 0);
 
@@ -103,10 +101,10 @@ package body Aclida_Doc_Facts_Tests is
       App  : constant Root.Root_Command_Access := New_App;
    begin
       Root.Set_Long_Description (App, "A longer text.");
-      Root.Set_License (App, +"Apache License 2.0", Identifier => +"Apache-2.0");
-      Root.Set_Contact (App, Email => +"team@example.com");
+      Root.Set_License (App, "Apache License 2.0", Identifier => "Apache-2.0");
+      Root.Set_Contact (App, Email => "team@example.com");
       Root.Set_Man_Section (App, 8);
-      Root.Set_Man_Manual (App, +"Admin Manual");
+      Root.Set_Man_Manual (App, "Admin Manual");
       declare
          Info      : constant String := Info_Of (Dump_Of (App));
          Bare_Info : constant String := Info_Of (Dump_Of (Bare));
@@ -152,15 +150,15 @@ package body Aclida_Doc_Facts_Tests is
       Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "install", Sub_Handler'Access);
       Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (App);
    begin
-      Root.Add_See_Also (App, Root_Id, +"aclida", 7);
-      Root.Add_See_Also (App, Root_Id, +"git");
-      Root.Add_File (App, Root_Id, +"/etc/app.conf", +"Configuration");
-      Root.Add_File (App, Root_Id, +"/var/lib/app");
-      Root.Add_Standard (App, Root_Id, +"POSIX.1-2017 utility syntax.");
-      Root.Add_Custom_Section (App, Root_Id, +"DIAGNOSTICS", +"Errors point at the argument.");
-      Root.Set_Bugs (App, Sub_Id, +"First text.");
-      Root.Set_Bugs (App, Sub_Id, +"Report bugs upstream.");
-      Root.Set_History (App, Sub_Id, +"Appeared in 0.1.");
+      Root.Add_See_Also (App, Root_Id, "aclida", 7);
+      Root.Add_See_Also (App, Root_Id, "git");
+      Root.Add_File (App, Root_Id, "/etc/app.conf", "Configuration");
+      Root.Add_File (App, Root_Id, "/var/lib/app");
+      Root.Add_Standard (App, Root_Id, "POSIX.1-2017 utility syntax.");
+      Root.Add_Custom_Section (App, Root_Id, "DIAGNOSTICS", "Errors point at the argument.");
+      Root.Set_Bugs (App, Sub_Id, "First text.");
+      Root.Set_Bugs (App, Sub_Id, "Report bugs upstream.");
+      Root.Set_History (App, Sub_Id, "Appeared in 0.1.");
       declare
          Text     : constant String := Dump_Of (App);
          Install  : constant String := Slice (Text, """name"": ""install""", """name"": ""help""");
@@ -200,6 +198,51 @@ package body Aclida_Doc_Facts_Tests is
             "member order: see-also, files, standards, custom sections");
       end;
    end Test_Command_Facts;
+
+   --  @relation(FUNC-DOCF-001) @relation(FUNC-DOCF-003)
+   procedure Test_Non_ASCII_Facts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_14_doc_facts.1 llr_14_doc_facts.3
+      pragma Unreferenced (T);
+      Cafe    : constant String :=
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & " "
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
+      --  The dump escapes all non-ASCII (U+00E9, U+2713): the escapes prove the code points.
+      Json    : constant String := "caf\u00e9 \u2713";
+      App     : constant Root.Root_Command_Access := New_App;
+      Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (App);
+
+      procedure Check (Dump : String; Expected : String) is
+      begin
+         Assert (Has (Dump, Expected), "dump carries the exact bytes of: " & Expected);
+      end Check;
+   begin
+      Root.Set_License (App, Cafe & " licence");
+      Root.Set_Man_Title (App, Cafe & " title");
+      Root.Add_See_Also (App, Root_Id, Cafe & "(1)");
+      Root.Add_File (App, Root_Id, "/etc/" & Cafe, Cafe & " file");
+      Root.Add_Standard (App, Root_Id, Cafe & " standard");
+      Root.Set_Bugs (App, Root_Id, Cafe & " bugs");
+      Root.Set_History (App, Root_Id, Cafe & " history");
+      Root.Add_Custom_Section (App, Root_Id, "SECTION", Cafe & " content");
+      declare
+         Dump : constant String := Dump_Of (App);
+      begin
+         Check (Dump, Json & " licence");
+         Check (Dump, Json & " title");
+         Check (Dump, Json & "(1)");
+         Check (Dump, "/etc/" & Json);
+         Check (Dump, Json & " file");
+         Check (Dump, Json & " standard");
+         Check (Dump, Json & " bugs");
+         Check (Dump, Json & " history");
+         Check (Dump, Json & " content");
+      end;
+   end Test_Non_ASCII_Facts;
 
    --  @relation(FUNC-DOCF-004)
    procedure Test_Builtin_Roles (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -261,7 +304,7 @@ package body Aclida_Doc_Facts_Tests is
 
    procedure Empty_License is
    begin
-      Root.Set_License (Pre_App, Empty_String);
+      Root.Set_License (Pre_App, "");
    end Empty_License;
 
    procedure Empty_Contact is
@@ -271,12 +314,12 @@ package body Aclida_Doc_Facts_Tests is
 
    procedure Unknown_Command is
    begin
-      Root.Add_File (Pre_App, Cmd.Command_Id'Last, +"/etc/x");
+      Root.Add_File (Pre_App, Cmd.Command_Id'Last, "/etc/x");
    end Unknown_Command;
 
    procedure Empty_Section_Content is
    begin
-      Root.Add_Custom_Section (Pre_App, Root.Get_Command_Id (Pre_App), +"NOTES", Empty_String);
+      Root.Add_Custom_Section (Pre_App, Root.Get_Command_Id (Pre_App), "NOTES", "");
    end Empty_Section_Content;
 
    generic
@@ -317,10 +360,10 @@ package body Aclida_Doc_Facts_Tests is
       Plain    : constant Root.Root_Command_Access := New_App;
       Declared : constant Root.Root_Command_Access := New_App;
    begin
-      Root.Set_License (Declared, +"MIT");
-      Root.Add_See_Also (Declared, Root.Get_Command_Id (Declared), +"git", 1);
-      Root.Add_File (Declared, Root.Get_Command_Id (Declared), +"/etc/app.conf");
-      Root.Set_Bugs (Declared, Root.Get_Command_Id (Declared), +"None known.");
+      Root.Set_License (Declared, "MIT");
+      Root.Add_See_Also (Declared, Root.Get_Command_Id (Declared), "git", 1);
+      Root.Add_File (Declared, Root.Get_Command_Id (Declared), "/etc/app.conf");
+      Root.Set_Bugs (Declared, Root.Get_Command_Id (Declared), "None known.");
       Assert
         (To_UTF_8 (Root.Generate_Help (Declared, Width => 120)) = To_UTF_8 (Root.Generate_Help (Plain, Width => 120)),
          "the help is unchanged by the documentation facts");
@@ -339,6 +382,7 @@ package body Aclida_Doc_Facts_Tests is
         (T,
          (Test_Command_Facts'Access,
           AUnit.Format ("command: see-also, files, standards, bugs, history, custom sections")));
+      Add_Routine (T, (Test_Non_ASCII_Facts'Access, AUnit.Format ("non-ASCII facts keep their bytes")));
       Add_Routine (T, (Test_Builtin_Roles'Access, AUnit.Format ("built-in commands carry their role")));
       Add_Routine
         (T,

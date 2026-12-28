@@ -190,7 +190,7 @@ package body Aclida_Root_Command_Branch_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
-      Root.Set_Version (App, +"2.0.0");
+      Root.Set_Version (App, "2.0.0");
       Root.Set_Handler (App, Count_Handler'Access);
       declare
          Long_Run  : constant Integ.Captured_Run := Integ.Run_Captured (App, "--version");
@@ -242,7 +242,7 @@ package body Aclida_Root_Command_Branch_Tests is
         Args.New_Flag (Long_Name => "quiet", Short_Name => 'q', Description => "quiet output");
    begin
       Root.Add_Flag (Versioned, Quiet_V);
-      Root.Set_Version (Versioned, +"2.0.0");
+      Root.Set_Version (Versioned, "2.0.0");
       Root.Set_Handler (Versioned, Count_Handler'Access);
       Root.Add_Flag (Bare, Quiet_B);
       Root.Set_Handler (Bare, Count_Handler'Access);

@@ -302,7 +302,7 @@ package body Aclida_Run_Reset_Tests is
    begin
       Root.Clear_Translation_Function (App);
       Root.Disable_Completion (App);
-      Root.Set_Version (App, +"1.0");
+      Root.Set_Version (App, "1.0");
       Root.Set_Direct_Mode (App);
       Root.Add_Argument (App, Name);
 
@@ -516,7 +516,7 @@ package body Aclida_Run_Reset_Tests is
         Args.New_Flag (Long_Name => "verbose", Short_Name => 'V', Description => "Verbose");
    begin
       Root.Clear_Translation_Function (App);
-      Root.Set_Version (App, +"1.0");
+      Root.Set_Version (App, "1.0");
 
       --  Run 1: no app -V, -V prints the version.
       Reset_Spies;

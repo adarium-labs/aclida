@@ -501,12 +501,11 @@ package body Aclida_Help_Layout_Tests is
    begin
       Root.Set_Epilogue
         (App,
-         String_Types.To_String_Type
-           ("Examples:"
-            & LF
-            & "  app --all /very/long/path/that/goes/beyond the limit"
-            & LF
-            & "See the manual for more details about every option."));
+         "Examples:"
+         & LF
+         & "  app --all /very/long/path/that/goes/beyond the limit"
+         & LF
+         & "See the manual for more details about every option.");
       declare
          Text     : constant String := Help_Of (App, 40);
          Expected : constant String :=

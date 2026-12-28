@@ -33,8 +33,6 @@ package body Aclida_Help_Encoding_Tests is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    --  U+2026 in UTF-8, and the start of the same bytes encoded a second time
    ELLIPSIS       : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
    DOUBLE_ENCODED : constant String := Character'Val (16#C3#) & Character'Val (16#A2#) & Character'Val (16#C2#);
@@ -102,7 +100,7 @@ package body Aclida_Help_Encoding_Tests is
       App : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => "ls_like", Description => "An ls-like command in Ada");
    begin
-      Root.Set_Version (App, +"1.0.0");
+      Root.Set_Version (App, "1.0.0");
       Root.Set_Direct_Mode (App);
       Root.Add_Flag
         (App,

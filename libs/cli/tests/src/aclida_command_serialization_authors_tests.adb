@@ -16,7 +16,6 @@ with Aclida_Registry_Test_Support;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-with String_Types;     use String_Types;
 
 with Aclida.CLI.Command;
 with Aclida.CLI.Callback_Outcome;
@@ -56,8 +55,6 @@ package body Aclida_Command_Serialization_Authors_Tests is
    end Document;
 
    package Root renames Aclida.CLI.Commands.Root_Command;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    NL : constant Character := ASCII.LF;
 
@@ -508,7 +505,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
    begin
       --  Producer side: replace, then append.
       Root.Set_Authors (R, Words_Of ("Zeta Author", "Alpha Author"));
-      Root.Add_Author (R, +"Beta Author");
+      Root.Add_Author (R, "Beta Author");
 
       Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
       Ser.Set_Authors (Input, Root.Get_Authors (R));

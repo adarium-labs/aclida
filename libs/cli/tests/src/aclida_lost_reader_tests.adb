@@ -146,7 +146,7 @@ package body Aclida_Lost_Reader_Tests is
       if Failing_Finalize then
          Root.Register_Global_Hook (App, Aclida.CLI.Hooks.On_Finalize, Failing_Finalizer'Access, Priority => 10);
       end if;
-      Root.Set_Version (App, To_String_Type ("1.0"));
+      Root.Set_Version (App, "1.0");
       Root.Set_Direct_Mode (App);
       --  `--version` is a built-in early exit that prints through the run's
       --  own stdout sink, which is also what the exit mapping inspects.
@@ -679,7 +679,7 @@ package body Aclida_Lost_Reader_Tests is
       App : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => "app", Description => "output probe", Handler => No_Op_Handler'Access);
    begin
-      Root.Set_Version (App, To_String_Type ("1.0"));
+      Root.Set_Version (App, "1.0");
       Root.Set_Direct_Mode (App);
       Root.Set_Translation_Function (App, Failing_Translation'Access);
       if Pre_Parse then

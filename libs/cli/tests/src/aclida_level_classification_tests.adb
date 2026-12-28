@@ -47,7 +47,7 @@ package body Aclida_Level_Classification_Tests is
       App : constant Root.Root_Command_Access := New_App;
    begin
       Root.Clear_Translation_Function (App);
-      Root.Set_Version (App, +"1.0");
+      Root.Set_Version (App, "1.0");
       return App;
    end New_Plain_App;
 

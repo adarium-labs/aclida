@@ -2656,7 +2656,7 @@ package body Aclida_Help_Pipeline_Tests is
       Raised : Boolean := False;
    begin
       Root.Add_Example (R, Help.Make_Example (("Run it"), ("testapp run")));
-      Root.Set_Epilogue (R, (String_Types.To_String_Type ("epilogue text")));
+      Root.Set_Epilogue (R, ("epilogue text"));
       Root.Set_Section_Renderer (R, Help.Section_Epilogue, Raising_Renderer'Access);
       begin
          declare

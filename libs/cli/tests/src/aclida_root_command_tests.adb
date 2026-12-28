@@ -228,8 +228,8 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
-      Root.Set_Version (R, To_String_Type ("1.2.3"));
-      Assert (To_Latin_1 (Root.Get_Version (R)) = "1.2.3", "Version should be '1.2.3'");
+      Root.Set_Version (R, "1.2.3");
+      Assert (Root.Get_Version (R) = "1.2.3", "Version should be '1.2.3'");
    end Test_Set_Get_Version;
 
    procedure Test_Version_In_Help (T : in out Root_Command_Test) is
@@ -239,7 +239,7 @@ package body Aclida_Root_Command_Tests is
       Help_Text : String (1 .. 1000);
       Last      : Natural;
    begin
-      Root.Set_Version (R, To_String_Type ("2.0.0"));
+      Root.Set_Version (R, "2.0.0");
       declare
          Generated : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
@@ -256,7 +256,7 @@ package body Aclida_Root_Command_Tests is
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       --  Version starts empty
-      Assert (Length (Root.Get_Version (R)) = 0, "Initial version should be empty");
+      Assert (Root.Get_Version (R)'Length = 0, "Initial version should be empty");
    end Test_Empty_Version;
 
    ---------------------------------------------------------------------------
@@ -269,7 +269,7 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
-      Root.Add_Author (R, To_String_Type ("John Doe"));
+      Root.Add_Author (R, "John Doe");
       declare
          Authors : constant Aclida.Containers.String_Vectors.Vector := Root.Get_Authors (R);
       begin
@@ -311,7 +311,7 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
-      Root.Add_Author (R, To_String_Type ("Jane Smith"));
+      Root.Add_Author (R, "Jane Smith");
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
@@ -325,9 +325,9 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
-      Root.Add_Author (R, To_String_Type ("Alice"));
-      Root.Add_Author (R, To_String_Type ("Bob"));
-      Root.Add_Author (R, To_String_Type ("Charlie"));
+      Root.Add_Author (R, "Alice");
+      Root.Add_Author (R, "Bob");
+      Root.Add_Author (R, "Charlie");
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
@@ -346,8 +346,8 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
-      Root.Set_Metadata (R, To_String_Type ("license"), To_String_Type ("MIT"));
-      Assert (Root.Has_Metadata (R, To_String_Type ("license")), "Should have 'license' metadata");
+      Root.Set_Metadata (R, "license", "MIT");
+      Assert (Root.Has_Metadata (R, "license"), "Should have 'license' metadata");
    end Test_Set_Metadata;
 
    procedure Test_Get_Metadata (T : in out Root_Command_Test) is
@@ -355,10 +355,8 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
-      Root.Set_Metadata (R, To_String_Type ("repo"), To_String_Type ("github.com/test"));
-      Assert
-        (To_Latin_1 (Root.Get_Metadata (R, To_String_Type ("repo"))) = "github.com/test",
-         "Should get correct metadata value");
+      Root.Set_Metadata (R, "repo", "github.com/test");
+      Assert (Root.Get_Metadata (R, "repo") = "github.com/test", "Should get correct metadata value");
    end Test_Get_Metadata;
 
    procedure Test_Has_Metadata (T : in out Root_Command_Test) is
@@ -366,9 +364,9 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
-      Assert (not Root.Has_Metadata (R, To_String_Type ("key")), "Should not have non-existent key");
-      Root.Set_Metadata (R, To_String_Type ("key"), To_String_Type ("value"));
-      Assert (Root.Has_Metadata (R, To_String_Type ("key")), "Should have key after setting");
+      Assert (not Root.Has_Metadata (R, "key"), "Should not have non-existent key");
+      Root.Set_Metadata (R, "key", "value");
+      Assert (Root.Has_Metadata (R, "key"), "Should have key after setting");
    end Test_Has_Metadata;
 
    procedure Test_Get_Missing_Metadata (T : in out Root_Command_Test) is
@@ -376,8 +374,7 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
-      Assert
-        (Length (Root.Get_Metadata (R, To_String_Type ("missing"))) = 0, "Missing metadata should return empty string");
+      Assert (Root.Get_Metadata (R, "missing")'Length = 0, "Missing metadata should return empty string");
    end Test_Get_Missing_Metadata;
 
    procedure Test_Overwrite_Metadata (T : in out Root_Command_Test) is
@@ -385,9 +382,9 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
-      Root.Set_Metadata (R, To_String_Type ("key"), To_String_Type ("value1"));
-      Root.Set_Metadata (R, To_String_Type ("key"), To_String_Type ("value2"));
-      Assert (To_Latin_1 (Root.Get_Metadata (R, To_String_Type ("key"))) = "value2", "Metadata should be overwritten");
+      Root.Set_Metadata (R, "key", "value1");
+      Root.Set_Metadata (R, "key", "value2");
+      Assert (Root.Get_Metadata (R, "key") = "value2", "Metadata should be overwritten");
    end Test_Overwrite_Metadata;
 
    ---------------------------------------------------------------------------
@@ -1382,20 +1379,47 @@ package body Aclida_Root_Command_Tests is
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       --  Initially empty
-      Assert (Length (Root.Get_Epilogue (R)) = 0, "Epilogue should start empty");
+      Assert (Root.Get_Epilogue (R)'Length = 0, "Epilogue should start empty");
 
       --  Set epilogue
-      Root.Set_Epilogue (R, To_String_Type ("For more info: https://example.com"));
-      Assert
-        (To_Latin_1 (Root.Get_Epilogue (R)) = "For more info: https://example.com", "Epilogue should be set correctly");
+      Root.Set_Epilogue (R, "For more info: https://example.com");
+      Assert (Root.Get_Epilogue (R) = "For more info: https://example.com", "Epilogue should be set correctly");
    end Test_Set_Get_Epilogue;
+
+   procedure Test_Metadata_Non_ASCII_Round_Trip (T : in out Root_Command_Test) is
+      --@covers llr_12_help.9
+      pragma Unreferenced (T);
+      Cafe : constant String :=
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & " "
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "myapp", Description => "Test app");
+   begin
+      Root.Set_Version (R, Cafe);
+      Root.Set_Epilogue (R, Cafe);
+      Root.Add_Author (R, Cafe);
+      Root.Set_Metadata (R, Cafe, Cafe & "2");
+      Root.Set_Metadata (R, "a", "b");
+      Assert (Root.Get_Version (R) = Cafe, "Version bytes should round-trip");
+      Assert (Root.Get_Epilogue (R) = Cafe, "Epilogue bytes should round-trip");
+      Assert (Root.Has_Metadata (R, Cafe), "Non-ASCII key should be found");
+      Assert (Root.Get_Metadata (R, Cafe) = Cafe & "2", "Metadata value bytes should round-trip");
+      Assert (Root.Get_Metadata (R, "a") = "b", "Other key should be unaffected");
+      Assert
+        (Aclida.Containers.String_Vectors.Element (Root.Get_Authors (R), 1) = Cafe, "Author bytes should round-trip");
+      Assert (Contains (String_Types.To_UTF_8 (Root.Generate_Help (R)), Cafe), "Help should carry the epilogue bytes");
+   end Test_Metadata_Non_ASCII_Round_Trip;
 
    procedure Test_Single_Line_Epilogue_In_Help (T : in out Root_Command_Test) is
       --@covers llr_12_help.9
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "myapp", Description => "Test app");
    begin
-      Root.Set_Epilogue (R, To_String_Type ("For more information, visit: https://example.com/docs"));
+      Root.Set_Epilogue (R, "For more information, visit: https://example.com/docs");
 
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
@@ -1413,15 +1437,14 @@ package body Aclida_Root_Command_Tests is
    begin
       Root.Set_Epilogue
         (R,
-         To_String_Type
-           ("Examples:"
-            & LF
-            & String'("  myapp install alire")
-            & LF
-            & String'("  myapp remove --force obsolete-pkg")
-            & LF
-            & LF
-            & String'("For more info: https://example.com/docs")));
+         "Examples:"
+         & LF
+         & String'("  myapp install alire")
+         & LF
+         & String'("  myapp remove --force obsolete-pkg")
+         & LF
+         & LF
+         & String'("For more info: https://example.com/docs"));
 
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
@@ -1474,15 +1497,15 @@ package body Aclida_Root_Command_Tests is
       Sub : Cmd.Command := Cmd.Make_Command ("serve", "Start server");
    begin
       --  Configure metadata that Run() would use
-      Root.Set_Version (R, To_String_Type ("2.0.0"));
-      Root.Add_Author (R, To_String_Type ("Test Author"));
+      Root.Set_Version (R, "2.0.0");
+      Root.Add_Author (R, "Test Author");
 
       --  Add a subcommand with handler (Run() would dispatch to it)
       Root.Add_Subcommand (R, Sub, Sample_Handler'Access);
 
       --  Verify all lifecycle components are configured
       Assert (R /= null, "Root command should be created");
-      Assert (To_Latin_1 (Root.Get_Version (R)) = "2.0.0", "Version should be set for Run()");
+      Assert (Root.Get_Version (R) = "2.0.0", "Version should be set for Run()");
       Assert (Root.Subcommand_Count (R) = 1, "Should have 1 subcommand for Run() dispatch");
 
       --  Verify exit codes are available for Run() return values
@@ -1608,6 +1631,7 @@ package body Aclida_Root_Command_Tests is
 
       --  Epilogue tests
       S.Add_Test (Caller.Create ("Test_Set_Get_Epilogue", Test_Set_Get_Epilogue'Access));
+      S.Add_Test (Caller.Create ("Test_Metadata_Non_ASCII_Round_Trip", Test_Metadata_Non_ASCII_Round_Trip'Access));
       S.Add_Test (Caller.Create ("Test_Single_Line_Epilogue_In_Help", Test_Single_Line_Epilogue_In_Help'Access));
       S.Add_Test (Caller.Create ("Test_Multi_Line_Epilogue_In_Help", Test_Multi_Line_Epilogue_In_Help'Access));
       S.Add_Test (Caller.Create ("Test_Empty_Epilogue_No_Output", Test_Empty_Epilogue_No_Output'Access));

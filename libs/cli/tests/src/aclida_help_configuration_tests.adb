@@ -6,7 +6,6 @@
 -------------------------------------------------------------------------------
 
 with Aclida.Terminal;
-with String_Types;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -146,7 +145,7 @@ package body Aclida_Help_Configuration_Tests is
       Sub_Id  : Cmd.Command_Id;
       Values  : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
    begin
-      Root.Set_Version (R, String_Types.To_String_Type ("1.0.0"));
+      Root.Set_Version (R, "1.0.0");
       Root.Set_Long_Description (R, "Probe application with a long description");
       String_Args.Value_Vectors.Append (Values, "always");
       String_Args.Value_Vectors.Append (Values, "never");

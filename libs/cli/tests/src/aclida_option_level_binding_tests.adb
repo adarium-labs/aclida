@@ -432,7 +432,7 @@ package body Aclida_Option_Level_Binding_Tests is
          pragma Unreferenced (Sub2_Id);
       begin
          Reset_Spies;
-         Root.Set_Version (App, +"1.2.3");
+         Root.Set_Version (App, "1.2.3");
          Code := Root.Run (App, Argv (Line));
          Assert (Code = Root.Exit_Success, "027-AC14 app " & Line & ": succeeds");
          Assert (Unknown_Option_Calls = 0, "027-AC14 app " & Line & ": no unknown-option error");

@@ -266,7 +266,7 @@ package body Aclida_Help_Facade_Tests is
           (Name => "APP_MODE", Description => "Application mode", Category => Env_Cat'Access);
       Serve   : Cmd.Command := Cmd.Make_Command ("serve", "Start the server");
    begin
-      Root.Set_Version (R, (String_Types.To_String_Type ("1.2.3")));
+      Root.Set_Version (R, ("1.2.3"));
       Root.Set_Authors (R, Words_Of ("Alice", "Bob"));
       Root.Set_Long_Description (R, "Extended description for the facade fixture.");
       Root.Add_Option (R, Input);
@@ -286,7 +286,7 @@ package body Aclida_Help_Facade_Tests is
       Root.Add_Subcommand (Root => R, Cmd => Serve, Child_Id => Last_Sub_Id);
       Root.Add_Exit_Code (R, 5, "Configuration error");
       Root.Add_Example (R, Help.Make_Example (("Run it"), ("facadeapp run")));
-      Root.Set_Epilogue (R, (String_Types.To_String_Type ("Epilogue text")));
+      Root.Set_Epilogue (R, ("Epilogue text"));
       return R;
    end Make_Facade_Root;
 
