@@ -153,3 +153,17 @@ parent (vérifié ls-remote). VPS (accord humain) : worktree hôte aclida-fix-ut
 
 ## Q-U5e-15 (orchestrateur, 2026-12-28) — Version : String (octets bruts, A5 U3) pour Is_Version_Supported ×2 et
 Version_Meets_Minimum. A (recommandée, accord Astra 0965f715) / B UTF_8_String. Envoyée au parent. Sans réponse : A.
+
+**A-U5e-15 (HUMAIN via parent, 2026-12-28) : B.** `Version : UTF_8_String` dans Completion.Shells.Is_Version_Supported,
+Backend.Is_Version_Supported, Version_Meets_Minimum ; octets mal formés réparés (U+FFFD) avant comparaison ; chemin
+réel cohérent (Value_Outcome) ; test « 5.9\xFF » ; listé au rapport (déroge à la logique A5 d'U3 pour ce cas). Revert
+de la forme A par commit de correction. Fin de la délégation de nuit : questions de nouveau à l'humain via le parent.
+
+## Q-U5e-16 (orchestrateur, 2026-12-28) — cohérence A-U5e-15 pour Env_Binding / Shell_Detection
+Lecteurs Value_Of (Env_Binding), Version_Of, Shell_Name_Of (Shell_Detection) en String brut (79b31cde) vs UTF_8_String
+réparé. llr_20_shell.49 n'exige pas les octets bruts (seul un test). Envoyée au parent.
+
+**A-U5e-16 (HUMAIN via parent, 2026-12-28) : A.** Env_Binding.Value_Of, Shell_Detection.Version_Of et Shell_Name_Of
+rendent UTF_8_String RÉPARÉ (U+FFFD) ; Make_Env_Binding prend `Value : UTF_8_String` ;
+Test_Detect_Live_Version_Raw_Octets_Kept inversé (attend « 5.2� », renommé) ; même commit de correction que A-U5e-15 ;
+au rapport.

@@ -140,6 +140,10 @@ et style se reprouvent d'abord).
     par le parent.
 44. (écart E-U5e-3) Chaque packet codeur/runner dit : « git push INTERDIT (vers origin comme ailleurs) ; seul
     `gmake remote-gate` pousse vers l'hôte ». 
+45. (parent 2026-12-28) Délégation de nuit TERMINÉE : questions de nouveau à l'humain via le parent. Escalade
+    E5b : 4e refus → Opus 5.5 (dernier essai) puis parent.
+46. (parent 2026-12-28) Tout appelant hors libs/cli/src qu'une traduction directe d'API casse (docgen, tools, exemples) est
+    adapté au minimum compile-only dans U5e, commits séparés, listés au rapport ; la migration de fond reste à U6.
 31. (brief U5e) Pas de branche-repère avec worktree VPS sans la signaler ; disque VPS > 85 % → prévenir le parent ;
     rien ne se supprime sur les hôtes sans accord humain (sauf corbeille > 85 %).
 
@@ -629,3 +633,22 @@ périmètre U5e), commit dédié.
   (Env_Binding/Shell_Detection privés + 7 lecteurs/constructeur, A-U5e-7.2 ; Shell_Var_Name UTF_8_String ; Raw_Outcome
   sur le chemin réel), dab364c4 (with redondant). rc=0 21:42:02, cli 3404 ; check-spark-mode PASS.
 - Vivants : Terra 6.1 E6 r1 488e89ad + Terra 6.1 E5b r4 71b815a4. Ensuite : run VPS complet de la branche.
+- E5b r4 71b815a4 (archivé) : SHIPS 3/3. E5b : toutes les parts SHIPS (a r4, b, c) ; refus E5b = 3. Reste VPS.
+- E6 r1 488e89ad (archivé) : incomplète (diff tronqué, 6/9 commits, 5/16 fichiers), 0 finding → non retenue. r1b sources shells (diff en fichiers /tmp lus par morceaux) 07487cce + runner VPS complet 044ebbc6 en vol. Reste r1c : root_command + tests (après).
+- E6 r1b 07487cce (archivé) : SHIPS, 28/28 paires (sources shells). r1c (root_command + engine + enumerations + tests) en vol. Méthode qui marche avec Terra 6.1 : diff par (commit, fichier) dans /tmp, lu par 150 lignes.
+- E6 r1c 1ed89220 (archivé) : SHIPS 80/80 → E6 SHIPS (r1b + r1c). R1 Sonnet lancé (métadonnées/man de root_command ; Metadata_Maps public → STOP si forme change). Vivants : runner VPS 044ebbc6 + R1.
+- R1 (Sonnet 98ea4d1a) : codé, NON commité (arbre de travail). Bloqué par 2 appelants hors périmètre :
+  libs/docgen/src/aclida_docgen-command.adb:81-82 (U6) et tools/check_client_no_ada2022.sh:166 (client embarqué) →
+  question de périmètre au parent (A : 3 lignes compile-only dans U5e). Metadata_Maps PRIVÉ → vecteur de paires
+  Stored_String trié par clé ; capacité fixe 50 supprimée (changement de comportement possible → à vérifier en revue).
+  Tests non-ASCII llr_12_help.9, llr_14_doc_facts.1/.3 ; e2e 36/36 ok ; root_command .ads 60 → 29, .adb 841 → 785.
+  Corrigé aussi : help_styles_demo_main.adb (ancienne signature Unknown_Command_Error, casse préexistante en e2e).
+- R1 périmètre : A (parent) → docgen:81-82 + tools/check_client_no_ada2022.sh:166 inclus compile-only (règle 46).
+- VPS run 2bf45391 sur cb877f92 (E1-E6) : build-style ×2, prove, prove-diff common 8=8 / style 8=8 / cli 66=66 RC 0 → PREUVE E1-E6 ACQUISE ; coverage en cours (runner 044ebbc6 archivé au plafond ; runner d'attente neuf lancé). Disque 60 %.
+- A-U5e-15 (B) + A-U5e-16 (A) : un commit de correction (completion-shells : version et valeurs détectées en UTF_8_String réparé, Value_Outcome) — à confier après R1 (seul écrivain).
+- VPS run 2bf45391 sur cb877f92 : 7/7 RC 0 VÉRIFIÉ par moi (.rc + .meta) ; coverage 91.13 %, none grown (79 fichiers = ratchet). → E1, E2, E3, E4, E5a, E5b, E5c, E6 ORACLE-PASSED (revues SHIPS + VPS). Restent : R1 (en cours) … R7, puis Z (closing).
+- R1 (Sonnet 98ea4d1a, archivé) : c9c2037b (famille métadonnées/man + lecteurs), ebbd162a (tests), 15733ea9 (exemples
+  compile-only + help_styles_demo), 9cf1813f (docgen 2 lignes), f1978eb3 (tools 1 ligne), bfa0ff68 (A-U5e-15/16 :
+  version et textes détectés en UTF-8 réparé, Value_Outcome). rc=0 23:51:34, cli 3407 ; e2e, check-client,
+  check-spark-mode 0. Metadata_Maps : avant, 51e clé → erreur d'exécution (Pre interne d'Insert) ; maintenant illimité
+  → soumis à l'évaluation aveugle de la revue. Revues Terra 6.1 ×2 en vol (root_command ; shells+tests+exemples).
