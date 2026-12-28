@@ -341,6 +341,29 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   (uniquement check-truncation-config ubuntu/debian → 48651d5b), pre-review 2 (uniquement MASKING cli.txt → Q-TG-9) ;
   prove-diff ×7 no new ; coverage 91.08 % none grown. Disque VPS 78 %. RC + proposition de re-run (test-cli +
   ci-local-fast ; pre-review avec dérogation après Q-TG-9) envoyés au parent, attente feu vert.
+- Re-run (runner 566b75b1) sur 2eee0d8a : run c5362117 test-cli 0 (3349/13/3, check-truncation-config ok), dco 0 ;
+  run f6d3fcef ci-local-fast 2 : job act « ADR-0019 Text_IO gates », étape « SPARK_Mode ratchet » :
+  `check_spark_mode_ratchet: 'origin/main' is not a commit` (le staging act de tools/ci/run-local.sh = un seul commit
+  synthétique 79b272d, sans historique ni origin/main). Même risque pour l'étape suivante `make test-ci-plan`
+  (oracle `git show 21c368d2:…`). Refus TG1 et TG4 : défaut de gate (compté 1 chacun).
+- Position (AVANT avis Astra) : faire porter au staging local (run-local.sh) les refs dont la CI réelle dispose
+  (origin/main et son historique, fetch-depth 0) pour que les étapes tournent à l'identique sous act ; et retirer la
+  dépendance d'historique de l'oracle de test_ci_plan (copie versionnée du ci_plan.sh de main en fixture) ; PAS de
+  saut silencieux sous act.
+- Avis Astra 7b6271b6 (aveugle) : (a) ciblé — garder le commit racine synthétique (le plan CI décide sur le diff au 1er
+  parent : parenter le snapshot viderait le diff) et importer `refs/remotes/origin/main` du dépôt source dans le
+  staging (`git -C "$STAGE" fetch --no-tags "$ROOT" '+refs/remotes/origin/main:refs/remotes/origin/main'`), .git du
+  staging autonome ; import raté → journaliser, laisser text-io-gates échouer (pas de nouvelle condition de démarrage
+  pour les autres jobs) ; rejet de (b) mode ACT dégradé (perd REINTRODUCED/ADDED) et de (c) fixture (oracle modifiable
+  dans la branche testée). VPS : origin/main présent dans le worktree slug (21c368d2, vérifié).
+- O-TG-10 (consensus sur l'essentiel, (a)) : mécanisme Astra ; j'abandonne mon (c) (argument Astra : l'oracle figé dans
+  git n'est pas modifiable par la branche). Envoyé au parent pour accord (délégation de nuit).
+- A-TG-10 (délégué, consensus, parent 2026-12-28) : d'accord (a) ; conditions : import avec objets d'historique
+  (21c368d2 résoluble après avancée de origin/main), vérifié par l'autotest ; échec d'import = erreur explicite. Listé
+  au rapport (décisions de nuit). Codeur 066a21d1 recadré (steer).
+- Codeur 066a21d1 (archivé) → 2fde8efd (stage_import_origin_main, fetch sans --depth ; ERROR explicites ;
+  tools/test_run_local_stage.sh 22 checks, ancienne version 7 FAIL ; doc). Autotest pas branché dans un agrégat.
+  Terra r1 à lancer, puis ci-local-fast seul au VPS.
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
