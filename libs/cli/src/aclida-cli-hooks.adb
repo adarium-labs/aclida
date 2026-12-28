@@ -25,8 +25,6 @@ with Aclida.CLI.Translator_Failure;
 
 package body Aclida.CLI.Hooks is
 
-   pragma SPARK_Mode (On);
-
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    use type Hook_Handle.Invocation_Status;
@@ -283,8 +281,7 @@ package body Aclida.CLI.Hooks is
    function Default_Hook_Error_Message (Point : Hook_Point_Name) return Aclida.UTF_8.UTF_8_String
    with SPARK_Mode => Off;
 
-   function Default_Hook_Error_Message (Point : Hook_Point_Name) return Aclida.UTF_8.UTF_8_String with SPARK_Mode => Off
-   is
+   function Default_Hook_Error_Message (Point : Hook_Point_Name) return Aclida.UTF_8.UTF_8_String is
       Point_Name : constant String := Hook_Point_Name_Text (Point);
    begin
       return
@@ -307,7 +304,6 @@ package body Aclida.CLI.Hooks is
    function Raised_Hook_Message
      (Point : Hook_Point_Name; Exception_Name, Exception_Message : Aclida.UTF_8.UTF_8_String)
       return Aclida.UTF_8.UTF_8_String
-   with SPARK_Mode => Off
    is
       Point_Name : constant String := Hook_Point_Name_Text (Point);
    begin
