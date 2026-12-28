@@ -363,7 +363,13 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
   au rapport (décisions de nuit). Codeur 066a21d1 recadré (steer).
 - Codeur 066a21d1 (archivé) → 2fde8efd (stage_import_origin_main, fetch sans --depth ; ERROR explicites ;
   tools/test_run_local_stage.sh 22 checks, ancienne version 7 FAIL ; doc). Autotest pas branché dans un agrégat.
-  Terra r1 à lancer, puis ci-local-fast seul au VPS.
+  Terra r1 35367eef SHIPS (P3 autotest orphelin). Codeur 8c4e735e → 0e057d68 (autotests avant pre_review.sh dans
+  pre-review). Terra r1 d46545fe DO NOT SHIP (refus = 1) : F1 P1 test_pre_review.sh fixture sans les autotests → RC 127
+  (1/158 KO ; à dater : peut-être depuis b4cf0b71) ; F2 P2 .ONESHELL `@` 3e ligne → sortie polluée. Fix codeur Haiku
+  lancé. Runner ci-local-fast 4845ab4a sur 0e057d68 en cours (CI non concernée par pre-review).
+- Fix codeur 327008e1 (archivé) → 2b46b363 : F1/F2 CONFIRMED (introduits par b4cf0b71) ; autotests en prérequis
+  `PRE_REVIEW_SELFTESTS ?= test-ci-plan test-run-local-stage` ; fixture passe PRE_REVIEW_SELFTESTS= ; recettes `@` ;
+  test_pre_review 159/159. Terra r2 à lancer.
 - Liste KI-052 (79 chemins, sha256 909615a3…512a, non suivie) envoyée au parent pour accord humain 2026-12-27 ;
   après accord : commit dédié + l'outil relit la liste par blob git (pas l'arbre de travail).
 - Archivés : Explore aa6096f2 (inventaire), Astra f781030a (avis conception).
