@@ -408,6 +408,21 @@ is
          Value : Aclida.UTF_8_Storage.Stored_String;
          Span  : Field_Span;
       end record;
+
+      --  The equality of the fields (the text and the span), as the predefined equality gives it.  Written out,
+      --  it is an equivalence by construction, as the formal vector requires of its element equality (as
+      --  Same_Text does for Aclida.CLI.Value_Providers).  Private: clients use the predefined operator.
+      overriding
+      function "=" (Left, Right : Delimited_Field) return Boolean
+      is (Aclida.UTF_8_Storage.Value (Left.Value) = Aclida.UTF_8_Storage.Value (Right.Value)
+          and Left.Span = Right.Span);
+
+      --  The accessors, where the proof of Make_Field sees them.
+      function Value_Of (Item : Delimited_Field) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.UTF_8_Storage.Value (Item.Value));
+
+      function Span_Of (Item : Delimited_Field) return Field_Span
+      is (Item.Span);
    end Delimited_Fields;
 
    subtype Delimited_Field is Delimited_Fields.Delimited_Field;
@@ -539,6 +554,10 @@ private
 
    Empty_Value_List : constant Value_List :=
      (Values => [others => Aclida.UTF_8_Storage.To_Stored ("")], Count => 0, Truncated => False);
+
+   --  The number of values of a list, where the proof of the list operations sees it.
+   function Value_Count (List : Value_List) return Natural
+   is (List.Count);
 
    --  The SPARK core of Split_By_Char: the split of UTF-8 text at every
    --  occurrence of Delimiter (its UTF-8 octets, one or two), with the same

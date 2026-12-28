@@ -195,6 +195,17 @@ package body Aclida_Delimited_Boundary_Tests is
       Assert (Value (Middle) = Empty_String, "the middle field is empty");
       Assert (Span (Middle).First = 3 and then Span (Middle).Last = 2, "the empty field span is 3 .. 2");
       Assert (Span (Last).First = 4 and then Span (Last).Last = 4, "the last field span is 4 .. 4");
+      --  The equality of the fields is the text and the span.
+      Assert (Ari.Delimited_Fields."=" (Middle, Middle), "a field equals itself");
+      Assert (not Ari.Delimited_Fields."=" (Middle, Last), "other text, other span: not equal");
+      declare
+         Twin  : constant Ari.Delimited_Split := Split_Text (To_String_Type ("a,a"), Comma, Limit => Positive'Last);
+         First : constant Ari.Delimited_Field := Ari.Delimited_Field_Vectors.Element (Twin.Fields, 1);
+         Next  : constant Ari.Delimited_Field := Ari.Delimited_Field_Vectors.Element (Twin.Fields, 2);
+      begin
+         Assert (Value (First) = Value (Next), "the two fields hold the same text");
+         Assert (not Ari.Delimited_Fields."=" (First, Next), "same text, other span: not equal");
+      end;
    end Test_Empty_Field_Span;
 
    --  Limit 1 keeps the first field and reports the loss.

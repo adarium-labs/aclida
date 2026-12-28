@@ -10,7 +10,9 @@
 --    @relation(FUNC-PARSE-014)
 --    @relation(FUNC-PARSE-015)
 
+with Aclida.CLI.Boundary_Cuts;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.UTF_8_Lemmas;
 
 package body Aclida.CLI.Arity
   with SPARK_Mode
@@ -34,7 +36,7 @@ is
    end Natural_Image;
 
    --  Internal helper: build an Arity_Result from a plain String message
-   function Make_Error (Message : String) return Arity_Result is
+   function Make_Error (Message : Aclida.UTF_8.UTF_8_String) return Arity_Result is
    begin
       return (Is_Valid => False, Error_Message => Aclida.UTF_8_Storage.To_Stored (Message));
    end Make_Error;
@@ -416,20 +418,60 @@ is
    --  Delimiter Parsing Implementation
    ---------------------------------------------------------------------------
 
-   --  The split of a code-point string, SPARK On (KI-046 L5).  The fields are
-   --  cut from Wide; an empty value is one empty field; past Max_Values the
-   --  list reports the truncation (llr_8_parse.54).
+   --  In a well-formed text, the offset after a sequence starts the next sequence.
+   procedure Lemma_Next_Start (Text : Aclida.UTF_8.UTF_8_String; Offset : Natural)
+   with
+     Ghost  => Static,
+     Global => null,
+     Pre    =>
+       Offset < Text'Length
+       and then Aclida.UTF_8.Sequence_Width_At (Text, Offset) > 0
+       and then Aclida.UTF_8.Sequence_Width_At (Text, Offset) < Text'Length - Offset,
+     Post   => Aclida.UTF_8.Sequence_Width_At (Text, Offset + Aclida.UTF_8.Sequence_Width_At (Text, Offset)) > 0
+   is
+   begin
+      pragma Assert (Aclida.UTF_8.Is_Covered (Text, Offset + Aclida.UTF_8.Sequence_Width_At (Text, Offset)));
+      Aclida.UTF_8_Lemmas.Lemma_Next_Sequence (Text, Offset);
+   end Lemma_Next_Start;
+
+   --  The octets Low + 1 .. High of Text, between two sequence boundaries, as a text (empty when Low = High).
+   function Segment (Text : Aclida.UTF_8.UTF_8_String; Low, High : Natural) return Aclida.UTF_8.UTF_8_String
+   with
+     Pre =>
+       Low <= High
+       and then High <= Text'Length
+       and then Aclida.CLI.Boundary_Cuts.Is_Boundary (Text, Low)
+       and then Aclida.CLI.Boundary_Cuts.Is_Boundary (Text, High)
+   is
+   begin
+      if Low = High then
+         return "";
+      end if;
+      return Aclida.CLI.Boundary_Cuts.Cut (Text, Low, High);
+   end Segment;
+
+   --  The split of UTF-8 text at every occurrence of one delimiter sequence, SPARK On (KI-046 L5).  Text is read one
+   --  sequence at a time: a delimiter is a whole sequence, so a match starts a sequence of Text and every field lies
+   --  between two sequence boundaries, hence is well-formed.  An empty value is one empty field; past Max_Values
+   --  the list reports the truncation (llr_8_parse.54).
    function Split_Octets (Text : Aclida.UTF_8.UTF_8_String; Delimiter : Aclida.UTF_8.UTF_8_String) return Value_List is
       Result      : Value_List;
       Pos         : Natural := 0;
       Field_Start : Natural := 0;
 
-      --  Keep the field while the list has room; past Max_Values report the
+      --  Keep the field between two boundaries while the list has room; past Max_Values report the
       --  truncation instead (llr_8_parse.54).
-      procedure Add_Field (Value : Aclida.UTF_8.UTF_8_String) is
+      procedure Add_Field (Low, High : Natural)
+      with
+        Pre =>
+          Low <= High
+          and then High <= Text'Length
+          and then Aclida.CLI.Boundary_Cuts.Is_Boundary (Text, Low)
+          and then Aclida.CLI.Boundary_Cuts.Is_Boundary (Text, High)
+      is
       begin
          if Result.Count < Max_Values then
-            Append (Result, Value);
+            Append (Result, Segment (Text, Low, High));
          else
             Result.Truncated := True;
          end if;
@@ -438,37 +480,35 @@ is
       --  An empty raw value is one empty value (FUNC-PARSE-030 /
       --  llr_8_parse.49): whether it is acceptable is for the argument's
       --  conversion and validators to decide, not the splitter.
-      --  A delimiter is at least one octet long (Encode_Delimiter), so Pos
-      --  grows at every step.
+      Aclida.CLI.Boundary_Cuts.Lemma_Boundary_At_Start (Text);
       while Pos < Text'Length loop
          pragma Loop_Invariant (Pos <= Text'Length);
          pragma Loop_Invariant (Field_Start <= Pos);
-         if Delimiter'Length <= Text'Length - Pos
-           and then Text (Text'First + Pos .. Text'First + Pos + (Delimiter'Length - 1)) = Delimiter
-         then
-            Add_Field (Text (Text'First + Field_Start .. Text'First + (Pos - 1)));
-            Pos := Pos + Delimiter'Length;
-            Field_Start := Pos;
-         else
-            Pos := Pos + 1;
-         end if;
+         pragma Loop_Invariant (Aclida.CLI.Boundary_Cuts.Is_Boundary (Text, Pos));
+         pragma Loop_Invariant (Aclida.CLI.Boundary_Cuts.Is_Boundary (Text, Field_Start));
+         pragma Loop_Variant (Increases => Pos);
+         declare
+            Step : constant Positive := Aclida.UTF_8.Sequence_Width_At (Text, Pos);
+         begin
+            if Pos + Step < Text'Length then
+               Lemma_Next_Start (Text, Pos);
+            end if;
+            if Step = Delimiter'Length and then Text (Text'First + Pos .. Text'First + (Pos + (Step - 1))) = Delimiter
+            then
+               Add_Field (Field_Start, Pos);
+               Pos := Pos + Step;
+               Field_Start := Pos;
+            else
+               Pos := Pos + Step;
+            end if;
+         end;
       end loop;
-      --  A delimiter that ends Text leaves an empty last field, whose start is past Text'Last.
-      Add_Field (if Field_Start = Text'Length then "" else Text (Text'First + Field_Start .. Text'Last));
+      --  A delimiter that ends Text leaves an empty last field.
+      Add_Field (Field_Start, Text'Length);
       return Result;
    end Split_Octets;
 
    package body Delimited_Fields is
-
-      function Value_Of (Item : Delimited_Field) return Aclida.UTF_8.UTF_8_String is
-      begin
-         return Aclida.UTF_8_Storage.Value (Item.Value);
-      end Value_Of;
-
-      function Span_Of (Item : Delimited_Field) return Field_Span is
-      begin
-         return Item.Span;
-      end Span_Of;
 
       function Make_Field (Value : Aclida.UTF_8.UTF_8_String; Span : Field_Span) return Delimited_Field is
       begin
@@ -514,9 +554,9 @@ is
 
    --  True when the code point of Raw that starts at Octet (of width Width) is
    --  one of the code points of Delimiters (compared as their UTF-8 octets).
-   function Is_Delimiter_At
-     (Raw : Aclida.UTF_8.UTF_8_String; Delimiters : Aclida.UTF_8.UTF_8_String; Octet : Natural; Width : Positive)
-      return Boolean
+   --  Raw and Delimiters are plain String here: both are well-formed text, checked once by the callers, and a
+   --  predicate check of the whole text on every call made the scan quadratic.
+   function Is_Delimiter_At (Raw : String; Delimiters : String; Octet : Natural; Width : Positive) return Boolean
    with SPARK_Mode => Off
    is
       Set_Octet : Natural := 0;
@@ -566,11 +606,6 @@ is
    ---------------------------------------------------------------------------
    --  Value List Operations
    ---------------------------------------------------------------------------
-
-   function Value_Count (List : Value_List) return Natural is
-   begin
-      return List.Count;
-   end Value_Count;
 
    function Is_Empty (List : Value_List) return Boolean is
    begin
