@@ -78,8 +78,8 @@ procedure Command_Shortcuts is
    Exit_Status : Root.Exit_Code;
 
 begin
-   Root.Set_Version (App, To_String_Type ("0.1.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "0.1.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    --  The commands the shortcuts expand to.
    Root.Add_Subcommand (App, Remote_Cmd, Remote_Id);

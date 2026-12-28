@@ -30,6 +30,7 @@ with Ada.Text_IO;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Errors;
+with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Help;
 with Aclida.Style;
 with String_Types; use String_Types;
@@ -189,11 +190,18 @@ begin
    IO.Put_Line (Rendered (Help.Default_Help_Styles.Section_Header, "4. Error palette"));
 
    declare
+      function Valid_Commands return Aclida.Containers.String_Vectors.Vector is
+         Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (3);
+      begin
+         Aclida.Containers.String_Vectors.Append (Result, "commit");
+         Aclida.Containers.String_Vectors.Append (Result, "checkout");
+         Aclida.Containers.String_Vectors.Append (Result, "cherry-pick");
+         return Result;
+      end Valid_Commands;
+
       Custom : Errors.Error_Styles := Errors.Default_Error_Styles;
       Err    : constant Errors.CLI_Error :=
-        Errors.Unknown_Command_Error
-          (Input          => "comit",
-           Valid_Commands => [To_String_Type ("commit"), To_String_Type ("checkout"), To_String_Type ("cherry-pick")]);
+        Errors.Unknown_Command_Error (Input => "comit", Valid_Commands => Valid_Commands);
    begin
       IO.Put_Line ("Default error palette:");
       IO.Put_Line (Error_Text (Err, Errors.Default_Error_Styles));

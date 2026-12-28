@@ -39,7 +39,6 @@
 
 with Ada.Command_Line;
 
-with String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Completion_Demo_Handler;
@@ -49,8 +48,6 @@ procedure Completion_Demo is
    package Cmd renames Aclida.CLI.Command;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Handler renames Completion_Demo_Handler;
-
-   use String_Types;
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
@@ -75,8 +72,8 @@ procedure Completion_Demo is
    Exit_Status : Root.Exit_Code;
 
 begin
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "1.0.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    Handler.Register_Constraints;
 

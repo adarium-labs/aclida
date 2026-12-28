@@ -42,7 +42,6 @@
 
 with Ada.Command_Line;
 
-with String_Types; use String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Hooks;
@@ -78,8 +77,8 @@ procedure Telemetry_Hook_Example is
 
 begin
 
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "1.0.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    ---------------------------------------------------------------------------
    --  Register Telemetry Hooks on Root_Command's Engine

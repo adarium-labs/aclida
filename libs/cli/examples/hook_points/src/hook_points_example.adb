@@ -40,8 +40,6 @@
 
 with Ada.Command_Line;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Hooks;
@@ -79,8 +77,8 @@ begin
    ---------------------------------------------------------------------------
    --  Application Metadata
    ---------------------------------------------------------------------------
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "1.0.0");
+   Root.Add_Author (App, "Aclida Contributors");
    Root.Set_Long_Description
      (App,
       ("A deploy CLI demonstrating the Aclida named hook points system."

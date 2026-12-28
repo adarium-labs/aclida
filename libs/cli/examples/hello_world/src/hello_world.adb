@@ -41,7 +41,6 @@
 
 with Ada.Command_Line;
 
-with String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Hello_World_Handler;
 
@@ -49,8 +48,6 @@ procedure Hello_World is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Handler renames Hello_World_Handler;
-
-   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler
@@ -69,12 +66,12 @@ begin
    ---------------------------------------------------------------------------
    --  Application Metadata
    ---------------------------------------------------------------------------
-   Root.Set_Version (App, To_String_Type ("2.0.0"));
+   Root.Set_Version (App, "2.0.0");
 
    --  Direct mode: positional tokens are argument values, not subcommand names.
    --  Required when the root command takes positional arguments directly.
    Root.Set_Direct_Mode (App);
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Add_Author (App, "Aclida Contributors");
 
    ---------------------------------------------------------------------------
    --  Register Captured Handles

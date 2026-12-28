@@ -22,7 +22,6 @@
 
 with Ada.Command_Line;
 
-with String_Types; use String_Types;
 with Aclida.CLI.Commands.Root_Command;
 
 with Dotenv_App;
@@ -40,8 +39,8 @@ procedure Value_Provider_Dotenv is
    Exit_Status : Root.Exit_Code;
 
 begin
-   Root.Set_Version (App, To_String_Type ("0.1.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "0.1.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    --  Register the three options on the root command.
    Root.Add_Option (App, Dotenv_App.Host_Opt);

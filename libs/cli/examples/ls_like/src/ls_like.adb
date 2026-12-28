@@ -5,7 +5,6 @@
 
 with Ada.Command_Line;
 
-with String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Ls_Flags;
 with Ls_Handler;
@@ -13,8 +12,6 @@ with Ls_Handler;
 procedure Ls_Like is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
-
-   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler
@@ -29,8 +26,8 @@ begin
    ---------------------------------------------------------------------------
    --  Set Application Metadata
    ---------------------------------------------------------------------------
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "1.0.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    ---------------------------------------------------------------------------
    --  Register Flags via Ls_Flags captured handles (FUNC-HCAA-001)

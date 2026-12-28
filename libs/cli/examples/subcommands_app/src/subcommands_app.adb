@@ -30,7 +30,6 @@
 
 with Ada.Command_Line;
 
-with String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Subcommands_App_Handlers;
@@ -40,8 +39,6 @@ procedure Subcommands_App is
    package Cmd renames Aclida.CLI.Command;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Handlers renames Subcommands_App_Handlers;
-
-   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Main Application Setup
@@ -67,8 +64,8 @@ begin
    ---------------------------------------------------------------------------
    --  Set Application Metadata
    ---------------------------------------------------------------------------
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "1.0.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    ---------------------------------------------------------------------------
    --  Register Subcommands (capture IDs for per-command option registration)

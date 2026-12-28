@@ -70,7 +70,6 @@
 
 with Ada.Command_Line;
 
-with String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Commands.Root_Command;
@@ -83,8 +82,6 @@ procedure Advanced_Parsing is
    package Opt renames Aclida.CLI.Command.Options;
    package Par renames Aclida.CLI.Parsing.Parser;
    package Handler renames Advanced_Parsing_Handlers;
-
-   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command
@@ -118,8 +115,8 @@ begin
    ---------------------------------------------------------------------------
    --  Application Metadata
    ---------------------------------------------------------------------------
-   Root.Set_Version (App, To_String_Type ("0.1.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "0.1.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    Root.Set_Long_Description
      (App,

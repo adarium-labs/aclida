@@ -28,7 +28,6 @@
 
 with Ada.Command_Line;
 
-with String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Validation_App_Types;
 with Validation_App_Handler;
@@ -38,8 +37,6 @@ procedure Validation_App is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Types renames Validation_App_Types;
    package Handler renames Validation_App_Handler;
-
-   use String_Types;
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
@@ -52,8 +49,8 @@ procedure Validation_App is
 begin
    Types.Register_Validators;
 
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "1.0.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    Root.Add_Option (App, Types.Age_Option);
    Root.Add_Option (App, Types.Port_Option);

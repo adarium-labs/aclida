@@ -177,9 +177,9 @@ begin
    --  1. Application metadata + epilogue + env prefix + extensible metadata
    ---------------------------------------------------------------------------
 
-   Root.Set_Version (App, To_String_Type ("0.1.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
-   Root.Add_Author (App, To_String_Type ("Aclida Showcase Team"));
+   Root.Set_Version (App, "0.1.0");
+   Root.Add_Author (App, "Aclida Contributors");
+   Root.Add_Author (App, "Aclida Showcase Team");
 
    Root.Set_Long_Description
      (App,
@@ -190,21 +190,20 @@ begin
 
    Root.Set_Epilogue
      (App,
-      To_String_Type
-        ("Examples:"
-         & ASCII.LF
-         & "  showcase_app install ada --port 8443 --host repo.example.com --format json --token s3cr3t"
-         & ASCII.LF
-         & "  showcase_app remove pkg-a pkg-b --force"
-         & ASCII.LF
-         & "  showcase_app config set database.url postgres://db.example/aclida"
-         & ASCII.LF
-         & "  showcase_app tag svc-backend --ratio 0.75 --checksum 0xDEADBEEF json"
-         & ASCII.LF
-         & "  SHOWCASE_HOST=repo.local showcase_app install ada"
-         & ASCII.LF
-         & ASCII.LF
-         & "Documentation: https://example.com/showcase_app"));
+      "Examples:"
+      & ASCII.LF
+      & "  showcase_app install ada --port 8443 --host repo.example.com --format json --token s3cr3t"
+      & ASCII.LF
+      & "  showcase_app remove pkg-a pkg-b --force"
+      & ASCII.LF
+      & "  showcase_app config set database.url postgres://db.example/aclida"
+      & ASCII.LF
+      & "  showcase_app tag svc-backend --ratio 0.75 --checksum 0xDEADBEEF json"
+      & ASCII.LF
+      & "  SHOWCASE_HOST=repo.local showcase_app install ada"
+      & ASCII.LF
+      & ASCII.LF
+      & "Documentation: https://example.com/showcase_app");
 
    --  Application-level env-var prefix — every option becomes auto-bound to
    --  SHOWCASE_<UPPER_LONG_NAME> unless Set_Env_Name was supplied explicitly.
@@ -214,8 +213,8 @@ begin
    Root.Set_Env_Section_In_Help (App, True);
 
    --  Extensible metadata key-value store (e.g. for plugins or telemetry).
-   Root.Set_Metadata (App, To_String_Type ("homepage"), To_String_Type ("https://example.com/showcase_app"));
-   Root.Set_Metadata (App, To_String_Type ("license"), To_String_Type ("Apache-2.0 WITH LLVM-exception"));
+   Root.Set_Metadata (App, "homepage", "https://example.com/showcase_app");
+   Root.Set_Metadata (App, "license", "Apache-2.0 WITH LLVM-exception");
 
    ---------------------------------------------------------------------------
    --  2. Conflict-resolution strategy when option names collide across levels
@@ -386,32 +385,27 @@ begin
 
    Root.Set_License
      (App,
-      Name       => To_String_Type ("Apache License 2.0 with LLVM Exception"),
-      Identifier => To_String_Type ("Apache-2.0 WITH LLVM-exception"),
-      Url        => To_String_Type ("https://spdx.org/licenses/LLVM-exception.html"));
+      Name       => "Apache License 2.0 with LLVM Exception",
+      Identifier => "Apache-2.0 WITH LLVM-exception",
+      Url        => "https://spdx.org/licenses/LLVM-exception.html");
    Root.Set_Contact
-     (App,
-      Name  => To_String_Type ("Aclida maintainers"),
-      Url   => To_String_Type ("https://example.com/showcase_app"),
-      Email => To_String_Type ("maintainers@example.com"));
-   Root.Set_Man_Manual (App, To_String_Type ("Aclida Showcase"));
-   Root.Add_See_Also (App, Root.Get_Command_Id (App), To_String_Type ("aclida"), 7);
+     (App, Name => "Aclida maintainers", Url => "https://example.com/showcase_app", Email => "maintainers@example.com");
+   Root.Set_Man_Manual (App, "Aclida Showcase");
+   Root.Add_See_Also (App, Root.Get_Command_Id (App), "aclida", 7);
    Root.Add_File
      (App,
       Root.Get_Command_Id (App),
-      To_String_Type ("$XDG_CONFIG_HOME/showcase_app/config.toml"),
-      To_String_Type ("Default configuration read at start-up (override with --config-file)"));
+      "$XDG_CONFIG_HOME/showcase_app/config.toml",
+      "Default configuration read at start-up (override with --config-file)");
    Root.Add_Standard
-     (App,
-      Root.Get_Command_Id (App),
-      To_String_Type ("Utility argument syntax follows POSIX.1-2017 sections 12.1 and 12.2."));
+     (App, Root.Get_Command_Id (App), "Utility argument syntax follows POSIX.1-2017 sections 12.1 and 12.2.");
    Root.Add_Custom_Section
      (App,
       Root.Get_Command_Id (App),
-      To_String_Type ("DIAGNOSTICS"),
-      To_String_Type ("Errors name the offending argument and point at it on the command line; usage errors exit 2."));
-   Root.Set_Bugs (App, Install_Id, To_String_Type ("Report bugs at https://example.com/showcase_app/issues."));
-   Root.Set_History (App, Install_Id, To_String_Type ("The install command first appeared in showcase_app 0.1.0."));
+      "DIAGNOSTICS",
+      "Errors name the offending argument and point at it on the command line; usage errors exit 2.");
+   Root.Set_Bugs (App, Install_Id, "Report bugs at https://example.com/showcase_app/issues.");
+   Root.Set_History (App, Install_Id, "The install command first appeared in showcase_app 0.1.0.");
 
    ---------------------------------------------------------------------------
    --  8. Constraints (typed-rule API)

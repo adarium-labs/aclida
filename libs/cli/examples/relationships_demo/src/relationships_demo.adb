@@ -38,7 +38,6 @@
 
 with Ada.Command_Line;
 
-with String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Validation.Typed_Relationships;
@@ -54,8 +53,6 @@ procedure Relationships_Demo is
    package Types renames Relationships_Demo_Types;
    package TR renames Aclida.CLI.Validation.Typed_Relationships;
    package Vcar renames Relationships_Demo_Vcar;
-
-   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler
@@ -73,8 +70,8 @@ begin
    ---------------------------------------------------------------------------
    --  Set Application Metadata
    ---------------------------------------------------------------------------
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "1.0.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    ---------------------------------------------------------------------------
    --  Register Flags

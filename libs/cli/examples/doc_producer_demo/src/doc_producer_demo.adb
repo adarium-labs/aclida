@@ -152,7 +152,7 @@ begin
    --     AUTHORS (info.x-aclida-authors), env prefix.
    ---------------------------------------------------------------------------
 
-   Root.Set_Version (App, To_String_Type ("0.1.0"));
+   Root.Set_Version (App, "0.1.0");
 
    --  Two authors, registration order — rendered verbatim by the man AUTHORS
    --  section and used for .TH source attribution (REQ-IRJSON-011/FUNC-MAN-020).
@@ -176,17 +176,16 @@ begin
 
    Root.Set_Epilogue
      (App,
-      To_String_Type
-        ("Examples:"
-         & ASCII.LF
-         & "  doc_producer_demo __dump-registry | aclida-doc --output-dir man/"
-         & ASCII.LF
-         & "  doc_producer_demo config get render.allow_tokens"
-         & ASCII.LF
-         & "  doc_producer_demo collect ./out ./man --exclude *.tmp"
-         & ASCII.LF
-         & ASCII.LF
-         & "Docs: https://aclida.dev/guide/how-to/man-pages"));
+      "Examples:"
+      & ASCII.LF
+      & "  doc_producer_demo __dump-registry | aclida-doc --output-dir man/"
+      & ASCII.LF
+      & "  doc_producer_demo config get render.allow_tokens"
+      & ASCII.LF
+      & "  doc_producer_demo collect ./out ./man --exclude *.tmp"
+      & ASCII.LF
+      & ASCII.LF
+      & "Docs: https://aclida.dev/guide/how-to/man-pages");
 
    --  Application-level env prefix — options without an explicit env name are
    --  auto-bound to DOCGEN_<UPPER_LONG_NAME> (help, dump, and runtime share

@@ -101,8 +101,8 @@ begin
    --  Application metadata
    ---------------------------------------------------------------------------
 
-   Root.Set_Version (App, To_String_Type ("0.1.0-dev"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "0.1.0-dev");
+   Root.Add_Author (App, "Aclida Contributors");
 
    ---------------------------------------------------------------------------
    --  Configure application-level env prefix.

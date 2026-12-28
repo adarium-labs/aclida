@@ -19,7 +19,6 @@
 
 with Ada.Command_Line;
 
-with String_Types; use String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Env_Vars_Handler;
 
@@ -37,8 +36,8 @@ procedure Env_Vars is
    Exit_Status : Root.Exit_Code;
 
 begin
-   Root.Set_Version (App, To_String_Type ("0.1.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "0.1.0");
+   Root.Add_Author (App, "Aclida Contributors");
    Root.Set_Env_Section_In_Help (App, True);
 
    --  Registration order preserved (FUNC-ENV-013); help section groups by category.

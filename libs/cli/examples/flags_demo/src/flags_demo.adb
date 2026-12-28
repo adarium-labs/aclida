@@ -40,7 +40,6 @@
 
 with Ada.Command_Line;
 
-with String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Flags_Demo_Handler;
 
@@ -48,8 +47,6 @@ procedure Flags_Demo is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Handler renames Flags_Demo_Handler;
-
-   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler
@@ -67,8 +64,8 @@ begin
    ---------------------------------------------------------------------------
    --  Set Application Metadata
    ---------------------------------------------------------------------------
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "1.0.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    ---------------------------------------------------------------------------
    --  Register Flags

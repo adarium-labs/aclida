@@ -53,7 +53,6 @@
 
 with Ada.Command_Line;
 
-with String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Positional_Args_Demo_Types;
@@ -65,8 +64,6 @@ procedure Positional_Args_Demo is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Types renames Positional_Args_Demo_Types;
    package Handler renames Positional_Args_Demo_Handler;
-
-   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command
@@ -95,8 +92,8 @@ begin
    ---------------------------------------------------------------------------
    --  Application Metadata
    ---------------------------------------------------------------------------
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "1.0.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    ---------------------------------------------------------------------------
    --  Register Convert Subcommand with Its Positional Arguments

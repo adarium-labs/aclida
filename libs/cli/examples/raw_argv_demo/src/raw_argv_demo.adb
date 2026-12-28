@@ -16,7 +16,6 @@
 
 with Ada.Command_Line;
 
-with String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Raw_Argv_Demo_Handler;
 
@@ -24,8 +23,6 @@ procedure Raw_Argv_Demo is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Handler renames Raw_Argv_Demo_Handler;
-
-   use String_Types;
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
@@ -36,7 +33,7 @@ procedure Raw_Argv_Demo is
    Exit_Status : Root.Exit_Code;
 
 begin
-   Root.Set_Version (App, To_String_Type ("0.1.0-dev"));
+   Root.Set_Version (App, "0.1.0-dev");
 
    --  Direct mode: the positional token is the value, not a subcommand name.
    Root.Set_Direct_Mode (App);

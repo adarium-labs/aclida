@@ -49,7 +49,6 @@
 
 with Ada.Command_Line;
 
-with String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Options_Demo_Types;
 with Options_Demo_Handler;
@@ -60,8 +59,6 @@ procedure Options_Demo is
    package Types renames Options_Demo_Types;
    package Handler renames Options_Demo_Handler;
 
-   use String_Types;
-
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
        (Name        => "options_demo",
@@ -71,8 +68,8 @@ procedure Options_Demo is
    Exit_Status : Root.Exit_Code;
 
 begin
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "1.0.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    Root.Add_Option (App, Types.Port_Option);
    Root.Add_Option (App, Types.Format_Option);

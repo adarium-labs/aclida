@@ -78,8 +78,8 @@ package body Help_Demo_Scenarios is
         Cmd.Make_Command (Name => "serve", Description => "Start the server in foreground mode");
 
    begin
-      Root.Set_Version (App, To_String_Type ("2.0.0-beta"));
-      Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+      Root.Set_Version (App, "2.0.0-beta");
+      Root.Add_Author (App, "Aclida Contributors");
 
       Root.Set_Long_Description
         (App,
@@ -87,7 +87,7 @@ package body Help_Demo_Scenarios is
           & "how the Aclida help pipeline produces structured, readable "
           & "output from a strongly-typed intermediate representation."));
 
-      Root.Set_Epilogue (App, To_String_Type ("See https://aclida.example.com for full documentation."));
+      Root.Set_Epilogue (App, "See https://aclida.example.com for full documentation.");
 
       Root.Add_Option
         (App,

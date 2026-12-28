@@ -47,8 +47,6 @@
 with Ada.Command_Line;
 with Ada.Text_IO;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Completion.Shells.Registry;
 
@@ -79,8 +77,8 @@ procedure Custom_Shell is
    Exit_Status : Root.Exit_Code := Root.Exit_Success;
 
 begin
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "1.0.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    if Registry.Registry_Results.Is_Failure (Registration) then
       IO.Put_Line

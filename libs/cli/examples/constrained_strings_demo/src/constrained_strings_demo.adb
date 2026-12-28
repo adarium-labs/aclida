@@ -40,7 +40,6 @@
 
 with Ada.Command_Line;
 
-with String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Constrained_Strings_Demo_Types;
@@ -54,8 +53,6 @@ procedure Constrained_Strings_Demo is
    package Types renames Constrained_Strings_Demo_Types;
    package Handler renames Constrained_Strings_Demo_Handler;
    package Rules renames Constrained_Strings_Demo_Constraints;
-
-   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Root Command
@@ -92,8 +89,8 @@ begin
    ---------------------------------------------------------------------------
    --  Application metadata
    ---------------------------------------------------------------------------
-   Root.Set_Version (App, To_String_Type ("0.1.0-dev"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "0.1.0-dev");
+   Root.Add_Author (App, "Aclida Contributors");
 
    ---------------------------------------------------------------------------
    --  Register subcommands and capture their IDs for per-command options

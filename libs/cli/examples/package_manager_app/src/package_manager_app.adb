@@ -38,7 +38,6 @@
 
 with Ada.Command_Line;
 
-with String_Types; use String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Package_Manager_Handlers;
@@ -83,8 +82,8 @@ begin
    ---------------------------------------------------------------------------
    --  Set Application Metadata
    ---------------------------------------------------------------------------
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   Root.Set_Version (App, "1.0.0");
+   Root.Add_Author (App, "Aclida Contributors");
 
    --  Set long description for detailed help output
    Root.Set_Long_Description
@@ -101,26 +100,25 @@ begin
    --  Set epilogue with examples and documentation link
    Root.Set_Epilogue
      (App,
-      To_String_Type
-        ("Examples:"
-         & ASCII.LF
-         & "  # Install a package"
-         & ASCII.LF
-         & "  pkg install aunit"
-         & ASCII.LF
-         & "  # Install a specific version"
-         & ASCII.LF
-         & "  pkg install gnatcoll --version=2.0"
-         & ASCII.LF
-         & "  # Search for packages"
-         & ASCII.LF
-         & "  pkg search json --limit=5"
-         & ASCII.LF
-         & "  # List installed packages"
-         & ASCII.LF
-         & "  pkg list --installed"
-         & ASCII.LF
-         & "For more information, visit: https://example.com/pkg/docs"));
+      "Examples:"
+      & ASCII.LF
+      & "  # Install a package"
+      & ASCII.LF
+      & "  pkg install aunit"
+      & ASCII.LF
+      & "  # Install a specific version"
+      & ASCII.LF
+      & "  pkg install gnatcoll --version=2.0"
+      & ASCII.LF
+      & "  # Search for packages"
+      & ASCII.LF
+      & "  pkg search json --limit=5"
+      & ASCII.LF
+      & "  # List installed packages"
+      & ASCII.LF
+      & "  pkg list --installed"
+      & ASCII.LF
+      & "For more information, visit: https://example.com/pkg/docs");
 
    ---------------------------------------------------------------------------
    --  Add Global Flags to Root (captured handles from Handler)
