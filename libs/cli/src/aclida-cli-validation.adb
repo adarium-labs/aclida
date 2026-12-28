@@ -10,11 +10,10 @@
 --    @relation(FUNC-VAL-002)
 --    @relation(FUNC-VAL-006)
 
-with Aclida.CLI.Text_Seam;
 with Ada.Strings.Fixed;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 
 with Aclida.CLI.I18n.Call_Sites;
-with String_Types; use String_Types;
 
 package body Aclida.CLI.Validation is
 
@@ -183,44 +182,38 @@ package body Aclida.CLI.Validation is
    ---------------------------------------------------------------------------
    --  Built-in String Validators
    --
-   --  Each built-in reads Value through its String_Type view Text, whose
-   --  octets are those of Value: the anystrings operations take String_Type.
+   --  Each built-in reads the octets of Value; a code point count or a
+   --  code point walk decodes Value (well formed by its subtype predicate).
    ---------------------------------------------------------------------------
 
    function Not_Empty (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result with SPARK_Mode => Off is
-      Text : constant String_Type := To_String_Type (Value);
    begin
-      if Length (Text) = 0 then
+      if Value'Length = 0 then
          --  I18N-LOCALIZATION (§4.6.P, ctxt "error", D4 identity).
-         return
-           Validation_Failure
-             (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (I18n_Calls.Tr ("the value is empty", "error"))));
+         return Validation_Failure (I18n_Calls.Tr ("the value is empty", "error"));
       end if;
       return Validation_Success;
    end Not_Empty;
 
    function Not_Blank (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result with SPARK_Mode => Off is
-      Text               : constant String_Type := To_String_Type (Value);
       Has_Non_Whitespace : Boolean := False;
    begin
-      if Length (Text) = 0 then
-         return
-           Validation_Failure
-             (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (I18n_Calls.Tr ("the value is empty", "error"))));
+      if Value'Length = 0 then
+         return Validation_Failure (I18n_Calls.Tr ("the value is empty", "error"));
       end if;
 
-      for I in 1 .. Length (Text) loop
+      for I in Value'Range loop
          declare
-            C : constant Character_Type := Element (Text, I);
+            C : constant Character := Value (I);
          begin
             --  Whitespace recognised here: SP / HT / LF / CR. Construct the
             --  control characters from their Universal_Integer code points so
             --  the comparison is portable across every anystrings backend
             --  without an ASCII.HT/'Pos round-trip.
             if C /= ' '
-              and then C /= Character_Type'Val (9)
-              and then C /= Character_Type'Val (10)
-              and then C /= Character_Type'Val (13)
+              and then C /= Character'Val (9)
+              and then C /= Character'Val (10)
+              and then C /= Character'Val (13)
             then
                Has_Non_Whitespace := True;
                exit;
@@ -229,10 +222,7 @@ package body Aclida.CLI.Validation is
       end loop;
 
       if not Has_Non_Whitespace then
-         return
-           Validation_Failure
-             (Aclida.CLI.Text_Seam.Message_Text_Of
-                (To_String_Type (I18n_Calls.Tr ("the value contains only whitespace", "error"))));
+         return Validation_Failure (I18n_Calls.Tr ("the value contains only whitespace", "error"));
       end if;
 
       return Validation_Success;
@@ -241,26 +231,18 @@ package body Aclida.CLI.Validation is
    function Max_Length (Value : Aclida.UTF_8.UTF_8_String; Max : Positive) return Validation_Result
    with SPARK_Mode => Off
    is
-      Text : constant String_Type := To_String_Type (Value);
    begin
       --  Code points: the message says "characters" (KI-046 H, 2026-11-18).
-      if Code_Point_Length (Text) > Max then
+      if Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Value)'Length > Max then
          --  I18N-LOCALIZATION (§4.6.P, D4 identity): the parameter travels
          --  AS-IS as the decimal count (no leading blank).
          return
            Validation_Failure
-             (Aclida.CLI.Text_Seam.Message_Text_Of
-                (String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "the value is longer than {0} characters",
-                       Ctxt    => "error",
-                       Params  =>
-                         [1 =>
-                            I18n_Calls.To_Param
-                              (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (Max))))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("the value is longer than " & Count_Image (Max) & " characters"))))));
+             (I18n_Calls.Tr_Template
+                (Msgid   => "the value is longer than {0} characters",
+                 Ctxt    => "error",
+                 Params  => [1 => I18n_Calls.To_Param (Count_Image (Max))],
+                 Default => "the value is longer than " & Count_Image (Max) & " characters"));
       end if;
       return Validation_Success;
    end Max_Length;
@@ -268,34 +250,25 @@ package body Aclida.CLI.Validation is
    function Min_Length (Value : Aclida.UTF_8.UTF_8_String; Min : Positive) return Validation_Result
    with SPARK_Mode => Off
    is
-      Text : constant String_Type := To_String_Type (Value);
    begin
-      if Code_Point_Length (Text) < Min then
+      if Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Value)'Length < Min then
          --  Same AS-IS 'Image parameter rule as Max_Length above.
          return
            Validation_Failure
-             (Aclida.CLI.Text_Seam.Message_Text_Of
-                (String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "the value is shorter than {0} characters",
-                       Ctxt    => "error",
-                       Params  =>
-                         [1 =>
-                            I18n_Calls.To_Param
-                              (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Count_Image (Min))))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("the value is shorter than " & Count_Image (Min) & " characters"))))));
+             (I18n_Calls.Tr_Template
+                (Msgid   => "the value is shorter than {0} characters",
+                 Ctxt    => "error",
+                 Params  => [1 => I18n_Calls.To_Param (Count_Image (Min))],
+                 Default => "the value is shorter than " & Count_Image (Min) & " characters"));
       end if;
       return Validation_Success;
    end Min_Length;
 
    function Alphanumeric_Only (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result with SPARK_Mode => Off is
-      Text : constant String_Type := To_String_Type (Value);
    begin
-      for I in 1 .. Length (Text) loop
+      for I in Value'Range loop
          declare
-            C : constant Character_Type := Element (Text, I);
+            C : constant Character := Value (I);
          begin
             if not ((C >= 'A' and then C <= 'Z')
                     or else (C >= 'a' and then C <= 'z')
@@ -303,9 +276,7 @@ package body Aclida.CLI.Validation is
             then
                return
                  Validation_Failure
-                   (Aclida.CLI.Text_Seam.Message_Text_Of
-                      (To_String_Type
-                         (I18n_Calls.Tr ("the value contains characters that are not letters or digits", "error"))));
+                   (I18n_Calls.Tr ("the value contains characters that are not letters or digits", "error"));
             end if;
          end;
       end loop;
@@ -313,17 +284,14 @@ package body Aclida.CLI.Validation is
    end Alphanumeric_Only;
 
    function Letters_Only (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result with SPARK_Mode => Off is
-      Text : constant String_Type := To_String_Type (Value);
    begin
-      for I in 1 .. Length (Text) loop
+      for I in Value'Range loop
          declare
-            C : constant Character_Type := Element (Text, I);
+            C : constant Character := Value (I);
          begin
             if not ((C >= 'A' and then C <= 'Z') or else (C >= 'a' and then C <= 'z')) then
                return
-                 Validation_Failure
-                   (Aclida.CLI.Text_Seam.Message_Text_Of
-                      (To_String_Type (I18n_Calls.Tr ("the value contains characters that are not letters", "error"))));
+                 Validation_Failure (I18n_Calls.Tr ("the value contains characters that are not letters", "error"));
             end if;
          end;
       end loop;
@@ -331,17 +299,13 @@ package body Aclida.CLI.Validation is
    end Letters_Only;
 
    function Digits_Only (Value : Aclida.UTF_8.UTF_8_String) return Validation_Result with SPARK_Mode => Off is
-      Text : constant String_Type := To_String_Type (Value);
    begin
-      for I in 1 .. Length (Text) loop
+      for I in Value'Range loop
          declare
-            C : constant Character_Type := Element (Text, I);
+            C : constant Character := Value (I);
          begin
             if not (C >= '0' and then C <= '9') then
-               return
-                 Validation_Failure
-                   (Aclida.CLI.Text_Seam.Message_Text_Of
-                      (To_String_Type (I18n_Calls.Tr ("the value contains characters that are not digits", "error"))));
+               return Validation_Failure (I18n_Calls.Tr ("the value contains characters that are not digits", "error"));
             end if;
          end;
       end loop;
@@ -360,8 +324,8 @@ package body Aclida.CLI.Validation is
       --  '?' (exactly one code point).  Both operands are decoded once, so
       --  every backend walks code points (KI-046 H, 2026-11-18); literal
       --  characters compare case-insensitively on ASCII letters only.
-      Subject : constant Wide_Wide_String := To_Wide_Wide_String (To_String_Type (Value));
-      Glob    : constant Wide_Wide_String := To_Wide_Wide_String (To_String_Type (Pattern));
+      Subject : constant Wide_Wide_String := Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Value);
+      Glob    : constant Wide_Wide_String := Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Pattern);
       V_Len   : constant Natural := Subject'Length;
       P_Len   : constant Natural := Glob'Length;
 
@@ -417,18 +381,11 @@ package body Aclida.CLI.Validation is
          --  single parameter (AS-IS, unformatted).
          return
            Validation_Failure
-             (Aclida.CLI.Text_Seam.Message_Text_Of
-                (String_Types.To_String_Type
-                   (I18n_Calls.Tr_Template
-                      (Msgid   => "the value does not match the pattern '{0}'",
-                       Ctxt    => "error",
-                       Params  =>
-                         [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Pattern)))],
-                       Default =>
-                         Aclida.CLI.Text_Seam.Message_Text_Of
-                           (To_String_Type ("the value does not match the pattern '")
-                            & To_String_Type (Pattern)
-                            & To_String_Type ("'"))))));
+             (I18n_Calls.Tr_Template
+                (Msgid   => "the value does not match the pattern '{0}'",
+                 Ctxt    => "error",
+                 Params  => [1 => I18n_Calls.To_Param (Pattern)],
+                 Default => "the value does not match the pattern '" & Pattern & "'"));
       end if;
    end Matches_Pattern;
 
