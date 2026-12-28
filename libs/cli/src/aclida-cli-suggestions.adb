@@ -8,7 +8,10 @@
 --  Requirements Implementation:
 --    @relation(FUNC-VAL-004)
 
+with Aclida.CLI.Boundary_Cuts;
 with Aclida.CLI.Damerau_Levenshtein;
+with Aclida.UTF_8.Substitution;
+with Aclida.UTF_8_Lemmas;
 with Aclida.UTF_8.Case_Mapping;
 with Aclida_Cli_Config;
 
@@ -40,20 +43,55 @@ is
    --  (Aclida.UTF_8.UTF_8_String), so each Sequence_Width_At is 1 to 4.
    ---------------------------------------------------------------------------
 
-   --  The number of code points of Text.
-   function Code_Point_Count (Text : Aclida.UTF_8.UTF_8_String) return Natural is
+   --  In a well-formed text, the offset after a sequence starts the next sequence.
+   procedure Lemma_Next_Start (Text : Aclida.UTF_8.UTF_8_String; Offset : Natural)
+   with
+     Ghost  => Static,
+     Global => null,
+     Pre    =>
+       Offset < Text'Length
+       and then Aclida.UTF_8.Sequence_Width_At (Text, Offset) > 0
+       and then Aclida.UTF_8.Sequence_Width_At (Text, Offset) < Text'Length - Offset,
+     Post   => Aclida.UTF_8.Sequence_Width_At (Text, Offset + Aclida.UTF_8.Sequence_Width_At (Text, Offset)) > 0
+   is
+   begin
+      pragma Assert (Aclida.UTF_8.Is_Covered (Text, Offset + Aclida.UTF_8.Sequence_Width_At (Text, Offset)));
+      Aclida.UTF_8_Lemmas.Lemma_Next_Sequence (Text, Offset);
+   end Lemma_Next_Start;
+
+   --  The number of code points of Text: a sequence is one to four octets.
+   function Code_Point_Count (Text : Aclida.UTF_8.UTF_8_String) return Natural
+   with Post => Text'Length <= 4 * Code_Point_Count'Result
+   is
       Offset : Natural := 0;
       Count  : Natural := 0;
    begin
+      Aclida.CLI.Boundary_Cuts.Lemma_Boundary_At_Start (Text);
       while Offset < Text'Length loop
-         Offset := Offset + Aclida.UTF_8.Sequence_Width_At (Text, Offset);
-         Count := Count + 1;
+         pragma
+           Loop_Invariant
+             (Offset <= Text'Length
+                and then Count <= Offset
+                and then Offset <= 4 * Count
+                and then Aclida.CLI.Boundary_Cuts.Is_Boundary (Text, Offset));
+         pragma Loop_Variant (Increases => Offset);
+         declare
+            Step : constant Positive := Aclida.UTF_8.Sequence_Width_At (Text, Offset);
+         begin
+            if Offset + Step < Text'Length then
+               Lemma_Next_Start (Text, Offset);
+            end if;
+            Offset := Offset + Step;
+            Count := Count + 1;
+         end;
       end loop;
       return Count;
    end Code_Point_Count;
 
    --  The code point whose sequence starts at Offset (zero-based octet offset).
-   function Code_Point_At (Text : Aclida.UTF_8.UTF_8_String; Offset : Natural) return Natural is
+   function Code_Point_At (Text : Aclida.UTF_8.UTF_8_String; Offset : Natural) return Natural
+   with Pre => Offset < Text'Length and then Aclida.UTF_8.Sequence_Width_At (Text, Offset) > 0
+   is
       First : constant Natural := Aclida.UTF_8.Octet_At (Text, Offset);
    begin
       case Aclida.UTF_8.Sequence_Width_At (Text, Offset) is
@@ -80,18 +118,34 @@ is
       end case;
    end Code_Point_At;
 
-   --  The code points of Text, one Wide_Wide_Character each.
+   --  The code points of Text, one Wide_Wide_Character each.  The buffer has one
+   --  place per octet, and the result is its used part (a sequence is at least
+   --  one octet, so there is a place for every code point).
    function To_Wide_Text (Text : Aclida.UTF_8.UTF_8_String) return Wide_Wide_String is
-      Result : Wide_Wide_String (1 .. Code_Point_Count (Text));
+      Result : Wide_Wide_String (1 .. Text'Length) := [others => Wide_Wide_Character'Val (0)];
       Offset : Natural := 0;
       Index  : Natural := 0;
    begin
+      Aclida.CLI.Boundary_Cuts.Lemma_Boundary_At_Start (Text);
       while Offset < Text'Length loop
-         Index := Index + 1;
-         Result (Index) := Wide_Wide_Character'Val (Code_Point_At (Text, Offset));
-         Offset := Offset + Aclida.UTF_8.Sequence_Width_At (Text, Offset);
+         pragma
+           Loop_Invariant
+             (Offset <= Text'Length
+                and then Index <= Offset
+                and then Aclida.CLI.Boundary_Cuts.Is_Boundary (Text, Offset));
+         pragma Loop_Variant (Increases => Offset);
+         declare
+            Step : constant Positive := Aclida.UTF_8.Sequence_Width_At (Text, Offset);
+         begin
+            if Offset + Step < Text'Length then
+               Lemma_Next_Start (Text, Offset);
+            end if;
+            Index := Index + 1;
+            Result (Index) := Wide_Wide_Character'Val (Code_Point_At (Text, Offset));
+            Offset := Offset + Step;
+         end;
       end loop;
-      return Result;
+      return Result (1 .. Index);
    end To_Wide_Text;
 
    ---------------------------------------------------------------------------
@@ -132,14 +186,27 @@ is
       end loop;
    end Insert_Sorted;
 
-   --  Strip option prefix ("--" or "-") from an option text.  The result is
-   --  a slice of Option, so no octet is re-encoded.
+   --  The octets of Option after its first Dropped octets, a sequence boundary: a slice of Option, so no
+   --  octet is re-encoded.
+   function Tail_From (Option : Aclida.UTF_8.UTF_8_String; Dropped : Natural) return Aclida.UTF_8.UTF_8_String
+   with Pre => Dropped <= Option'Length and then Aclida.CLI.Boundary_Cuts.Is_Boundary (Option, Dropped)
+   is
+   begin
+      if Dropped = Option'Length then
+         return "";
+      end if;
+      return Aclida.CLI.Boundary_Cuts.Cut (Option, Dropped, Option'Length);
+   end Tail_From;
+
+   --  Strip option prefix ("--" or "-") from an option text.
    function Strip_Prefix (Option : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       if Option'Length >= 2 and then Option (Option'First) = '-' and then Option (Option'First + 1) = '-' then
-         return Option (Option'First + 2 .. Option'Last);
+         Aclida.CLI.Boundary_Cuts.Lemma_Boundary_After_ASCII (Option, 1);
+         return Tail_From (Option, 2);
       elsif Option'Length >= 1 and then Option (Option'First) = '-' then
-         return Option (Option'First + 1 .. Option'Last);
+         Aclida.CLI.Boundary_Cuts.Lemma_Boundary_After_ASCII (Option, 0);
+         return Tail_From (Option, 1);
       else
          return Option;
       end if;
@@ -196,6 +263,12 @@ is
       end;
    end Edit_Distance;
 
+   --  The simple lower-case form of a text.  Simple_Lower keeps the length of its argument and maps well-formed
+   --  text to well-formed text, so To_Well_Formed returns it unchanged.
+   function Lower (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8.Substitution.To_Well_Formed (Aclida.UTF_8.Case_Mapping.Simple_Lower (Text)))
+   with Pre => Text'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
+
    function Edit_Distance_Case_Insensitive (Left, Right : Aclida.UTF_8.UTF_8_String) return Natural is
       L_Len : constant Natural := Code_Point_Count (Left);
       R_Len : constant Natural := Code_Point_Count (Right);
@@ -213,12 +286,8 @@ is
       end if;
 
       declare
-         --  Simple_Lower keeps the bounds and the length of its argument, and
-         --  maps well-formed text to well-formed text.
-         WW_Left  : constant Wide_Wide_String :=
-           To_Wide_Text (Aclida.UTF_8.UTF_8_String (Aclida.UTF_8.Case_Mapping.Simple_Lower (Left)));
-         WW_Right : constant Wide_Wide_String :=
-           To_Wide_Text (Aclida.UTF_8.UTF_8_String (Aclida.UTF_8.Case_Mapping.Simple_Lower (Right)));
+         WW_Left  : constant Wide_Wide_String := To_Wide_Text (Lower (Left));
+         WW_Right : constant Wide_Wide_String := To_Wide_Text (Lower (Right));
       begin
          if WW_Left'Length > Aclida_Cli_Config.Max_Suggestion_Input_Length
            or else WW_Right'Length > Aclida_Cli_Config.Max_Suggestion_Input_Length
