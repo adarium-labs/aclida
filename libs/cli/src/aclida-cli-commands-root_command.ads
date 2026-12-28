@@ -72,7 +72,7 @@
 --    Root : Root_Command_Access := New_Root_Command
 --      (Name        => To_String_Type ("myapp"),
 --       Description => "My application");
---    Set_Version (Root, To_String_Type ("1.0.0"));
+--    Set_Version (Root, "1.0.0");
 --    Add_Subcommand (Root, Cmd);
 --    Exit_Code := Run (Root);
 --
@@ -81,7 +81,6 @@
 
 with Ada.Assertions;
 with SPARK.Containers.Formal.Unbounded_Vectors;
-with SPARK.Containers.Formal.Ordered_Maps;
 with Ada.Containers.Indefinite_Vectors;
 with Aclida.Defaults;
 with String_Types; use String_Types;
@@ -1525,10 +1524,10 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Set the application version string @relation(FUNC-CMD-010)
-   procedure Set_Version (Root : Root_Command_Access; Version : String_Type);
+   procedure Set_Version (Root : Root_Command_Access; Version : Aclida.UTF_8.UTF_8_String);
 
    --  Get the application version string @relation(FUNC-CMD-010)
-   function Get_Version (Root : Root_Command_Access) return String_Type;
+   function Get_Version (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Author Metadata
@@ -1538,7 +1537,7 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Set_Authors (Root : Root_Command_Access; Authors : Aclida.Containers.String_Vectors.Vector);
 
    --  Add a single author to the list
-   procedure Add_Author (Root : Root_Command_Access; Author : String_Type);
+   procedure Add_Author (Root : Root_Command_Access; Author : Aclida.UTF_8.UTF_8_String);
 
    --  Get all authors as an array
    function Get_Authors (Root : Root_Command_Access) return Aclida.Containers.String_Vectors.Vector;
@@ -1548,13 +1547,14 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Set a custom metadata value by key
-   procedure Set_Metadata (Root : Root_Command_Access; Key : String_Type; Value : String_Type);
+   procedure Set_Metadata
+     (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String);
 
    --  Get a metadata value by key (returns Empty_String if not found)
-   function Get_Metadata (Root : Root_Command_Access; Key : String_Type) return String_Type;
+   function Get_Metadata (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    --  Check if a metadata key exists
-   function Has_Metadata (Root : Root_Command_Access; Key : String_Type) return Boolean;
+   function Has_Metadata (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Epilogue (Bottom-of-Help Text)
@@ -1566,22 +1566,23 @@ package Aclida.CLI.Commands.Root_Command is
    --  Common uses: examples, documentation links, copyright, contact info.
    --
    --  Example:
-   --    Set_Epilogue (Root, To_String_Type
-   --      ("Examples:" & LF &
+   --    Set_Epilogue (Root,
+   --      "Examples:" & LF &
    --       "  myapp install alire" & LF &
    --       "  myapp remove --force pkg" & LF & LF &
-   --       "For more info: https://example.com/docs"));
+   --       "For more info: https://example.com/docs");
    --
    --  @param Root The root command
    --  @param Epilogue The epilogue text (empty string to disable)
-   procedure Set_Epilogue (Root : Root_Command_Access; Epilogue : String_Type);  --  @relation(FUNC-HELP-010)
+   procedure Set_Epilogue
+     (Root : Root_Command_Access; Epilogue : Aclida.UTF_8.UTF_8_String);  --  @relation(FUNC-HELP-010)
 
    --  Get the epilogue text for help output. @relation(FUNC-HELP-010)
    --  Returns empty string if no epilogue is set.
    --
    --  @param Root The root command
    --  @return The epilogue text, or empty string if not set
-   function Get_Epilogue (Root : Root_Command_Access) return String_Type;
+   function Get_Epilogue (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Exit Code Declarations @relation(REQ-EXIT-002) @relation(REQ-EXIT-004)
@@ -1729,12 +1730,12 @@ package Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-DOCF-001)
    procedure Set_License
      (Root       : Root_Command_Access;
-      Name       : String_Type;
-      Identifier : String_Type := Empty_String;
-      Url        : String_Type := Empty_String)
+      Name       : Aclida.UTF_8.UTF_8_String;
+      Identifier : Aclida.UTF_8.UTF_8_String := "";
+      Url        : Aclida.UTF_8.UTF_8_String := "")
    with
      Pre =>
-       (Length (Name) > 0
+       (Name'Length > 0
         or else raise Ada.Assertions.Assertion_Error with "Set_License: the license name is empty (give its name)");
 
    --  The contact of the application (base OpenCLI info.contact): a name,
@@ -1742,14 +1743,14 @@ package Aclida.CLI.Commands.Root_Command is
    --  replaces it.  @relation(FUNC-DOCF-001)
    procedure Set_Contact
      (Root  : Root_Command_Access;
-      Name  : String_Type := Empty_String;
-      Url   : String_Type := Empty_String;
-      Email : String_Type := Empty_String)
+      Name  : Aclida.UTF_8.UTF_8_String := "";
+      Url   : Aclida.UTF_8.UTF_8_String := "";
+      Email : Aclida.UTF_8.UTF_8_String := "")
    with
      Pre =>
-       (Length (Name) > 0
-        or else Length (Url) > 0
-        or else Length (Email) > 0
+       (Name'Length > 0
+        or else Url'Length > 0
+        or else Email'Length > 0
         or else raise Ada.Assertions.Assertion_Error
                   with "Set_Contact: no contact fact (give a name, a URL or an e-mail address)");
 
@@ -1759,89 +1760,92 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Set_Man_Section (Root : Root_Command_Access; Section : Man_Section);
 
    --  @relation(FUNC-DOCF-002)
-   procedure Set_Man_Title (Root : Root_Command_Access; Title : String_Type)
-   with Pre => (Length (Title) > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Man_Title: empty title");
+   procedure Set_Man_Title (Root : Root_Command_Access; Title : Aclida.UTF_8.UTF_8_String)
+   with Pre => (Title'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Man_Title: empty title");
 
    --  @relation(FUNC-DOCF-002)
-   procedure Set_Man_Source (Root : Root_Command_Access; Source : String_Type)
-   with Pre => (Length (Source) > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Man_Source: empty source");
+   procedure Set_Man_Source (Root : Root_Command_Access; Source : Aclida.UTF_8.UTF_8_String)
+   with Pre => (Source'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Man_Source: empty source");
 
    --  @relation(FUNC-DOCF-002)
-   procedure Set_Man_Manual (Root : Root_Command_Access; Manual : String_Type)
-   with Pre => (Length (Manual) > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Man_Manual: empty manual");
+   procedure Set_Man_Manual (Root : Root_Command_Access; Manual : Aclida.UTF_8.UTF_8_String)
+   with Pre => (Manual'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Man_Manual: empty manual");
 
    --  A SEE ALSO reference of command Command_Id: a page name and its man
    --  section (0 = none).  Registration order.  @relation(FUNC-DOCF-003)
    procedure Add_See_Also
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
-      Name       : String_Type;
+      Name       : Aclida.UTF_8.UTF_8_String;
       Section    : See_Also_Section := 0)
    with
      Pre =>
        (Is_Registered_Command (Root, Command_Id)
         or else raise Ada.Assertions.Assertion_Error
                   with "Add_See_Also: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Length (Name) > 0 or else raise Ada.Assertions.Assertion_Error with "Add_See_Also: empty page name");
+       and then (Name'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_See_Also: empty page name");
 
    --  A file the command reads or writes (FILES): its path and an optional
    --  description.  Registration order.  @relation(FUNC-DOCF-003)
    procedure Add_File
      (Root        : Root_Command_Access;
       Command_Id  : Aclida.CLI.Command.Command_Id;
-      Path        : String_Type;
-      Description : String_Type := Empty_String)
+      Path        : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String := "")
    with
      Pre =>
        (Is_Registered_Command (Root, Command_Id)
         or else raise Ada.Assertions.Assertion_Error
                   with "Add_File: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Length (Path) > 0 or else raise Ada.Assertions.Assertion_Error with "Add_File: empty path");
+       and then (Path'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_File: empty path");
 
    --  A standard the command conforms to (STANDARDS), one sentence.
    --  Registration order.  @relation(FUNC-DOCF-003)
-   procedure Add_Standard (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Text : String_Type)
+   procedure Add_Standard
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Text : Aclida.UTF_8.UTF_8_String)
    with
      Pre =>
        (Is_Registered_Command (Root, Command_Id)
         or else raise Ada.Assertions.Assertion_Error
                   with "Add_Standard: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Length (Text) > 0 or else raise Ada.Assertions.Assertion_Error with "Add_Standard: empty text");
+       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_Standard: empty text");
 
    --  The BUGS text of the command (known defects, how to report one).  A
    --  second call replaces it.  @relation(FUNC-DOCF-003)
-   procedure Set_Bugs (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Text : String_Type)
+   procedure Set_Bugs
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Text : Aclida.UTF_8.UTF_8_String)
    with
      Pre =>
        (Is_Registered_Command (Root, Command_Id)
         or else raise Ada.Assertions.Assertion_Error
                   with "Set_Bugs: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Length (Text) > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Bugs: empty text");
+       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Bugs: empty text");
 
    --  The HISTORY text of the command.  A second call replaces it.
    --  @relation(FUNC-DOCF-003)
-   procedure Set_History (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Text : String_Type)
+   procedure Set_History
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Text : Aclida.UTF_8.UTF_8_String)
    with
      Pre =>
        (Is_Registered_Command (Root, Command_Id)
         or else raise Ada.Assertions.Assertion_Error
                   with "Set_History: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Length (Text) > 0 or else raise Ada.Assertions.Assertion_Error with "Set_History: empty text");
+       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_History: empty text");
 
    --  A section of the command's page with a title of its own and a text.
    --  Registration order.  @relation(FUNC-DOCF-003)
    procedure Add_Custom_Section
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
-      Title      : String_Type;
-      Content    : String_Type)
+      Title      : Aclida.UTF_8.UTF_8_String;
+      Content    : Aclida.UTF_8.UTF_8_String)
    with
      Pre =>
        (Is_Registered_Command (Root, Command_Id)
         or else raise Ada.Assertions.Assertion_Error
                   with "Add_Custom_Section: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Length (Title) > 0 or else raise Ada.Assertions.Assertion_Error with "Add_Custom_Section: empty title")
-       and then (Length (Content) > 0
+       and then (Title'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_Custom_Section: empty title")
+       and then (Content'Length > 0
                  or else raise Ada.Assertions.Assertion_Error with "Add_Custom_Section: empty content");
 
    ---------------------------------------------------------------------------
@@ -2231,6 +2235,17 @@ private
    package String_Type_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
 
+   --  Equality of the stored texts (octets), for the formal vectors
+   --  (as Aclida.CLI.Value_Providers does).
+   function Same_Text (Left, Right : Aclida.UTF_8_Storage.Stored_String) return Boolean
+   is (Aclida.UTF_8_Storage.Value (Left) = Aclida.UTF_8_Storage.Value (Right));
+
+   package Author_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type   => Positive,
+        Element_Type => Aclida.UTF_8_Storage.Stored_String,
+        "="          => Same_Text);
+
    ---------------------------------------------------------------------------
    --  Typed Rule Vector
    ---------------------------------------------------------------------------
@@ -2256,10 +2271,20 @@ private
    --  Metadata Map
    ---------------------------------------------------------------------------
 
-   Default_Metadata_Capacity : constant := 50;
+   --  One key-value pair, looked up by the octets of the key (ADR-0045).
+   type Metadata_Entry is record
+      Key   : Aclida.UTF_8_Storage.Stored_String;
+      Value : Aclida.UTF_8_Storage.Stored_String;
+   end record;
 
-   package Metadata_Maps is new
-     SPARK.Containers.Formal.Ordered_Maps (Key_Type => String_Type, Element_Type => String_Type);
+   function Same_Entry (Left, Right : Metadata_Entry) return Boolean
+   is (Same_Text (Left.Key, Right.Key) and then Same_Text (Left.Value, Right.Value));
+
+   package Metadata_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type   => Positive,
+        Element_Type => Metadata_Entry,
+        "="          => Same_Entry);
 
    --  Category-priority storage (FUNC-HELP-009).
    --  Priority is a lookup attribute on the category, not an ordering of keys.
@@ -2497,16 +2522,16 @@ private
       Typed_Rules : Typed_Rule_Vectors.Vector;
 
       --  Metadata
-      Version      : String_Type := Empty_String;
-      Authors      : String_Type_Vectors.Vector;
-      Metadata_Map : Metadata_Maps.Map (Default_Metadata_Capacity);
+      Version      : Aclida.UTF_8_Storage.Stored_String;
+      Authors      : Author_Vectors.Vector;
+      Metadata_Map : Metadata_Vectors.Vector;
 
       --  Application-level environment variable prefix (FUNC-SHELL-002-B).
       --  Empty = automatic env name derivation disabled. @relation(FUNC-SHELL-002-B)
       Env_Prefix : String_Type := Empty_String;
 
       --  Epilogue text displayed at bottom of help output
-      Epilogue : String_Type := Empty_String;
+      Epilogue : Aclida.UTF_8_Storage.Stored_String;
 
       --  Documentation facts (ADR-0035), in the form the dump emits them:
       --  the application-wide ones and the per-command ones, registration

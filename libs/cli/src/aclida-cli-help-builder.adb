@@ -1011,8 +1011,7 @@ is
                --  by Section_Description above the usage line.
                Name_S  : constant Aclida.UTF_8.UTF_8_String :=
                  Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Get_Name (Root_Cmd));
-               Ver_S   : constant Aclida.UTF_8.UTF_8_String :=
-                 Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Get_Version (Root_Cmd));
+               Ver_S   : constant Aclida.UTF_8.UTF_8_String := Root.Get_Version (Root_Cmd);
                --  §4.6.J: the short description is application-owned text
                --  (ctxt "app-text").
                Desc_S  : constant Aclida.UTF_8.UTF_8_String :=
@@ -1314,8 +1313,7 @@ is
                --  §4.6.J: epilogue is application-owned text (app-text).
                Epi : constant Aclida.UTF_8.UTF_8_String :=
 
-                  (I18n_Calls.Tr
-                     ((Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Get_Epilogue (Root_Cmd))), "app-text"));
+                  (I18n_Calls.Tr (Root.Get_Epilogue (Root_Cmd), "app-text"));
             begin
                if Epi'Length = 0 then
                   Sec.Visible := False;

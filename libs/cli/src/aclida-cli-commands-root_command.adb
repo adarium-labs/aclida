@@ -1751,7 +1751,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Result.Help_Style_Palette := Aclida.CLI.Help.Default_Help_Styles;
 
       --  Initialize metadata containers
-      Result.Version := Empty_String;
       --  Authors vector is already initialized empty
       --  Metadata_Map is already initialized empty
 
@@ -2491,14 +2490,14 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Version Metadata
    ---------------------------------------------------------------------------
 
-   procedure Set_Version (Root : Root_Command_Access; Version : String_Type) is
+   procedure Set_Version (Root : Root_Command_Access; Version : Aclida.UTF_8.UTF_8_String) is
    begin
-      Root.Version := Version;
+      Root.Version := Aclida.UTF_8_Storage.To_Stored (Version);
    end Set_Version;
 
-   function Get_Version (Root : Root_Command_Access) return String_Type is
+   function Get_Version (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Root.Version;
+      return Aclida.UTF_8_Storage.Value (Root.Version);
    end Get_Version;
 
    ---------------------------------------------------------------------------
@@ -2508,20 +2507,20 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Set_Authors (Root : Root_Command_Access; Authors : Aclida.Containers.String_Vectors.Vector) is
    begin
       --  Clear existing authors and add new ones
-      String_Type_Vectors.Clear (Root.Authors);
+      Author_Vectors.Clear (Root.Authors);
       for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Authors)) loop
-         String_Type_Vectors.Append
-           (Root.Authors, To_String_Type (Aclida.Containers.String_Vectors.Element (Authors, I)));
+         Author_Vectors.Append
+           (Root.Authors, Aclida.UTF_8_Storage.To_Stored (Aclida.Containers.String_Vectors.Element (Authors, I)));
       end loop;
    end Set_Authors;
 
-   procedure Add_Author (Root : Root_Command_Access; Author : String_Type) is
+   procedure Add_Author (Root : Root_Command_Access; Author : Aclida.UTF_8.UTF_8_String) is
    begin
-      String_Type_Vectors.Append (Root.Authors, Author);
+      Author_Vectors.Append (Root.Authors, Aclida.UTF_8_Storage.To_Stored (Author));
    end Add_Author;
 
    function Get_Authors (Root : Root_Command_Access) return Aclida.Containers.String_Vectors.Vector is
-      Count : constant Natural := Natural (String_Type_Vectors.Length (Root.Authors));
+      Count : constant Natural := Natural (Author_Vectors.Length (Root.Authors));
    begin
       if Count = 0 then
          return Aclida.Containers.String_Vectors.Empty_Vector (0);
@@ -2536,10 +2535,7 @@ package body Aclida.CLI.Commands.Root_Command is
               Loop_Invariant (Aclida.Containers.String_Vectors.Length (Result) = Ada.Containers.Count_Type (I - 1));
             Aclida.Containers.String_Vectors.Append
               (Result,
-               Aclida.CLI.Text_Seam.Message_Text
-                 (String_Types.To_UTF_8
-                    (String_Type_Vectors.Element (Root.Authors, String_Type_Vectors.Extended_Index (I))),
-                  Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
+               Aclida.UTF_8_Storage.Value (Author_Vectors.Element (Root.Authors, Author_Vectors.Extended_Index (I))));
          end loop;
          return Result;
       end;
@@ -2602,41 +2598,70 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Extensible Metadata (Key-Value Store)
    ---------------------------------------------------------------------------
 
-   procedure Set_Metadata (Root : Root_Command_Access; Key : String_Type; Value : String_Type) is
+   --  The index of the first entry whose key is not below Key (the entries are
+   --  kept in key order, as the former ordered map did), or the length + 1.
+   function Metadata_Position (Entries : Metadata_Vectors.Vector; Key : Aclida.UTF_8.UTF_8_String) return Positive is
+      Count : constant Natural := Natural (Metadata_Vectors.Length (Entries));
    begin
-      if Metadata_Maps.Contains (Root.Metadata_Map, Key) then
-         Metadata_Maps.Replace (Root.Metadata_Map, Key, Value);
+      for I in 1 .. Count loop
+         if Aclida.UTF_8_Storage.Value (Metadata_Vectors.Element (Entries, Metadata_Vectors.Extended_Index (I)).Key)
+           >= Key
+         then
+            return I;
+         end if;
+      end loop;
+      return Count + 1;
+   end Metadata_Position;
+
+   function Metadata_Found
+     (Entries : Metadata_Vectors.Vector; Key : Aclida.UTF_8.UTF_8_String; Position : Positive) return Boolean
+   is (Position <= Natural (Metadata_Vectors.Length (Entries))
+       and then Aclida.UTF_8_Storage.Value
+                  (Metadata_Vectors.Element (Entries, Metadata_Vectors.Extended_Index (Position)).Key)
+                = Key);
+
+   procedure Set_Metadata
+     (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String)
+   is
+      Position : constant Positive := Metadata_Position (Root.Metadata_Map, Key);
+      Entry_Of : constant Metadata_Entry :=
+        (Key => Aclida.UTF_8_Storage.To_Stored (Key), Value => Aclida.UTF_8_Storage.To_Stored (Value));
+   begin
+      if Metadata_Found (Root.Metadata_Map, Key, Position) then
+         Metadata_Vectors.Replace_Element (Root.Metadata_Map, Metadata_Vectors.Extended_Index (Position), Entry_Of);
       else
-         Metadata_Maps.Insert (Root.Metadata_Map, Key, Value);
+         Metadata_Vectors.Insert (Root.Metadata_Map, Metadata_Vectors.Extended_Index (Position), Entry_Of);
       end if;
    end Set_Metadata;
 
-   function Get_Metadata (Root : Root_Command_Access; Key : String_Type) return String_Type is
+   function Get_Metadata (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
+      Position : constant Positive := Metadata_Position (Root.Metadata_Map, Key);
    begin
-      if Metadata_Maps.Contains (Root.Metadata_Map, Key) then
-         return Metadata_Maps.Element (Root.Metadata_Map, Key);
+      if Metadata_Found (Root.Metadata_Map, Key, Position) then
+         return
+           Aclida.UTF_8_Storage.Value
+             (Metadata_Vectors.Element (Root.Metadata_Map, Metadata_Vectors.Extended_Index (Position)).Value);
       else
-         return Empty_String;
+         return "";
       end if;
    end Get_Metadata;
 
-   function Has_Metadata (Root : Root_Command_Access; Key : String_Type) return Boolean is
-   begin
-      return Metadata_Maps.Contains (Root.Metadata_Map, Key);
-   end Has_Metadata;
+   function Has_Metadata (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String) return Boolean
+   is (Metadata_Found (Root.Metadata_Map, Key, Metadata_Position (Root.Metadata_Map, Key)));
 
    ---------------------------------------------------------------------------
    --  Epilogue (Bottom-of-Help Text)
    ---------------------------------------------------------------------------
 
-   procedure Set_Epilogue (Root : Root_Command_Access; Epilogue : String_Type) is
+   procedure Set_Epilogue (Root : Root_Command_Access; Epilogue : Aclida.UTF_8.UTF_8_String) is
    begin
-      Root.Epilogue := Epilogue;
+      Root.Epilogue := Aclida.UTF_8_Storage.To_Stored (Epilogue);
    end Set_Epilogue;
 
-   function Get_Epilogue (Root : Root_Command_Access) return String_Type is
+   function Get_Epilogue (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Root.Epilogue;
+      return Aclida.UTF_8_Storage.Value (Root.Epilogue);
    end Get_Epilogue;
 
    ---------------------------------------------------------------------------
@@ -2842,25 +2867,25 @@ package body Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-DOCF-001)
    procedure Set_License
      (Root       : Root_Command_Access;
-      Name       : String_Type;
-      Identifier : String_Type := Empty_String;
-      Url        : String_Type := Empty_String) is
+      Name       : Aclida.UTF_8.UTF_8_String;
+      Identifier : Aclida.UTF_8.UTF_8_String := "";
+      Url        : Aclida.UTF_8.UTF_8_String := "") is
    begin
-      Ser.Set_License_Name (Root.Info_Docs, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Name));
-      Ser.Set_License_Identifier (Root.Info_Docs, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Identifier));
-      Ser.Set_License_Url (Root.Info_Docs, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Url));
+      Ser.Set_License_Name (Root.Info_Docs, Name);
+      Ser.Set_License_Identifier (Root.Info_Docs, Identifier);
+      Ser.Set_License_Url (Root.Info_Docs, Url);
    end Set_License;
 
    --  @relation(FUNC-DOCF-001)
    procedure Set_Contact
      (Root  : Root_Command_Access;
-      Name  : String_Type := Empty_String;
-      Url   : String_Type := Empty_String;
-      Email : String_Type := Empty_String) is
+      Name  : Aclida.UTF_8.UTF_8_String := "";
+      Url   : Aclida.UTF_8.UTF_8_String := "";
+      Email : Aclida.UTF_8.UTF_8_String := "") is
    begin
-      Ser.Set_Contact_Name (Root.Info_Docs, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Name));
-      Ser.Set_Contact_Url (Root.Info_Docs, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Url));
-      Ser.Set_Contact_Email (Root.Info_Docs, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Email));
+      Ser.Set_Contact_Name (Root.Info_Docs, Name);
+      Ser.Set_Contact_Url (Root.Info_Docs, Url);
+      Ser.Set_Contact_Email (Root.Info_Docs, Email);
    end Set_Contact;
 
    --  @relation(FUNC-DOCF-002)
@@ -2869,34 +2894,33 @@ package body Aclida.CLI.Commands.Root_Command is
       Root.Info_Docs.Man_Section := Section;
    end Set_Man_Section;
 
-   procedure Set_Man_Title (Root : Root_Command_Access; Title : String_Type) is
+   procedure Set_Man_Title (Root : Root_Command_Access; Title : Aclida.UTF_8.UTF_8_String) is
    begin
-      Ser.Set_Man_Title (Root.Info_Docs, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Title));
+      Ser.Set_Man_Title (Root.Info_Docs, Title);
    end Set_Man_Title;
 
-   procedure Set_Man_Source (Root : Root_Command_Access; Source : String_Type) is
+   procedure Set_Man_Source (Root : Root_Command_Access; Source : Aclida.UTF_8.UTF_8_String) is
    begin
-      Ser.Set_Man_Source (Root.Info_Docs, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Source));
+      Ser.Set_Man_Source (Root.Info_Docs, Source);
    end Set_Man_Source;
 
-   procedure Set_Man_Manual (Root : Root_Command_Access; Manual : String_Type) is
+   procedure Set_Man_Manual (Root : Root_Command_Access; Manual : Aclida.UTF_8.UTF_8_String) is
    begin
-      Ser.Set_Man_Manual (Root.Info_Docs, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Manual));
+      Ser.Set_Man_Manual (Root.Info_Docs, Manual);
    end Set_Man_Manual;
 
-   --  A per-command fact of Kind; the root API still takes String_Type, so the
-   --  texts are converted here (the frontier of the migration, U5e).
+   --  A per-command fact of Kind.
    function Make_Doc_Fact
      (Command_Id : Cmd.Command_Id;
       Kind       : Ser.Doc_Fact_Kind;
-      Text       : String_Type;
-      Detail     : String_Type;
+      Text       : Aclida.UTF_8.UTF_8_String;
+      Detail     : Aclida.UTF_8.UTF_8_String;
       Section    : Natural) return Ser.Doc_Fact_Entry
    is
       Fact : Ser.Doc_Fact_Entry := (Command_Id => Command_Id, Kind => Kind, Texts => <>, Section => Section);
    begin
-      Ser.Set_Text (Fact, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Text));
-      Ser.Set_Detail (Fact, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Detail));
+      Ser.Set_Text (Fact, Text);
+      Ser.Set_Detail (Fact, Detail);
       return Fact;
    end Make_Doc_Fact;
 
@@ -2921,37 +2945,43 @@ package body Aclida.CLI.Commands.Root_Command is
    end Store_Doc_Fact;
 
    procedure Add_See_Also
-     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Name : String_Type; Section : See_Also_Section := 0) is
+     (Root       : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Name       : Aclida.UTF_8.UTF_8_String;
+      Section    : See_Also_Section := 0) is
    begin
-      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_See_Also, Name, Empty_String, Section));
+      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_See_Also, Name, "", Section));
    end Add_See_Also;
 
    procedure Add_File
      (Root        : Root_Command_Access;
       Command_Id  : Cmd.Command_Id;
-      Path        : String_Type;
-      Description : String_Type := Empty_String) is
+      Path        : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String := "") is
    begin
       Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_File, Path, Description, 0));
    end Add_File;
 
-   procedure Add_Standard (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Text : String_Type) is
+   procedure Add_Standard (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Text : Aclida.UTF_8.UTF_8_String) is
    begin
-      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_Standard, Text, Empty_String, 0));
+      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_Standard, Text, "", 0));
    end Add_Standard;
 
-   procedure Set_Bugs (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Text : String_Type) is
+   procedure Set_Bugs (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Text : Aclida.UTF_8.UTF_8_String) is
    begin
-      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_Bugs, Text, Empty_String, 0));
+      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_Bugs, Text, "", 0));
    end Set_Bugs;
 
-   procedure Set_History (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Text : String_Type) is
+   procedure Set_History (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Text : Aclida.UTF_8.UTF_8_String) is
    begin
-      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_History, Text, Empty_String, 0));
+      Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_History, Text, "", 0));
    end Set_History;
 
    procedure Add_Custom_Section
-     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Title : String_Type; Content : String_Type) is
+     (Root       : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Title      : Aclida.UTF_8.UTF_8_String;
+      Content    : Aclida.UTF_8.UTF_8_String) is
    begin
       Store_Doc_Fact (Root, Make_Doc_Fact (Command_Id, Ser.Fact_Custom_Section, Title, Content, 0));
    end Add_Custom_Section;
@@ -3181,13 +3211,12 @@ package body Aclida.CLI.Commands.Root_Command is
       pragma Unreferenced (Context);
    begin
       declare
-         Ver      : constant String_Type := Get_Version (Current_Root);
+         Ver      : constant Aclida.UTF_8.UTF_8_String := Get_Version (Current_Root);
          App_Name : constant String_Type := Get_Name (Current_Root);
       begin
-         if String_Types.Length (Ver) > 0 then
+         if Ver'Length > 0 then
             Term.Emit_Line
-              (Active_Stdout.all,
-               Term.Plain (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name & To_String_Type (" ") & Ver)));
+              (Active_Stdout.all, Term.Plain (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name) & " " & Ver));
          else
             --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
             Term.Emit_Line
@@ -4263,14 +4292,13 @@ package body Aclida.CLI.Commands.Root_Command is
             case Should_Early_Exit (Cmd_Args, Help_Short, Version_Short) is
                when Show_Version =>
                   declare
-                     Ver      : constant String_Type := Get_Version (Root_Cmd);
+                     Ver      : constant Aclida.UTF_8.UTF_8_String := Get_Version (Root_Cmd);
                      App_Name : constant String_Type := Get_Name (Root_Cmd);
                   begin
-                     if String_Types.Length (Ver) > 0 then
+                     if Ver'Length > 0 then
                         Term.Emit_Line
                           (Active_Stdout.all,
-                           Term.Plain
-                             (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name & To_String_Type (" ") & Ver)));
+                           Term.Plain (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name) & " " & Ver));
                      else
                         --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
                         Term.Emit_Line
@@ -8905,15 +8933,13 @@ package body Aclida.CLI.Commands.Root_Command is
                                (Root_Cmd, Resolved_Cmd_Id, Diags, Pending_Failure, Hook_Raised, Exit_Success);
                         elsif Version_Wanted and then Resolved_Cmd_Id = Root_Cmd.Root_Id then
                            declare
-                              Ver      : constant String_Type := Get_Version (Root_Cmd);
+                              Ver      : constant Aclida.UTF_8.UTF_8_String := Get_Version (Root_Cmd);
                               App_Name : constant String_Type := Get_Name (Root_Cmd);
                            begin
-                              if String_Types.Length (Ver) > 0 then
+                              if Ver'Length > 0 then
                                  Term.Emit_Line
                                    (Active_Stdout.all,
-                                    Term.Plain
-                                      (Aclida.CLI.String_Type_Text.Message_Text_Of
-                                         (App_Name & To_String_Type (" ") & Ver)));
+                                    Term.Plain (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name) & " " & Ver));
                               else
                                  --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
                                  Term.Emit_Line
@@ -10851,7 +10877,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  The dump request of this root (P7e-3, llr_21.29): its settings and
       --  its captured feed.  Every owner below comes from this root's
       --  registry, so it is in the walked tree by construction.
-      Ser.Set_App_Version (Options, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Current_Root.Version));
+      Ser.Set_App_Version (Options, Aclida.UTF_8_Storage.Value (Current_Root.Version));
       Ser.Set_Env_Prefix (Options, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Current_Root.Env_Prefix));
       Options.Default_Occurrences := Current_Root.Default_Occurrences;
 
@@ -10901,7 +10927,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Documentation facts of "info" (ADR-0035) and application-wide
       --  settings (ADR-0033 §7).
       Options.Info_Docs := Current_Root.Info_Docs;
-      Ser.Set_Epilogue (Options, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Current_Root.Epilogue));
+      Ser.Set_Epilogue (Options, Aclida.UTF_8_Storage.Value (Current_Root.Epilogue));
       Options.Unknown_Mode := Current_Root.Unknown_Mode;
       Options.Collected_Warning := Current_Root.Collected_Warning;
       Options.Conflict := Current_Root.Conflict;
@@ -10973,18 +10999,16 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
       end loop;
 
-      --  Root metadata (Set_Metadata), key order of the map (ADR-0033 §3)
-      declare
-         Position : Metadata_Maps.Cursor := Metadata_Maps.First (Current_Root.Metadata_Map);
-      begin
-         while Metadata_Maps.Has_Element (Current_Root.Metadata_Map, Position) loop
+      --  Root metadata (Set_Metadata), key order (ADR-0033 §3)
+      for I in 1 .. Natural (Metadata_Vectors.Length (Current_Root.Metadata_Map)) loop
+         declare
+            Item : constant Metadata_Entry :=
+              Metadata_Vectors.Element (Current_Root.Metadata_Map, Metadata_Vectors.Extended_Index (I));
+         begin
             Ser.Add_Dump_Metadata
-              (Input,
-               Aclida.CLI.String_Type_Text.To_UTF_8_Text (Metadata_Maps.Key (Current_Root.Metadata_Map, Position)),
-               Aclida.CLI.String_Type_Text.To_UTF_8_Text (Metadata_Maps.Element (Current_Root.Metadata_Map, Position)));
-            Metadata_Maps.Next (Current_Root.Metadata_Map, Position);
-         end loop;
-      end;
+              (Input, Aclida.UTF_8_Storage.Value (Item.Key), Aclida.UTF_8_Storage.Value (Item.Value));
+         end;
+      end loop;
 
       --  Constraints with their declaring command and scope flag,
       --  registration order (ADR-0033 §9, ADR-0034)
