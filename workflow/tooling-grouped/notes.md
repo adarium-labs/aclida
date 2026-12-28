@@ -386,7 +386,11 @@ demander au parent AVANT. libs/cli/tests/src = U5e, sauf tests de régression Na
 - ci-local-fast 0e057d68 : run 2e88ba09 ok (origin/main importé, workflow-push PASS 3021 s). Final dco + ci-local-fast
   sur 20d00c6a : runner 3f851250 en cours.
 - Parent 2026-12-28 : (1) O-TG-11 décidé SANS avis Codex aveugle préalable (écart à la règle 1, reconnu) → avis Terra
-  aveugle 7f0e3a86 demandé a posteriori ; divergence → question au réveil. (2) Recettes Makefile modifiées depuis
+  aveugle 7f0e3a86 demandé a posteriori ; divergence → question au réveil.
+  Avis Terra 7f0e3a86 : CONVERGE sur l'essentiel (recette séquentielle, aucun interrupteur, pas de prérequis, échec
+  d'autotest = échec de pre-review, `@`). DIVERGE sur 2 détails : (a) ordre : autotests APRÈS pre_review.sh (moi/
+  c67b13fe : AVANT, sinon ils ne tournent pas quand pre_review.sh échoue) ; (b) fixture : appeler les autotests par
+  chemin absolu du Makefile source (PRE_REVIEW_ROOT) depuis la fixture au lieu de stubs. → Q-TG-12 au réveil (parent). (2) Recettes Makefile modifiées depuis
   bbd8c9a1 (closing) et étape qui les re-teste sur la tête :
   | recette | commits | re-test |
   | check-truncation-config (+ test-check-truncation-config, .PHONY) | 48651d5b | test-cli c5362117 sur 2eee0d8a (après 48651d5b, rien depuis) |

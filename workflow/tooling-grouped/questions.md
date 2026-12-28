@@ -90,3 +90,7 @@ baseline » contenant SEULEMENT tools/proof_baseline/cli.txt, blob sha256
 pre-review échoue (MASKING) sur tools/proof_baseline/cli.txt modifié par b34c69d9 (approuvé A-TG-8). A (recommandé)
 `pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING` au re-run, justifié par A-TG-8 (précédent U5b a7d7e16b) ; B retirer
 b34c69d9 du lot. Exemption = humain seulement (hors délégation de nuit). Envoyée au parent.
+
+## Q-TG-12 — 2026-12-28 — orchestrateur TG — ordre et fixture des autotests de pre-review (divergence a posteriori)
+O-TG-11 (c67b13fe) a été décidé sans avis Codex préalable ; avis Terra 7f0e3a86 a posteriori : converge sur l'essentiel,
+diverge sur (a) l'ordre (après pre_review.sh) et (b) la fixture (chemin absolu au lieu de stubs). Question au réveil.
