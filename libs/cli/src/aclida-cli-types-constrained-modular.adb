@@ -36,12 +36,6 @@ is
    function Implicit_Image (Value : T) return Aclida.UTF_8.UTF_8_String
    is (Numeric.Image (Value));
 
-   --  The UTF-8 text of a message (user data included), byte for byte at any length: no bound, no
-   --  replacement. The caller establishes that the octets are well formed (contract, not a guard).
-   function Text_Of (Value : String_Type) return Aclida.UTF_8.UTF_8_String
-   is (String_Types.To_UTF_8 (Value))
-   with Pre => Aclida.UTF_8.Is_Well_Formed (String_Types.To_UTF_8 (Value));
-
    --  Modular values go through the Radix_Literals front end: decimal,
    --  0x/0o/0b, Ada based literals, exact range check (FUNC-VAL-016).
    package Radix is new Aclida.Conversion.Modular_Conversion (T);
@@ -595,24 +589,21 @@ is
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    function Invalid_Modular_Message (Value : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
-      Value_Text : constant String_Type := To_String_Type (Value);
-      Range_Text : constant String_Type := To_String_Type (Range_Description);
+      Range_Text : constant Aclida.UTF_8.UTF_8_String := Range_Description;
+      Limit      : constant Natural := Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
    begin
+      --  Message_Text of well-formed octets with the limit MAX_INPUT_LENGTH is the octets unchanged
+      --  (the identity composition of the former String_Type round trip).
       return
-        Text_Of
-          (String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "value '{0}' is not an integer in the range {1}",
-                 Ctxt    => "error",
-                 Params  =>
-                   [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Value_Text)),
-                    I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Range_Text))],
-                 Default =>
-                   Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type ("value '")
-                      & Value_Text
-                      & To_String_Type ("' is not an integer in the range ")
-                      & Range_Text))));
+        I18n_Calls.Tr_Template
+          (Msgid   => "value '{0}' is not an integer in the range {1}",
+           Ctxt    => "error",
+           Params  =>
+             [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text (Value, Limit)),
+              I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text (Range_Text, Limit))],
+           Default =>
+             Aclida.CLI.Text_Seam.Message_Text
+               ("value '" & Value & "' is not an integer in the range " & Range_Text, Limit));
    end Invalid_Modular_Message;
 
    --  A custom validator failure is reported with the validator's own text
@@ -685,7 +676,8 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Validation_Failed_Message
+                          (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
                   return;
                end if;
             end if;
@@ -708,7 +700,8 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message (Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Validation_Failed_Message
+                          (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
                   return;
                end if;
             end loop;
