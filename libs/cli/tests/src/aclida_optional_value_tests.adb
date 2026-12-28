@@ -482,6 +482,38 @@ package body Aclida_Optional_Value_Tests is
       Assert (not Args.Is_Optional_Value (Pos) and then Args.Implicit_Count (Pos) = 0, "positional: neutral values");
    end Test_Implicit_Value_As_String;
 
+   --  An empty value joins as nothing, last or not: the joins read the same texts as before.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_Join_Keeps_Empty_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.45
+      pragma Unreferenced (T);
+      function Pair_Of (First, Second : String) return String_Args.Value_Vector is
+         V : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
+      begin
+         String_Args.Value_Vectors.Append (V, +First);
+         String_Args.Value_Vectors.Append (V, +Second);
+         return V;
+      end Pair_Of;
+
+      function Make (First, Second : String) return Args.Argument_Access
+      is (String_Args.Create_Optional_Value_Option
+            (Long_Name       => "join",
+             Arity_In        => Ari.One_Plus,
+             Delimiters      => ",",
+             Implicit_Values => Pair_Of (First, Second),
+             Defaults        => Pair_Of (First, Second)));
+
+      Last_Empty  : constant Args.Argument_Access := Make ("a", "");
+      First_Empty : constant Args.Argument_Access := Make ("", "b");
+      Both_Empty  : constant Args.Argument_Access := Make ("", "");
+   begin
+      Assert (Args.Get_Implicit_Value_As_String (Last_Empty) = "a,", "a final empty implicit value");
+      Assert (Args.Get_Implicit_Value_As_String (First_Empty) = ",b", "a non-final empty implicit value");
+      Assert (Args.Get_Implicit_Value_As_String (Both_Empty) = ",", "two empty implicit values");
+      Assert (Args.Get_Default_Display (Last_Empty) = "a, ", "a final empty default value");
+      Assert (Args.Get_Default_Display (First_Empty) = ", b", "a non-final empty default value");
+   end Test_Join_Keeps_Empty_Values;
+
    --  Several implicit values need a declared delimiter (the canonical one
    --  joins them): with one, they are accepted; one value is always legal, and
    --  a refused call changes nothing.
@@ -1664,6 +1696,10 @@ package body Aclida_Optional_Value_Tests is
         (T,
          (Test_Implicit_Value_As_String'Access,
           AUnit.Format ("029: Get_Implicit_Value_As_String joins with the canonical delimiter")));
+      Add_Routine
+        (T,
+         (Test_Join_Keeps_Empty_Values'Access,
+          AUnit.Format ("029: an empty implicit or default value joins as nothing, last or not")));
       Add_Routine
         (T,
          (Test_Implicit_And_Display_Non_ASCII'Access,

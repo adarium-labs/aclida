@@ -729,8 +729,12 @@ package body Aclida.CLI.Arguments is
             declare
                Value : constant Aclida.UTF_8.UTF_8_String := Get_Implicit_Value (Argument_Instance, I);
             begin
-               Result (Position + 1 .. Position + Value'Length) := Value;
-               Position := Position + Value'Length;
+               --  An empty value copies nothing: its slice would start at Position + 1, past Natural'Last
+               --  when the previous values fill the result.
+               if Value'Length > 0 then
+                  Result (Position + 1 .. Position + Value'Length) := Value;
+                  Position := Position + Value'Length;
+               end if;
             end;
          end loop;
          return Result;
@@ -768,8 +772,11 @@ package body Aclida.CLI.Arguments is
                   declare
                      Value : constant Aclida.UTF_8.UTF_8_String := Get_Default_Value (Argument_Instance, I);
                   begin
-                     Result (Position + 1 .. Position + Value'Length) := Value;
-                     Position := Position + Value'Length;
+                     --  An empty value copies nothing: see Get_Implicit_Value_As_String.
+                     if Value'Length > 0 then
+                        Result (Position + 1 .. Position + Value'Length) := Value;
+                        Position := Position + Value'Length;
+                     end if;
                   end;
                end loop;
                return Result;
