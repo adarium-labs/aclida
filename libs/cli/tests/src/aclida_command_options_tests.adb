@@ -413,6 +413,14 @@ package body Aclida_Command_Options_Tests is
       Assert
         (not Opt.Option_Values.Equal (Received_A, Opt.Option_Values.Make ("y", "a")),
          "The same octets with another text are not an equal stored value");
+      declare
+         Default : Opt.Option_Values.Stored_Value;
+      begin
+         Assert (Opt.Option_Values.Text (Default) = "", "A default stored value has no text");
+         Assert (Opt.Option_Values.Raw (Default) = "", "A default stored value has no octets");
+         Assert
+           (Opt.Option_Values.Equal (Default, Opt.Option_Values.Make ("", "")), "A default value is the empty one");
+      end;
    end Test_Stored_Value_Equal_Needs_Same_Raw;
 
    --  The raw value of a stored value is the octets it was received as, not the UTF-8 of its text
