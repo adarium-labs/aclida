@@ -215,8 +215,8 @@ package body Aclida.CLI.Completion.Shells is
       end case;
    end Minimum_Version;
 
-   function Is_Version_Supported (Kind : Shell_Kind; Version : String) return Boolean is
-      --  The version is an environment value: raw octets, kept as they are.
+   function Is_Version_Supported (Kind : Shell_Kind; Version : Aclida.UTF_8.UTF_8_String) return Boolean is
+      --  The version is an environment value, repaired to UTF-8 before the comparison.
       Clean : constant String := Ascii_Text.Trim (Version);
       Major : Natural;
       Minor : Natural;

@@ -32,33 +32,14 @@ is
    --  Executable-suffix ending stripped before $SHELL suffix matching.
    EXE_SUFFIX : constant String := ".exe";
 
-   --  The octets of one binding component: none or one element of a raw-octet vector (an empty vector is the empty
-   --  text).
-   function Octets_Of (Item : Aclida.CLI.Native_Vectors.Vector) return String is
-   begin
-      if Aclida.CLI.Native_Vectors.Length (Item) = 0 then
-         return "";
-      end if;
-      return Aclida.CLI.Native_Vectors.Element (Item, 1);
-   end Octets_Of;
-
-   function Vector_Of (Octets : String) return Aclida.CLI.Native_Vectors.Vector is
-      Result : Aclida.CLI.Native_Vectors.Vector := Aclida.CLI.Native_Vectors.Empty_Vector;
-   begin
-      if Octets'Length > 0 then
-         Aclida.CLI.Native_Vectors.Append (Result, Octets);
-      end if;
-      return Result;
-   end Vector_Of;
-
-   function Make_Env_Binding (Name : Aclida.UTF_8.UTF_8_String; Value : String) return Env_Binding
-   is (Name => Aclida.UTF_8_Storage.To_Stored (Name), Value => Vector_Of (Value));
+   function Make_Env_Binding (Name : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String) return Env_Binding
+   is (Name => Aclida.UTF_8_Storage.To_Stored (Name), Value => Aclida.UTF_8_Storage.To_Stored (Value));
 
    function Name_Of (Binding : Env_Binding) return Aclida.UTF_8.UTF_8_String
    is (Aclida.UTF_8_Storage.Value (Binding.Name));
 
-   function Value_Of (Binding : Env_Binding) return String
-   is (Octets_Of (Binding.Value));
+   function Value_Of (Binding : Env_Binding) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Binding.Value));
 
    function Status_Of (Detection : Shell_Detection) return Detection_Status
    is (Detection.Status);
@@ -67,11 +48,11 @@ is
      (Detection : Shell_Detection) return Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access
    is (Detection.Backend);
 
-   function Version_Of (Detection : Shell_Detection) return String
-   is (Octets_Of (Detection.Version));
+   function Version_Of (Detection : Shell_Detection) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Detection.Version));
 
-   function Shell_Name_Of (Detection : Shell_Detection) return String
-   is (Octets_Of (Detection.Shell_Name));
+   function Shell_Name_Of (Detection : Shell_Detection) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Detection.Shell_Name));
 
    --  True when Text ends with Suffix.
    function Ends_With (Text : String; Suffix : String) return Boolean
@@ -160,7 +141,7 @@ is
    is
       --  Observed value of Var among the injected bindings (empty when
       --  absent); the first binding of a name wins.
-      function Read (Var : String) return String is
+      function Read (Var : String) return Aclida.UTF_8.UTF_8_String is
       begin
          for B of Env loop
             if Name_Of (B) = Var then
@@ -171,11 +152,12 @@ is
       end Read;
 
       --  The first non-empty value among the variables of Names ("" when none is set).
-      function First_Value (Names : Shell_Name_Array) return String is
+      function First_Value (Names : Shell_Name_Array) return Aclida.UTF_8.UTF_8_String is
       begin
          for Position in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Names)) loop
             declare
-               Value : constant String := Read (Aclida.Containers.String_Vectors.Element (Names, Position));
+               Value : constant Aclida.UTF_8.UTF_8_String :=
+                 Read (Aclida.Containers.String_Vectors.Element (Names, Position));
             begin
                if Value'Length > 0 then
                   return Value;
@@ -186,15 +168,15 @@ is
       end First_Value;
 
       --  Apply the backend's own version gate to a raw identification.
-      function Qualified (B : Shell_Backend_Access; Version : String) return Shell_Detection is
+      function Qualified (B : Shell_Backend_Access; Version : Aclida.UTF_8.UTF_8_String) return Shell_Detection is
          Supported : Boolean;
       begin
          B.Is_Version_Supported (Version, Supported);
          return
            (Status     => (if Supported then Detected else Unsupported_Version),
             Backend    => B,
-            Version    => Vector_Of (Version),
-            Shell_Name => Aclida.CLI.Native_Vectors.Empty_Vector);
+            Version    => Aclida.UTF_8_Storage.To_Stored (Version),
+            Shell_Name => <>);
       end Qualified;
 
       --  File name component of a path, after the last '/' or '\'.
@@ -227,7 +209,7 @@ is
       for I in 1 .. Natural (Backend_Vectors.Length (Ordered)) loop
          declare
             B       : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
-            Version : constant String := First_Value (B.Version_Env_Vars);
+            Version : constant Aclida.UTF_8.UTF_8_String := First_Value (B.Version_Env_Vars);
          begin
             if Version'Length > 0 then
                return Qualified (B, Version);
@@ -273,7 +255,11 @@ is
                end;
             end loop;
 
-            return (Status => Unrecognized_Shell, Backend => null, Shell_Name => Vector_Of (Base), others => <>);
+            return
+              (Status     => Unrecognized_Shell,
+               Backend    => null,
+               Shell_Name => Aclida.UTF_8_Storage.To_Stored (Base),
+               others     => <>);
          end;
       end if;
 
@@ -320,9 +306,9 @@ is
          end loop;
       end Add_Names;
 
-      --  One read of the variable Key, then its octets as received (A5 of U3; one read per lookup); an oversized
+      --  One read of the variable Key, then its text repaired to UTF-8 (one read per lookup); an oversized
       --  value reads as empty (Q-U3-3, A3): the candidate is ignored and the next one is tried.
-      function Read_Value (Key : Aclida.UTF_8.UTF_8_String) return String is
+      function Read_Value (Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
          Outcome : Aclida.OS_Ingress.Environment_Results.Result;
       begin
          --  An OS failure of the read (Windows only) is read as "absent": the probe name is ignored like an unset one
@@ -331,7 +317,7 @@ is
          if Aclida.CLI.Env_Text.Classify_Item (Aclida.CLI.Env_Text.Item_Of (Outcome), Aclida.CLI.Ingress.Argv_Limit)
            = Aclida.CLI.Env_Text.Present
          then
-            return Aclida.CLI.Env_Text.Raw_Outcome (Outcome);
+            return Aclida.CLI.Env_Text.Value_Outcome (Outcome, Aclida.CLI.Ingress.Argv_Limit);
          end if;
          return "";
       end Read_Value;

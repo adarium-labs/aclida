@@ -15,6 +15,7 @@
 
 with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
+with Aclida.UTF_8.Substitution;
 with Ada.Containers;
 with Ada.Strings.Fixed;
 
@@ -719,7 +720,7 @@ package body Aclida_Shell_Backend_Tests is
       end loop;
    end Register_Builtins;
 
-   function E (Var_Name : String; Env_Value : String) return Detect.Env_Binding
+   function E (Var_Name : String; Env_Value : Aclida.UTF_8.UTF_8_String) return Detect.Env_Binding
    is (Detect.Make_Env_Binding (Var_Name, Env_Value));
 
    function Detect_With
@@ -839,8 +840,9 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Install_Uses_Backend_Path (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Non_ASCII_Text_Through_Every_Backend (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Install_Env_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Detect_Version_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Detect_Live_Version_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Detect_Version_Text_Kept (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Detect_Live_Version_Repaired (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Detect_Live_Version_Gate_Repaired (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Env_Binding_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.48
    procedure Test_Install_Unsupported_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -923,8 +925,9 @@ package body Aclida_Shell_Backend_Tests is
       Add (Test_Install_Unsupported_Falls_Back'Access, "Install unsupported falls back (.48)");
       Add (Test_Non_ASCII_Text_Through_Every_Backend'Access, "Non-ASCII text through every backend (.30)");
       Add (Test_Install_Env_Raw_Octets_Kept'Access, "Install keeps raw environment octets (.48)");
-      Add (Test_Detect_Version_Raw_Octets_Kept'Access, "Detection keeps raw version octets (.49)");
-      Add (Test_Detect_Live_Version_Raw_Octets_Kept'Access, "Live detection keeps raw version octets (.49)");
+      Add (Test_Detect_Version_Text_Kept'Access, "Detection keeps the version text (.49)");
+      Add (Test_Detect_Live_Version_Repaired'Access, "Live detection repairs the version text (.49)");
+      Add (Test_Detect_Live_Version_Gate_Repaired'Access, "Live version gate reads the repaired text (.30)");
       Add (Test_Env_Binding_Round_Trip'Access, "An environment binding returns what it was given (.49)");
       Add (Test_Detect_Builtins_First_Then_Registration'Access, "Detection: built-ins first, then registration (.49)");
       Add (Test_Detect_Custom_Backend_Probes'Access, "Detection: custom backend probes (.49)");
@@ -998,7 +1001,7 @@ package body Aclida_Shell_Backend_Tests is
       return Matched;
    end Matches;
 
-   function Version_Ok (B : Backend.Shell_Backend_Access; Version : String) return Boolean is
+   function Version_Ok (B : Backend.Shell_Backend_Access; Version : Aclida.UTF_8.UTF_8_String) return Boolean is
       Supported : Boolean;
    begin
       B.Is_Version_Supported (Version, Supported);
@@ -1805,7 +1808,7 @@ package body Aclida_Shell_Backend_Tests is
       --@covers llr_20_shell.32
       pragma Unreferenced (T);
 
-      function Meets (Minimum : String; Version : String) return Boolean
+      function Meets (Minimum : Aclida.UTF_8.UTF_8_String; Version : Aclida.UTF_8.UTF_8_String) return Boolean
       is (Backend.Version_Meets_Minimum (Minimum, Version));
    begin
       --  Empty minimum / empty version / unparseable inputs cannot reject.
@@ -2126,23 +2129,24 @@ package body Aclida_Shell_Backend_Tests is
          "the HOME octets must reach the Zsh path unchanged");
    end Test_Install_Env_Raw_Octets_Kept;
 
-   procedure Test_Detect_Version_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Detect_Version_Text_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.49
       pragma Unreferenced (T);
-      --  Not UTF-8 in front of a parsable version: the version octets are kept as they are.
-      Raw      : constant String := Character'Val (16#FF#) & "5.2";
+      --  A U+FFFD in front of a parsable version: the version text is kept as it is.
+      Raw      : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "5.2";
       Detected : constant Detect.Shell_Detection := Detect_With (Builtin_Registry, [E ("BASH_VERSION", Raw)]);
    begin
       Assert (Detect.Status_Of (Detected) = Detect.Detected, "a BASH_VERSION signal must detect Bash");
-      Assert (Detect.Version_Of (Detected) = Raw, "the version octets must reach the detection unchanged");
-   end Test_Detect_Version_Raw_Octets_Kept;
+      Assert (Detect.Version_Of (Detected) = Raw, "the version text must reach the detection unchanged");
+   end Test_Detect_Version_Text_Kept;
 
-   --  The live path (the process environment, not an injected binding) hands the received octets, not their
-   --  repaired text, to the detection (A5 of U3).
-   procedure Test_Detect_Live_Version_Raw_Octets_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   --  The live path (the process environment, not an injected binding) hands the repaired text to the detection
+   --  (U+FFFD for each ill-formed octet; A-U5e-15).
+   procedure Test_Detect_Live_Version_Repaired (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.49
       pragma Unreferenced (T);
-      Raw : constant String := Character'Val (16#FF#) & "5.2";
+      Raw      : constant String := "5.2" & Character'Val (16#FF#);
+      Repaired : constant String := "5.2" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
    begin
       Clear_Shell_Probes;
       Set_Env ("BASH_VERSION", Raw);
@@ -2150,21 +2154,52 @@ package body Aclida_Shell_Backend_Tests is
          Found : constant Detect.Shell_Detection := Detect.Detect_Shell (Builtin_Registry);
       begin
          Assert (Detect.Status_Of (Found) = Detect.Detected, "a BASH_VERSION in the environment must detect Bash");
-         Assert (Detect.Version_Of (Found) = Raw, "the live version octets must reach the detection unchanged");
+         Assert (Detect.Version_Of (Found) = Repaired, "the live version must reach the detection repaired");
       end;
       Restore_Env;
-   end Test_Detect_Live_Version_Raw_Octets_Kept;
+   end Test_Detect_Live_Version_Repaired;
+
+   --  The version gate reads the repaired text: "5.9" + FF is Bash 5.9 (supported), "4.0" + FF is below the minimum.
+   procedure Test_Detect_Live_Version_Gate_Repaired (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.30
+      pragma Unreferenced (T);
+   begin
+      Clear_Shell_Probes;
+      Set_Env ("BASH_VERSION", "5.9" & Character'Val (16#FF#));
+      declare
+         Found : constant Detect.Shell_Detection := Detect.Detect_Shell (Builtin_Registry);
+      begin
+         Assert (Detect.Status_Of (Found) = Detect.Detected, "5.9 + FF must pass the gate once repaired");
+         Assert
+           (Detect.Version_Of (Found)
+            = "5.9" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#),
+            "the gate version is the repaired text");
+      end;
+      Set_Env ("BASH_VERSION", "4.0" & Character'Val (16#FF#));
+      declare
+         Found : constant Detect.Shell_Detection := Detect.Detect_Shell (Builtin_Registry);
+      begin
+         Assert
+           (Detect.Status_Of (Found) = Detect.Unsupported_Version,
+            "4.0 + FF must stay below the minimum once repaired");
+      end;
+      Restore_Env;
+   end Test_Detect_Live_Version_Gate_Repaired;
 
    procedure Test_Env_Binding_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.49
       pragma Unreferenced (T);
       Accented   : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
       Ill_Formed : constant String := Character'Val (16#FF#) & "x" & Character'Val (16#C3#);
-      Whole      : constant Detect.Env_Binding := Detect.Make_Env_Binding (Accented, Ill_Formed);
+      Repaired   : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8.Substitution.To_Well_Formed (Ill_Formed);
+      Whole      : constant Detect.Env_Binding := Detect.Make_Env_Binding (Accented, Repaired);
       Empty      : constant Detect.Env_Binding := Detect.Make_Env_Binding ("NAME", "");
    begin
       Assert (Detect.Name_Of (Whole) = Accented, "the non-ASCII name must come back unchanged");
-      Assert (Detect.Value_Of (Whole) = Ill_Formed, "the ill-formed value octets must come back unchanged");
+      Assert (Detect.Value_Of (Whole) = Repaired, "the repaired value must come back unchanged");
+      Assert
+        (Detect.Value_Of (Whole) (1 .. 3) = Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#),
+         "the ill-formed octet reads back as U+FFFD");
       Assert
         (Detect.Name_Of (Empty) = "NAME" and then Detect.Value_Of (Empty) = "", "an empty value is the empty text");
    end Test_Env_Binding_Round_Trip;

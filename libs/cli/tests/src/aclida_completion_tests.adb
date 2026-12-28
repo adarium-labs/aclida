@@ -183,7 +183,7 @@ package body Aclida_Completion_Tests is
    --  of the binding are ASCII probe names/observations).
    use type Ada.Containers.Count_Type;
 
-   function E (Var_Name : String; Env_Value : String) return Shell_Detect.Env_Binding
+   function E (Var_Name : String; Env_Value : Aclida.UTF_8.UTF_8_String) return Shell_Detect.Env_Binding
    is (Shell_Detect.Make_Env_Binding (Var_Name, Env_Value));
 
    --  Populate a caller-owned registry with the four built-ins, in the fixed
@@ -3328,8 +3328,8 @@ package body Aclida_Completion_Tests is
       Assert (Shell_Detect.Shell_Name_Of (Detection) = "tcsh", "Unrecognized shell must report the offending basename");
    end Test_Detect_Unknown_Shell_Var;
 
-   --  The detection keeps non-ASCII and ill-formed octets as received: the shell name, the version and the variable
-   --  values of the bindings.  @relation(FUNC-SHELL-016)
+   --  The detection keeps the UTF-8 text it is given (non-ASCII, U+FFFD included): the shell name, the version and the
+   --  variable values of the bindings.  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Keeps_Received_Octets (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
@@ -3342,8 +3342,8 @@ package body Aclida_Completion_Tests is
         & Character'Val (16#E2#)
         & Character'Val (16#9C#)
         & Character'Val (16#93#);
-      --  FF 41: not UTF-8
-      Bad      : constant String := Character'Val (16#FF#) & "A";
+      --  U+FFFD, 41: the repaired form of FF 41
+      Bad      : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "A";
       Named    : constant Shell_Detect.Shell_Detection :=
         Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/" & Accented)));
       Raw_Name : constant Shell_Detect.Shell_Detection :=
@@ -3469,13 +3469,15 @@ package body Aclida_Completion_Tests is
       Assert
         (Shell_Backend.Version_Meets_Minimum ("4.4", "5.2" & Decoration),
          "The backend gate must read the version of a non-ASCII text");
-      --  Ill-formed octets (FF 41) are the version as received: they are read, not rejected.
+      --  A repaired ill-formed octet (U+FFFD, then 41) is read like any other decoration, not rejected.
       Assert
-        (Shells.Is_Version_Supported (Shells.Bash, "5.2 " & Character'Val (16#FF#) & "A"),
-         "A version with ill-formed octets must be read as received");
+        (Shells.Is_Version_Supported
+           (Shells.Bash, "5.2 " & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "A"),
+         "A version with a replacement character must be read");
       Assert
-        (not Shells.Is_Version_Supported (Shells.Bash, "4.0 " & Character'Val (16#FF#) & "A"),
-         "Ill-formed octets must not hide a version below the minimum");
+        (not Shells.Is_Version_Supported
+               (Shells.Bash, "4.0 " & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "A"),
+         "A replacement character must not hide a version below the minimum");
    end Test_Is_Version_Supported_Non_ASCII;
 
    --  @relation(FUNC-SHELL-001)

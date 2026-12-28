@@ -63,7 +63,6 @@
 
 with Aclida.CLI.Completion.Shells.Backend;
 with Aclida.CLI.Completion.Shells.Registry;
-with Aclida.CLI.Native_Vectors;
 with Aclida.UTF_8;
 private with Aclida.UTF_8_Storage;
 
@@ -86,19 +85,19 @@ is
    ---------------------------------------------------------------------------
 
    --  One environment variable observation: probe name plus its value
-   --  (empty means "unset or empty").  The value is the raw octets as received (A5 of U3); the name is the
-   --  UTF-8 probe name.  @relation(FUNC-SHELL-016)
+   --  (empty means "unset or empty").  The value and the name are UTF-8 text; a value read from the environment is
+   --  repaired first (U+FFFD for each ill-formed octet).  @relation(FUNC-SHELL-016)
    type Env_Binding is private;
 
-   --  The observation of the variable Name whose value is Value, taken as the octets received.
+   --  The observation of the variable Name whose value is Value.
    --  @relation(FUNC-SHELL-016)
-   function Make_Env_Binding (Name : Aclida.UTF_8.UTF_8_String; Value : String) return Env_Binding;
+   function Make_Env_Binding (Name : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String) return Env_Binding;
 
    --  The probe name of a binding.  @relation(FUNC-SHELL-016)
    function Name_Of (Binding : Env_Binding) return Aclida.UTF_8.UTF_8_String;
 
-   --  The value of a binding, the octets as received (empty: unset or empty).  @relation(FUNC-SHELL-016)
-   function Value_Of (Binding : Env_Binding) return String;
+   --  The value of a binding, as UTF-8 text (empty: unset or empty).  @relation(FUNC-SHELL-016)
+   function Value_Of (Binding : Env_Binding) return Aclida.UTF_8.UTF_8_String;
 
    --  Observed environment: name/value pairs fed to the pure core; when
    --  the same name is bound twice, the first binding wins.
@@ -118,7 +117,7 @@ is
 
    --  Full detection outcome: the identified backend plus, when relevant, the
    --  detected version and the offending shell name (set when Status is
-   --  Unrecognized_Shell), both raw octets as received.  The backend is null for
+   --  Unrecognized_Shell), both UTF-8 text (repaired: U+FFFD for each ill-formed octet).  The backend is null for
    --  Not_Detected and Unrecognized_Shell; it identifies the backend for Detected and
    --  Unsupported_Version.  A custom backend has no Shell_Kind, so the
    --  identification is the non-owning backend handle itself (ADR-0015).
@@ -133,12 +132,12 @@ is
    function Backend_Of
      (Detection : Shell_Detection) return Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access;
 
-   --  The detected version, the octets as received (empty when none).  @relation(FUNC-SHELL-016)
-   function Version_Of (Detection : Shell_Detection) return String;
+   --  The detected version as UTF-8 text (empty when none).  @relation(FUNC-SHELL-016)
+   function Version_Of (Detection : Shell_Detection) return Aclida.UTF_8.UTF_8_String;
 
-   --  The offending shell basename, the octets as received (empty unless Unrecognized_Shell).
+   --  The offending shell basename as UTF-8 text (empty unless Unrecognized_Shell).
    --  @relation(FUNC-SHELL-009)
-   function Shell_Name_Of (Detection : Shell_Detection) return String;
+   function Shell_Name_Of (Detection : Shell_Detection) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Detection Core
@@ -164,7 +163,7 @@ is
 
    --  Detect the shell of the current process: gather every variable named by
    --  the registered backends and read it through Aclida.CLI.Env_Text
-   --  (raw octets, Aclida.CLI.Env_Text).
+   --  (repaired UTF-8 text, Aclida.CLI.Env_Text).
    --
    --  @param Registry Non-owning handle to the root's backend registry.
    --  @return The detection outcome.
@@ -174,17 +173,16 @@ is
 
 private
 
-   --  Each raw component is none or one element of a raw-octet vector, an empty vector being the empty text.
    type Env_Binding is record
       Name  : Aclida.UTF_8_Storage.Stored_String;
-      Value : Aclida.CLI.Native_Vectors.Vector;
+      Value : Aclida.UTF_8_Storage.Stored_String;
    end record;
 
    type Shell_Detection is record
       Status     : Detection_Status := Not_Detected;
       Backend    : Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access := null;
-      Version    : Aclida.CLI.Native_Vectors.Vector;
-      Shell_Name : Aclida.CLI.Native_Vectors.Vector;
+      Version    : Aclida.UTF_8_Storage.Stored_String;
+      Shell_Name : Aclida.UTF_8_Storage.Stored_String;
    end record;
 
 end Aclida.CLI.Completion.Shells.Detect;

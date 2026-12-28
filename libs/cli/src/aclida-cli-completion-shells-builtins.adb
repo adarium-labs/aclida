@@ -52,7 +52,8 @@ package body Aclida.CLI.Completion.Shells.Builtins is
    is (Aclida.CLI.Completion.Shells.Minimum_Version (Self.Kind));
 
    overriding
-   procedure Is_Version_Supported (Self : Builtin_Backend; Version : String; Supported : out Boolean);
+   procedure Is_Version_Supported
+     (Self : Builtin_Backend; Version : Aclida.UTF_8.UTF_8_String; Supported : out Boolean);
 
    ---------------------------------------------------------------------------
    --  Generation and Formatting
@@ -131,7 +132,8 @@ package body Aclida.CLI.Completion.Shells.Builtins is
    ---------------------------------------------------------------------------
 
    overriding
-   procedure Is_Version_Supported (Self : Builtin_Backend; Version : String; Supported : out Boolean) is
+   procedure Is_Version_Supported (Self : Builtin_Backend; Version : Aclida.UTF_8.UTF_8_String; Supported : out Boolean)
+   is
    begin
       Supported := Aclida.CLI.Completion.Shells.Is_Version_Supported (Self.Kind, Version);
    end Is_Version_Supported;

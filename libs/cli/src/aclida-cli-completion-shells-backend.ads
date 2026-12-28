@@ -299,7 +299,7 @@ is
    --  @param Version   The observed shell version.
    --  @param Supported Output: True when the version is not below the minimum.
    --  @relation(FUNC-SHELL-009)
-   procedure Is_Version_Supported (Self : Shell_Backend; Version : String; Supported : out Boolean)
+   procedure Is_Version_Supported (Self : Shell_Backend; Version : Aclida.UTF_8.UTF_8_String; Supported : out Boolean)
    with Global => null, Extensions_Visible => True;
 
    --  Shared "major[.minor]" comparison used by the default
@@ -310,7 +310,8 @@ is
    --  @param Version The observed shell version.
    --  @return True when Version is not below Minimum.
    --  @relation(FUNC-SHELL-009)
-   function Version_Meets_Minimum (Minimum : Aclida.UTF_8.UTF_8_String; Version : String) return Boolean
+   function Version_Meets_Minimum
+     (Minimum : Aclida.UTF_8.UTF_8_String; Version : Aclida.UTF_8.UTF_8_String) return Boolean
    with Global => null;
 
    ---------------------------------------------------------------------------

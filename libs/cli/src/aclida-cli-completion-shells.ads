@@ -121,7 +121,7 @@ package Aclida.CLI.Completion.Shells is
    --  "5.2.15(1)-release" are accepted.  An empty version (no version
    --  available from the environment) is treated as supported: the
    --  environment gives nothing to check.  @relation(FUNC-SHELL-001)
-   function Is_Version_Supported (Kind : Shell_Kind; Version : String) return Boolean;
+   function Is_Version_Supported (Kind : Shell_Kind; Version : Aclida.UTF_8.UTF_8_String) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Detection Probes (consumed by Aclida.CLI.Completion.Shells.Detect)

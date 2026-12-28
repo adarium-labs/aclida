@@ -161,8 +161,10 @@ is
    --  Version Gate
    ---------------------------------------------------------------------------
 
-   function Version_Meets_Minimum (Minimum : Aclida.UTF_8.UTF_8_String; Version : String) return Boolean is
-      --  The observed version is an environment value: raw octets.
+   function Version_Meets_Minimum
+     (Minimum : Aclida.UTF_8.UTF_8_String; Version : Aclida.UTF_8.UTF_8_String) return Boolean
+   is
+      --  The observed version is an environment value, repaired to UTF-8.
       Clean_Min : constant String := Ascii_Text.Trim (Minimum);
       Clean_Ver : constant String := Ascii_Text.Trim (Version);
       Min_Major : Natural;
@@ -187,8 +189,9 @@ is
       return Major > Min_Major or else (Major = Min_Major and then Minor >= Min_Minor);
    end Version_Meets_Minimum;
 
-   procedure Is_Version_Supported (Self : Shell_Backend; Version : String; Supported : out Boolean) is
-      --  The version is an environment value: raw octets, kept as they are.
+   procedure Is_Version_Supported (Self : Shell_Backend; Version : Aclida.UTF_8.UTF_8_String; Supported : out Boolean)
+   is
+      --  The version is an environment value, repaired to UTF-8.
       Clean_Ver : constant String := Ascii_Text.Trim (Version);
    begin
       if Clean_Ver'Length = 0 then
