@@ -2198,8 +2198,15 @@ package body Aclida_Shell_Backend_Tests is
       Assert (Detect.Name_Of (Whole) = Accented, "the non-ASCII name must come back unchanged");
       Assert (Detect.Value_Of (Whole) = Repaired, "the repaired value must come back unchanged");
       Assert
-        (Detect.Value_Of (Whole) (1 .. 3) = Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#),
-         "the ill-formed octet reads back as U+FFFD");
+        (Detect.Value_Of (Whole)
+         = Character'Val (16#EF#)
+           & Character'Val (16#BF#)
+           & Character'Val (16#BD#)
+           & 'x'
+           & Character'Val (16#EF#)
+           & Character'Val (16#BF#)
+           & Character'Val (16#BD#),
+         "both ill-formed octets read back as U+FFFD around the x");
       Assert
         (Detect.Name_Of (Empty) = "NAME" and then Detect.Value_Of (Empty) = "", "an empty value is the empty text");
    end Test_Env_Binding_Round_Trip;
