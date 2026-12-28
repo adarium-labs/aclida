@@ -415,7 +415,7 @@ is
       overriding
       function "=" (Left, Right : Delimited_Field) return Boolean
       is (Aclida.UTF_8_Storage.Value (Left.Value) = Aclida.UTF_8_Storage.Value (Right.Value)
-          and Left.Span = Right.Span);
+          and then Left.Span = Right.Span);
 
       --  The accessors, where the proof of Make_Field sees them.
       function Value_Of (Item : Delimited_Field) return Aclida.UTF_8.UTF_8_String

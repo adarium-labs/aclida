@@ -61,7 +61,7 @@ is
 
    --  The number of code points of Text: a sequence is one to four octets.
    function Code_Point_Count (Text : Aclida.UTF_8.UTF_8_String) return Natural
-   with Post => Text'Length <= 4 * Code_Point_Count'Result
+   with Post => Text'Length / 4 <= Code_Point_Count'Result
    is
       Offset : Natural := 0;
       Count  : Natural := 0;
@@ -72,7 +72,7 @@ is
            Loop_Invariant
              (Offset <= Text'Length
                 and then Count <= Offset
-                and then Offset <= 4 * Count
+                and then Offset / 4 <= Count
                 and then Aclida.CLI.Boundary_Cuts.Is_Boundary (Text, Offset));
          pragma Loop_Variant (Increases => Offset);
          declare
