@@ -5,13 +5,11 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.CLI.Text_Seam;
+with Aclida.CLI.String_Type_Text;
 
 package body Aclida.CLI.Types
   with SPARK_Mode
 is
-
-   package Seam renames Aclida.CLI.Text_Seam;
 
    ---------------------------------------------------------------------------
    --  Validation Result Convenience Functions
@@ -35,7 +33,7 @@ is
 
       function Failure (Message : String_Type) return Result is
       begin
-         return Impl.Failure (Seam.Make_Error (Message));
+         return Impl.Failure (Aclida.CLI.String_Type_Text.Make_Error (Message));
       end Failure;
 
    end Parse_Results;

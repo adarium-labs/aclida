@@ -16,6 +16,7 @@ with Ada.Exceptions;
 with Aclida.CLI.Ingress;
 with Aclida.CLI.Stored_String_Vectors;
 with Aclida.CLI.Text_Seam;
+with Aclida.Errors;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
 with Aclida.CLI.Validation.Concrete_Conditions;
@@ -25,8 +26,6 @@ with Aclida.CLI.I18n.Call_Sites;
 package body Aclida.CLI.Types.Constrained.Integers
   with SPARK_Mode => Off
 is
-
-   package Seam renames Aclida.CLI.Text_Seam;
 
    --  Generic adapter bridging T'Wide_Wide_Image with Aclida.UTF_8.UTF_8_String.
    package Numeric is new Aclida.CLI.Types.Numeric_Conversions (T => T, Image_Of => T'Wide_Wide_Image);
@@ -865,8 +864,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message
-                         (Seam.Message_Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end if;
@@ -886,8 +884,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message
-                         (Seam.Message_Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end loop;

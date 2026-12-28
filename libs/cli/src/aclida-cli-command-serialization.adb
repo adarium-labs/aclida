@@ -65,6 +65,7 @@
 
 with Ada.Characters.Handling;
 with Aclida.CLI.Arity;
+with Aclida.CLI.String_Type_Text;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Environment;
@@ -1616,7 +1617,7 @@ is
                Info         => Args.Get_Type_Info (Handle.all),
                Delimiters   => (Args.Get_Delimiters (Handle)),
                Word_Capture => Args.Get_Word_Capture (Handle),
-               Implicit     => Seam.To_UTF_8_Text (Args.Get_Implicit_Value_As_String (Handle)),
+               Implicit     => Aclida.CLI.String_Type_Text.To_UTF_8_Text (Args.Get_Implicit_Value_As_String (Handle)),
                Has_Implicit => Args.Implicit_Count (Handle) > 0);
          end if;
 

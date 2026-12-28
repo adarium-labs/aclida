@@ -8,7 +8,7 @@
 --  Requirements Implementation:
 --    @relation(FUNC-VAL-013)
 
-with Aclida.CLI.Text_Seam;
+with Aclida.Errors;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Descriptions;
 
@@ -371,9 +371,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          begin
             return
               Aclida.CLI.Validation.Validation_Failure
-                (Aclida.CLI.Text_Seam.Message_Text_Of (Aclida.CLI.Text_Seam.Error_Text (Left_Err))
-                 & "; "
-                 & Aclida.CLI.Text_Seam.Message_Text_Of (Aclida.CLI.Text_Seam.Error_Text (Right_Err)));
+                (Aclida.Errors.Get_Message (Left_Err) & "; " & Aclida.Errors.Get_Message (Right_Err));
          end;
       elsif Is_Failure (Left_Result) then
          return Left_Result;
@@ -469,17 +467,13 @@ package body Aclida.CLI.Validation.Concrete_Effects is
                 (Msgid   => "at least one of these conditions must be true: ({0}) or ({1})",
                  Ctxt    => "error",
                  Params  =>
-                   [I18n_Calls.To_Param
-                      (Aclida.CLI.I18n.Call_Sites.Opaque
-                         (Aclida.CLI.Text_Seam.Message_Text_Of (Aclida.CLI.Text_Seam.Error_Text (Left_Err)))),
-                    I18n_Calls.To_Param
-                      (Aclida.CLI.I18n.Call_Sites.Opaque
-                         (Aclida.CLI.Text_Seam.Message_Text_Of (Aclida.CLI.Text_Seam.Error_Text (Right_Err))))],
+                   [I18n_Calls.To_Param (Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.Errors.Get_Message (Left_Err))),
+                    I18n_Calls.To_Param (Aclida.CLI.I18n.Call_Sites.Opaque (Aclida.Errors.Get_Message (Right_Err)))],
                  Default =>
                    "at least one of these conditions must be true: ("
-                   & Aclida.CLI.Text_Seam.Message_Text_Of (Aclida.CLI.Text_Seam.Error_Text (Left_Err))
+                   & Aclida.Errors.Get_Message (Left_Err)
                    & ") or ("
-                   & Aclida.CLI.Text_Seam.Message_Text_Of (Aclida.CLI.Text_Seam.Error_Text (Right_Err))
+                   & Aclida.Errors.Get_Message (Right_Err)
                    & ")"));
       end;
    end Evaluate;

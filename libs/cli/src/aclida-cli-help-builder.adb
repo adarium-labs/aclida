@@ -17,6 +17,7 @@
 --    @relation(FUNC-HELP-015)
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.String_Type_Text;
 with Aclida.CLI.Text_Seam;
 with String_Types;
 with Aclida.UTF_8_Storage;
@@ -548,12 +549,11 @@ is
       is (Args.Is_Sensitive (Arg)
           and then (Arg.all in Args.Environment_Variable'Class
                     or else Aclida.CLI.Text_Seam.Message_Text_Of
-                              (String_Types.To_String_Type
-                                 (Env.Resolve_Effective_Name
-                                    (Long_Name       => Args.Get_Long_Name (Arg),
-                                     Prefix          => Env_Prefix,
-                                     Env_Name        => Args.Get_Env_Name (Arg),
-                                     Env_Is_Explicit => Args.Is_Env_Explicit (Arg))))
+                              (Env.Resolve_Effective_Name
+                                 (Long_Name       => Args.Get_Long_Name (Arg),
+                                  Prefix          => Env_Prefix,
+                                  Env_Name        => Args.Get_Env_Name (Arg),
+                                  Env_Is_Explicit => Args.Is_Env_Explicit (Arg)))
                             /= ""));
    begin
       --  1. Arity annotation
@@ -614,7 +614,7 @@ is
       then
          declare
             Def_S : constant Aclida.UTF_8.UTF_8_String :=
-              Aclida.CLI.Text_Seam.Message_Text_Of (Args.Get_Default_Display (Arg));
+              Aclida.CLI.String_Type_Text.Message_Text_Of (Args.Get_Default_Display (Arg));
             Ann   : Annotation (Annot_Default_Value);
          begin
             if Def_S'Length > 0 then
@@ -661,12 +661,11 @@ is
       declare
          Effective : constant Aclida.UTF_8.UTF_8_String :=
            Aclida.CLI.Text_Seam.Message_Text_Of
-             (String_Types.To_String_Type
-                (Env.Resolve_Effective_Name
-                   (Long_Name       => Args.Get_Long_Name (Arg),
-                    Prefix          => Env_Prefix,
-                    Env_Name        => Args.Get_Env_Name (Arg),
-                    Env_Is_Explicit => Args.Is_Env_Explicit (Arg))));
+             (Env.Resolve_Effective_Name
+                (Long_Name       => Args.Get_Long_Name (Arg),
+                 Prefix          => Env_Prefix,
+                 Env_Name        => Args.Get_Env_Name (Arg),
+                 Env_Is_Explicit => Args.Is_Env_Explicit (Arg)));
       begin
          if Effective'Length > 0 then
             declare
@@ -716,11 +715,11 @@ is
       --  Built-in flag descriptions (§4.6.C, ctxt "builtin-description"):
       --  msgid = the fixed published literal.
       Builtin_Help_Long    : constant Aclida.UTF_8.UTF_8_String :=
-        Aclida.CLI.Text_Seam.Message_Text_Of (Root.Builtin_Help_Long_Name (Root_Cmd));
+        Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Builtin_Help_Long_Name (Root_Cmd));
       Builtin_Help_Desc    : constant Aclida.UTF_8.UTF_8_String :=
         (I18n_Calls.Tr ("Display this help message and exit", "builtin-description"));
       Builtin_Version_Long : constant Aclida.UTF_8.UTF_8_String :=
-        Aclida.CLI.Text_Seam.Message_Text_Of (Root.Builtin_Version_Long_Name (Root_Cmd));
+        Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Builtin_Version_Long_Name (Root_Cmd));
       Builtin_Version_Desc : constant Aclida.UTF_8.UTF_8_String :=
         (I18n_Calls.Tr ("Display version information and exit", "builtin-description"));
 
@@ -768,7 +767,7 @@ is
                     (A,
                      E,
                      Context,
-                     Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Env_Prefix (Root_Cmd)),
+                     Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Get_Env_Prefix (Root_Cmd)),
                      Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
                   Append_Group_Entry (Sec.Content.Groups, Category, Description, Priority, E);
                end;
@@ -902,7 +901,7 @@ is
                        (A,
                         E,
                         Context,
-                        Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Env_Prefix (Root_Cmd)),
+                        Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Get_Env_Prefix (Root_Cmd)),
                         Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
                      Append_Group_Entry (Sec.Content.Groups, "", "", 0, E);
                      Found := True;
@@ -948,7 +947,7 @@ is
                     (A,
                      E,
                      Context,
-                     Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Env_Prefix (Root_Cmd)),
+                     Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Get_Env_Prefix (Root_Cmd)),
                      Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
 
                   if Natural (Definition_Vectors.Length (Sec.Content.Entries)) < Max_Entries_Per_Section then
@@ -1012,9 +1011,9 @@ is
                --  non-empty.  The long description, when present, is rendered
                --  by Section_Description above the usage line.
                Name_S  : constant Aclida.UTF_8.UTF_8_String :=
-                 Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Name (Root_Cmd));
+                 Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Get_Name (Root_Cmd));
                Ver_S   : constant Aclida.UTF_8.UTF_8_String :=
-                 Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Version (Root_Cmd));
+                 Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Get_Version (Root_Cmd));
                --  §4.6.J: the short description is application-owned text
                --  (ctxt "app-text").
                Desc_S  : constant Aclida.UTF_8.UTF_8_String :=
@@ -1072,7 +1071,7 @@ is
                Has_Sub          : constant Boolean := Cmd.Has_Subcommands (The_Cmd);
                Show_Positionals : constant Boolean := Command_Has_Registered_Positionals (Root_Cmd, Cmd_Id);
                Name_Str         : constant Aclida.UTF_8.UTF_8_String :=
-                 Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Name (Root_Cmd));
+                 Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Get_Name (Root_Cmd));
                Caps             : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
                Path_Or_Name     : constant Aclida.UTF_8.UTF_8_String :=
                  (if Path_Str'Length > 0 then (Path_Str) else Name_Str);
@@ -1316,7 +1315,8 @@ is
                --  §4.6.J: epilogue is application-owned text (app-text).
                Epi : constant Aclida.UTF_8.UTF_8_String :=
 
-                  (I18n_Calls.Tr ((Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Epilogue (Root_Cmd))), "app-text"));
+                  (I18n_Calls.Tr
+                     ((Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Get_Epilogue (Root_Cmd))), "app-text"));
             begin
                if Epi'Length = 0 then
                   Sec.Visible := False;
@@ -1341,7 +1341,7 @@ is
                N_Custom     : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
                N_Entities   : constant Natural := Root.Get_Env_Entity_Count (Root_Cmd);
                Env_Prefix   : constant Aclida.UTF_8.UTF_8_String :=
-                 Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Env_Prefix (Root_Cmd));
+                 Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Get_Env_Prefix (Root_Cmd));
                --  Whether pass 1 created the reserved option-bound category:
                --  when it exists it is the first group and stays first
                --  (llr_17_env.22).
@@ -1362,12 +1362,11 @@ is
                         --  @relation(REQ-ENVPREF-002) @relation(REQ-ENVPREF-001)
                         Effective : constant Aclida.UTF_8.UTF_8_String :=
                           Aclida.CLI.Text_Seam.Message_Text_Of
-                            (String_Types.To_String_Type
-                               (Env.Resolve_Effective_Name
-                                  (Long_Name       => Args.Get_Long_Name (A),
-                                   Prefix          => Env_Prefix,
-                                   Env_Name        => Args.Get_Env_Name (A),
-                                   Env_Is_Explicit => Args.Is_Env_Explicit (A))));
+                            (Env.Resolve_Effective_Name
+                               (Long_Name       => Args.Get_Long_Name (A),
+                                Prefix          => Env_Prefix,
+                                Env_Name        => Args.Get_Env_Name (A),
+                                Env_Is_Explicit => Args.Is_Env_Explicit (A)));
                      begin
                         if Effective'Length > 0 then
                            declare
@@ -1657,7 +1656,7 @@ is
             The_Cmd  : Cmd.Command renames Copies.Command;
             Is_Root  : constant Boolean := Cmd.Is_Root_Command (The_Cmd);
             Path_Str : constant Aclida.UTF_8.UTF_8_String :=
-              Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Path_String (Root_Cmd, Path));
+              Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Get_Path_String (Root_Cmd, Path));
 
             Use_Custom_Order : constant Boolean := Root.Has_Section_Order (Root_Cmd);
          begin
@@ -1729,7 +1728,8 @@ is
             begin
                Section_Vectors.Clear (IR.Sections);
                IR.Width := Width;
-               IR.App_Name := Stored_Text.To_Stored (Aclida.CLI.Text_Seam.Message_Text_Of (Root.Get_Name (Root_Cmd)));
+               IR.App_Name :=
+                 Stored_Text.To_Stored (Aclida.CLI.String_Type_Text.Message_Text_Of (Root.Get_Name (Root_Cmd)));
 
                if Use_Custom_Order then
                   declare

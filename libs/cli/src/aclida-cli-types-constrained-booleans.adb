@@ -3,6 +3,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.String_Type_Text;
 with Aclida.CLI.Text_Seam;
 with Aclida.UTF_8_Storage;
 with Aclida.CLI.I18n.Call_Sites;
@@ -19,7 +20,6 @@ is
    --  slot 2 carries the per-entity allowed-values description AS-IS.
    --  Identity composes exactly today's bytes (FUNC-I18N-003).
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
-   package Seam renames Aclida.CLI.Text_Seam;
 
    --  The typed Boolean positional and option factories (llr_40_typed_booleans)
    --  are the Boolean_Forms child of the enumeration instance Bool_Enums.
@@ -29,17 +29,17 @@ is
      (Value : Aclida.UTF_8.UTF_8_String; Allowed : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       return
-        Seam.To_UTF_8_Text
+        Aclida.CLI.String_Type_Text.To_UTF_8_Text
           (String_Types.To_String_Type
              (I18n_Calls.Tr_Template
                 (Msgid   => "value '{0}' is not one of the allowed values: {1}",
                  Ctxt    => "error",
                  Params  =>
-                   [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Value))),
-                    I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Allowed)))],
+                   [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Value)),
+                    I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Allowed))],
                  Default =>
                    Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type ("value '" & Value & "' is not one of the allowed values: " & Allowed)))));
+                     ("value '" & Value & "' is not one of the allowed values: " & Allowed))));
    end Invalid_Enum_Message;
 
    ---------------------------------------------------------------------------
@@ -59,7 +59,8 @@ is
       Ingress : Boolean;
       Outcome : out Aclida.CLI.Types.Validation_Result)
    is
-      Lower      : constant Aclida.UTF_8.UTF_8_String := Seam.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Value)));
+      Lower      : constant Aclida.UTF_8.UTF_8_String :=
+        Aclida.CLI.String_Type_Text.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Value)));
       Translated : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored (Value);
    begin
       if Arg.Numeric_Enabled and then (Lower = "1" or else Lower = "0") then

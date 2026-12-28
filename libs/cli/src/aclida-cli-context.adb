@@ -14,7 +14,7 @@
 
 with Aclida.CLI.Failure_Cut;
 with Aclida.CLI.I18n;
-with Aclida.CLI.Text_Seam;
+with Aclida.CLI.String_Type_Text;
 with Aclida.Defaults;
 
 package body Aclida.CLI.Context
@@ -552,13 +552,13 @@ is
 
    procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type) is
    begin
-      Append_Text (Ctx, Aclida.CLI.Text_Seam.Message_Text_Of (Text));
+      Append_Text (Ctx, Aclida.CLI.String_Type_Text.Message_Text_Of (Text));
    end Append_Failure_Text;
 
    --  First failure wins (llr_1_cmd.22, human decision 2026-11-07): a failure
    --  already recorded keeps its exit code; a later text is added to the message.
    procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type) is
-      Text    : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Text_Seam.Message_Text_Of (Message);
+      Text    : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.String_Type_Text.Message_Text_Of (Message);
       Bounded : constant Failure_Text := Bounded_Failure_Text (Text);
    begin
       Ctx.State.Error_Writes := Ctx.State.Error_Writes + 1;
@@ -578,7 +578,7 @@ is
    end Set_Error;
 
    procedure Record_Failure (Ctx : in out Execution_Context; Message : String_Type; Exit_Code : Integer) is
-      Text    : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Text_Seam.Message_Text_Of (Message);
+      Text    : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.String_Type_Text.Message_Text_Of (Message);
       Bounded : constant Failure_Text := Bounded_Failure_Text (Text);
    begin
       Ctx.State.Error_Writes := Ctx.State.Error_Writes + 1;
@@ -680,7 +680,7 @@ is
       with SPARK_Mode => Off
       is
          D : Aclida.CLI.Diagnostics.Diagnostic :=
-           Aclida.CLI.Diagnostics.Error ("application", Aclida.CLI.Text_Seam.Message_Text_Of (Message));
+           Aclida.CLI.Diagnostics.Error ("application", Aclida.CLI.String_Type_Text.Message_Text_Of (Message));
       begin
          Aclida.CLI.Diagnostics.Point_At (D, Handle);
          Report (Ctx, D);

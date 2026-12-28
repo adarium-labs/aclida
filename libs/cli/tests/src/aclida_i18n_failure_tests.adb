@@ -671,8 +671,13 @@ package body Aclida_I18n_Failure_Tests is
       pragma Unreferenced (T);
       --  "café ✓": C3 A9 20 E2 9C 93.
       Cafe_Check : constant String :=
-        "caf" & Character'Val (16#C3#) & Character'Val (16#A9#) & ' ' & Character'Val (16#E2#)
-        & Character'Val (16#9C#) & Character'Val (16#93#);
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & ' '
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
    begin
       Reset;
       Assert (Sites.Opaque (Cafe_Check) = Cafe_Check, "no value registered: the octets are unchanged");

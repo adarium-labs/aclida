@@ -14,7 +14,9 @@ with Aclida.CLI.Stored_String_Vectors;
 with Aclida.UTF_8.Substitution;
 with Ada.Exceptions;
 with SPARK.Containers.Formal.Ordered_Maps;
+with Aclida.CLI.String_Type_Text;
 with Aclida.CLI.Text_Seam;
+with Aclida.Errors;
 with Aclida.UTF_8_Storage;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Typed_Constraints;
@@ -23,7 +25,6 @@ package body Aclida.CLI.Types.Constrained.Enumerations
   with SPARK_Mode => Off
 is
 
-   package Seam renames Aclida.CLI.Text_Seam;
    package Storage renames Aclida.UTF_8_Storage;
 
    Default_Alias_Capacity : constant := 64;
@@ -105,11 +106,13 @@ is
 
    function Derived_Representation (Value : T) return Aclida.UTF_8.UTF_8_String is
       Base      : constant Aclida.UTF_8.UTF_8_String :=
-        Seam.To_UTF_8_Text (Simple_To_Lower (From_Wide_Wide_String (T'Wide_Wide_Image (Value))));
+        Aclida.CLI.String_Type_Text.To_UTF_8_Text (Simple_To_Lower (From_Wide_Wide_String (T'Wide_Wide_Image (Value))));
       Prefix    : constant Aclida.UTF_8.UTF_8_String :=
-        Seam.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Storage.Value (Representation_Prefix))));
+        Aclida.CLI.String_Type_Text.To_UTF_8_Text
+          (Simple_To_Lower (To_String_Type (Storage.Value (Representation_Prefix))));
       Suffix    : constant Aclida.UTF_8.UTF_8_String :=
-        Seam.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Storage.Value (Representation_Suffix))));
+        Aclida.CLI.String_Type_Text.To_UTF_8_Text
+          (Simple_To_Lower (To_String_Type (Storage.Value (Representation_Suffix))));
       First_Idx : Positive := 1;
       Last_Idx  : Natural := Base'Length;
    begin
@@ -214,7 +217,8 @@ is
    end Parse_Enum_Value;
 
    procedure Find_Registered_Alias (Value : Aclida.UTF_8.UTF_8_String; Found : out Boolean; Target : out T) is
-      Key : constant Aclida.UTF_8.UTF_8_String := Seam.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Value)));
+      Key : constant Aclida.UTF_8.UTF_8_String :=
+        Aclida.CLI.String_Type_Text.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Value)));
    begin
       Found := Alias_Maps.Contains (Alias_Map, Storage.To_Stored (Key));
       if Found then
@@ -1041,8 +1045,8 @@ is
    --  The outcome of a user validator that raised (ADR-0042 § 3).
    function Raised_By (Error : Ada.Exceptions.Exception_Occurrence) return Aclida.CLI.Callback_Outcome.Outcome
    is (Aclida.CLI.Callback_Outcome.Raised_Outcome
-         (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Ada.Exceptions.Exception_Name (Error))),
-          Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Ada.Exceptions.Exception_Message (Error)))));
+         (Aclida.CLI.Text_Seam.Message_Text_Of (Ada.Exceptions.Exception_Name (Error)),
+          Aclida.CLI.Text_Seam.Message_Text_Of (Ada.Exceptions.Exception_Message (Error))));
 
    --  Checks each value: the type-level validator, then the instance validators,
    --  in order, and stops at the first failure or raise.  A failure is wrapped as
@@ -1073,15 +1077,14 @@ is
                      Result :=
                        Validation_Failure
                          (Aclida.CLI.Text_Seam.Message_Text_Of
-                            (To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome))));
+                            (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome)));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message
-                         (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end if;
@@ -1097,15 +1100,14 @@ is
                      Result :=
                        Validation_Failure
                          (Aclida.CLI.Text_Seam.Message_Text_Of
-                            (To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome))));
+                            (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome)));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message
-                         (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end loop;
@@ -1119,23 +1121,21 @@ is
    function Format_Invalid_Value_Error (Input : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       return
-        Seam.To_UTF_8_Text
+        Aclida.CLI.String_Type_Text.To_UTF_8_Text
           (String_Types.To_String_Type
              (I18n_Calls.Tr_Template
                 (Msgid   => "value '{0}' is not one of the allowed values: {1}",
                  Ctxt    => "error",
                  Params  =>
-                   [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (To_String_Type (Input))),
+                   [I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Input)),
                     I18n_Calls.To_Param
-                      (Aclida.CLI.Text_Seam.Message_Text_Of
-                         (To_String_Type (Valid_Values_Description (Quoted => True))))],
+                      (Aclida.CLI.Text_Seam.Message_Text_Of (Valid_Values_Description (Quoted => True)))],
                  Default =>
                    Aclida.CLI.Text_Seam.Message_Text_Of
-                     (To_String_Type
-                        ("value '"
-                         & Input
-                         & "' is not one of the allowed values: "
-                         & Valid_Values_Description (Quoted => True))))));
+                     ("value '"
+                      & Input
+                      & "' is not one of the allowed values: "
+                      & Valid_Values_Description (Quoted => True)))));
    end Format_Invalid_Value_Error;
 
    ---------------------------------------------------------------------------
@@ -1483,7 +1483,8 @@ is
    procedure Add_Alias_For (Entity : Aclida.CLI.Arguments.Argument_Access; Value : T; Alias : Aclida.UTF_8.UTF_8_String)
    is
       pragma Unreferenced (Entity);
-      Key : constant Aclida.UTF_8.UTF_8_String := Seam.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Alias)));
+      Key : constant Aclida.UTF_8.UTF_8_String :=
+        Aclida.CLI.String_Type_Text.To_UTF_8_Text (Simple_To_Lower (To_String_Type (Alias)));
    begin
       if Alias_Maps.Contains (Alias_Map, Storage.To_Stored (Key)) then
          if Alias_Maps.Element (Alias_Map, Storage.To_Stored (Key)) /= Value then

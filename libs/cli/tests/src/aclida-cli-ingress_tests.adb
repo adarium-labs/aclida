@@ -12,6 +12,7 @@ with AUnit.Test_Cases;
 with Aclida.CLI.Ingress;
 with Aclida.CLI.Ingress_Rejection;
 with Aclida.CLI.Terminal_Seam;
+with Aclida.CLI.String_Type_Text;
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Validation.Descriptions;
 with Aclida.Conversion;
@@ -217,14 +218,14 @@ package body Aclida.CLI.Ingress_Tests is
    procedure Test_Make_Error_Production_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, message above the conversion limit: no LLR states the message limit (O-U3-11)
       pragma Unreferenced (T);
-      package Seam renames Aclida.CLI.Text_Seam;
       Bad_Byte : constant Character := Character'Val (16#FF#);
    begin
       Assert
-        (Aclida.Errors.Get_Message (Seam.Make_Error (To_String_Type ("bad value"))) = "bad value",
+        (Aclida.Errors.Get_Message (Aclida.CLI.String_Type_Text.Make_Error (To_String_Type ("bad value")))
+         = "bad value",
          "a short well-formed message is kept");
       Assert
-        (Aclida.Errors.Get_Message (Seam.Make_Error (To_String_Type ("x" & Bad_Byte)))
+        (Aclida.Errors.Get_Message (Aclida.CLI.String_Type_Text.Make_Error (To_String_Type ("x" & Bad_Byte)))
          = "x" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#),
          "a short ill-formed message gets U+FFFD");
    end Test_Make_Error_Production_Limit;
@@ -348,7 +349,7 @@ package body Aclida.CLI.Ingress_Tests is
       Replaced : constant String :=
         "ab" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "c";
    begin
-      Walk_Fail (Aclida.CLI.Validation.Descriptions.Fail (Aclida.CLI.Text_Seam.Message_Text_Of (Bad)), 0);
+      Walk_Fail (Aclida.CLI.Validation.Descriptions.Fail (Aclida.CLI.String_Type_Text.Message_Text_Of (Bad)), 0);
       Assert
         (Ada.Strings.Unbounded.To_String (Described_Text) = Replaced,
          "the described message carries U+FFFD for the ill-formed octet");

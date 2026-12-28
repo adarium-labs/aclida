@@ -19,6 +19,7 @@ with Aclida.CLI.Ingress;
 with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Stored_String_Vectors;
 with Aclida.CLI.Text_Seam;
+with Aclida.Errors;
 with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
@@ -703,8 +704,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message
-                         (Seam.Message_Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end if;
@@ -724,8 +724,7 @@ is
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message
-                         (Seam.Message_Text_Of (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end loop;

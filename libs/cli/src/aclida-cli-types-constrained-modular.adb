@@ -11,13 +11,13 @@
 --    @relation(FUNC-VAL-010)
 --    @relation(FUNC-VAL-011)
 
-with String_Types;
 with Aclida.Containers.String_Vectors;
 with Ada.Exceptions;
 with Aclida.CLI.Ingress;
 with Aclida.UTF_8.Substitution;
 with Aclida.CLI.Stored_String_Vectors;
 with Aclida.CLI.Text_Seam;
+with Aclida.Errors;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
 with Aclida.CLI.I18n.Call_Sites;
@@ -26,8 +26,6 @@ with Aclida.CLI.Validation.Concrete_Conditions;
 package body Aclida.CLI.Types.Constrained.Modular
   with SPARK_Mode => Off
 is
-
-   package Seam renames Aclida.CLI.Text_Seam;
 
    --  Generic adapter bridging T'Wide_Wide_Image with Aclida.UTF_8.UTF_8_String.
    package Numeric is new Aclida.CLI.Types.Numeric_Conversions (T => T, Image_Of => T'Wide_Wide_Image);
@@ -636,9 +634,8 @@ is
    --  The outcome of a user validator that raised (ADR-0042 § 3).
    function Raised_By (Error : Ada.Exceptions.Exception_Occurrence) return Aclida.CLI.Callback_Outcome.Outcome
    is (Aclida.CLI.Callback_Outcome.Raised_Outcome
-         (Aclida.CLI.Text_Seam.Message_Text_Of (String_Types.To_String_Type (Ada.Exceptions.Exception_Name (Error))),
-          Aclida.CLI.Text_Seam.Message_Text_Of
-            (String_Types.To_String_Type (Ada.Exceptions.Exception_Message (Error)))));
+         (Aclida.CLI.Text_Seam.Message_Text_Of (Ada.Exceptions.Exception_Name (Error)),
+          Aclida.CLI.Text_Seam.Message_Text_Of (Ada.Exceptions.Exception_Message (Error))));
 
    --  Checks each value: the type-level validator, then the instance validators,
    --  in order, and stops at the first failure or raise.  A failure is wrapped as
@@ -669,15 +666,14 @@ is
                      Result :=
                        Validation_Failure
                          (Aclida.CLI.Text_Seam.Message_Text_Of
-                            (String_Types.To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome))));
+                            (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome)));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message
-                         (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end if;
@@ -693,15 +689,14 @@ is
                      Result :=
                        Validation_Failure
                          (Aclida.CLI.Text_Seam.Message_Text_Of
-                            (String_Types.To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome))));
+                            (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome)));
                      return;
                end;
 
                if Validation_Results.Is_Failure (Result) then
                   Result :=
                     Validation_Failure
-                      (Validation_Failed_Message
-                         (Seam.To_UTF_8_Text (Seam.Error_Text (Validation_Results.Get_Error (Result)))));
+                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
                   return;
                end if;
             end loop;

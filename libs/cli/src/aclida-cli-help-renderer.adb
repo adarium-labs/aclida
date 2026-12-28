@@ -30,7 +30,7 @@ with Aclida.Style;
 with Aclida.UTF_8.Case_Mapping;
 with Aclida.UTF_8.Simple_Case;
 with Aclida.UTF_8_Storage;
-with Aclida.CLI.Text_Seam;
+with Aclida.CLI.String_Type_Text;
 with Termicap.Capabilities;
 
 with Aclida.CLI.Terminal_Seam;
@@ -696,11 +696,11 @@ is
                case Spec.Placement is
                   when Root_RC.Placement_Left     =>
                      Append_With_Separator
-                       (Result.Left_Text, Aclida.CLI.Text_Seam.Message_Text_Of (Spec.Separator), Text);
+                       (Result.Left_Text, Aclida.CLI.String_Type_Text.Message_Text_Of (Spec.Separator), Text);
 
                   when Root_RC.Placement_Right    =>
                      Append_With_Separator
-                       (Result.Right_Text, Aclida.CLI.Text_Seam.Message_Text_Of (Spec.Separator), Text);
+                       (Result.Right_Text, Aclida.CLI.String_Type_Text.Message_Text_Of (Spec.Separator), Text);
 
                   when Root_RC.Placement_New_Line =>
                      Result.New_Line_Count := Result.New_Line_Count + 1;

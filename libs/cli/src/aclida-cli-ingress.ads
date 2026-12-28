@@ -12,7 +12,7 @@
 --
 --  @description
 --  A value from the process (an OS argument, an environment variable), or from
---  a seam, is checked once before Aclida.CLI.Text_Seam.To_UTF_8_Text: its
+--  a seam, is checked once before Aclida.CLI.String_Type_Text.To_UTF_8_Text: its
 --  length must be at most Argv_Limit. The decision functions take the limit as
 --  a parameter, so they are tested with a small limit; Run and the completion
 --  cursor call them with Argv_Limit.
