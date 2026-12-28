@@ -501,12 +501,13 @@ is
          end;
       end if;
 
-      --  Required prefix
+      --  Required prefix and suffix: compared octet by octet, the value and the required text both as UTF-8 octets.
+      --  Lengths here are octet counts (Value'Length), not the code point count Len.
       if C.Has_Required_Prefix then
          declare
             Prefix     : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8_Storage.Value (C.Required_Prefix);
             Prefix_Len : constant Natural := Prefix'Length;
-            OK         : Boolean := Len >= Prefix_Len;
+            OK         : Boolean := Value'Length >= Prefix_Len;
          begin
             if OK then
                for I in 1 .. Prefix_Len loop
@@ -534,11 +535,11 @@ is
          declare
             Suffix     : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8_Storage.Value (C.Required_Suffix);
             Suffix_Len : constant Natural := Suffix'Length;
-            OK         : Boolean := Len >= Suffix_Len;
+            OK         : Boolean := Value'Length >= Suffix_Len;
          begin
             if OK then
                for I in 1 .. Suffix_Len loop
-                  if Value (Value'First + Len - Suffix_Len + I - 1) /= Suffix (Suffix'First + I - 1) then
+                  if Value (Value'First + (Value'Length - Suffix_Len) + I - 1) /= Suffix (Suffix'First + I - 1) then
                      OK := False;
                      exit;
                   end if;
