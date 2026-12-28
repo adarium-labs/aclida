@@ -1662,6 +1662,23 @@ else
     failures=$((failures + 1))
 fi
 
+# PRE_REVIEW_SELFTESTS is reserved for this fixture: an inherited (even empty) value from the
+# environment must not skip the self-tests; only an explicit command-line assignment does.
+# `make -n` lists the recipes: the self-test targets appear (environment) or not (command line).
+set +e
+env_out="$(cd "$REPO_ROOT" && env -u MAKELEVEL -u MAKEFLAGS -u MFLAGS PRE_REVIEW_SELFTESTS= \
+   make -n pre-review BASE=main 2>&1)"
+cli_out="$(cd "$REPO_ROOT" && env -u MAKELEVEL -u MAKEFLAGS -u MFLAGS \
+   make -n pre-review BASE=main PRE_REVIEW_SELFTESTS= 2>&1)"
+set -e
+if grep -q 'tools/test_ci_plan.sh' <<<"$env_out" && grep -q 'tools/test_run_local_stage.sh' <<<"$env_out" \
+   && ! grep -q 'tools/test_ci_plan.sh' <<<"$cli_out"; then
+    echo "ok    make pre-review: self-tests: environment value ignored, command line skips them"
+else
+    echo "FAIL  make pre-review: PRE_REVIEW_SELFTESTS precedence (environment must not skip them)"
+    failures=$((failures + 1))
+fi
+
 if [[ $failures -ne 0 ]]; then
    echo "test_pre_review: $failures of $case_no case(s) failed" >&2
    exit 1
