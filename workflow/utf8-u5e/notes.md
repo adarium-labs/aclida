@@ -134,6 +134,10 @@ et style se reprouvent d'abord).
     (légalité seulement, sous flock) AVANT commit ; la compilation GNAT ne suffit pas. (parent) Limité à la crate
     concernée, `--mode=check` uniquement, jamais de preuve locale ; si > 15 min en local → VPS. Disque VPS ≥ 85 % →
     prévenir le parent (78 % le 2026-12-28).
+43. (parent 2026-12-28) Plus AUCUN run VPS sur fix/utf8-u5e-e1-proof ni fix/utf8-u5e-e3-review. Disque VPS ≥ 88 %
+    avant le réveil humain → suspendre mes runs VPS et prévenir le parent (aucune suppression). Slug
+    fix-utf8-u5e-e1-proof (5,7 Go) + worktree hôte (3,0 Go) : suppression après cherry-pick, accord humain demandé
+    par le parent.
 31. (brief U5e) Pas de branche-repère avec worktree VPS sans la signaler ; disque VPS > 85 % → prévenir le parent ;
     rien ne se supprime sur les hôtes sans accord humain (sauf corbeille > 85 %).
 
@@ -429,3 +433,33 @@ revert f072038c (KI-052 corps Validation : GNAT A-T2-4 Validate_All). Concrete_E
 E0003 freezing ×7). Aucune signature publique changée. cli 3366. Restes : Error_Text (String_Type, via Text_Seam) →
 E5 ; Constrained.Modular Raised_By String_Types → E5/R7. Défaut latent signalé : Constrained.Strings préfixe/suffixe
 indexés en octets avec longueur en code points (non ASCII) → rapport/revue.
+- E2 fix3 Sonnet en vol (worktree principal) : cherry-pick E3 (d5605064 599dc085 59a3b2e1), revert 5b5e4600, égalité Hook_Context_Vectors, couverture hooks.adb. Vivants : E1 r3 4f54aed0 + E2 fix3 = 2.
+- Constrained.Strings préfixe/suffixe : DÉJÀ FAUX sur main 21c368d2 (Len = Code_Point_Length (Value) en code points,
+  Suffix_Len = Length (String_Type) en octets, Element indexé en octets : constrained-strings.adb:357, :565-571 ;
+  idem en f9bcd47a:356, :536-546). Pas d'erreur d'exécution (indices ≤ octets) mais résultat faux pour le non-ASCII.
+  Parent : test de régression rouge d'abord (ex. préfixe « é » sur « éa », suffixe « é » sur « aé »), puis correction
+  dans U5e, AVANT la revue d'E4 → sous-lot E4c, après E2 fix3 (pas de 3e agent).
+- E1 PREUVE VERTE : run 99c3bcb6834f4988bf81ab0725a5d471 sur 7c6f426c (fix/utf8-u5e-e1-proof) : build-style-dev/
+  release, prove (froid), prove-diff-common/style/cli RC 0, NEW = 0 (common 8=8, style 8=8, cli 66=66), vérifié par
+  moi (ssh .rc/.meta). Sonnet 4f54aed0 archivé. À cherry-pick (9908116d..7c6f426c, 9 commits) après E2 fix3.
+  Coverage E1 non mesurée sur cette branche → au run complet. Disque VPS 83 %.
+- E3 revue Terra r2 lancée sur fix/utf8-u5e-e3-review (5e6ebd50..59a3b2e1). Vivants : E2 fix3 27924bbc + Terra = 2.
+- E3 Terra r2 4191af43 (archivé) : SHIPS (P1 r1 résolus). P2 à corriger sans bloquer (packet E4c) : P2-001
+  suggestions.ads:20 exemple nomme String_Array ; P2-002 errors.ads:42 exemple à tableau ; P2-003 test non-ASCII
+  d'Arity.Append (aclida_arity_tests.adb:764). Refus E3 = 1 (r1).
+- Prochain packet (main worktree, après E2 fix3) : cherry-pick E1 preuve (9908116d 4af30a40 f28a557b 9c3ab755 bf981f2c
+  ba859c50 912d27a8 500bb4e1 7c6f426c), E4c (préfixe/suffixe non-ASCII : test rouge puis fix), P2 E3 ; puis Terra E4
+  (+E4c), puis run VPS complet de la branche (prove, prove-diff-common/style/cli, build-style-*, coverage).
+- E2 fix3 (Sonnet 27924bbc, archivé) : bca5ee6a c662086c c381a809 (cherry-pick E3 fix), d4a155b6 (revert
+  5b5e4600), a7988896 (Entry_Equal sur Value (Key), patron Same_Text), 7317afdf (test MC/DC Rejection_Text
+  hooks.adb:333). gmake test : log vérifié par moi (0 échec, cli 3370, 8 suites ; rc non capturé). Preuve et
+  couverture → run VPS complet.
+- Constat : les commits E4 ne sont pas formatés (gmake format touche constrained-modular.adb, numeric_conversions.ads)
+  → commit de formatage dans E4c.
+- E4c : Haiku en vol (cherry-pick E1 ×9, préfixe/suffixe test rouge puis fix, P2 E3 ×3, format). Ensuite : Terra E4
+  (+E4c) puis run VPS complet de la branche.
+- E2 Terra r4 3c3fc77c (archivé) : SHIPS sur d4a155b6 a7988896 7317afdf. E2 : reste la preuve+couverture au run VPS complet.
+- E4c (Haiku 6ce979c4) : A cherry-pick E1 931370e2..f55d710b (9, sans conflit ; style build 0) ; B1 7e05db26 tests
+  ROUGES (3/6 : suffixe « é »/« aé », « é »/« aéb » accepté à tort, préfixe « ✓ »/« ✓é ») ; B2 9d82169f fix octets,
+  verts ; C 7ea4d6b7 exemples String_Vectors + test Append non-ASCII (covers none) ; D 2823a771 format. gmake test
+  rc=0 2026-12-28T06:08:42 (cli 3379, 8 suites) vérifié par moi.
