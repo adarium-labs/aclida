@@ -30,7 +30,6 @@
 
 with Aclida.CLI.I18n;
 with Aclida.UTF_8;
-with String_Types; use String_Types;
 
 private package Aclida.CLI.Translator_Failure
   with SPARK_Mode => Off
@@ -62,7 +61,7 @@ is
    --  current run.  An empty value is ignored.  The registry is run-scoped: the
    --  run clears it when it starts and when it ends, and it holds a copy that
    --  only Redact and Redact_Text read.
-   procedure Add_Sensitive_Value (Value : String_Type);
+   procedure Add_Sensitive_Value (Value : Aclida.UTF_8.UTF_8_String);
 
    procedure Clear_Sensitive_Values;
 
@@ -91,7 +90,7 @@ is
    --  beginning of a value.  The parameters that are built from such a text call
    --  this at the place where the text is taken, before it is bounded, quoted or
    --  joined by anything else.
-   function Redact_Text (Text : String_Type) return String_Type;
+   function Redact_Text (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    --  Longest message the observer receives, in octets (UTF-8, ADR-0045).
    Max_Failure_Text : constant := 200;

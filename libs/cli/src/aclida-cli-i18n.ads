@@ -110,8 +110,7 @@
 --    - ADR-0027: Framework-Agnostic Translation Seam for User-Visible
 --      Messages (primary)
 --    - ADR-0045: one UTF-8 text representation (this package's texts)
---    - ADR-0006: String_Type-only public API of the Call_Sites helpers;
---      Aclida.CLI.Env_Text as the sole environment bridge
+--    - Aclida.CLI.Env_Text as the sole environment bridge
 --    - ADR-0003: SPARK_Mode island pattern for access-to-function seams
 --    - ADR-0015: captured callback handles, no name/index lookup
 --    - ADR-0023/0024/0025: extraction and doc-tool output stay external

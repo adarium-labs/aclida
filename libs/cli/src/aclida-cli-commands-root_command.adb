@@ -4447,7 +4447,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Register_Sensitive_Tokens is
       procedure Register (Token : Natural) is
       begin
-         Aclida.CLI.Translator_Failure.Add_Sensitive_Value (To_String_Type (Current_Run.Argv.Element (Token + 1)));
+         Aclida.CLI.Translator_Failure.Add_Sensitive_Value (Current_Run.Argv.Element (Token + 1));
       end Register;
    begin
       Visit_Redacted_Tokens (Register'Access);
@@ -4458,7 +4458,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Note_Sensitive_Value (Arg : Args.Argument_Access; Value : String_Type) is
    begin
       if Args.Is_Sensitive (Arg) then
-         Aclida.CLI.Translator_Failure.Add_Sensitive_Value (Value);
+         Aclida.CLI.Translator_Failure.Add_Sensitive_Value (Aclida.CLI.Text_Seam.Message_Text_Of (Value));
       end if;
    end Note_Sensitive_Value;
 

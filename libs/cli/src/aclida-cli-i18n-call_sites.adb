@@ -13,7 +13,7 @@ with Ada.Exceptions;
 
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.Translator_Failure;
-with String_Types; use String_Types;
+with Aclida.UTF_8.Substitution;
 
 package body Aclida.CLI.I18n.Call_Sites is
 
@@ -22,12 +22,6 @@ package body Aclida.CLI.I18n.Call_Sites is
    begin
       return (Text => Aclida.UTF_8_Storage.To_Stored (Text));
    end To_Param;
-
-   --  The UTF-8 text of a String_Type value (total: Message_Text_Of, A-U5b-23).
-   function Utf (Item : String_Type) return Aclida.UTF_8.UTF_8_String is
-   begin
-      return Aclida.CLI.Text_Seam.Message_Text_Of (Item);
-   end Utf;
 
    --  Record a raising translator (ADR-0042, record-and-contain).  Total: it
    --  raises nothing.  The guard is set first, so no later failure below can
@@ -46,15 +40,15 @@ package body Aclida.CLI.I18n.Call_Sites is
          declare
             Observer : constant Aclida.CLI.I18n.Failure_Observer := Aclida.CLI.Translator_Failure.Current_Observer;
             --  Redacted before it is bounded, so that the cut cannot leave the beginning of a value.
-            Whole    : constant String_Type :=
+            Whole    : constant Aclida.UTF_8.UTF_8_String :=
               (if Redacted
-               then To_String_Type (Aclida.CLI.Translator_Failure.Redaction_Marker)
+               then Aclida.CLI.Translator_Failure.Redaction_Marker
                else
                  Aclida.CLI.Translator_Failure.Redact_Text
-                   (To_String_Type (Ada.Exceptions.Exception_Message (Occurrence))));
+                   (Aclida.CLI.Text_Seam.Message_Text
+                      (Ada.Exceptions.Exception_Message (Occurrence), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH)));
             --  The longest complete UTF-8 prefix within Max_Failure_Text octets (A-U5c-5).
-            Message  : constant Aclida.UTF_8.UTF_8_String :=
-              Aclida.CLI.Translator_Failure.Bounded_Message (Utf (Whole));
+            Message  : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Translator_Failure.Bounded_Message (Whole);
          begin
             Observer.all (Ada.Exceptions.Exception_Name (Occurrence), Message);
          end;
@@ -239,7 +233,7 @@ package body Aclida.CLI.I18n.Call_Sites is
 
    function Opaque (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Utf (Aclida.CLI.Translator_Failure.Redact_Text (To_String_Type (Text)));
+      return Aclida.CLI.Translator_Failure.Redact_Text (Text);
    end Opaque;
 
    --  @relation(FUNC-DIAG-001)

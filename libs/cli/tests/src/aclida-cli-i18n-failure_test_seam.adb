@@ -36,7 +36,7 @@ package body Aclida.CLI.I18n.Failure_Test_Seam is
 
    procedure Add_Sensitive_Value (Value : String_Type) is
    begin
-      Aclida.CLI.Translator_Failure.Add_Sensitive_Value (Value);
+      Aclida.CLI.Translator_Failure.Add_Sensitive_Value (To_UTF_8 (Value));
    end Add_Sensitive_Value;
 
    procedure Clear_Sensitive_Values is

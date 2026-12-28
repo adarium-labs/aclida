@@ -58,7 +58,7 @@
 --
 --  Architecture:
 --    - ADR-0027: Framework-Agnostic Translation Seam (primary)
---    - ADR-0006: String_Type-only public API
+--    - ADR-0045: UTF-8 text
 
 with Aclida.UTF_8;
 
@@ -112,9 +112,8 @@ is
    --  @return The text the caller must render verbatim
    --  @pre Params'Length <= Max_Translation_Params
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-   --  The msgid is the published literal (§4.4), also when it is carried in a
-   --  String_Type fragment (the IR-carried pass-through sites): such a call
-   --  passes Message_Text_Of of the fragment.  Msgid, Ctxt, Default and the
+   --  The msgid is the published literal (§4.4), also when it is carried in an
+   --  IR fragment (the pass-through sites).  Msgid, Ctxt, Default and the
    --  result are UTF-8 (ADR-0045).
    function Tr_Template
      (Msgid   : Aclida.UTF_8.UTF_8_String;

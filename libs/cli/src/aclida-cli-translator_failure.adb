@@ -8,14 +8,17 @@
 --  Requirements Implementation:
 --    @relation(FUNC-I18N-003)
 
+with Ada.Containers.Indefinite_Vectors;
 with Ada.Containers.Vectors;
 
 with Aclida.CLI.Context;
 with Aclida.CLI.Failure_Cut;
+with Aclida.UTF_8.Case_Mapping;
 
 package body Aclida.CLI.Translator_Failure is
 
-   package Value_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => String_Type);
+   package Value_Vectors is new
+     Ada.Containers.Indefinite_Vectors (Index_Type => Positive, Element_Type => Aclida.UTF_8.UTF_8_String);
 
    Sensitive_Values : Value_Vectors.Vector;
 
@@ -57,9 +60,9 @@ package body Aclida.CLI.Translator_Failure is
       Observer_Ref := Observer;
    end Set_Observer;
 
-   procedure Add_Sensitive_Value (Value : String_Type) is
+   procedure Add_Sensitive_Value (Value : Aclida.UTF_8.UTF_8_String) is
    begin
-      if Length (Value) > 0 then
+      if Value'Length > 0 then
          Sensitive_Values.Append (Value);
       end if;
    end Add_Sensitive_Value;
@@ -69,21 +72,43 @@ package body Aclida.CLI.Translator_Failure is
       Sensitive_Values.Clear;
    end Clear_Sensitive_Values;
 
+   --  The simple lower-case form of Text, with lower bound 1.
+   function Lowered (Text : String) return String is
+      Result : constant String (1 .. Text'Length) := Aclida.UTF_8.Case_Mapping.Simple_Lower (Text);
+   begin
+      return Result;
+   end Lowered;
+
+   --  The first place at or after Start where Value occurs in Text (both with lower bound 1), 0 when
+   --  there is none or Value is empty.  The last place tried is tested by subtraction.
+   function Index_From (Text : String; Value : String; Start : Positive) return Natural is
+   begin
+      if Value'Length = 0 or else Value'Length > Text'Length then
+         return 0;
+      end if;
+      for Place in Start .. Text'Length - Value'Length + 1 loop
+         if Text (Place .. Place + Value'Length - 1) = Value then
+            return Place;
+         end if;
+      end loop;
+      return 0;
+   end Index_From;
+
    --  A letter or a digit of ASCII, in lower case (the texts compared are lower-cased).
    --  Every other character, a non-ASCII one included, is a delimiter: the rule can
    --  only mask more.
-   function Is_Word (C : Character_Type) return Boolean is
-      Code : constant Natural := Character_Type'Pos (C);
+   function Is_Word (C : Character) return Boolean is
+      Code : constant Natural := Character'Pos (C);
    begin
       return Code in 48 .. 57 or else Code in 97 .. 122;
    end Is_Word;
 
-   --  Text holds Value as a whole delimited occurrence (both lower-cased).  Every index is
+   --  Text holds Value as a whole delimited occurrence (both lower-cased, lower bound 1).  Every index is
    --  tested against its bound by subtraction before it is computed: no sum of a position
    --  and a length is formed that could pass Natural'Last.
-   function Holds_Delimited (Text : String_Type; Value : String_Type) return Boolean is
-      Value_Length : constant Natural := Length (Value);
-      Text_Length  : constant Natural := Length (Text);
+   function Holds_Delimited (Text : String; Value : String) return Boolean is
+      Value_Length : constant Natural := Value'Length;
+      Text_Length  : constant Natural := Text'Length;
       Start        : Positive := 1;
       Found        : Natural;
    begin
@@ -94,10 +119,10 @@ package body Aclida.CLI.Translator_Failure is
             --  The characters after the occurrence: Text_Length - (Found - 1) - Value_Length.
             After : constant Integer := Text_Length - (Found - 1) - Value_Length;
          begin
-            if (not Is_Word (Element (Value, 1)) or else Found = 1 or else not Is_Word (Element (Text, Found - 1)))
-              and then (not Is_Word (Element (Value, Value_Length))
+            if (not Is_Word (Value (Value'First)) or else Found = 1 or else not Is_Word (Text (Found - 1)))
+              and then (not Is_Word (Value (Value'Last))
                         or else After <= 0
-                        or else not Is_Word (Element (Text, Found + Value_Length)))
+                        or else not Is_Word (Text (Found + Value_Length)))
             then
                return True;
             end if;
@@ -111,18 +136,17 @@ package body Aclida.CLI.Translator_Failure is
    --  Total: whatever goes wrong while the parameters are examined, every parameter is masked
    --  (never leaking has priority over keeping the text).
    procedure Redact (Request : in out Aclida.CLI.I18n.Translation_Request; Redacted : out Boolean) is
-      Marker : constant String_Type := To_String_Type (Redaction_Marker);
    begin
       Redacted := False;
       for I in 1 .. Aclida.CLI.I18n.Param_Count (Request) loop
-         if To_String_Type (Aclida.CLI.I18n.Param (Request, I)) = Marker then
+         if Aclida.CLI.I18n.Param (Request, I) = Redaction_Marker then
             Redacted := True;
          else
             declare
-               Lower : constant String_Type := Simple_To_Lower (To_String_Type (Aclida.CLI.I18n.Param (Request, I)));
+               Lower : constant String := Lowered (Aclida.CLI.I18n.Param (Request, I));
             begin
                for Value of Sensitive_Values loop
-                  if Holds_Delimited (Lower, Simple_To_Lower (Value)) then
+                  if Holds_Delimited (Lower, Lowered (Value)) then
                      Aclida.CLI.I18n.Set_Param (Request, I, Redaction_Marker);
                      Redacted := True;
                      exit;
@@ -148,30 +172,39 @@ package body Aclida.CLI.Translator_Failure is
 
    package Boolean_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Boolean);
 
+   package Character_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Character);
+
    --  Positions are 1 .. Whole; a
    --  position is never computed past a bound: the room left is tested by subtraction first,
    --  and the loops are `for` loops over ranges that end at Whole or Kept.
-   function Mask_Text (Text : String_Type) return String_Type is
-      Marker     : constant String_Type := To_String_Type (Redaction_Marker);
-      Cut        : constant String_Type := To_String_Type (Aclida.CLI.Context.TRUNCATION_MARKER);
-      Whole      : constant Natural := Length (Text);
-      Lower_Text : constant String_Type := Simple_To_Lower (Text);
+   function Mask_Text (Original : String) return String is
+      Text       : constant String (1 .. Original'Length) := Original;
+      Cut        : constant String := Aclida.CLI.Context.TRUNCATION_MARKER;
+      Whole      : constant Natural := Text'Length;
+      Lower_Text : constant String := Lowered (Text);
       --  The part of the text that is the text of the caller: all of it, or, for a text cut at its
       --  bound, what precedes the truncation marker (the marker is the framework's own).
-      Is_Cut     : constant Boolean :=
-        Whole > Length (Cut) and then Slice (Text, Whole - Length (Cut) + 1, Whole) = Cut;
-      Kept       : constant Natural := (if Is_Cut then Whole - Length (Cut) else Whole);
+      Is_Cut     : constant Boolean := Whole > Cut'Length and then Text (Whole - Cut'Length + 1 .. Whole) = Cut;
+      Kept       : constant Natural := (if Is_Cut then Whole - Cut'Length else Whole);
       Masked     : Boolean_Vectors.Vector;
       Any        : Boolean := False;
-      Result     : String_Type := Empty_String;
+      Collected  : Character_Vectors.Vector;
 
       procedure Flush (First : Positive; Last : Positive; Run_Masked : Boolean) is
       begin
-         Result := Result & (if Run_Masked then Marker else Slice (Text, First, Last));
+         if Run_Masked then
+            for C of Redaction_Marker loop
+               Collected.Append (C);
+            end loop;
+         else
+            for K in First .. Last loop
+               Collected.Append (Text (K));
+            end loop;
+         end if;
       end Flush;
    begin
       if Sensitive_Values.Is_Empty or else Whole = 0 then
-         return Text;
+         return Original;
       end if;
       Masked.Set_Length (Ada.Containers.Count_Type (Whole));
       for K in 1 .. Whole loop
@@ -182,8 +215,8 @@ package body Aclida.CLI.Translator_Failure is
       --  contain or overlap one another leave no remnant), whatever the case.
       for Value of Sensitive_Values loop
          declare
-            Lower_Value : constant String_Type := Simple_To_Lower (Value);
-            Value_Len   : constant Natural := Length (Lower_Value);
+            Lower_Value : constant String := Lowered (Value);
+            Value_Len   : constant Natural := Lower_Value'Length;
             Start       : Positive := 1;
             Found       : Natural;
          begin
@@ -205,7 +238,7 @@ package body Aclida.CLI.Translator_Failure is
             --  A text cut at its bound: the end of the kept part can be the beginning of a value.
             if Is_Cut and then Value_Len > 1 then
                for K in reverse 1 .. Natural'Min (Value_Len - 1, Kept) loop
-                  if Slice (Lower_Text, Kept - K + 1, Kept) = Slice (Lower_Value, 1, K) then
+                  if Lower_Text (Kept - K + 1 .. Kept) = Lower_Value (1 .. K) then
                      for P in Kept - K + 1 .. Kept loop
                         Masked.Replace_Element (P, True);
                      end loop;
@@ -218,7 +251,7 @@ package body Aclida.CLI.Translator_Failure is
       end loop;
 
       if not Any then
-         return Text;
+         return Original;
       end if;
 
       --  One marker for each run of masked places.
@@ -235,10 +268,17 @@ package body Aclida.CLI.Translator_Failure is
          end loop;
          Flush (Run_Start, Whole, Run_Masked);
       end;
-      return Result;
+      declare
+         Result : String (1 .. Natural (Collected.Length));
+      begin
+         for K in Result'Range loop
+            Result (K) := Collected.Element (K);
+         end loop;
+         return Result;
+      end;
    end Mask_Text;
 
-   function Redact_Text (Text : String_Type) return String_Type is
+   function Redact_Text (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       return Mask_Text (Text);
    exception
@@ -251,7 +291,7 @@ package body Aclida.CLI.Translator_Failure is
               Exempt_On,
               "fail-closed handler of Redact_Text: reached only when the examination raises Storage_Error "
                 & "(heap exhaustion), which no test can provoke; the text is replaced by the marker");
-         return To_String_Type (Redaction_Marker);
+         return Redaction_Marker;
          pragma Annotate (Xcov, Exempt_Off);
    end Redact_Text;
 
