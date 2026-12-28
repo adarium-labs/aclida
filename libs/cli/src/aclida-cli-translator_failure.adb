@@ -87,7 +87,7 @@ package body Aclida.CLI.Translator_Failure is
          return 0;
       end if;
       for Place in Start .. Text'Length - Value'Length + 1 loop
-         if Text (Place .. Place + Value'Length - 1) = Value then
+         if Text (Place .. Place + (Value'Length - 1)) = Value then
             return Place;
          end if;
       end loop;
@@ -231,6 +231,8 @@ package body Aclida.CLI.Translator_Failure is
                      Masked.Replace_Element (K, True);
                   end loop;
                   Any := True;
+                  --  The last place is the end of the text: no later occurrence, and no increment past it.
+                  exit when Found >= Whole;
                   Start := Found + 1;
                end loop;
             end if;
