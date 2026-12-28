@@ -7,8 +7,6 @@
 --  Requirements Implementation:
 --    @relation(FUNC-SHELL-009)
 
-with Ada.Strings.Unbounded;
-
 with Aclida.CLI.Completion.Shells.Ascii_Text;
 
 package body Aclida.CLI.Completion.Shells.Backend
@@ -163,10 +161,12 @@ is
    --  Version Gate
    ---------------------------------------------------------------------------
 
-   function Version_Meets_Minimum (Minimum : Aclida.UTF_8.UTF_8_String; Version : String_Type) return Boolean is
+   function Version_Meets_Minimum
+     (Minimum : Aclida.UTF_8.UTF_8_String; Version : String) return Boolean
+   is
       --  The observed version is an environment value: raw octets.
       Clean_Min : constant String := Ascii_Text.Trim (Minimum);
-      Clean_Ver : constant String := Ascii_Text.Trim (Ada.Strings.Unbounded.To_String (Version));
+      Clean_Ver : constant String := Ascii_Text.Trim (Version);
       Min_Major : Natural;
       Min_Minor : Natural;
       Major     : Natural;
@@ -189,9 +189,11 @@ is
       return Major > Min_Major or else (Major = Min_Major and then Minor >= Min_Minor);
    end Version_Meets_Minimum;
 
-   procedure Is_Version_Supported (Self : Shell_Backend; Version : String_Type; Supported : out Boolean) is
+   procedure Is_Version_Supported
+     (Self : Shell_Backend; Version : String; Supported : out Boolean)
+   is
       --  The version is an environment value: raw octets, kept as they are.
-      Clean_Ver : constant String := Ascii_Text.Trim (Ada.Strings.Unbounded.To_String (Version));
+      Clean_Ver : constant String := Ascii_Text.Trim (Version);
    begin
       if Clean_Ver'Length = 0 then
          --  The environment exposes no version to check: the incompatibility

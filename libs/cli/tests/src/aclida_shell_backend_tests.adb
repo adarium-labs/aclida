@@ -996,7 +996,7 @@ package body Aclida_Shell_Backend_Tests is
       return Matched;
    end Matches;
 
-   function Version_Ok (B : Backend.Shell_Backend_Access; Version : String_Type) return Boolean is
+   function Version_Ok (B : Backend.Shell_Backend_Access; Version : String) return Boolean is
       Supported : Boolean;
    begin
       B.Is_Version_Supported (Version, Supported);
@@ -1044,9 +1044,9 @@ package body Aclida_Shell_Backend_Tests is
       Assert
         (Natural (Aclida.Containers.String_Vectors.Length (Toy_Ptr.Aliases)) = 1,
          "Aliases must expose the declared alias");
-      Assert (Version_Ok (Toy_Ptr, +"0.1"), "Is_Version_Supported must accept the minimum version");
-      Assert (not Version_Ok (Toy_Ptr, +"0.0"), "Is_Version_Supported must reject a lower version");
-      Assert (Version_Ok (Toy_Ptr, +""), "Is_Version_Supported must accept an empty version");
+      Assert (Version_Ok (Toy_Ptr, "0.1"), "Is_Version_Supported must accept the minimum version");
+      Assert (not Version_Ok (Toy_Ptr, "0.0"), "Is_Version_Supported must reject a lower version");
+      Assert (Version_Ok (Toy_Ptr, ""), "Is_Version_Supported must accept an empty version");
       Assert (Is_Empty (To_String_Type (Toy_Ptr.Reload_Hint)), "Reload_Hint must default to Empty_String");
       Assert
         (Is_Empty (To_String_Type (Toy_Ptr.Unsupported_Message ("myapp"))),
@@ -1797,7 +1797,7 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
 
       function Meets (Minimum : String; Version : String) return Boolean
-      is (Backend.Version_Meets_Minimum (Minimum, To_String_Type (Version)));
+      is (Backend.Version_Meets_Minimum (Minimum, Version));
    begin
       --  Empty minimum / empty version / unparseable inputs cannot reject.
       Assert (Meets ("", "1.0"), "An empty minimum must accept any version");
@@ -1986,12 +1986,12 @@ package body Aclida_Shell_Backend_Tests is
       Toy_Seen      : Boolean := False;
    begin
       --  Leading and trailing white space is ignored by the version gate; a version of white space only is empty.
-      Assert (Version_Ok (Toy_Ptr, +(White & "0.1")), "leading white space must be ignored");
-      Assert (Version_Ok (Toy_Ptr, +("0.1" & White)), "trailing white space must be ignored");
-      Assert (not Version_Ok (Toy_Ptr, +(White & "0.0" & White)), "a padded lower version must still be rejected");
-      Assert (Version_Ok (Toy_Ptr, +White), "a version of white space only must count as no version");
-      Assert (Version_Ok (Toy_Ptr, +" "), "a single space must count as no version");
-      Assert (Version_Ok (Toy_Ptr, +"x"), "a single non-white octet must be kept");
+      Assert (Version_Ok (Toy_Ptr, (White & "0.1")), "leading white space must be ignored");
+      Assert (Version_Ok (Toy_Ptr, ("0.1" & White)), "trailing white space must be ignored");
+      Assert (not Version_Ok (Toy_Ptr, (White & "0.0" & White)), "a padded lower version must still be rejected");
+      Assert (Version_Ok (Toy_Ptr, White), "a version of white space only must count as no version");
+      Assert (Version_Ok (Toy_Ptr, " "), "a single space must count as no version");
+      Assert (Version_Ok (Toy_Ptr, "x"), "a single non-white octet must be kept");
 
       --  A path that holds no octets reads back as the empty string.
       Assert (Backend.Raw_Path (No_Path) = "", "the empty raw install path must read back empty");

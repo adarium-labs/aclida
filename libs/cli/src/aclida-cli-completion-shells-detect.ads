@@ -62,6 +62,8 @@
 --  Thread Safety: Thread-safe (no mutable state)
 --  SPARK Status: Non-SPARK (string operations / environment reads)
 
+with String_Types; use String_Types;
+
 with Aclida.CLI.Completion.Shells.Backend;
 with Aclida.CLI.Completion.Shells.Registry;
 

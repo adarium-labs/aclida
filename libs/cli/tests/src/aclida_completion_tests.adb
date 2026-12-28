@@ -3135,6 +3135,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Unsupported_Versions_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Minimum_Boundaries_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Is_Version_Supported_Parsing (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Is_Version_Supported_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Minimum_Version_Summary (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-009: the shell catalog drives messages, usage and detection.
    procedure Test_Shell_Catalog_Facts (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -3176,6 +3177,8 @@ package body Aclida_Completion_Tests is
         (T, (Test_Minimum_Boundaries_Accepted'Access, AUnit.Format ("Minimum versions are accepted")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Is_Version_Supported_Parsing'Access, AUnit.Format ("Version gate parses decorated values")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Is_Version_Supported_Non_ASCII'Access, AUnit.Format ("Version gate keeps a non-ASCII version")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Minimum_Version_Summary'Access, AUnit.Format ("Supported_Version_Summary lists all minimums")));
       AUnit.Test_Cases.Add_Routine
@@ -3348,9 +3351,9 @@ package body Aclida_Completion_Tests is
          = Shell_Detect.Detected,
          "fish 3.0 is the minimum and must be accepted");
       Assert
-        (Shells.Is_Version_Supported (Shells.Powershell, +"5.1"), "powershell 5.1 is the minimum and must be accepted");
+        (Shells.Is_Version_Supported (Shells.Powershell, "5.1"), "powershell 5.1 is the minimum and must be accepted");
       Assert
-        (not Shells.Is_Version_Supported (Shells.Powershell, +"5.0"), "powershell 5.0 must stay below the 5.1 minimum");
+        (not Shells.Is_Version_Supported (Shells.Powershell, "5.0"), "powershell 5.0 must stay below the 5.1 minimum");
    end Test_Minimum_Boundaries_Accepted;
 
    --  @relation(FUNC-SHELL-001)
@@ -3359,18 +3362,53 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Shells.Is_Version_Supported (Shells.Bash, +"5.2.15(1)-release"),
+        (Shells.Is_Version_Supported (Shells.Bash, "5.2.15(1)-release"),
          "Decorated bash release string must parse to 5.2 and pass");
       Assert
-        (Shells.Is_Version_Supported (Shells.Bash, +""), "Empty version (no env proof) must be treated as supported");
+        (Shells.Is_Version_Supported (Shells.Bash, ""), "Empty version (no env proof) must be treated as supported");
       Assert
-        (Shells.Is_Version_Supported (Shells.Bash, +"unknown"), "Unparseable version string must not block the user");
+        (Shells.Is_Version_Supported (Shells.Bash, "unknown"), "Unparseable version string must not block the user");
       Assert
-        (not Shells.Is_Version_Supported (Shells.Bash, +"4"),
+        (not Shells.Is_Version_Supported (Shells.Bash, "4"),
          "Major-only version 4 (4.0) must remain below the 4.4 minimum");
       Assert
-        (Shells.Is_Version_Supported (Shells.Bash, +"6"), "Major-only version 6 must remain above the 4.4 minimum");
+        (Shells.Is_Version_Supported (Shells.Bash, "6"), "Major-only version 6 must remain above the 4.4 minimum");
    end Test_Is_Version_Supported_Parsing;
+
+   --  The version is UTF-8 text: a non-ASCII decoration round-trips through the gate, in the parent catalog and in
+   --  the backend contract.  @relation(FUNC-SHELL-001)
+   procedure Test_Is_Version_Supported_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.30
+      pragma Unreferenced (T);
+      --  " café ✓"
+      Decoration : constant String :=
+        " caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & " "
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
+   begin
+      Assert
+        (Shells.Is_Version_Supported (Shells.Bash, "5.2" & Decoration),
+         "A non-ASCII decoration after a supported version must pass");
+      Assert
+        (not Shells.Is_Version_Supported (Shells.Bash, "4.0" & Decoration),
+         "A non-ASCII decoration must not hide a version below the minimum");
+      Assert
+        (Shells.Is_Version_Supported (Shells.Bash, Decoration), "A non-ASCII version without digits must not block");
+      Assert
+        (Shell_Backend.Version_Meets_Minimum ("4.4", "5.2" & Decoration),
+         "The backend gate must read the version of a non-ASCII text");
+      --  Ill-formed octets (FF 41) are the version as received: they are read, not rejected.
+      Assert
+        (Shells.Is_Version_Supported (Shells.Bash, "5.2 " & Character'Val (16#FF#) & "A"),
+         "A version with ill-formed octets must be read as received");
+      Assert
+        (not Shells.Is_Version_Supported (Shells.Bash, "4.0 " & Character'Val (16#FF#) & "A"),
+         "Ill-formed octets must not hide a version below the minimum");
+   end Test_Is_Version_Supported_Non_ASCII;
 
    --  @relation(FUNC-SHELL-001)
    procedure Test_Minimum_Version_Summary (T : in out AUnit.Test_Cases.Test_Case'Class) is

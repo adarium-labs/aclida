@@ -8,6 +8,8 @@
 --    @relation(FUNC-SHELL-001)
 --    @relation(FUNC-SHELL-009)
 
+with String_Types; use String_Types;
+
 with Aclida.CLI.Completion.Shells.Builtins;
 with Aclida.Containers.String_Vectors;
 with SPARK.Containers.Formal.Unbounded_Vectors;
@@ -136,7 +138,7 @@ is
       function Qualified (B : Shell_Backend_Access; Version : String_Type) return Shell_Detection is
          Supported : Boolean;
       begin
-         B.Is_Version_Supported (Version, Supported);
+         B.Is_Version_Supported (String_Types.To_UTF_8 (Version), Supported);
          if Supported then
             return (Status => Detected, Backend => B, Version => Version, Shell_Name => Empty_String);
          else

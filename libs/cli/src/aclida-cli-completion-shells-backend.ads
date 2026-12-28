@@ -34,11 +34,11 @@
 --  Design Notes:
 --    Every name, alias, display name, usage example, script and formatted
 --    output value crossed by the contract is a UTF_8_String (ADR-0045); no
---    Standard.String appears in a public profile.  Two boundary exceptions
---    stay String_Type: the version probed from the environment
---    (Is_Version_Supported, Version_Meets_Minimum).  The environment values
---    of the install path (Home, XDG_*) and the path itself
---    (Resolved_Install_Path.Path) are raw octets: String and Raw_Install_Path.
+--    Standard.String appears in a public profile, except for the raw octets of
+--    the environment, kept as received (A5 of U3): the version probed from it
+--    (Is_Version_Supported, Version_Meets_Minimum), the environment values of
+--    the install path (Home, XDG_*) and the path itself
+--    (Resolved_Install_Path.Path): String and Raw_Install_Path.
 --
 --    The type is tagged limited and the framework holds only non-owning
 --    access values (ADR-0015): registering a backend copies an access value,
@@ -299,7 +299,7 @@ is
    --  @param Version   The observed shell version.
    --  @param Supported Output: True when the version is not below the minimum.
    --  @relation(FUNC-SHELL-009)
-   procedure Is_Version_Supported (Self : Shell_Backend; Version : String_Type; Supported : out Boolean)
+   procedure Is_Version_Supported (Self : Shell_Backend; Version : String; Supported : out Boolean)
    with Global => null, Extensions_Visible => True;
 
    --  Shared "major[.minor]" comparison used by the default
@@ -310,7 +310,8 @@ is
    --  @param Version The observed shell version.
    --  @return True when Version is not below Minimum.
    --  @relation(FUNC-SHELL-009)
-   function Version_Meets_Minimum (Minimum : Aclida.UTF_8.UTF_8_String; Version : String_Type) return Boolean
+   function Version_Meets_Minimum
+     (Minimum : Aclida.UTF_8.UTF_8_String; Version : String) return Boolean
    with Global => null;
 
    ---------------------------------------------------------------------------

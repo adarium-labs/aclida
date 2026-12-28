@@ -7,8 +7,6 @@
 --    @relation(FUNC-SHELL-001)
 --    @relation(FUNC-SHELL-004)
 --    @relation(FUNC-SHELL-009)
-with Ada.Strings.Unbounded;
-
 with Aclida.CLI.Completion.Shells.Ascii_Text;
 with Aclida.CLI.Completion.Shells.Bash_Backend;
 with Aclida.CLI.Completion.Shells.Zsh_Backend;
@@ -217,9 +215,9 @@ package body Aclida.CLI.Completion.Shells is
       end case;
    end Minimum_Version;
 
-   function Is_Version_Supported (Kind : Shell_Kind; Version : String_Type) return Boolean is
+   function Is_Version_Supported (Kind : Shell_Kind; Version : String) return Boolean is
       --  The version is an environment value: raw octets, kept as they are.
-      Clean : constant String := Ascii_Text.Trim (Ada.Strings.Unbounded.To_String (Version));
+      Clean : constant String := Ascii_Text.Trim (Version);
       Major : Natural;
       Minor : Natural;
       Known : Boolean;
