@@ -179,10 +179,12 @@ check-workflow: ## Check the feature-workflow surface (task specs, thin agents, 
 
 # The coder's pre-review gate (tools/pre_review.sh). BASE is target-specific so that
 # prove-changed keeps its own default. Builds, tests and proofs stay in the lot GATE.
+# The self-tests run before pre_review.sh: make stops at the first failing recipe line.
 pre-review: BASE ?= $(shell git merge-base HEAD main 2>/dev/null)
 pre-review: ## Pre-review checks on BASE...HEAD before independent review (BASE=<ref>, default merge-base with main)
-	@PRE_REVIEW_MAKE="$(MAKE)" bash tools/pre_review.sh --base "$(BASE)"
 	bash tools/test_ci_plan.sh
+	bash tools/test_run_local_stage.sh
+	@PRE_REVIEW_MAKE="$(MAKE)" bash tools/pre_review.sh --base "$(BASE)"
 
 test-pre-review: ## Self-test of the pre-review gate (throw-away git repositories)
 	bash tools/test_pre_review.sh

@@ -117,7 +117,8 @@ request" branch (a docs-only last commit selects none, with or without one), and
 itself with `gmake ci-local-plan`, which runs `tools/ci/ci_plan.sh` without a
 container and without network. `gmake test-ci-plan` checks the same decisions
 per event, against the reference `ci_plan.sh`, and prints the table; it runs in
-`gmake pre-review` and in the CI `text-io-gates` job.
+`gmake pre-review` and in the CI `text-io-gates` job. `gmake test-run-local-stage`
+(the staging of `run-local.sh`, no `act`) also runs in `gmake pre-review`.
 
 | Area | Under `act` | Only a real runner proves |
 |---|---|---|
