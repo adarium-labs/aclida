@@ -1041,6 +1041,26 @@ package body Aclida_Arity_Tests is
          "the message keeps the octets C3 A9 of the host text");
    end Test_Non_ASCII_Error_Message;
 
+   procedure Test_Field_Equality (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: A-U5e-13, the field equality is the predefined equality of the private record; no LLR states it
+      pragma Unreferenced (T);
+      use type Aclida.CLI.Arity.Delimited_Fields.Delimited_Field;
+      Accented   : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Check      : constant String := Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#);
+      Field      : constant Delimited_Field :=
+        Aclida.CLI.Arity.Delimited_Fields.Make_Field (Accented, (First => 1, Last => 4));
+      Same       : constant Delimited_Field :=
+        Aclida.CLI.Arity.Delimited_Fields.Make_Field (Accented, (First => 1, Last => 4));
+      Moved      : constant Delimited_Field :=
+        Aclida.CLI.Arity.Delimited_Fields.Make_Field (Accented, (First => 2, Last => 5));
+      Other_Text : constant Delimited_Field :=
+        Aclida.CLI.Arity.Delimited_Fields.Make_Field (Check, (First => 1, Last => 4));
+   begin
+      Assert (Field = Same, "the same text at the same span is equal");
+      Assert (Field /= Moved, "the same text at another span is not equal");
+      Assert (Field /= Other_Text, "another text at the same span is not equal");
+   end Test_Field_Equality;
+
    type UTF_8_Spans_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
    overriding
@@ -1061,6 +1081,8 @@ package body Aclida_Arity_Tests is
    begin
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Non_ASCII_Field_Spans'Access, AUnit.Format ("field spans count code points of non-ASCII text")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Field_Equality'Access, AUnit.Format ("fields are equal by text and span")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

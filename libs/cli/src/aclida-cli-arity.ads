@@ -389,12 +389,8 @@ is
 
       function Span_Of (Item : Delimited_Field) return Field_Span;
 
-      function Make_Field (Value : Aclida.UTF_8.UTF_8_String; Span : Field_Span) return Delimited_Field;
-
-      --  Equality of the fields (text and span): needed by the formal vector
-      --  instance below, whose element type must have "=" (as Stored_String).
-      overriding
-      function "=" (Left, Right : Delimited_Field) return Boolean;
+      function Make_Field (Value : Aclida.UTF_8.UTF_8_String; Span : Field_Span) return Delimited_Field
+      with Post => Value_Of (Make_Field'Result) = Value and then Span_Of (Make_Field'Result) = Span;
    private
       type Delimited_Field is record
          Value : Aclida.UTF_8_Storage.Stored_String;

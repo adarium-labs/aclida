@@ -468,12 +468,6 @@ package body Aclida.CLI.Arity is
          return (Value => Aclida.UTF_8_Storage.To_Stored (Value), Span => Span);
       end Make_Field;
 
-      overriding
-      function "=" (Left, Right : Delimited_Field) return Boolean is
-      begin
-         return Aclida.UTF_8_Storage."=" (Left.Value, Right.Value) and then Left.Span = Right.Span;
-      end "=";
-
    end Delimited_Fields;
 
    --  The UTF-8 octets of the delimiter character (Latin-1: one or two octets).
