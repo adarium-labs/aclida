@@ -43,7 +43,17 @@ function Compose_Identity (Request : Translation_Request) return Aclida.UTF_8.UT
   `Message_Plural` is `ngettext (Msgid, Msgid_Plural, N)`.
 - `Msgid (Request)` is the English source text itself, never an invented key. A
   parameterized message carries `{0}`, `{1}`, ... placeholders, and the values
-  arrive unformatted, read with `Param (Request, 1 .. Param_Count (Request))`.
+  arrive unformatted, read one at a time:
+
+  ```ada
+  for Index in 1 .. Param_Count (Request) loop
+     declare
+        Value : constant Aclida.UTF_8.UTF_8_String := Param (Request, Index);
+     begin
+        ...
+     end;
+  end loop;
+  ```
 - The framework renders the callback's result verbatim. It does not
   substitute the placeholders and does not pick a plural form: the callback
   does both. `Compose_Identity` is the English behaviour (plural pick by
