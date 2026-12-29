@@ -2243,8 +2243,9 @@ package Aclida.CLI.Commands.Root_Command is
    function Get_Section_Order_Array (Root : Root_Command_Access) return Section_Order_Array;
 
    --  Override the default section display order.
-   --  Preconditions: no duplicate kinds; every currently-visible (non-hidden)
-   --  section kind must appear in Order; Order holds at most Max_Section_Order kinds.
+   --  The only precondition is that Order holds at most Max_Section_Order kinds.  The order is stored as given:
+   --  the call does not check that its kinds are distinct, nor that every visible (non-hidden) section appears
+   --  in it.
    --  @relation(FUNC-HELP-004)
    procedure Set_Section_Order (Root : Root_Command_Access; Order : Section_Order_Array)
    with
