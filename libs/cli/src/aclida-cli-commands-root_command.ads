@@ -154,7 +154,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  The diagnostic of a custom prerequisite predicate that raised (ADR-0042):
    --  an internal error with code "callback-error" that carries the message.
    --  The exit code is Exit_Internal; the handler never ran.
-   function Callback_Error_Diagnostic (Message : String_Type) return Aclida.CLI.Diagnostics.Diagnostic;
+   function Callback_Error_Diagnostic (Message : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Diagnostics.Diagnostic;
 
    ---------------------------------------------------------------------------
    --  Root Command Creation

@@ -33,7 +33,6 @@ with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.I18n.Parse_Messages;
-with Anystrings_UTF_8_Replace;
 with Aclida.CLI.Command_Lookup;
 with Aclida.CLI.Env_Decisions;
 with Aclida.CLI.Env_Diagnostics;
@@ -265,34 +264,28 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  Exception messages raised by the typed argument factories are built
    --  with As_UTF_8 (UTF-8 bytes) and may embed the offending user value.
-   --  Decode them with U+FFFD substitution (one per ill-formed subpart) rather
-   --  than re-reading the bytes as Latin-1 (To_String_Type), which
-   --  double-encodes non-ASCII text on the wide backends.
-   function Message_Of (Occurrence : Ada.Exceptions.Exception_Occurrence) return String_Type is
-   begin
-      return
-        String_Types.From_Wide_Wide_String
-          (Anystrings_UTF_8_Replace.Decode_Replacing (Ada.Exceptions.Exception_Message (Occurrence)));
-   end Message_Of;
+   --  Repair them with U+FFFD substitution (one per ill-formed subpart, A-U5e-15) rather
+   --  than re-reading the bytes as Latin-1, which double-encodes non-ASCII text.
+   function Message_Of (Occurrence : Ada.Exceptions.Exception_Occurrence) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Text_Seam.Message_Text_Of (Ada.Exceptions.Exception_Message (Occurrence)));
 
    --  The translated diagnostic of a rejected value conversion (ADR-0041):
    --  the failure outcome of Add_Value_From_String carries the message that a
    --  source boundary appends.
-   function Conversion_Message (Outcome : Aclida.CLI.Types.Validation_Result) return String_Type is
-   begin
-      return To_String_Type (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome)));
-   end Conversion_Message;
+   function Conversion_Message (Outcome : Aclida.CLI.Types.Validation_Result) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome)));
 
    --  Identity of an unexpected exception for the loud internal-error
-   --  diagnostic: the exception name, then its decoded message when present.
-   function Exception_Identity_Text (Occurrence : Ada.Exceptions.Exception_Occurrence) return String_Type is
+   --  diagnostic: the exception name, then its repaired message when present.
+   function Exception_Identity_Text (Occurrence : Ada.Exceptions.Exception_Occurrence) return Aclida.UTF_8.UTF_8_String
+   is
       Name : constant String := Ada.Exceptions.Exception_Name (Occurrence);
-      Text : constant String_Type := Message_Of (Occurrence);
+      Text : constant Aclida.UTF_8.UTF_8_String := Message_Of (Occurrence);
    begin
-      if Length (Text) = 0 then
-         return To_String_Type (Name);
+      if Text'Length = 0 then
+         return Name;
       end if;
-      return To_String_Type (Name) & String'(": ") & Text;
+      return Name & ": " & Text;
    end Exception_Identity_Text;
 
    --  T8c (ADR-0019): module-level Terminal sinks replace direct
@@ -325,7 +318,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Finalized       : Boolean;
       Skip_Finalize   : Boolean;
       Finalize_Cmd_Id : Cmd.Command_Id_Extended;
-      Last_Error      : String_Type;
+      Last_Error      : Aclida.UTF_8_Storage.Stored_String;
       Argv            : Diag.String_List;
       Path            : Diag.String_List;
    end record;
@@ -339,7 +332,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Finalized       => False,
       Skip_Finalize   => False,
       Finalize_Cmd_Id => Cmd.No_Command,
-      Last_Error      => Empty_String,
+      Last_Error      => Aclida.UTF_8_Storage.To_Stored (""),
       Argv            => Diag.String_Lists.Empty_Vector,
       Path            => Diag.String_Lists.Empty_Vector);
 
@@ -369,10 +362,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  text stands.  Record it as a numbered callback-error with exit code 3 and
    --  the bounded identity text (llr_7_exit_codes.20).  It calls no translator.
    procedure Record_Translator_Failure (Name : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String) is
-      Name_Text : constant String_Type := To_String_Type (Name);
-      Text      : constant String_Type :=
-        (if Message'Length = 0 then Name_Text else Name_Text & To_String_Type (": ") & To_String_Type (Message));
-      D         : Diag.Diagnostic := Diag.Error ("callback-error", Aclida.CLI.String_Type_Text.Message_Text_Of (Text));
+      Text : constant Aclida.UTF_8.UTF_8_String := (if Message'Length = 0 then Name else Name & ": " & Message);
+      D    : Diag.Diagnostic := Diag.Error ("callback-error", Text);
    begin
       Diag.Set_Exit_Code (D, Integer (Exit_Internal));
       Diag.Record_Reported (D);
@@ -465,9 +456,9 @@ package body Aclida.CLI.Commands.Root_Command is
    subtype Source_Loc is Aclida.CLI.Parsing.Source_Loc;
    subtype Translated_Text is Aclida.CLI.I18n.Translated_Text;
 
-   --  The rendered text of a translated text, as the String_Type of the run state and the hooks.
-   function Rendered (Item : Translated_Text) return String_Type
-   is (To_String_Type (Aclida.CLI.I18n.Text (Item)));
+   --  The rendered text of a translated text, as the UTF-8 text of the run state and the hooks.
+   function Rendered (Item : Translated_Text) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.I18n.Text (Item));
 
    --  The width a diagnostic is fitted to (FUNC-DIAG-004): the terminal
    --  width, or the Termicap default for a Capture sink.
@@ -498,9 +489,9 @@ package body Aclida.CLI.Commands.Root_Command is
       return Result;
    end Completed;
 
-   function Callback_Error_Diagnostic (Message : String_Type) return Diag.Diagnostic is
+   function Callback_Error_Diagnostic (Message : Aclida.UTF_8.UTF_8_String) return Diag.Diagnostic is
    begin
-      return Diag.Error ("callback-error", Aclida.CLI.String_Type_Text.Message_Text_Of (Message));
+      return Diag.Error ("callback-error", Message);
    end Callback_Error_Diagnostic;
 
    --  A user validator of Arg raised on its last Validate (ADR-0042 layer 8,
@@ -513,37 +504,25 @@ package body Aclida.CLI.Commands.Root_Command is
    --  exception name and its message. For a sensitive argument the message is
    --  replaced by the redaction marker (llr_17_env.23); the name is still shown.
    function Validator_Raised_Text
-     (Exception_Name, Exception_Message : String_Type; Sensitive : Boolean) return String_Type
+     (Exception_Name, Exception_Message : Aclida.UTF_8.UTF_8_String; Sensitive : Boolean)
+      return Aclida.UTF_8.UTF_8_String
    is
-      Shown : constant String_Type := (if Sensitive then To_String_Type ("<redacted>") else Exception_Message);
+      Shown : constant Aclida.UTF_8.UTF_8_String := (if Sensitive then "<redacted>" else Exception_Message);
    begin
-      if Length (Exception_Message) = 0 then
+      if Exception_Message'Length = 0 then
          return
-           String_Types.To_String_Type
-             (I18n_Calls.Tr_Template
-                (Msgid   => "the validator raised the exception '{0}'",
-                 Ctxt    => "error",
-                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Exception_Name))],
-                 Default =>
-                   Aclida.CLI.String_Type_Text.Message_Text_Of
-                     (To_String_Type ("the validator raised the exception '")
-                      & Exception_Name
-                      & To_String_Type ("'"))));
+           I18n_Calls.Tr_Template
+             (Msgid   => "the validator raised the exception '{0}'",
+              Ctxt    => "error",
+              Params  => [1 => I18n_Calls.To_Param (Exception_Name)],
+              Default => "the validator raised the exception '" & Exception_Name & "'");
       end if;
       return
-        String_Types.To_String_Type
-          (I18n_Calls.Tr_Template
-             (Msgid   => "the validator raised the exception '{0}': {1}",
-              Ctxt    => "error",
-              Params  =>
-                [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Exception_Name)),
-                 2 => I18n_Calls.To_Param (I18n_Calls.Opaque (Aclida.CLI.String_Type_Text.Message_Text_Of (Shown)))],
-              Default =>
-                Aclida.CLI.String_Type_Text.Message_Text_Of
-                  (To_String_Type ("the validator raised the exception '")
-                   & Exception_Name
-                   & To_String_Type ("': ")
-                   & Shown)));
+        I18n_Calls.Tr_Template
+          (Msgid   => "the validator raised the exception '{0}': {1}",
+           Ctxt    => "error",
+           Params  => [1 => I18n_Calls.To_Param (Exception_Name), 2 => I18n_Calls.To_Param (I18n_Calls.Opaque (Shown))],
+           Default => "the validator raised the exception '" & Exception_Name & "': " & Shown);
    end Validator_Raised_Text;
 
    function Validator_Error (Arg : Aclida.CLI.Arguments.Argument_Access) return Diag.Diagnostic is
@@ -551,8 +530,8 @@ package body Aclida.CLI.Commands.Root_Command is
       D       : Diag.Diagnostic :=
         Callback_Error_Diagnostic
           (Validator_Raised_Text
-             (To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Name_Of (Outcome)),
-              To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome)),
+             (Aclida.CLI.Callback_Outcome.Exception_Name_Of (Outcome),
+              Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome),
               Aclida.CLI.Arguments.Is_Sensitive (Arg)));
    begin
       Diag.Set_Exit_Code (D, Integer (Exit_Internal));
@@ -562,69 +541,39 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Message of a value provider that raised (llr_20_shell.54): the exception
    --  name and its message. The provider's name is not used: Name may be the
    --  operation that raised.
-   function Value_Provider_Raised_Message (Exception_Name, Exception_Message : String_Type) return String_Type is
-   begin
-      return
-        String_Types.To_String_Type
-          (I18n_Calls.Tr_Template
-             (Msgid   => "the value provider raised the exception '{0}': {1}",
-              Ctxt    => "error",
-              Params  =>
-                [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Exception_Name)),
-                 2 =>
-                   I18n_Calls.To_Param
-                     (I18n_Calls.Opaque (Aclida.CLI.String_Type_Text.Message_Text_Of (Exception_Message)))],
-              Default =>
-                Aclida.CLI.String_Type_Text.Message_Text_Of
-                  (To_String_Type ("the value provider raised the exception '")
-                   & Exception_Name
-                   & To_String_Type ("': ")
-                   & Exception_Message)));
-   end Value_Provider_Raised_Message;
+   function Value_Provider_Raised_Message
+     (Exception_Name, Exception_Message : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (I18n_Calls.Tr_Template
+         (Msgid   => "the value provider raised the exception '{0}': {1}",
+          Ctxt    => "error",
+          Params  =>
+            [1 => I18n_Calls.To_Param (Exception_Name),
+             2 => I18n_Calls.To_Param (I18n_Calls.Opaque (Exception_Message))],
+          Default => "the value provider raised the exception '" & Exception_Name & "': " & Exception_Message));
 
    --  Message of a shortcut provider that raised (llr_20_shell.55).
-   function Shortcut_Provider_Raised_Message (Exception_Name, Exception_Message : String_Type) return String_Type is
-   begin
-      return
-        String_Types.To_String_Type
-          (I18n_Calls.Tr_Template
-             (Msgid   => "the shortcut provider raised the exception '{0}': {1}",
-              Ctxt    => "error",
-              Params  =>
-                [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Exception_Name)),
-                 2 =>
-                   I18n_Calls.To_Param
-                     (I18n_Calls.Opaque (Aclida.CLI.String_Type_Text.Message_Text_Of (Exception_Message)))],
-              Default =>
-                Aclida.CLI.String_Type_Text.Message_Text_Of
-                  (To_String_Type ("the shortcut provider raised the exception '")
-                   & Exception_Name
-                   & To_String_Type ("': ")
-                   & Exception_Message)));
-   end Shortcut_Provider_Raised_Message;
+   function Shortcut_Provider_Raised_Message
+     (Exception_Name, Exception_Message : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (I18n_Calls.Tr_Template
+         (Msgid   => "the shortcut provider raised the exception '{0}': {1}",
+          Ctxt    => "error",
+          Params  =>
+            [1 => I18n_Calls.To_Param (Exception_Name),
+             2 => I18n_Calls.To_Param (I18n_Calls.Opaque (Exception_Message))],
+          Default => "the shortcut provider raised the exception '" & Exception_Name & "': " & Exception_Message));
 
    --  Message of a provider that raised while the registry was serialized by
    --  the __dump-registry command (llr_20_shell.60). The serializer does not
    --  say which kind of provider raised.
-   function Dump_Provider_Raised_Message (Exception_Name, Exception_Message : String_Type) return String_Type is
-   begin
-      return
-        String_Types.To_String_Type
-          (I18n_Calls.Tr_Template
-             (Msgid   => "a provider raised the exception '{0}': {1}",
-              Ctxt    => "error",
-              Params  =>
-                [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Exception_Name)),
-                 2 =>
-                   I18n_Calls.To_Param
-                     (I18n_Calls.Opaque (Aclida.CLI.String_Type_Text.Message_Text_Of (Exception_Message)))],
-              Default =>
-                Aclida.CLI.String_Type_Text.Message_Text_Of
-                  (To_String_Type ("a provider raised the exception '")
-                   & Exception_Name
-                   & To_String_Type ("': ")
-                   & Exception_Message)));
-   end Dump_Provider_Raised_Message;
+   function Dump_Provider_Raised_Message
+     (Exception_Name, Exception_Message : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (I18n_Calls.Tr_Template
+         (Msgid   => "a provider raised the exception '{0}': {1}",
+          Ctxt    => "error",
+          Params  =>
+            [1 => I18n_Calls.To_Param (Exception_Name),
+             2 => I18n_Calls.To_Param (I18n_Calls.Opaque (Exception_Message))],
+          Default => "a provider raised the exception '" & Exception_Name & "': " & Exception_Message));
 
    --  The expansion of Argv (1) through the registered shortcut providers: the
    --  public Bind_Shortcuts and the run's expansion. A provider that raises is
@@ -657,14 +606,14 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Name of a shortcut provider, through the Callbacks dispatch (B-CB-1).
       --  A raise is reported through Outcome; the caller returns at once.
-      procedure Name_Of (Handle : Shortcut_Provider_Handle; Name : out String_Type) is
+      procedure Name_Of (Handle : Shortcut_Provider_Handle; Name : out Aclida.UTF_8_Storage.Stored_String) is
          Name_Text   : SPC.Callback_Text;
          Name_Raised : Boolean := False;
          Exc_Name    : SPC.Callback_Text;
          Exc_Message : SPC.Callback_Text;
       begin
          SPC.Try_Name (Handle.Ptr, Name_Text, Name_Raised, Exc_Name, Exc_Message);
-         Name := To_String_Type (SPC.Value (Name_Text));
+         Name := Aclida.UTF_8_Storage.To_Stored (SPC.Value (Name_Text));
          if Name_Raised then
             Outcome := CO.Raised_Outcome (SPC.Value (Exc_Name), SPC.Value (Exc_Message));
          end if;
@@ -680,9 +629,9 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
 
       declare
-         First_Token : constant String_Type := To_String_Type (Aclida.Containers.String_Vectors.Element (Argv, 1));
+         First_Token : constant Aclida.UTF_8.UTF_8_String := Aclida.Containers.String_Vectors.Element (Argv, 1);
       begin
-         if First_Token = To_String_Type ("--") then
+         if First_Token = "--" then
             return Clone_Argv;
          end if;
 
@@ -690,7 +639,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Provider_Count : constant Natural :=
               Natural (Shortcut_Provider_Vectors.Length (Root_Cmd.Shortcut_Providers));
             Winner_Tokens  : Shr.Token_Vector := Shr.Empty_Tokens;
-            Winner_Name    : String_Type := Empty_String;
+            Winner_Name    : Aclida.UTF_8_Storage.Stored_String;
             Found_Provider : Boolean := False;
          begin
             for I in 1 .. Provider_Count loop
@@ -699,18 +648,12 @@ package body Aclida.CLI.Commands.Root_Command is
                   Handle        : constant Shortcut_Provider_Handle :=
                     Shortcut_Provider_Vectors.Element (Root_Cmd.Shortcut_Providers, I);
                   Lookup        : Shr.Lookup_Result;
-                  Failing_Name  : String_Type := Empty_String;
+                  Failing_Name  : Aclida.UTF_8_Storage.Stored_String;
                   Lookup_Raised : Boolean := False;
                   Exc_Name      : SPC.Callback_Text;
                   Exc_Message   : SPC.Callback_Text;
                begin
-                  SPC.Try_Lookup
-                    (Handle.Ptr,
-                     Aclida.CLI.String_Type_Text.Message_Text_Of (First_Token),
-                     Lookup,
-                     Lookup_Raised,
-                     Exc_Name,
-                     Exc_Message);
+                  SPC.Try_Lookup (Handle.Ptr, First_Token, Lookup, Lookup_Raised, Exc_Name, Exc_Message);
                   if Lookup_Raised then
                      Outcome := CO.Raised_Outcome (SPC.Value (Exc_Name), SPC.Value (Exc_Message));
                      return Clone_Argv;
@@ -740,13 +683,12 @@ package body Aclida.CLI.Commands.Root_Command is
                         if Val.Error_Count (Validation_Errors) < Validation_Errors.Max_Errors then
                            Val.Add_Error
                              (Validation_Errors,
-                              Aclida.CLI.String_Type_Text.Message_Text_Of
-                                (To_String_Type ("shortcut expansion of '")
-                                 & First_Token
-                                 & To_String_Type ("' failed at provider ")
-                                 & Failing_Name
-                                 & To_String_Type (": ")
-                                 & To_String_Type (Aclida.Errors.Get_Message (Shr.Error (Lookup)))));
+                              "shortcut expansion of '"
+                              & First_Token
+                              & "' failed at provider "
+                              & Aclida.UTF_8_Storage.Value (Failing_Name)
+                              & ": "
+                              & Aclida.Errors.Get_Message (Shr.Error (Lookup)));
                         else
                            Val.Mark_Truncated (Validation_Errors);
                         end if;
@@ -774,8 +716,8 @@ package body Aclida.CLI.Commands.Root_Command is
                   Str_Vec.Append (Rewritten, Str_Vec.Element (Argv, K));
                end loop;
                Expanded := True;
-               Original_Token := First_Token;
-               Provider_Name := Winner_Name;
+               Original_Token := To_String_Type (First_Token);
+               Provider_Name := To_String_Type (Aclida.UTF_8_Storage.Value (Winner_Name));
                return Rewritten;
             end;
          end;
@@ -810,7 +752,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Emit_Diagnostic (D : Diag.Diagnostic) is
    begin
       if Diag."=" (Diag.Severity (D), Diag.Error) then
-         Current_Run.Last_Error := Rendered (Diag.Message (D));
+         Current_Run.Last_Error := Aclida.UTF_8_Storage.To_Stored (Rendered (Diag.Message (D)));
       end if;
       Term.Emit (Active_Stderr.all, Diag_Render.Render (Completed (D), Diagnostic_Width));
    end Emit_Diagnostic;
@@ -821,7 +763,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  run, if any, keeps its diagnostic and its exit code (see Run_With_Argv).
    --  Raised is the run's own flag (Run_With_Argv), passed down: no package
    --  state is written on the hook path (ADR-0042, P-CB).
-   procedure Report_Raised_Hook (Error_Msg : String_Type; Raised : access Boolean) is
+   procedure Report_Raised_Hook (Error_Msg : Aclida.UTF_8.UTF_8_String; Raised : access Boolean) is
    begin
       Emit_Diagnostic (Callback_Error_Diagnostic (Error_Msg));
       Raised.all := True;
@@ -842,7 +784,8 @@ package body Aclida.CLI.Commands.Root_Command is
       for K in 1 .. Diag.Length (Sorted) loop
          Diag.Replace_Element (Sorted, K, Completed (Diag.Element (Sorted, K)));
          if Diag."=" (Diag.Severity (Diag.Element (Sorted, K)), Diag.Error) then
-            Current_Run.Last_Error := Rendered (Diag.Message (Diag.Element (Sorted, K)));
+            Current_Run.Last_Error :=
+              Aclida.UTF_8_Storage.To_Stored (Rendered (Diag.Message (Diag.Element (Sorted, K))));
          end if;
       end loop;
       Diag.Sort_By_Position (Sorted);
@@ -981,12 +924,14 @@ package body Aclida.CLI.Commands.Root_Command is
    --  The recorded failure's text, then the later text after "; " (llr_1_cmd.22):
    --  the joining rule of the run's failure message, reused through a scratch
    --  execution context, so that no joining text or msgid is added here.
-   function Joined_Failure (Recorded : String_Type; Later : String_Type) return String_Type is
+   function Joined_Failure
+     (Recorded : Aclida.UTF_8.UTF_8_String; Later : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is
       Scratch : Ctx.Execution_Context := Ctx.Create_Context;
    begin
-      Ctx.Set_Error (Scratch, Aclida.CLI.String_Type_Text.Message_Text_Of (Recorded));
-      Ctx.Set_Error (Scratch, Aclida.CLI.String_Type_Text.Message_Text_Of (Later));
-      return To_String_Type (Ctx.Get_Error_Message (Scratch));
+      Ctx.Set_Error (Scratch, Recorded);
+      Ctx.Set_Error (Scratch, Later);
+      return Ctx.Get_Error_Message (Scratch);
    end Joined_Failure;
 
    --  The exit code of a hook rejection of the command Id: 78 (EX_CONFIG)
@@ -1010,9 +955,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  own message when it set one, else the generic point message
    --  (llr_3_hooks.4/.14).  An empty translation of the generic message falls
    --  back to its default text (llr_16_i18n.3), so the message is never empty.
-   procedure Emit_Hook_Rejection (Error_Msg : String_Type) is
+   procedure Emit_Hook_Rejection (Error_Msg : Aclida.UTF_8.UTF_8_String) is
    begin
-      Emit_Diagnostic (Diag.Error ("hook-error", Aclida.CLI.String_Type_Text.Message_Text_Of (Error_Msg)));
+      Emit_Diagnostic (Diag.Error ("hook-error", Error_Msg));
    end Emit_Hook_Rejection;
 
    --  The same, for the text a hook point returned.
@@ -3372,9 +3317,7 @@ package body Aclida.CLI.Commands.Root_Command is
                if Raised then
                   Ctx.Record_Failure
                     (Context,
-                     Aclida.CLI.String_Type_Text.Message_Text_Of
-                       (Shortcut_Provider_Raised_Message
-                          (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message)))),
+                     Shortcut_Provider_Raised_Message (SPC.Value (Exc_Name), SPC.Value (Exc_Message)),
                      Integer (Exit_Internal));
                   return;
                end if;
@@ -3382,9 +3325,7 @@ package body Aclida.CLI.Commands.Root_Command is
                if Raised then
                   Ctx.Record_Failure
                     (Context,
-                     Aclida.CLI.String_Type_Text.Message_Text_Of
-                       (Shortcut_Provider_Raised_Message
-                          (To_String_Type (SPC.Value (Exc_Name)), To_String_Type (SPC.Value (Exc_Message)))),
+                     Shortcut_Provider_Raised_Message (SPC.Value (Exc_Name), SPC.Value (Exc_Message)),
                      Integer (Exit_Internal));
                   return;
                end if;
@@ -4277,7 +4218,7 @@ package body Aclida.CLI.Commands.Root_Command is
                if Ctx.Has_Error (Dump_Context) then
                   --  A provider raised while the registry was serialized (llr_20_shell.60):
                   --  callback-error with exit 3. Nothing failed earlier in this run.
-                  Emit_Diagnostic (Callback_Error_Diagnostic (To_String_Type (Ctx.Get_Error_Message (Dump_Context))));
+                  Emit_Diagnostic (Callback_Error_Diagnostic (Ctx.Get_Error_Message (Dump_Context)));
                   Exit_Code_Out := Exit_Internal;
                else
                   Exit_Code_Out := Exit_Success;
@@ -4663,8 +4604,7 @@ package body Aclida.CLI.Commands.Root_Command is
                       & Quoted (Var_Name)
                       & To_String_Type (" is not valid"))));
       else
-         D :=
-           Diag.Error ("invalid-env-value", Aclida.CLI.String_Type_Text.Message_Text_Of (Conversion_Message (Outcome)));
+         D := Diag.Error ("invalid-env-value", Conversion_Message (Outcome));
          Add_Accepted_Highlights (D, Entity);
          Diag.Add_Highlight (D, Aclida.CLI.String_Type_Text.Message_Text_Of (Value), Diag.Highlight_Invalid);
          Diag.Add_Note
@@ -5859,11 +5799,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                               (Reg_Arg, Empty_String, Empty_String))
                                                        & To_String_Type (" is not valid"))));
                                        else
-                                          D :=
-                                            Diag.Error
-                                              ("invalid-value",
-                                               Aclida.CLI.String_Type_Text.Message_Text_Of
-                                                 (Conversion_Message (Outcome)));
+                                          D := Diag.Error ("invalid-value", Conversion_Message (Outcome));
                                        end if;
                                        Diag.Add_Span
                                          (D,
@@ -6055,10 +5991,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                            & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
                                            & To_String_Type (" is not valid"))));
                            else
-                              D :=
-                                Diag.Error
-                                  ("invalid-value",
-                                   Aclida.CLI.String_Type_Text.Message_Text_Of (Conversion_Message (Outcome)));
+                              D := Diag.Error ("invalid-value", Conversion_Message (Outcome));
                            end if;
                            Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                            Diag.Add_Span (D, Span_Of (Value_Loc));
@@ -6758,10 +6691,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                               & To_String_Type (" is not valid"))));
                               end;
                            else
-                              D :=
-                                Diag.Error
-                                  ("invalid-value",
-                                   Aclida.CLI.String_Type_Text.Message_Text_Of (Conversion_Message (Outcome)));
+                              D := Diag.Error ("invalid-value", Conversion_Message (Outcome));
                            end if;
                            Diag.Add_Note (D, Source_Note);
                            Append_Reserved (Diags, D, Reserve);
@@ -6826,7 +6756,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Diags          : in out Diag.Diagnostic_List;
       Limit          : Natural;
       Raised         : out Boolean;
-      Raised_Message : out String_Type;
+      Raised_Message : out Aclida.UTF_8_Storage.Stored_String;
       Rejected       : out Boolean)
    is
       use type Aclida.CLI.Value_Source.Value_Source;
@@ -6845,13 +6775,13 @@ package body Aclida.CLI.Commands.Root_Command is
          if Name_Raised then
             Raised := True;
             Raised_Message :=
-              Value_Provider_Raised_Message
-                (To_String_Type (VPC.Value (Exc_Name)), To_String_Type (VPC.Value (Exc_Message)));
+              Aclida.UTF_8_Storage.To_Stored
+                (Value_Provider_Raised_Message (VPC.Value (Exc_Name), VPC.Value (Exc_Message)));
          end if;
       end Read_Name;
    begin
       Raised := False;
-      Raised_Message := Empty_String;
+      Raised_Message := Aclida.UTF_8_Storage.To_Stored ("");
       Rejected := False;
 
       if Provider_Count = 0 then
@@ -6900,8 +6830,8 @@ package body Aclida.CLI.Commands.Root_Command is
                         if Lookup_Raised then
                            Raised := True;
                            Raised_Message :=
-                             Value_Provider_Raised_Message
-                               (To_String_Type (VPC.Value (Exc_Name)), To_String_Type (VPC.Value (Exc_Message)));
+                             Aclida.UTF_8_Storage.To_Stored
+                               (Value_Provider_Raised_Message (VPC.Value (Exc_Name), VPC.Value (Exc_Message)));
                            exit;
                         end if;
                         if VP.Is_Found (Result) then
@@ -7243,10 +7173,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                         & Quoted (Display_Name (Entity))
                                         & To_String_Type (" is not valid"))));
                         else
-                           D :=
-                             Diag.Error
-                               ("invalid-default",
-                                Aclida.CLI.String_Type_Text.Message_Text_Of (Conversion_Message (Outcome)));
+                           D := Diag.Error ("invalid-default", Conversion_Message (Outcome));
                         end if;
                         Diag.Add_Note
                           (D,
@@ -7732,7 +7659,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    type Run_Failure is record
       Kind     : Run_Failure_Kind := No_Failure;
-      Message  : String_Type := Empty_String;
+      Message  : Aclida.UTF_8_Storage.Stored_String;
       Sequence : Diag.Sequence_Number := 0;
    end record;
 
@@ -7866,9 +7793,9 @@ package body Aclida.CLI.Commands.Root_Command is
 
             when Pending_Entry  =>
                if Pending.Kind = Post_Parse_Hook_Rejected then
-                  Emit_Hook_Rejection (Pending.Message);
+                  Emit_Hook_Rejection (Aclida.UTF_8_Storage.Value (Pending.Message));
                else
-                  Report_Raised_Hook (Pending.Message, Hook_Raised);
+                  Report_Raised_Hook (Aclida.UTF_8_Storage.Value (Pending.Message), Hook_Raised);
                end if;
          end case;
       end loop;
@@ -7910,7 +7837,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  A value provider that raised while the arguments were bound (llr_20_shell.54).
       Provider_Raised   : Boolean := False;
       Provider_Rejected : Boolean := False;
-      Provider_Message  : String_Type := Empty_String;
+      Provider_Message  : Aclida.UTF_8_Storage.Stored_String;
       --  An oversized environment value bound to an entity (Q-U3-3, A3): the run stops after the
       --  usage diagnostic, with no provider or default substitution and no handler.
       Env_Rejected      : Boolean := False;
@@ -7945,7 +7872,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-HOOK-006)
       procedure Fire_Error_Hooks
         (Point         : Hks.Hook_Point_Name;
-         Error_Message : String_Type;
+         Error_Message : Aclida.UTF_8.UTF_8_String;
          Command_Id    : Cmd.Command_Id_Extended := Cmd.No_Command;
          Path          : Cmd.Command_Path := Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth))
       is
@@ -7968,7 +7895,7 @@ package body Aclida.CLI.Commands.Root_Command is
          else
             Ctx.Set_Command_Name (Hook_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
          end if;
-         Ctx.Set_Error (Hook_Context, Aclida.CLI.String_Type_Text.Message_Text_Of (Error_Message));
+         Ctx.Set_Error (Hook_Context, Error_Message);
          Hks.Execute_Hooks_At_Point
            (Hooks      => Root_Cmd.Engine.Hooks,
             Hook_Point => Point,
@@ -8276,8 +8203,7 @@ package body Aclida.CLI.Commands.Root_Command is
             end loop;
             Report_Raised_Hook
               (Shortcut_Provider_Raised_Message
-                 (To_String_Type (CO.Exception_Name_Of (Shortcut_Outcome)),
-                  To_String_Type (CO.Exception_Message_Of (Shortcut_Outcome))),
+                 (CO.Exception_Name_Of (Shortcut_Outcome), CO.Exception_Message_Of (Shortcut_Outcome)),
                Hook_Raised);
             return
               (if Val.Has_Errors (Shortcut_Errors) then Usage_Code (Root_Cmd, Root_Cmd.Root_Id) else Exit_Internal);
@@ -8820,7 +8746,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  defaults and the post-parse hooks do not run for it; a help or
                      --  version request is still handled (Step 7.5), and the stop follows it.
                      if Env_Rejected or else Provider_Rejected then
-                        Pending_Failure := (Env_Value_Rejected, Empty_String, Aclida.CLI.Recording.Take_Sequence);
+                        Pending_Failure :=
+                          (Env_Value_Rejected, Aclida.UTF_8_Storage.To_Stored (""), Aclida.CLI.Recording.Take_Sequence);
                      elsif Provider_Raised then
                         Pending_Failure :=
                           (Provider_Callback_Raised, Provider_Message, Aclida.CLI.Recording.Take_Sequence);
@@ -8851,12 +8778,12 @@ package body Aclida.CLI.Commands.Root_Command is
                            if Outcome = Hks.Outcome_Callback_Raised then
                               Pending_Failure :=
                                 (Post_Parse_Hook_Raised,
-                                 To_String_Type (Hks.Value (Error_Msg)),
+                                 Aclida.UTF_8_Storage.To_Stored (Hks.Value (Error_Msg)),
                                  Aclida.CLI.Recording.Take_Sequence);
                            elsif Outcome /= Hks.Outcome_Continue then
                               Pending_Failure :=
                                 (Post_Parse_Hook_Rejected,
-                                 To_String_Type (Hks.Value (Error_Msg)),
+                                 Aclida.UTF_8_Storage.To_Stored (Hks.Value (Error_Msg)),
                                  Aclida.CLI.Recording.Take_Sequence);
                            end if;
                         end;
@@ -8975,10 +8902,10 @@ package body Aclida.CLI.Commands.Root_Command is
                         when Provider_Callback_Raised =>
                            if Diag.Has_Errors (Diags) then
                               Emit_Diagnostics (Diags);
-                              Report_Raised_Hook (Pending_Failure.Message, Hook_Raised);
+                              Report_Raised_Hook (Aclida.UTF_8_Storage.Value (Pending_Failure.Message), Hook_Raised);
                               return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
                            end if;
-                           Report_Raised_Hook (Pending_Failure.Message, Hook_Raised);
+                           Report_Raised_Hook (Aclida.UTF_8_Storage.Value (Pending_Failure.Message), Hook_Raised);
                            return Exit_Internal;
 
                         when Post_Parse_Hook_Raised   =>
@@ -9004,14 +8931,15 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Emit_Each (Before);
                                  Report_Raised_Hook
                                    (Joined_Failure
-                                      (Rendered (Diag.Message (Diag.Element (Diags, 1))), Pending_Failure.Message),
+                                      (Rendered (Diag.Message (Diag.Element (Diags, 1))),
+                                       Aclida.UTF_8_Storage.Value (Pending_Failure.Message)),
                                     Hook_Raised);
                                  Emit_Diagnostics (After_First (Diags));
                                  Emit_Each (After);
                                  return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Concat (Before, Diags));
                               end;
                            end if;
-                           Report_Raised_Hook (Pending_Failure.Message, Hook_Raised);
+                           Report_Raised_Hook (Aclida.UTF_8_Storage.Value (Pending_Failure.Message), Hook_Raised);
                            return Exit_Internal;
 
                         when Post_Parse_Hook_Rejected =>
@@ -9030,13 +8958,14 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Emit_Each (Before);
                                  Emit_Hook_Rejection
                                    (Joined_Failure
-                                      (Rendered (Diag.Message (Diag.Element (Diags, 1))), Pending_Failure.Message));
+                                      (Rendered (Diag.Message (Diag.Element (Diags, 1))),
+                                       Aclida.UTF_8_Storage.Value (Pending_Failure.Message)));
                                  Emit_Diagnostics (After_First (Diags));
                                  Emit_Each (After);
                                  return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Concat (Before, Diags));
                               end;
                            end if;
-                           Emit_Hook_Rejection (Pending_Failure.Message);
+                           Emit_Hook_Rejection (Aclida.UTF_8_Storage.Value (Pending_Failure.Message));
                            return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
                      end case;
 
@@ -9666,7 +9595,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  before any diagnostic-driven return (ADR-0042, first
                      --  failure wins).
                      if Exec.Callback_Raised_Of (Exec_Result) then
-                        Report_Raised_Hook (To_String_Type (Exec.Callback_Message_Of (Exec_Result)), Hook_Raised);
+                        Report_Raised_Hook (Exec.Callback_Message_Of (Exec_Result), Hook_Raised);
                      end if;
 
                      --  On_Finalize hooks (FUNC-HOOK-006)
@@ -9823,10 +9752,7 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             Ada.Exceptions.Save_Occurrence (Original, E);
             begin
-               Emit_Diagnostic
-                 (Diag.Error
-                    ("internal-error",
-                     Aclida.CLI.String_Type_Text.Message_Text_Of (Exception_Identity_Text (Original))));
+               Emit_Diagnostic (Diag.Error ("internal-error", Exception_Identity_Text (Original)));
             exception
                when others =>
                   null;
@@ -9879,11 +9805,9 @@ package body Aclida.CLI.Commands.Root_Command is
                --  where a raised handler or middleware is already recorded (ADR-0042,
                --  layer 4). Here the hooks see the run's exit code and its last
                --  error, the one reported on stderr.
-               if Length (Current_Run.Last_Error) > 0 then
+               if Aclida.UTF_8_Storage.Length (Current_Run.Last_Error) > 0 then
                   Ctx.Record_Failure
-                    (Fin_Context,
-                     Aclida.CLI.String_Type_Text.Message_Text_Of (Current_Run.Last_Error),
-                     Integer (Run_Outcome));
+                    (Fin_Context, Aclida.UTF_8_Storage.Value (Current_Run.Last_Error), Integer (Run_Outcome));
                end if;
                Ctx.Set_Exit_Code (Fin_Context, Integer (Run_Outcome));
                Hks.Execute_Hooks_At_Point
@@ -9924,10 +9848,7 @@ package body Aclida.CLI.Commands.Root_Command is
                --  dropped and the ORIGINAL still wins (RRD2-F2).
                begin
                   Emit_Diagnostic
-                    (Diag.Error
-                       ("internal-error",
-                        "On_Finalize hook failed: "
-                        & Aclida.CLI.String_Type_Text.Message_Text_Of (Exception_Identity_Text (F))));
+                    (Diag.Error ("internal-error", "On_Finalize hook failed: " & Exception_Identity_Text (F)));
                exception
                   when others =>
                      null;
@@ -9974,7 +9895,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Finalized       => False,
             Skip_Finalize   => False,
             Finalize_Cmd_Id => Cmd.No_Command,
-            Last_Error      => Empty_String,
+            Last_Error      => Aclida.UTF_8_Storage.To_Stored (""),
             Argv            => Diag.String_Lists.Empty_Vector,
             Path            => Diag.String_Lists.Empty_Vector);
          begin
@@ -11009,10 +10930,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  exit 3; a handler-run dump keeps the handler error with exit 3.
          Ctx.Record_Failure
            (Context,
-            Aclida.CLI.String_Type_Text.Message_Text_Of
-              (Dump_Provider_Raised_Message
-                 (To_String_Type (CO.Exception_Name_Of (Dump_Outcome)),
-                  To_String_Type (CO.Exception_Message_Of (Dump_Outcome)))),
+            Dump_Provider_Raised_Message (CO.Exception_Name_Of (Dump_Outcome), CO.Exception_Message_Of (Dump_Outcome)),
             Integer (Exit_Internal));
          return;
       end if;
@@ -11122,11 +11040,11 @@ package body Aclida.CLI.Commands.Root_Command is
       Call_Message : SPC.Callback_Text;
 
       procedure Refuse (Exception_Name : SPC.Callback_Text; Exception_Message : SPC.Callback_Text) is
-         Name    : constant String_Type := To_String_Type (SPC.Value (Exception_Name));
-         Message : constant String_Type := To_String_Type (SPC.Value (Exception_Message));
       begin
          Result :=
-           Shr.Make_Failure (Aclida.CLI.String_Type_Text.Make_Error (Shortcut_Provider_Raised_Message (Name, Message)));
+           Shr.Make_Failure
+             (Aclida.Errors.Make_Error
+                (Shortcut_Provider_Raised_Message (SPC.Value (Exception_Name), SPC.Value (Exception_Message))));
          Outcome := CO.Raised_Outcome (SPC.Value (Exception_Name), SPC.Value (Exception_Message));
       end Refuse;
 
@@ -11149,42 +11067,42 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-SHELL-011-C)
       for I in 1 .. Shr.Length (Incoming) loop
          declare
-            Tok : constant String_Type := To_String_Type (Shr.Token (Incoming, I));
+            Tok : constant Aclida.UTF_8.UTF_8_String := Shr.Token (Incoming, I);
          begin
             --  (a) direct subcommand names + (b) subcommand aliases
             for S in 1 .. Sub_Count loop
                declare
                   Sub_Id      : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (Root_Cmd_Val, S);
                   Sub_Cmd_Val : constant Cmd.Command := Cmd.Get_Command (Self.Registry, Sub_Id);
-                  Sub_Name    : constant String_Type := To_String_Type (Cmd.Get_Name (Sub_Cmd_Val));
+                  Sub_Name    : constant Aclida.UTF_8.UTF_8_String := Cmd.Get_Name (Sub_Cmd_Val);
                   Alias_Cnt   : constant Natural := Cmd.Alias_Count (Sub_Cmd_Val);
                begin
                   if Sub_Name = Tok then
                      Result :=
                        Shr.Make_Failure
-                         (Aclida.CLI.String_Type_Text.Make_Error
-                            (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
+                         (Aclida.Errors.Make_Error
+                            ("Register_Shortcut_Provider: shortcut token '"
                              & Tok
-                             & To_String_Type ("' collides with subcommand '")
+                             & "' collides with subcommand '"
                              & Sub_Name
-                             & To_String_Type ("' on root")));
+                             & "' on root"));
                      return;
                   end if;
                   for A in 1 .. Alias_Cnt loop
                      declare
-                        Alias : constant String_Type := To_String_Type (Cmd.Get_Alias (Sub_Cmd_Val, A));
+                        Alias : constant Aclida.UTF_8.UTF_8_String := Cmd.Get_Alias (Sub_Cmd_Val, A);
                      begin
                         if Alias = Tok then
                            Result :=
                              Shr.Make_Failure
-                               (Aclida.CLI.String_Type_Text.Make_Error
-                                  (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
+                               (Aclida.Errors.Make_Error
+                                  ("Register_Shortcut_Provider: shortcut token '"
                                    & Tok
-                                   & To_String_Type ("' collides with alias '")
+                                   & "' collides with alias '"
                                    & Alias
-                                   & To_String_Type ("' of subcommand '")
+                                   & "' of subcommand '"
                                    & Sub_Name
-                                   & To_String_Type ("'")));
+                                   & "'"));
                            return;
                         end if;
                      end;
@@ -11197,12 +11115,12 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Existing_Handle    : constant Shortcut_Provider_Handle :=
                     Shortcut_Provider_Vectors.Element (Self.Shortcut_Providers, P);
-                  Existing_Name      : String_Type := Empty_String;
+                  Existing_Name      : Aclida.UTF_8_Storage.Stored_String;
                   Existing_Name_Text : SPC.Callback_Text;
                   Existing_Entries   : Shr.Entries := Shr.Empty_Entries;
                begin
                   SPC.Try_Name (Existing_Handle.Ptr, Existing_Name_Text, Call_Raised, Call_Name, Call_Message);
-                  Existing_Name := To_String_Type (SPC.Value (Existing_Name_Text));
+                  Existing_Name := Aclida.UTF_8_Storage.To_Stored (SPC.Value (Existing_Name_Text));
                   if Call_Raised then
                      Refuse (Call_Name, Call_Message);
                      return;
@@ -11213,15 +11131,15 @@ package body Aclida.CLI.Commands.Root_Command is
                      return;
                   end if;
                   for J in 1 .. Shr.Length (Existing_Entries) loop
-                     if To_String_Type (Shr.Token (Existing_Entries, J)) = Tok then
+                     if Shr.Token (Existing_Entries, J) = Tok then
                         Result :=
                           Shr.Make_Failure
-                            (Aclida.CLI.String_Type_Text.Make_Error
-                               (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
+                            (Aclida.Errors.Make_Error
+                               ("Register_Shortcut_Provider: shortcut token '"
                                 & Tok
-                                & To_String_Type ("' already registered by provider '")
-                                & Existing_Name
-                                & To_String_Type ("'")));
+                                & "' already registered by provider '"
+                                & Aclida.UTF_8_Storage.Value (Existing_Name)
+                                & "'"));
                         return;
                      end if;
                   end loop;
