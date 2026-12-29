@@ -652,3 +652,36 @@ périmètre U5e), commit dédié.
   version et textes détectés en UTF-8 réparé, Value_Outcome). rc=0 23:51:34, cli 3407 ; e2e, check-client,
   check-spark-mode 0. Metadata_Maps : avant, 51e clé → erreur d'exécution (Pre interne d'Insert) ; maintenant illimité
   → soumis à l'évaluation aveugle de la revue. Revues Terra 6.1 ×2 en vol (root_command ; shells+tests+exemples).
+- R1 revue shells+tests e5f36a3d (archivé) : SHIPS 53/53 ; P2 aclida_shell_backend_tests.adb:2194 : comparer Value_Of à la séquence littérale complète EF BF BD 78 EF BF BD (à joindre au prochain packet R).
+- R1 revue root_command 086a987f (archivé) : DO NOT SHIP — P1 root_command.adb:2613 Metadata_Position Count + 1 à Natural'Last ; P3 commentaire Get_Metadata ; 51e clé acceptée jugée correcte (fix d'une erreur d'exécution latente) → consensus O-U5e-12 (au rapport). REFUS R1 = 1. Fix Sonnet en vol (+ P2 test Env_Binding).
+- O-U5e-12 : Set_Metadata sans limite de 50 clés (avant : erreur d'exécution à la 51e) ; revue Terra 086a987f + orchestrateur ; au rapport (changement observable).
+- R1 fix (Sonnet 66ea78b2, archivé) : 0609ec7a (Metadata_Position Natural, 0 = au-delà), a3e996e6 (doc), 5d691f77 (test octets complets) ; rc=0 00:51:36, cli 3409, e2e 0. Terra r2 R1 eb6439d4 + R2 Sonnet en vol.
+- R1 r2 eb6439d4 (archivé) : DO NOT SHIP — P1 root_command.adb:2632 : Set_Metadata d'une clé NOUVELLE quand le vecteur
+  est plein (Length = Last_Count) → précondition d'Append/Insert violée (erreur d'exécution atteignable ; aucune borne
+  publique). Recherche de position OK. REFUS R1 = 2.
+
+## Position Q-U5e-R1 (capacité des collections alimentées par l'appelant, écrite AVANT l'avis Astra)
+Probablement un motif GÉNÉRAL (Add_Author, Add_See_Also, Add_File, Add_Custom_Section… et d'autres vecteurs de
+Root_Command), déjà présent sur main (table bornée à 50 sans Pre). Précédents à vérifier : Q-U5d-P4-2 (contrat de
+capacité / exception à l'AoRTE), Error_Log tronqué (U5b A-U5b-48), A-P-Repr. Options : (a) Pre publique de capacité
+(nécessite un lecteur public de compte → entité nouvelle → humain) ; (b) résultat d'échec / troncature documentée
+(changement de contrat → humain) ; (c) structure sans plafond d'index (liste chaînée : pas SPARK-friendly, mémoire) ;
+(d) borne de représentabilité A-P-Repr si le compte est déjà exposé. Préférence : aligner sur le précédent U5d/U5b
+choisi par l'humain, appliqué à toute la famille R1 d'un coup ; question humaine.
+- Avis Astra 9c07932b (Q-U5e-R1, aveugle, lu APRÈS ma position) — archivé : humain requis ; précédent exact
+  Execution_Context.Set_Metadata (utf8-u5b/questions.md:1128, context.ads:743-744 : compteur public + Pre de capacité
+  admettant le remplacement) ; famille : Register_Value_Provider :400, Register_Shortcut_Provider :515,
+  Add_Environment_Variable :884, Add_Constraint :1085, Add_Author :1540, priorités :2043/:2048, faits du man :2947,
+  Add_Subcommand :1171 ; Shortcuts.Append ×2 ; serialization :542-600, :656. Recommandation : Set_Metadata dans U5e,
+  famille suivie à part (décision humaine). Accord avec ma position (sauf périmètre : moi famille entière ou précédent).
+  Q-U5e-17 envoyée (A recommandée).
+- R2 (Sonnet 493c06bb, archivé) : a08238b0 (source), de8caf01 (format), acfbe8a0 (tests), 15c69117 (exemples), 98941352
+  (docgen, règle 46), ddc9665b, 2a9366c8 (tests, sonde), ce317be5 (sortie help_demo). rc=0 02:15, cli 3413 ; e2e,
+  check-client, sondes, check-spark-mode 0. Option_Field_Spec privé + Field_Of/Placement_Of/Separator_Of/
+  Make_Option_Field_Spec (A-U5e-7.2). Point : aide écrite en Stream_IO (octets bruts) au lieu de Text_IO → à juger en
+  revue. root_command restant : .ads Callback_Error_Diagnostic, Bind_Shortcuts out ; .adb 701 textes.
+- Revues R2 ×2 en vol (source ; tests/exemples).
+- R2 revue source c9719425 (archivé) : SHIPS 4/4 ; Stream_IO = TEST seulement (écriture du fichier d'aide de test), production via Aclida.Terminal inchangée.
+- R2 revue tests 8d3463c5 (archivé) : incomplète (26/44) ; P2 WCEM=8 non vérifié (help_encoding_tests:161), P2 Unbounded en test (help_topic_tests:891) → fix Haiku de7c4772 ; 18 paires restantes → Terra fabeaf6f.
+- R2 revue 18 paires fabeaf6f (archivé) : SHIPS 18/18 ; P2 covers none → llr_12_help.1/.10 et P2 sortie help_demo changée → ajoutés au fix Haiku de7c4772 ; P2 Unbounded PRÉEXISTANT dans 4 tests (help_configuration, facade, layout, pipeline) → backlog U5f (rapport). R2 : source SHIPS, tests SHIPS (après fix).
+- R2 fix (Haiku de7c4772, archivé) : 4be344e5 (WCEM=8 vérifié via Wide_Wide_Text_IO + relecture des octets), ce9f381d (sans Unbounded), cc7a2da4 (covers llr_12_help.1/.10, .8/.24), c41d2445 (help_demo inchangé) ; rc=0 02:45:28, e2e 0. Revue r2 rapide + R3 lancés.

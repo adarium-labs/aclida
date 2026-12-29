@@ -167,3 +167,7 @@ réparé. llr_20_shell.49 n'exige pas les octets bruts (seul un test). Envoyée 
 rendent UTF_8_String RÉPARÉ (U+FFFD) ; Make_Env_Binding prend `Value : UTF_8_String` ;
 Test_Detect_Live_Version_Raw_Octets_Kept inversé (attend « 5.2� », renommé) ; même commit de correction que A-U5e-15 ;
 au rapport.
+
+## Q-U5e-17 (orchestrateur, 2026-12-29) — capacité de Set_Metadata (et famille)
+A : Metadata_Count public + Pre (précédent U5b) dans U5e, famille → KI dédié ; B : toute la famille dans U5e ;
+C : exception AoRTE documentée. Accord Astra 9c07932b sur A. Envoyée.
