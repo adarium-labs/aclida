@@ -802,3 +802,8 @@ Après R-CAP : run VPS complet ; puis Z (closing). Bind_Shortcuts (A-U5e-18) : c
   `String_Type_Array` (validation-effect_interface/concrete_effects), `String_Type_Info` (constrained-strings.adb).
 - Lancés en parallèle (2 vivants) : revue Terra 6.1 high de Bind_Shortcuts (1430c874..3f9880c9) ; inventaire
   R-CAP-A à HEAD (lecture seule) pour le packet A.
+- (parent 2026-12-29, consigne 47) Objectif U5e : libs/cli/src SANS AUCUNE dépendance à anystrings (U7 ne retire
+  plus que les manifestes). Sous-lot dédié « AS » après R-CAP, avant Z : tout `with String_Types` mort ou remplaçable
+  par Aclida.UTF_8 / libs/common → retiré. Renommage d'identifiants PUBLICS hérités (String_Type_Array…) = API →
+  question humaine GROUPÉE via le parent. Irréductible avant U7 → justification au rapport. Inventaire ajouté à
+  l'agent b599b236 (section ANYSTRINGS).
