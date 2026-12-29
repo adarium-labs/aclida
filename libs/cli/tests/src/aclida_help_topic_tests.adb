@@ -16,7 +16,6 @@ with Aclida.CLI.Native_Vectors;
 with Aclida_Registry_Test_Support;
 with Ada.Assertions;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 
@@ -886,12 +885,9 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.6
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Topic_App;
-      Text : Ada.Strings.Unbounded.Unbounded_String;
+      Text : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (R);
    begin
-      Text := Ada.Strings.Unbounded.To_Unbounded_String ((Root.Generate_Help (R)));
-      Assert
-        (Contains (Ada.Strings.Unbounded.To_String (Text), "Topics:"),
-         "Rendered help must contain the 'Topics:' section heading when topics exist");
+      Assert (Contains (Text, "Topics:"), "Rendered help must contain the 'Topics:' section heading when topics exist");
    end Test_Render_Topics_Heading;
 
    procedure Test_Render_Topics_Listed_Separately_After_Commands (T : in out AUnit.Test_Cases.Test_Case'Class) is
