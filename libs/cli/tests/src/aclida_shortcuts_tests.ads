@@ -105,6 +105,14 @@ package Aclida_Shortcuts_Tests is
    --  Static.Add duplicate replacement (polish)
    procedure Test_Static_Add_Replaces_Duplicate (T : in out Shortcuts_Test);
 
+   --  Capacity of the provider entries (Max_Shortcut_Entries)
+   procedure Test_Entries_Append_Capacity (T : in out Shortcuts_Test);
+   procedure Test_Minimal_Provider_Entries_Capacity (T : in out Shortcuts_Test);
+   procedure Test_Static_Provider_Entries_Capacity (T : in out Shortcuts_Test);
+   procedure Test_File_Provider_Entries_Capacity (T : in out Shortcuts_Test);
+   procedure Test_File_Add_Rollback_At_Full (T : in out Shortcuts_Test);
+   procedure Test_Builtin_Add_At_Full_Provider (T : in out Shortcuts_Test);
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
 end Aclida_Shortcuts_Tests;

@@ -1444,6 +1444,311 @@ package body Aclida_Shortcuts_Tests is
       end;
    end Test_Builtin_Add_Remove_Target_Last_Provider;
 
+   ---------------------------------------------------------------------------
+   --  Capacity of the entries of a provider (Max_Shortcut_Entries)
+   ---------------------------------------------------------------------------
+
+   E_Acute_Octets : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#A9#);
+
+   --  The last token of a full collection is the non-ASCII one.
+   Non_ASCII_Token : constant Aclida.UTF_8.UTF_8_String := "caf" & E_Acute_Octets;
+
+   function Fill_Token (I : Positive) return Aclida.UTF_8.UTF_8_String
+   is (if I = SC.Max_Shortcut_Entries
+       then Non_ASCII_Token
+       else "t" & Ada.Strings.Fixed.Trim (Natural'Image (I), Ada.Strings.Left));
+
+   function One_Token_Expansion (Word : String) return SC.Token_Vector is
+      Result : SC.Token_Vector := SC.Empty_Tokens;
+   begin
+      SC.Append (Result, Word);
+      return Result;
+   end One_Token_Expansion;
+
+   --  Fills a collection with Max_Shortcut_Entries pairs through the public Append.
+   procedure Fill_Entries (E : in out SC.Entries) is
+   begin
+      for I in 1 .. SC.Max_Shortcut_Entries loop
+         SC.Append (E, Fill_Token (I), One_Token_Expansion ("first"));
+      end loop;
+   end Fill_Entries;
+
+   --  A user-defined provider that redefines neither List nor Shortcut_Count: it uses the version of
+   --  Shortcut_Count computed from List.  Add_Calls counts the calls of Add.
+   Minimal_Add_Calls : Natural := 0;
+
+   type Minimal_Provider is new SC.Shortcut_Provider with record
+      Items : SC.Entries := SC.Empty_Entries;
+   end record;
+
+   overriding
+   function Name (Self : Minimal_Provider) return Aclida.UTF_8.UTF_8_String;
+
+   overriding
+   function Lookup (Self : Minimal_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result;
+
+   overriding
+   function List (Self : Minimal_Provider) return SC.Entries;
+
+   overriding
+   procedure Add
+     (Self      : in out Minimal_Provider;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type);
+
+   overriding
+   procedure Remove (Self : in out Minimal_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
+
+   overriding
+   function Name (Self : Minimal_Provider) return Aclida.UTF_8.UTF_8_String is
+      pragma Unreferenced (Self);
+   begin
+      return "minimal";
+   end Name;
+
+   overriding
+   function Lookup (Self : Minimal_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
+   begin
+      for I in 1 .. SC.Length (Self.Items) loop
+         if SC.Token (Self.Items, I) = Token then
+            return SC.Make_Found (SC.Expansion (Self.Items, I));
+         end if;
+      end loop;
+      return SC.Make_Absent;
+   end Lookup;
+
+   overriding
+   function List (Self : Minimal_Provider) return SC.Entries
+   is (Self.Items);
+
+   overriding
+   procedure Add
+     (Self      : in out Minimal_Provider;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type)
+   is
+      Old     : constant SC.Entries := Self.Items;
+      Present : Boolean := False;
+   begin
+      Minimal_Add_Calls := Minimal_Add_Calls + 1;
+      for I in 1 .. SC.Length (Old) loop
+         Present := Present or else SC.Token (Old, I) = Token;
+      end loop;
+      if Present then
+         Self.Items := SC.Empty_Entries;
+         for I in 1 .. SC.Length (Old) loop
+            if SC.Token (Old, I) /= Token then
+               SC.Append (Self.Items, SC.Token (Old, I), SC.Expansion (Old, I));
+            end if;
+         end loop;
+      end if;
+      SC.Append (Self.Items, Token, Expansion);
+      Result := SC.Make_Success;
+   end Add;
+
+   overriding
+   procedure Remove (Self : in out Minimal_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type) is
+      pragma Unreferenced (Self, Token);
+   begin
+      Result := SC.Make_Failure (Errs.Make_Error ("minimal: Remove not supported"));
+   end Remove;
+
+   function Fill_Load (Path : Aclida.UTF_8.UTF_8_String; Result : out SC.Entries) return SC.Result_Type is
+      pragma Unreferenced (Path);
+   begin
+      Result := SC.Empty_Entries;
+      Fill_Entries (Result);
+      return SC.Make_Success;
+   end Fill_Load;
+
+   function First_Word (P : SC.Shortcut_Provider'Class; Token : String) return String is
+      Look : constant SC.Lookup_Result := P.Lookup (Token);
+   begin
+      Assert (SC.Is_Found (Look), "The token " & Token & " is held");
+      return SC.Element (SC.Tokens (Look), 1);
+   end First_Word;
+
+   --  A provider holding Max_Shortcut_Entries pairs (the last token is non-ASCII): replacing a held token is
+   --  accepted and changes no count; a new token is refused by the Pre'Class of Add.
+   procedure Check_Full_Provider (P : in out SC.Shortcut_Provider'Class; Label : String) is
+
+      New_Token : constant String := "brand-new";
+      Result    : SC.Result_Type;
+      Refused   : Boolean := False;
+   begin
+      Assert (P.Shortcut_Count = SC.Max_Shortcut_Entries, Label & ": the provider is full");
+      Assert (P.Shortcut_Count (Fill_Token (1)) = 1, Label & ": the first token is held");
+      Assert (P.Shortcut_Count (Non_ASCII_Token) = 1, Label & ": the non-ASCII token is held");
+      Assert (P.Shortcut_Count (New_Token) = 0, Label & ": the new token is not held");
+      Assert (P.Shortcut_Count ("T1") = 0, Label & ": the token match is case-sensitive");
+
+      P.Add (Fill_Token (1), One_Token_Expansion ("second"), Result);
+      Assert (SC.Is_Success (Result), Label & ": replacing a held token at full is accepted");
+      Assert (P.Shortcut_Count = SC.Max_Shortcut_Entries, Label & ": the count is unchanged by the replacement");
+      Assert (First_Word (P, Fill_Token (1)) = "second", Label & ": the new expansion is read back");
+
+      P.Add (Non_ASCII_Token, One_Token_Expansion ("accent"), Result);
+      Assert (SC.Is_Success (Result), Label & ": replacing the non-ASCII token at full is accepted");
+      Assert (P.Shortcut_Count = SC.Max_Shortcut_Entries, Label & ": the count is unchanged by the second replacement");
+      Assert (First_Word (P, Non_ASCII_Token) = "accent", Label & ": the non-ASCII expansion is read back");
+
+      --  The Pre'Class condition is false before the call and the count is unchanged after the refusal.
+      Assert
+        (not (P.Shortcut_Count (New_Token) = 1 or else P.Shortcut_Count < SC.Max_Shortcut_Entries),
+         Label & ": the capacity condition is false before the refused call");
+      begin
+         P.Add (New_Token, One_Token_Expansion ("never"), Result);
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Refused := True;
+      end;
+      Assert (Refused, Label & ": a new token at full must fail the precondition");
+      Assert (P.Shortcut_Count = SC.Max_Shortcut_Entries, Label & ": the count is unchanged after the refusal");
+      Assert (P.Shortcut_Count (New_Token) = 0, Label & ": the refused token is still absent");
+   end Check_Full_Provider;
+
+   procedure Test_Minimal_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
+      --@covers none: the capacity of the provider entries has no requirement (proposed: llr_20_shell clause: a
+      --  provider holds at most Max_Shortcut_Entries pairs; Add at that count accepts only a token already held,
+      --  whose pair it replaces; Shortcut_Count (P) is the number of pairs and Shortcut_Count (P, T) is 1 when T is
+      --  held, else 0; see the U5e R-CAP-C report)
+      pragma Unreferenced (T);
+      P : Minimal_Provider;
+   begin
+      Assert (P.Shortcut_Count = 0, "An empty minimal provider holds no pair");
+      Assert (P.Shortcut_Count ("t1") = 0, "An empty minimal provider holds no token");
+      Fill_Entries (P.Items);
+      Check_Full_Provider (P, "minimal");
+   end Test_Minimal_Provider_Entries_Capacity;
+
+   procedure Test_Static_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
+      --@covers none: the capacity of the provider entries has no requirement (proposed: llr_20_shell clause, see
+      --  Test_Minimal_Provider_Entries_Capacity)
+      pragma Unreferenced (T);
+      P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Result : SC.Result_Type;
+   begin
+      for I in 1 .. SC.Max_Shortcut_Entries loop
+         SC.Shortcut_Provider'Class (P).Add (Fill_Token (I), One_Token_Expansion ("first"), Result);
+         Assert (SC.Is_Success (Result), "Adding a token below the bound succeeds");
+      end loop;
+      Check_Full_Provider (P, "static");
+   end Test_Static_Provider_Entries_Capacity;
+
+   procedure Test_File_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
+      --@covers none: the capacity of the provider entries has no requirement (proposed: llr_20_shell clause, see
+      --  Test_Minimal_Provider_Entries_Capacity)
+      pragma Unreferenced (T);
+      Before : Natural;
+      P      : SC.File_Shortcut_Provider :=
+        SC.Create (Path => "config/shortcuts.toml", Load => Fill_Load'Access, Save => Test_Save'Access);
+   begin
+      Save_Should_Fail := False;
+      Before := Save_Call_Count;
+      Check_Full_Provider (P, "file");
+      --  Two replacements saved, the refusal saved nothing.
+      Assert (Save_Call_Count = Before + 2, "Only the two accepted replacements reach Save");
+   end Test_File_Provider_Entries_Capacity;
+
+   procedure Test_File_Add_Rollback_At_Full (T : in out Shortcuts_Test) is
+      --@covers none: the capacity of the provider entries has no requirement (proposed: llr_20_shell clause, see
+      --  Test_Minimal_Provider_Entries_Capacity)
+      pragma Unreferenced (T);
+      P      : SC.File_Shortcut_Provider :=
+        SC.Create (Path => "config/shortcuts.toml", Load => Fill_Load'Access, Save => Test_Save'Access);
+      Result : SC.Result_Type;
+   begin
+      Save_Should_Fail := True;
+      SC.Shortcut_Provider'Class (P).Add (Fill_Token (1), One_Token_Expansion ("second"), Result);
+      Save_Should_Fail := False;
+      Assert (SC.Is_Failure (Result), "A Save failure at full is propagated");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = SC.Max_Shortcut_Entries, "The count is restored");
+      Assert (First_Word (P, Fill_Token (1)) = "first", "The replaced expansion is restored");
+   end Test_File_Add_Rollback_At_Full;
+
+   procedure Test_Entries_Append_Capacity (T : in out Shortcuts_Test) is
+      --@covers none: the capacity of the provider entries has no requirement (proposed: llr_20_shell clause, see
+      --  Test_Minimal_Provider_Entries_Capacity)
+      pragma Unreferenced (T);
+      E       : SC.Entries := SC.Empty_Entries;
+      Refused : Boolean := False;
+   begin
+      for I in 1 .. SC.Max_Shortcut_Entries - 1 loop
+         SC.Append (E, Fill_Token (I), One_Token_Expansion ("first"));
+         Assert (SC.Length (E) = I, "Each append adds exactly one pair");
+      end loop;
+      SC.Append (E, Non_ASCII_Token, One_Token_Expansion ("first"));
+      Assert (SC.Length (E) = SC.Max_Shortcut_Entries, "The collection is full after the last allowed append");
+      Assert (SC.Token (E, SC.Max_Shortcut_Entries) = Non_ASCII_Token, "The non-ASCII token is stored byte for byte");
+      begin
+         SC.Append (E, "one too many", One_Token_Expansion ("first"));
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Refused := True;
+      end;
+      Assert (Refused, "An append past Max_Shortcut_Entries must fail the precondition");
+      Assert (SC.Length (E) = SC.Max_Shortcut_Entries, "The length is unchanged after refusal");
+   end Test_Entries_Append_Capacity;
+
+   --  Runs the line and returns what it wrote on stdout and on stderr.
+   procedure Run_Capture
+     (App      : Root.Root_Command_Access;
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
+      Out_Text : out String_Type;
+      Err_Text : out String_Type;
+      Code     : out Root.Exit_Code)
+   is
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+   begin
+      Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
+      Out_Text := +To_UTF_8 (Term.Captured (Out_Sink));
+      Err_Text := +To_UTF_8 (Term.Captured (Err_Sink));
+   end Run_Capture;
+
+   procedure Test_Builtin_Add_At_Full_Provider (T : in out Shortcuts_Test) is
+      --@covers none: the refusal of the built-in shortcut add at a full provider has no requirement (proposed:
+      --  llr_20_shell clause: shortcut add of a token the provider does not hold, at Max_Shortcut_Entries pairs,
+      --  reports the shortcut-error diagnostic with the note "the shortcut provider is full", exits 1 and does not
+      --  call Add; see the U5e R-CAP-C report)
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      P        : aliased Minimal_Provider;
+      Out_Text : String_Type;
+      Err_Text : String_Type;
+      Code     : Root.Exit_Code;
+   begin
+      Fill_Entries (P.Items);
+      Root.Enable_Shortcuts (R);
+      Root.Register_Builtin_Shortcut_Command (R, P'Unchecked_Access);
+      Assert (P.Shortcut_Count = SC.Max_Shortcut_Entries, "The provider is full before the run");
+      Assert (P.Shortcut_Count ("brand-new") = 0, "The new token is absent before the run");
+
+      Minimal_Add_Calls := 0;
+      Run_Capture (R, Line ("shortcut", "add", "brand-new", "word"), Out_Text, Err_Text, Code);
+      Assert (Code = 1, "A new token at a full provider exits 1");
+      Assert (Length (Out_Text) = 0, "The refusal writes nothing on stdout");
+      Assert
+        (Ada.Strings.Fixed.Index (To_UTF_8 (Err_Text), "cannot add the shortcut 'brand-new'") > 0,
+         "The diagnostic names the shortcut");
+      Assert
+        (Ada.Strings.Fixed.Index (To_UTF_8 (Err_Text), "the shortcut provider is full") > 0,
+         "The note says the provider is full");
+      Assert (Minimal_Add_Calls = 0, "The refusal does not call Add");
+      Assert (P.Shortcut_Count = SC.Max_Shortcut_Entries, "The count is unchanged after the refusal");
+      Assert (P.Shortcut_Count ("brand-new") = 0, "The refused token is still absent");
+
+      Minimal_Add_Calls := 0;
+      Run_Capture (R, Line ("shortcut", "add", Fill_Token (1), "replaced"), Out_Text, Err_Text, Code);
+      Assert (Code = Root.Exit_Success, "Replacing a held token at a full provider exits 0");
+      Assert (Length (Err_Text) = 0, "The replacement writes nothing on stderr");
+      Assert (Minimal_Add_Calls = 1, "The replacement calls Add once");
+      Assert (P.Shortcut_Count = SC.Max_Shortcut_Entries, "The count is unchanged after the replacement");
+      Assert (First_Word (P, Fill_Token (1)) = "replaced", "The expansion is replaced");
+   end Test_Builtin_Add_At_Full_Provider;
+
    procedure Test_Builtin_Provider_Retargeted_After_Run (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
@@ -1676,6 +1981,16 @@ package body Aclida_Shortcuts_Tests is
 
       --  Static.Add duplicate replacement (polish)
       S.Add_Test (Caller.Create ("Test_Static_Add_Replaces_Duplicate", Test_Static_Add_Replaces_Duplicate'Access));
+
+      --  Capacity of the provider entries (Max_Shortcut_Entries)
+      S.Add_Test (Caller.Create ("Test_Entries_Append_Capacity", Test_Entries_Append_Capacity'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Minimal_Provider_Entries_Capacity", Test_Minimal_Provider_Entries_Capacity'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Static_Provider_Entries_Capacity", Test_Static_Provider_Entries_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_File_Provider_Entries_Capacity", Test_File_Provider_Entries_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_File_Add_Rollback_At_Full", Test_File_Add_Rollback_At_Full'Access));
+      S.Add_Test (Caller.Create ("Test_Builtin_Add_At_Full_Provider", Test_Builtin_Add_At_Full_Provider'Access));
 
       return S;
    end Suite;
