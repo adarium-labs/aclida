@@ -1076,3 +1076,11 @@ Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
   via instanciations de test). STOP point 2 Add_Alias_For : appelant Register_Catalog_Aliases
   (completion-shells-arguments.ads:67, .adb:18-32, fichiers INTERDITS du périmètre) boucle sur Shell_Enums.Add_Alias_For
   (instanciation publique, table de 64 remplissable par un client) sans Pre → Q-U5e-29 (périmètre = humain).
+- E1 revue Terra 70f87177 (archivé) : SHIPS ; Post conformes aux 6 corps, Validator_Count = vecteur rempli, Argument_Access not null, Max_Validators sans autre usage. Légalité SPARK de l'appel dispatchant dans la Pre → VPS. P2 → prochain lot de tests (E2) : R1 dump_capacity_tests:478 relier chaque rôle/marqueur à son objet JSON (3 sous-commandes) ; R2 :365 vérifier dans la sortie chaque flux rempli (fournisseurs de raccourcis, contraintes ; noms distincts des fournisseurs de valeurs). E1 SHIPS → VPS au run complet.
+- AS (Sonnet 5917a1c5, archivé) : fd1b5fc3 (Character_Type → Character, arguments/arity/lexer), bae980a4 (defaults →
+  Ada.Command_Line ; Exit_Code même type sous-jacent), c5160f89 (String_Type_Array → Text_Array, src + 3 tests).
+  prove.sh cli --mode=check 0 (456 s) ; gate 8 cibles rc=0 (cli 3463). Grep : String_Types/Anystring = 4 commentaires
+  (arguments.ads:148, context.adb:28, lexer.adb:60, lexer.ads:291) ; -w String_Type = 1 commentaire (root_command.ads:2345)
+  → libs/cli/src SANS dépendance de code à anystrings (VÉRIFIÉ par moi : grep hors commentaires vide). Commentaires
+  devenus faux (backend/Character_Type : arguments.adb, arity.ads, lexer.adb:60 ; examples relationships_demo_vcar
+  citent String_Type_Array) → fix Haiku avec P2 E1.
