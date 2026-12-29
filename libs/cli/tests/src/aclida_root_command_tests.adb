@@ -1442,7 +1442,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Names_Non_ASCII_Round_Trip;
 
    procedure Test_Category_Priority_Non_ASCII_Round_Trip (T : in out Root_Command_Test) is
-      --@covers llr_12_help.8 llr_12_help.24
+      --@covers none: the category display priority setters and getters are not stated by a test-verified requirement
       pragma Unreferenced (T);
       Cafe : constant String := Cafe_Check;
       R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "pkg", Description => "Packages");
