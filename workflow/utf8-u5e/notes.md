@@ -711,3 +711,25 @@ réutiliser : interdit inter-paquets). Question humaine dans tous les cas (entit
 - R4 r1b f402bbee (archivé) : SHIPS 19/19 tranches ; P2 Bind_Source_Elements Env_Value via Message_Text_Of (~6575, appelants 6992/7011) → zone R5, transmis. R4 SHIPS.
 - R5 (Sonnet 5f937314) : 0305b287 (Contains → Index), 72ac114d (zone R5 ; Reading.Value UTF-8 jusqu'à Env_Value_Error), 1094494d (3 tests) ; build 0 ; gmake test en ARRIÈRE-PLAN au moment du rapport → relancé au premier plan pour la gate (rc= à capturer). 0 String_Type entre 5300 et 7300 ; 262 restants.
 - R5 gate VÉRIFIÉE (rc=0 04:56:32 dans le log ; e2e/check-client/trace/validate/spark/truncation 0 rapportés ; cli 3422). Codeur archivé. Terra R5 r1 + R6 Sonnet en vol.
+- R5 r1 274fa95d (archivé) : SHIPS (tranches 1/1, 13/13, 2/2) ; P2 nom de fournisseur non-ASCII non vérifié → file de R6. R5 SHIPS.
+- R6 (Sonnet 2774fbfe, archivé) : 295bbfc0 (suggestions, early exit, Run_Core, complétion ; Exit_Code depuis
+  Ada.Command_Line.Exit_Status, `with String_Types.Command_Line` retiré ; Run_Ingress répare l'argv comme avant),
+  20a3272d (test nom de fournisseur), 1b4dde01 (4 tests). rc=0 05:50:56 VÉRIFIÉ, cli 3427 ; e2e/client/trace/validate/
+  spark/truncation 0. String_Type restant dans root_command : Bind_Shortcuts seul (.adb 589-590, 7562-7563 ; .ads
+  581-582). String_Type_Text / Conversion_Boundary encore cités par text_seam.ads, shortcuts.ad?, ingress_tests.adb.
+
+## HANDOFF (2026-12-29 ~06:00, contexte orchestrateur long — à jour)
+État : branche feat/utf8-u5e-root-rest rebasée sur main b8fae578 ; HEAD 1b4dde01 (+ docs). Sous-lots :
+- oracle-passed (SHIPS + VPS 2bf45391 sur cb877f92) : C, E1, E2, E3, E4, E5a, E5b, E5c, E6.
+- SHIPS, VPS à refaire sur la tête : R1 (SAUF capacité Set_Metadata, Q-U5e-17 en attente humaine ; R1 refus = 2 →
+  prochain refus = Opus 5.5 ; fix déjà : 0609ec7a a3e996e6 5d691f77), R2, R3 (SAUF Bind_Shortcuts, Q-U5e-18 en attente
+  humaine), R4, R5. R6 : commité, revue r1 à lancer/en cours.
+- Restent : réponses Q-U5e-17 et Q-U5e-18 → codeur ; R7 : retirer Aclida.CLI.String_Type_Text et
+  Aclida.CLI.Conversion_Boundary (vérifier les derniers usages : text_seam.ads, shortcuts.ad?, ingress_tests.adb),
+  0 String_Type dans libs/cli/src ; puis run VPS complet (build-style ×2, prove, prove-diff ×3, coverage) ; puis Z :
+  gate `closing` complet au VPS (preset closing, inclut test, check-client, 3 sondes, pre-review BASE=main), rapport
+  final workflow/utf8-u5e/report.md (décisions A-U5e-1..18, O-U5e-1..12, écarts E-U5e-1..3, backlog Track 3/U5f),
+  nettoyage local (worktrees utf8-u5e-proof/-e3fix/-e5afix, branches fix/*, backup/u5e-pre-rebase : accord), proposition
+  à l'humain : retrait des 2 FIXED du ratchet SPARK_Mode (commit dédié), prêt à merger → parent.
+- Règles clés : 1-46 ci-dessus ; relecteur = codex/gpt-6.1-terra high, revue par (commit, fichier) en tranches de 80
+  lignes numérotées ; codeurs Sonnet (Haiku pour les petits) ; au plus 2 vivants ; git push interdit ; -j2.
