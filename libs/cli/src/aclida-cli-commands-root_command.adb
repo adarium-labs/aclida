@@ -10458,6 +10458,21 @@ package body Aclida.CLI.Commands.Root_Command is
       --  The dump request of this root (P7e-3, llr_21.29): its settings and
       --  its captured feed.  Every owner below comes from this root's
       --  registry, so it is in the walked tree by construction.
+      --
+      --  Capacity of every feed (R-CAP-D1): each Add_* below runs in a loop over a
+      --  source collection of this root, on an Input whose destination feed is
+      --  empty at the start (Make_Dump_Input copies only the captured handles
+      --  and the hooks).  At the I-th call the destination holds I - 1 entries,
+      --  so I - 1 < I <= the source count, and the source count is at most the
+      --  bound of the root, which is the bound of the feed (Max_Metadata,
+      --  Max_Doc_Facts, Max_Value_Providers, Max_Shortcut_Providers,
+      --  Max_Constraints and Max_Environment_Variables are the Max_Dump_*
+      --  constants of Serialization; Max_Authors is Serialization.Max_Authors).
+      --  Examples: Add_Example admits fewer than Help.Max_Examples per command
+      --  and a command Id is at most Command.Max_Commands, so the total is at
+      --  most Max_Dump_Examples.  Hooks: the Register_* admit fewer than
+      --  Hooks.Max_Total_Hooks (= Max_Dump_Hooks), the precondition of
+      --  Make_Dump_Input.
       Ser.Set_App_Version (Options, Aclida.UTF_8_Storage.Value (Current_Root.Version));
       Ser.Set_Env_Prefix (Options, Aclida.UTF_8_Storage.Value (Current_Root.Env_Prefix));
       Options.Default_Occurrences := Current_Root.Default_Occurrences;

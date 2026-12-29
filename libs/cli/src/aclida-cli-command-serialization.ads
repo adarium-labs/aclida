@@ -148,6 +148,7 @@ with Aclida.CLI.Arguments;
 with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Options;
+with Aclida.CLI.Help;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Short_Names;
@@ -197,6 +198,36 @@ package Aclida.CLI.Command.Serialization is
    --  free; the __dump-registry handler feeds Root_Command's own (already
    --  bounded) author list through Set_Authors in one call.
    Max_Authors : constant := 64;
+
+   --  Capacity of the other public feeds of a dump.  The dump stores them in
+   --  unbounded vectors; these constants are the largest count the Add_* and
+   --  Set_* builders accept, so a root accepted by its own preconditions
+   --  always serializes.  Root_Command aligns its own bounds on them (this
+   --  package must not with Root_Command: the dependency runs downward).
+
+   --  Usage examples: at most Help.Max_Examples on each command of the registry.
+   Max_Dump_Examples : constant := Aclida.CLI.Command.Max_Commands * Aclida.CLI.Help.Max_Examples;
+
+   --  Application metadata pairs (Root_Command.Max_Metadata).
+   Max_Dump_Metadata : constant := 1024;
+
+   --  Registered hooks (the hook registry capacity).
+   Max_Dump_Hooks : constant := Aclida.CLI.Hooks.Max_Total_Hooks;
+
+   --  Value providers (Root_Command.Max_Value_Providers).
+   Max_Dump_Value_Providers : constant := 1024;
+
+   --  Shortcut providers (Root_Command.Max_Shortcut_Providers).
+   Max_Dump_Shortcut_Providers : constant := 1024;
+
+   --  Constraints (Root_Command.Max_Constraints).
+   Max_Dump_Constraints : constant := 4096;
+
+   --  Documentation facts (Root_Command.Max_Doc_Facts).
+   Max_Dump_Doc_Facts : constant := 4096;
+
+   --  Standalone environment entities (Root_Command.Max_Environment_Variables).
+   Max_Dump_Environment_Entities : constant := 4096;
 
    ---------------------------------------------------------------------------
    --  Version / Registration Markers
@@ -483,6 +514,7 @@ package Aclida.CLI.Command.Serialization is
    --    - Root_Id identifies a command of Registry.
    --    - Options.Captured_Args holds at most Max_Registry_Args entries, each
    --      with a non-null Handle.
+   --    - Options.Hooks holds at most Max_Dump_Hooks entries.
    --    - Every owner of Options.Captured_Args and Options.Hooks is accepted by
    --      Is_Dump_Owner (Registry, Root_Id, Owner).
    --
@@ -494,6 +526,7 @@ package Aclida.CLI.Command.Serialization is
      Pre =>
        (Natural (Root_Id) <= Cmd.Command_Count (Registry)
         and then Options.Captured_Args.Length <= Max_Registry_Args
+        and then Options.Hooks.Length <= Max_Dump_Hooks
         and then (for all Arg of Options.Captured_Args => Arg.Handle /= null))
        and then (((for all Arg of Options.Captured_Args => Is_Dump_Owner (Registry, Root_Id, Arg.Command_Id))
                   and then (for all H of Options.Hooks => Is_Dump_Owner (Registry, Root_Id, H.Command_Id)))
@@ -507,6 +540,28 @@ package Aclida.CLI.Command.Serialization is
    --  Number of excluded command Ids of Input (0 .. Max_Excluded_Commands).
    --  @relation(REQ-IRJSON-008)
    function Excluded_Count (Input : Dump_Input) return Natural;
+
+   --  Number of entries of each feed of Input, each at most the Max_Dump_*
+   --  constant of its feed (Max_Authors for the authors).  The Add_* and Set_*
+   --  builders state their capacity and their effect on these counts.
+   function Example_Count (Input : Dump_Input) return Natural
+   with Post => Example_Count'Result <= Max_Dump_Examples;
+   function Metadata_Count (Input : Dump_Input) return Natural
+   with Post => Metadata_Count'Result <= Max_Dump_Metadata;
+   function Hook_Count (Input : Dump_Input) return Natural
+   with Post => Hook_Count'Result <= Max_Dump_Hooks;
+   function Value_Provider_Count (Input : Dump_Input) return Natural
+   with Post => Value_Provider_Count'Result <= Max_Dump_Value_Providers;
+   function Shortcut_Provider_Count (Input : Dump_Input) return Natural
+   with Post => Shortcut_Provider_Count'Result <= Max_Dump_Shortcut_Providers;
+   function Constraint_Count (Input : Dump_Input) return Natural
+   with Post => Constraint_Count'Result <= Max_Dump_Constraints;
+   function Doc_Fact_Count (Input : Dump_Input) return Natural
+   with Post => Doc_Fact_Count'Result <= Max_Dump_Doc_Facts;
+   function Author_Count (Input : Dump_Input) return Natural
+   with Post => Author_Count'Result <= Max_Authors;
+   function Environment_Entity_Count (Input : Dump_Input) return Natural
+   with Post => Environment_Entity_Count'Result <= Max_Dump_Environment_Entities;
 
    --  Add one captured-handle feed entry (registration order is the order of
    --  the Add_Dump_Arg calls).  Non-null is enforced by the parameter subtype —
@@ -535,7 +590,9 @@ package Aclida.CLI.Command.Serialization is
       Status     : out Feed_Result;
       Env_Bound  : Boolean := True;
       Builtin    : Boolean := False)
-   with Pre => Arg_Count (Input) < Max_Registry_Args and then not Status'Constrained;
+   with
+     Pre  => Arg_Count (Input) < Max_Registry_Args and then not Status'Constrained,
+     Post => Arg_Count (Input) = Arg_Count (Input)'Old + Boolean'Pos (Feed_Results.Is_Ok (Status));
 
    --  Add one usage example of command Command_Id (declaration order is the
    --  order of the calls).  @relation(REQ-IRJSON-016)
@@ -543,12 +600,16 @@ package Aclida.CLI.Command.Serialization is
      (Input       : in out Dump_Input;
       Command_Id  : Cmd.Command_Id;
       Command     : Aclida.UTF_8.UTF_8_String;
-      Description : Aclida.UTF_8.UTF_8_String);
+      Description : Aclida.UTF_8.UTF_8_String)
+   with Pre => Example_Count (Input) < Max_Dump_Examples, Post => Example_Count (Input) = Example_Count (Input)'Old + 1;
 
    --  Add one application metadata pair (root "metadata", ADR-0033 §3).
    --  @relation(REQ-IRJSON-020)
    procedure Add_Dump_Metadata
-     (Input : in out Dump_Input; Name : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String);
+     (Input : in out Dump_Input; Name : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String)
+   with
+     Pre  => Metadata_Count (Input) < Max_Dump_Metadata,
+     Post => Metadata_Count (Input) = Metadata_Count (Input)'Old + 1;
 
    --  Add one registered hook (info "x-aclida-hooks", ADR-0033 §7), in
    --  registration order.  Command_Id No_Command = a global hook; otherwise
@@ -569,17 +630,25 @@ package Aclida.CLI.Command.Serialization is
       Priority   : Natural;
       Command_Id : Cmd.Command_Id_Extended;
       Status     : out Feed_Result)
-   with Pre => not Status'Constrained;
+   with
+     Pre  => Hook_Count (Input) < Max_Dump_Hooks and then not Status'Constrained,
+     Post => Hook_Count (Input) = Hook_Count (Input)'Old + Boolean'Pos (Feed_Results.Is_Ok (Status));
 
    --  Add one value provider, precedence order (info
    --  "x-aclida-value-providers").  @relation(REQ-IRJSON-020)
    procedure Add_Dump_Value_Provider
-     (Input : in out Dump_Input; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access);
+     (Input : in out Dump_Input; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access)
+   with
+     Pre  => Value_Provider_Count (Input) < Max_Dump_Value_Providers,
+     Post => Value_Provider_Count (Input) = Value_Provider_Count (Input)'Old + 1;
 
    --  Add one shortcut provider, chain order (info "x-aclida-shortcuts").
    --  @relation(REQ-IRJSON-020)
    procedure Add_Dump_Shortcut_Provider
-     (Input : in out Dump_Input; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access);
+     (Input : in out Dump_Input; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
+   with
+     Pre  => Shortcut_Provider_Count (Input) < Max_Dump_Shortcut_Providers,
+     Post => Shortcut_Provider_Count (Input) = Shortcut_Provider_Count (Input)'Old + 1;
 
    --  Add one constraint, registration order: emitted in the
    --  "x-aclida-constraints" member of its declaring command's node
@@ -589,7 +658,10 @@ package Aclida.CLI.Command.Serialization is
      (Input       : in out Dump_Input;
       Rule        : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
       Command_Id  : Cmd.Command_Id_Extended := Cmd.No_Command;
-      Inheritable : Boolean := True);
+      Inheritable : Boolean := True)
+   with
+     Pre  => Constraint_Count (Input) < Max_Dump_Constraints,
+     Post => Constraint_Count (Input) = Constraint_Count (Input)'Old + 1;
 
    --  Mark command Id as framework-generated ("x-aclida-builtin": true).
    --  @relation(REQ-IRJSON-020)
@@ -597,7 +669,10 @@ package Aclida.CLI.Command.Serialization is
 
    --  Append one per-command documentation fact (ADR-0035), emitted on the
    --  node of Fact.Command_Id in registration order.  @relation(REQ-IRJSON-022)
-   procedure Add_Doc_Fact (Input : in out Dump_Input; Fact : Doc_Fact_Entry);
+   procedure Add_Doc_Fact (Input : in out Dump_Input; Fact : Doc_Fact_Entry)
+   with
+     Pre  => Doc_Fact_Count (Input) < Max_Dump_Doc_Facts,
+     Post => Doc_Fact_Count (Input) = Doc_Fact_Count (Input)'Old + 1;
 
    --  Register a command the walker must skip entirely (REQ-IRJSON-008: the
    --  emitted document MUST NOT contain "__dump-registry" itself).  The
@@ -636,7 +711,9 @@ package Aclida.CLI.Command.Serialization is
    --  @relation(REQ-IRJSON-011)
    --  @relation(REQ-IRJSON-012) (holder/allowed annotation parity, 2026-09-24 addendum)
    procedure Set_Authors (Input : in out Dump_Input; Authors : Aclida.Containers.String_Vectors.Vector)
-   with Pre => Natural (Aclida.Containers.String_Vectors.Length (Authors)) <= Max_Authors;
+   with
+     Pre  => Natural (Aclida.Containers.String_Vectors.Length (Authors)) <= Max_Authors,
+     Post => Author_Count (Input) = Natural (Aclida.Containers.String_Vectors.Length (Authors));
 
    --  Feed the standalone environment entities (2026-09-24 amendment,
    --  REQ-IRJSON-013).  Replaces any previous feed (Set semantics, like
@@ -648,12 +725,16 @@ package Aclida.CLI.Command.Serialization is
    --  unbounded: no entity is ever dropped.
    --
    --  @relation(REQ-IRJSON-013) @relation(FUNC-ENV-014)
-   procedure Set_Environment_Entities (Input : in out Dump_Input; Envs : Environment_Array);
+   procedure Set_Environment_Entities (Input : in out Dump_Input; Envs : Environment_Array)
+   with Pre => Envs'Length <= Max_Dump_Environment_Entities, Post => Environment_Entity_Count (Input) = Envs'Length;
 
    --  Append one standalone environment entity to the feed (registration
    --  order is the order of the calls).
    --  @relation(REQ-IRJSON-013) @relation(FUNC-ENV-014)
-   procedure Add_Environment_Entity (Input : in out Dump_Input; Env : Environment_Entry);
+   procedure Add_Environment_Entity (Input : in out Dump_Input; Env : Environment_Entry)
+   with
+     Pre  => Environment_Entity_Count (Input) < Max_Dump_Environment_Entities,
+     Post => Environment_Entity_Count (Input) = Environment_Entity_Count (Input)'Old + 1;
 
    ---------------------------------------------------------------------------
    --  JSON Emission

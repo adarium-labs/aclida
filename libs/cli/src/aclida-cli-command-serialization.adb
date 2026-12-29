@@ -276,6 +276,33 @@ is
    function Excluded_Count (Input : Dump_Input) return Natural
    is (Input.Excluded_Count);
 
+   function Example_Count (Input : Dump_Input) return Natural
+   is (Natural (Example_Feed_Vectors.Length (Input.Examples)));
+
+   function Metadata_Count (Input : Dump_Input) return Natural
+   is (Natural (Metadata_Feed_Vectors.Length (Input.Metadata)));
+
+   function Hook_Count (Input : Dump_Input) return Natural
+   is (Natural (Hook_Feed_Vectors.Length (Input.Hooks)));
+
+   function Value_Provider_Count (Input : Dump_Input) return Natural
+   is (Natural (Value_Provider_Feed_Vectors.Length (Input.Value_Providers)));
+
+   function Shortcut_Provider_Count (Input : Dump_Input) return Natural
+   is (Natural (Shortcut_Feed_Vectors.Length (Input.Shortcuts)));
+
+   function Constraint_Count (Input : Dump_Input) return Natural
+   is (Natural (Constraint_Feed_Vectors.Length (Input.Constraints)));
+
+   function Doc_Fact_Count (Input : Dump_Input) return Natural
+   is (Natural (Doc_Fact_Store_Vectors.Length (Input.Doc_Facts)));
+
+   function Author_Count (Input : Dump_Input) return Natural
+   is (Input.Authors_Count);
+
+   function Environment_Entity_Count (Input : Dump_Input) return Natural
+   is (Natural (Environment_Feed_Vectors.Length (Input.Environments)));
+
    --  The owner rule of a dump (llr_21.27, llr_21.29; the public declaration
    --  states it): No_Command, or Root_Id or one of its descendants.
    function Is_Dump_Owner

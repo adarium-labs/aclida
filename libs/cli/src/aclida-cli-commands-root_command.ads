@@ -423,7 +423,7 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  The number of value providers a root command accepts.
-   Max_Value_Providers : constant := 1024;
+   Max_Value_Providers : constant := Aclida.CLI.Command.Serialization.Max_Dump_Value_Providers;
 
    --  The number of value providers registered on Root, at most Max_Value_Providers.
    function Value_Provider_Count (Root : Root_Command) return Natural
@@ -555,7 +555,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  Shortcut Provider Registration  @relation(FUNC-SHELL-011)
 
    --  The number of shortcut providers a root command accepts.
-   Max_Shortcut_Providers : constant := 1024;
+   Max_Shortcut_Providers : constant := Aclida.CLI.Command.Serialization.Max_Dump_Shortcut_Providers;
 
    --  The number of shortcut providers registered on Root, at most Max_Shortcut_Providers.
    function Shortcut_Provider_Count (Root : Root_Command) return Natural
@@ -974,7 +974,7 @@ package Aclida.CLI.Commands.Root_Command is
       return Boolean;
 
    --  The number of standalone environment variable entities a root command accepts.
-   Max_Environment_Variables : constant := 4096;
+   Max_Environment_Variables : constant := Aclida.CLI.Command.Serialization.Max_Dump_Environment_Entities;
 
    --  Returns the number of registered standalone env entities, at most Max_Environment_Variables.
    --  @relation(FUNC-ENV-013)
@@ -1183,7 +1183,7 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  The number of constraint rules a root command accepts.
-   Max_Constraints : constant := 4096;
+   Max_Constraints : constant := Aclida.CLI.Command.Serialization.Max_Dump_Constraints;
 
    --  The number of rules registered with Add_Constraint (read-only
    --  introspection for the IR emitter, ADR-0033 §9), at most Max_Constraints.
@@ -1786,7 +1786,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  The number of metadata keys a root command holds at most (its own bound: the dump feed is unbounded, and
    --  the run context keeps its own, smaller, Aclida.CLI.Context.Max_Metadata).
    --  The dump and the documentation tool take any number of pairs (A-U5e-21).
-   Max_Metadata : constant := 1024;
+   Max_Metadata : constant := Aclida.CLI.Command.Serialization.Max_Dump_Metadata;
 
    --  The number of metadata keys held by Root, at most Max_Metadata.
    function Metadata_Count (Root : Root_Command_Access) return Natural
@@ -2050,7 +2050,7 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  The number of documentation facts a root command accepts from the adders (SEE ALSO, FILES, STANDARDS,
    --  custom sections), one budget shared by the six kinds of fact.
-   Max_Doc_Facts : constant := 4096;
+   Max_Doc_Facts : constant := Aclida.CLI.Command.Serialization.Max_Dump_Doc_Facts;
 
    --  The number of documentation facts held by Root, all six kinds together.
    function Doc_Fact_Count (Root : Root_Command_Access) return Natural
