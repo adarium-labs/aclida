@@ -15,6 +15,7 @@ with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Help;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Types.Constrained.Strings;
@@ -361,6 +362,67 @@ package body Aclida_Dump_Capacity_Tests is
       end;
    end Test_Root_At_Metadata_Bound_Dumps;
 
+   procedure Test_Root_Every_Feed_Full_Dumps (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the capacity of the dump feeds has no requirement (proposed: llr_21_command_ir_json_dump
+      --  clause: "__dump-registry of a root with every feed at its bound exits 0 and lists the last entry of each")
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := Aclida_Occurrence_Test_Support.New_App;
+      Result : Aclida.CLI.Shortcuts.Result_Type := Aclida.CLI.Shortcuts.Make_Success;
+      Report : Aclida.CLI.Callback_Outcome.Outcome;
+
+      Free_Examples : constant Natural :=
+        Aclida.CLI.Help.Max_Examples - Root.Example_Count (App, Root.Get_Command_Id (App));
+
+      function Number (Value : Positive) return String
+      is (Ada.Strings.Fixed.Trim (Integer'Image (Value), Ada.Strings.Left));
+
+      function Present (Text : String; Run : Aclida_Integration_Support.Captured_Run) return Boolean
+      is (Ada.Strings.Fixed.Index (Run.Stdout, Text) > 0);
+   begin
+      for I in 1 .. Root.Max_Metadata loop
+         Root.Set_Metadata (App, "key" & Integer'Image (I), "value");
+      end loop;
+      for I in 1 .. Free_Examples loop
+         Root.Add_Example (App, Aclida.CLI.Help.Make_Example ("capacity example " & Number (I), "app run"));
+      end loop;
+      for I in 1 .. Root.Max_Value_Providers loop
+         Root.Register_Value_Provider (App, Quiet'Access);
+      end loop;
+      for I in 1 .. Root.Max_Shortcut_Providers loop
+         Root.Register_Shortcut_Provider (App, Fixed'Access, Result, Report);
+         Assert (Aclida.CLI.Shortcuts.Is_Success (Result), "a shortcut provider below the bound is accepted");
+      end loop;
+      for I in 1 .. Root.Max_Constraints loop
+         Root.Add_Constraint (App, TR.Requires (Left, Right));
+      end loop;
+      for I in 1 .. Root.Max_Environment_Variables loop
+         Root.Add_Environment_Variable (App, Strs.Create_Environment_Variable (Name => "CAPACITY_ENV_" & Number (I)));
+      end loop;
+      for I in 1 .. Root.Max_Authors loop
+         Root.Add_Author (App, "capacity author " & Number (I));
+      end loop;
+      Assert (Root.Metadata_Count (App) = Root.Max_Metadata, "the metadata feed is full");
+      Assert (Root.Value_Provider_Count (App) = Root.Max_Value_Providers, "the value provider feed is full");
+      Assert (Root.Shortcut_Provider_Count (App) = Root.Max_Shortcut_Providers, "the shortcut provider feed is full");
+      Assert (Root.Constraint_Count (App) = Root.Max_Constraints, "the constraint feed is full");
+      Assert (Root.Get_Env_Entity_Count (App) = Root.Max_Environment_Variables, "the environment feed is full");
+      Assert (Root.Author_Count (App) = Root.Max_Authors, "the author feed is full");
+
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (App, "__dump-registry");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "__dump-registry exits 0 with every feed full: " & Run.Stderr);
+         Assert (Present ("""key 1024""", Run), "the last metadata pair reaches the document");
+         Assert (Present ("capacity example " & Number (Free_Examples), Run), "the last example reaches the document");
+         Assert (Present ("quiet", Run), "the value providers reach the document");
+         Assert
+           (Present ("CAPACITY_ENV_" & Number (Root.Max_Environment_Variables), Run),
+            "the last environment entity reaches the document");
+         Assert (Present ("capacity author " & Number (Root.Max_Authors), Run), "the last author reaches the document");
+      end;
+   end Test_Root_Every_Feed_Full_Dumps;
+
    procedure Test_Builtin_Feed_Refuses_At_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the capacity of the dump feeds has no requirement (proposed: llr_21_command_ir_json_dump
       --  clause: "Add_Builtin_Command refuses a call at Max_Builtin_Commands, and a role past Max_Builtin_Roles")
@@ -445,6 +507,9 @@ package body Aclida_Dump_Capacity_Tests is
       Add_Routine (T, (Test_Full_Dump_Serializes'Access, AUnit.Format ("a dump with every feed full serializes")));
       Add_Routine
         (T, (Test_Root_At_Metadata_Bound_Dumps'Access, AUnit.Format ("__dump-registry at the metadata bound")));
+      Add_Routine
+        (T,
+         (Test_Root_Every_Feed_Full_Dumps'Access, AUnit.Format ("__dump-registry with every root feed at its bound")));
       Add_Routine
         (T,
          (Test_Builtin_Feed_Refuses_At_Capacity'Access,
