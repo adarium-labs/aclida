@@ -2191,10 +2191,6 @@ package body Aclida_Value_Providers_Tests is
       Reg_Outcome : CO.Outcome;
       Argv        : Vec.Vector := Vec.Empty_Vector (4);
       Errs        : Val.Aggregate_Result := Val.Create_Aggregate;
-      Expanded    : Boolean := False;
-      Original    : String_Type := To_String_Type ("");
-      Provider    : String_Type := To_String_Type ("");
-      Outcome     : CO.Outcome;
    begin
       Root.Enable_Shortcuts (R);
       Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result, Reg_Outcome);
@@ -2202,7 +2198,9 @@ package body Aclida_Value_Providers_Tests is
 
       Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (To_String_Type ("ci"))));
       declare
-         Rewritten : constant Vec.Vector := Root.Bind_Shortcuts (R, Argv, Errs, Expanded, Original, Provider, Outcome);
+         Binding   : constant Root.Shortcut_Binding := Root.Bind_Shortcuts (R, Argv, Errs);
+         Outcome   : constant CO.Outcome := Root.Outcome_Of (Binding);
+         Rewritten : constant Vec.Vector := Root.Arguments_Of (Binding);
       begin
          Assert (CO.Status_Of (Outcome) = CO.Callback_Raised, "a raising Lookup is reported as Callback_Raised");
          Assert
@@ -2213,7 +2211,7 @@ package body Aclida_Value_Providers_Tests is
          Assert
            (Mentions (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome), "shortcut boom"),
             "the outcome carries the message");
-         Assert (not Expanded, "a raised expansion is not applied");
+         Assert (not Root.Expanded_Of (Binding), "a raised expansion is not applied");
          Assert (Natural (Vec.Length (Rewritten)) = 1, "the argv is returned unexpanded");
       end;
    end Test_Bind_Shortcuts_Raising_Lookup_Reports_Outcome;
@@ -2230,10 +2228,6 @@ package body Aclida_Value_Providers_Tests is
       Reg_Outcome : CO.Outcome;
       Argv        : Vec.Vector := Vec.Empty_Vector (4);
       Errs        : Val.Aggregate_Result := Val.Create_Aggregate;
-      Expanded    : Boolean := False;
-      Original    : String_Type := To_String_Type ("");
-      Provider    : String_Type := To_String_Type ("");
-      Outcome     : CO.Outcome;
    begin
       SC.Append (Expansion, "status");
       SC.Add (SC.Static_Shortcut_Provider (P), "ci", Expansion, Add_Result);
@@ -2245,14 +2239,16 @@ package body Aclida_Value_Providers_Tests is
 
       Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (To_String_Type ("ci"))));
       declare
-         Rewritten : constant Vec.Vector := Root.Bind_Shortcuts (R, Argv, Errs, Expanded, Original, Provider, Outcome);
+         Binding   : constant Root.Shortcut_Binding := Root.Bind_Shortcuts (R, Argv, Errs);
+         Outcome   : constant CO.Outcome := Root.Outcome_Of (Binding);
+         Rewritten : constant Vec.Vector := Root.Arguments_Of (Binding);
       begin
          Assert
            (CO.Status_Of (Outcome) = CO.Callback_Raised, "a raising Name of the winner is reported as Callback_Raised");
          Assert
            (Mentions (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Outcome), "name boom"),
             "the outcome carries the message");
-         Assert (not Expanded, "a raised expansion is not applied");
+         Assert (not Root.Expanded_Of (Binding), "a raised expansion is not applied");
          Assert (Natural (Vec.Length (Rewritten)) = 1, "the argv is returned unexpanded");
       end;
    end Test_Bind_Shortcuts_Raising_Name_Reports_Outcome;
