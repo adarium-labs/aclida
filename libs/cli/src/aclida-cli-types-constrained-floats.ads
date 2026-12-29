@@ -760,7 +760,20 @@ package Aclida.CLI.Types.Constrained.Floats with SPARK_Mode => On is
    --  value by returning a failure result, never by raising.  An exception that escapes
    --  a validator is caught at the dispatch boundary and reported as callback-error
    --  (exit 3); it is not a validation failure.  @relation(llr_9_val.33)
-   procedure Add_Validator (Arg : Argument_Access; Validator : not null Validator_Function);
+   --
+   --  Capacity (A-U5e-17): the argument holds fewer than Max_Validators validators.  The count of an argument of
+   --  this instantiation grows by one; a handle of another instantiation is left unchanged.
+   procedure Add_Validator (Arg : Argument_Access; Validator : not null Validator_Function)
+   with
+     Pre  => Aclida.CLI.Arguments.Get_Type_Info (Arg.all).Validator_Count < Max_Validators,
+     Post =>
+       Aclida.CLI.Arguments.Get_Type_Info (Arg.all).Validator_Count
+       = Aclida.CLI.Arguments.Get_Type_Info (Arg.all)'Old.Validator_Count
+         + (if Arg.all in Float_Argument'Class
+              or else Arg.all in Float_Option'Class
+              or else Arg.all in Float_Environment_Variable'Class
+            then 1
+            else 0);
 
    --  Sets the type-level validator.
    --

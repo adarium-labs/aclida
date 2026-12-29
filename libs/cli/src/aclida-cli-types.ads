@@ -53,8 +53,9 @@ is
    --  Common Types and Constants
    ---------------------------------------------------------------------------
 
-   --  Maximum number of custom validators per argument
-   Max_Validators : constant := 16;
+   --  Maximum number of custom validators per argument: the capacity bound of Add_Validator in each
+   --  constrained-type generic (precondition: the validator count is below it).
+   Max_Validators : constant := 1024;
 
    --  Default capacity for value storage vectors
    Default_Value_Capacity : constant := 100;
