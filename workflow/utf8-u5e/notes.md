@@ -888,3 +888,4 @@ du lecteur de présence), (b) String_Type_Array public (renommer ou garder) — 
   et auteurs/métadonnées/priorités) n'établissent pas que l'Assertion_Error vient de la Pre → vérifier avant l'appel que
   la condition de capacité est fausse et après le refus que le compte est inchangé ; U5E-2 (doc_facts_tests:407)
   remplacement de Set_History à pleine capacité non testé.
+- A-U5e-21 = B reçue (1024/4096/1024/1024, auteurs 64). Faits (moi) : la spec root avait déjà `with ...Serialization.Doc_Fact_Feed_Vectors` public (ads:88) et `private with ...Serialization` (ads:116) passé en public ; Serialization ne dépend jamais de Root_Command par conception (serialization.ads:22,42,76). Stored_String = Unbounded en privé (utf_8_storage.ads:65) → tableau de 1024 entrées ≈ dizaines de Ko dans le record alloué. Avis Astra demandé (élaboration).

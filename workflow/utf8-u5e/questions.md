@@ -218,3 +218,12 @@ sans nouvelle question tant que c'est ce patron. Découper en lots supplémentai
   refusé ; valeur cohérente avec la sérialisation/dump, test au maximum et au-delà refusé. Même vigilance pour toutes les
   bornes : aucune inférieure à la capacité effective sur main (priorités, faits du man, auteurs vs dump) ; toute
   réduction = question.
+
+## Q-U5e-21 (orchestrateur, 2026-12-29) — valeurs des bornes jusqu'ici non bornées (faits du man, priorités)
+A garder 1024/256/100 ; B monter ; C autre. Envoyée au parent.
+
+**A-U5e-21 (HUMAIN via parent, 2026-12-29) : B.** Métadonnées 1024, faits du man 4096, priorités de catégorie 1024
+(commandes) / 1024 (options) ; auteurs 64 (dump). Vérifier que le dump accepte ces valeurs (sinon l'aligner à la hausse
+ou STOP + question) ; tests à pleine capacité de durée raisonnable. Doc_Fact_Count exposant Serialization.Doc_Fact_Kind :
+couvert par A-U5e-20.a ; vérifier que le `with` Serialization public dans la spec du root ne crée ni cycle d'élaboration
+ni dépendance inversée gênante (sinon déplacer le type ou sous-type local) — consensus avec Astra suffit, au rapport.
