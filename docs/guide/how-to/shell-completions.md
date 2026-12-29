@@ -170,14 +170,17 @@ declaration per line there; bodies in the `.adb`):
 ```ada
 type Nu_Backend is new Backend.Shell_Backend with null record;
 
-overriding function Name (Self : Nu_Backend) return String_Type;
-overriding function Display_Name (Self : Nu_Backend) return String_Type;
-overriding function Description (Self : Nu_Backend) return String_Type;
-overriding function Usage_Example (Self : Nu_Backend; App_Name : String_Type) return String_Type;
+overriding function Name (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String;
+overriding function Display_Name (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String;
+overriding function Description (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String;
+overriding function Usage_Example
+  (Self : Nu_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 overriding function Aliases (Self : Nu_Backend) return Shells.Shell_Name_Array;
-overriding function Minimum_Version (Self : Nu_Backend) return String_Type;
-overriding function Generate_Script (Self : Nu_Backend; App_Name : String_Type) return String_Type;
-overriding function Format_Output (Self : Nu_Backend; Result : Completion.Completion_Result) return String_Type;
+overriding function Minimum_Version (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String;
+overriding function Generate_Script
+  (Self : Nu_Backend; App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
+overriding function Format_Output
+  (Self : Nu_Backend; Result : Completion.Completion_Result) return Aclida.UTF_8.UTF_8_String;
 overriding function Version_Env_Vars (Self : Nu_Backend) return Shells.Shell_Name_Array;
 overriding function Edition_Env_Vars (Self : Nu_Backend) return Shells.Shell_Name_Array;
 overriding function Hint_Env_Vars (Self : Nu_Backend) return Shells.Shell_Name_Array;
@@ -185,9 +188,12 @@ overriding function Shell_Name_Suffixes (Self : Nu_Backend) return Shells.Shell_
 overriding function Detection_Priority (Self : Nu_Backend) return Natural;
 overriding function Is_Install_Supported (Self : Nu_Backend) return Boolean;
 overriding function Resolve_Install_Path
-  (Self : Nu_Backend; App_Name : String_Type; Home : String_Type;
-   XDG_Data_Home : String_Type; XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path;
-overriding function Reload_Hint (Self : Nu_Backend) return String_Type;
+  (Self            : Nu_Backend;
+   App_Name        : Aclida.UTF_8.UTF_8_String;
+   Home            : String;
+   XDG_Data_Home   : String;
+   XDG_Config_Home : String) return Backend.Resolved_Install_Path;
+overriding function Reload_Hint (Self : Nu_Backend) return Aclida.UTF_8.UTF_8_String;
 
 Nu        : aliased Nu_Backend;
 Nu_Access : constant Backend.Shell_Backend_Access := Nu'Access;

@@ -19,16 +19,17 @@ Design: [ADR-0036](../../adr/0036-help-extension-pull-facade.md),
 
 ```ada
 function Generate_Help
-  (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type;
+  (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width)
+   return Aclida.UTF_8.UTF_8_String;
 function Generate_Help
   (Root_Cmd   : Root_Command_Access;
    Command_Id : Aclida.CLI.Command.Command_Id;
-   Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type;
+   Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.UTF_8.UTF_8_String;
 function Generate_Help
   (Root_Cmd   : Root_Command_Access;
    Command_Id : Aclida.CLI.Command.Command_Id;
    Path       : Aclida.CLI.Command.Command_Path;
-   Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type;
+   Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.UTF_8.UTF_8_String;
 ```
 
 The legacy help surface (`Help_Template`, `Help_Config`, `Help.Format`,
@@ -66,11 +67,11 @@ Other text sections: `Set_Long_Description` (the description section),
 
 ```ada
 --  Aclida.CLI.Help
-type Example_Entry is record
-   Description : String_Type;
-   Command     : String_Type;
-end record;
-function Make_Example (Description : String_Type; Command : String_Type) return Example_Entry;
+type Example_Entry is private;
+function Description_Of (Item : Example_Entry) return Aclida.UTF_8.UTF_8_String;
+function Command_Of (Item : Example_Entry) return Aclida.UTF_8.UTF_8_String;
+function Make_Example
+  (Description : Aclida.UTF_8.UTF_8_String; Command : Aclida.UTF_8.UTF_8_String) return Example_Entry;
 
 --  Aclida.CLI.Commands.Root_Command
 procedure Add_Example (Root : Root_Command_Access; Example : Aclida.CLI.Help.Example_Entry);
@@ -119,8 +120,10 @@ Display order of the category groups (lower first; the uncategorised group
 is always first):
 
 ```ada
-procedure Set_Command_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type; Priority : Integer);
-procedure Set_Option_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type; Priority : Integer);
+procedure Set_Command_Category_Display_Priority
+  (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String; Priority : Integer);
+procedure Set_Option_Category_Display_Priority
+  (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String; Priority : Integer);
 ```
 
 ### The Reserved Option-Bound Category

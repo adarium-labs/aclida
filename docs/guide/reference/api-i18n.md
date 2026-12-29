@@ -18,29 +18,32 @@ type Translation_Kind is (Message_Simple, Message_Contextual, Message_Plural);
 
 Max_Translation_Params : constant := 8;
 subtype Translation_Param_Count is Natural range 0 .. Max_Translation_Params;
-type Message_Param_Array is array (1 .. Max_Translation_Params) of String_Type;
-
 type Translation_Request is record
-   Kind         : Translation_Kind := Message_Simple;
-   Msgid        : String_Type;                   --  canonical en-US source string
-   Msgctxt      : String_Type := Empty_String;   --  non-empty only for Message_Contextual
-   Msgid_Plural : String_Type := Empty_String;   --  non-empty only for Message_Plural
-   N            : Natural := 0;                  --  count for Message_Plural
-   Params       : Message_Param_Array;           --  ordered parameters
-   Param_Count  : Translation_Param_Count := 0;
+   Kind   : Translation_Kind := Message_Simple;
+   N      : Natural := 0;     --  count for Message_Plural
+   Texts  : Request_Texts;    --  private: Msgid, Msgctxt, Msgid_Plural (UTF-8)
+   Params : Param_Collection; --  private: ordered parameters (UTF-8)
 end record;
 
-type Translation_Func is access function (Request : Translation_Request) return String_Type;
+--  Readers of the private parts (the lower bound of each result is 1).
+function Msgid (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String;
+function Msgctxt (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String;  --  "" unless contextual
+function Msgid_Plural (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String;  --  "" unless plural
+function Param_Count (Request : Translation_Request) return Translation_Param_Count;
+function Param (Request : Translation_Request; Index : Positive) return Aclida.UTF_8.UTF_8_String
+with Pre => Index <= Param_Count (Request);
 
-function Compose_Identity (Request : Translation_Request) return String_Type;
+type Translation_Func is access function (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String;
+
+function Compose_Identity (Request : Translation_Request) return Aclida.UTF_8.UTF_8_String;
 ```
 
 - `Kind` maps onto the gettext primitives: `Message_Simple` is
   `gettext (Msgid)`, `Message_Contextual` is `pgettext (Msgctxt, Msgid)`,
   `Message_Plural` is `ngettext (Msgid, Msgid_Plural, N)`.
-- `Msgid` is the English source text itself, never an invented key. A
+- `Msgid (Request)` is the English source text itself, never an invented key. A
   parameterized message carries `{0}`, `{1}`, ... placeholders, and the values
-  arrive unformatted in `Params (1 .. Param_Count)`.
+  arrive unformatted, read with `Param (Request, 1 .. Param_Count (Request))`.
 - The framework renders the callback's result verbatim. It does not
   substitute the placeholders and does not pick a plural form: the callback
   does both. `Compose_Identity` is the English behaviour (plural pick by
@@ -57,8 +60,8 @@ procedure Set_Translation_Function (Root : Root_Command_Access; Translator : Acl
 procedure Clear_Translation_Function (Root : Root_Command_Access);
 function Get_Translation_Function (Root : Root_Command_Access) return Aclida.CLI.I18n.Translation_Func;
 
-procedure Set_Locale (Root : Root_Command_Access; Locale : String_Type);
-function Get_Locale (Root : Root_Command_Access) return String_Type;
+procedure Set_Locale (Root : Root_Command_Access; Locale : Aclida.UTF_8.UTF_8_String);
+function Get_Locale (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String;
 ```
 
 - Passing `null` to `Set_Translation_Function` is the same as
@@ -94,13 +97,13 @@ Fragment from `libs/cli/examples/defaults_demo`: the callback renames the
 `src/defaults_demo_i18n.adb`:
 
 ```ada
-function Rename_Options (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+function Rename_Options (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
 begin
    if Request.Kind = Aclida.CLI.I18n.Message_Contextual
-     and then Request.Msgctxt = To_String_Type ("section-title")
-     and then Request.Msgid = To_String_Type ("Options:")
+     and then Aclida.CLI.I18n.Msgctxt (Request) = "section-title"
+     and then Aclida.CLI.I18n.Msgid (Request) = "Options:"
    then
-      return To_String_Type ("Flags:");
+      return "Flags:";
    end if;
 
    return Aclida.CLI.I18n.Compose_Identity (Request);
@@ -114,7 +117,7 @@ Root.Set_Translation_Function (App, Defaults_Demo_I18n.Rename_Options'Access);
 ```
 
 A fuller callback (French) is in `libs/cli/examples/showcase_app`
-(`showcase_app_i18n.ads`, with `Root.Set_Locale (App, To_String_Type ("fr"))`).
+(`showcase_app_i18n.ads`, with `Root.Set_Locale (App, "fr")`).
 
 ## See Also
 

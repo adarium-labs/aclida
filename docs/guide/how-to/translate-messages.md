@@ -22,10 +22,10 @@ A callback receives one `Translation_Request` and returns the text to render.
 It is a library-level function, and you install it on the root command:
 
 ```ada
-function Translate (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+function Translate (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
 begin
-   if Request.Msgid = To_String_Type ("Options:") then
-      return To_String_Type ("Options :");
+   if Aclida.CLI.I18n.Msgid (Request) = "Options:" then
+      return "Options :";
    end if;
 
    --  Every other message keeps its English text, with its placeholders filled.
@@ -40,14 +40,14 @@ Root.Set_Translation_Function (App, Translate'Access);
 A catalogue that does not know a message should return the English text. Two
 framework helpers do that without you writing the rules:
 
-- **The msgid fallback.** Return `Request.Msgid` for a message you do not
-  translate. For a plural message, `Request.Msgid` is the singular form, so a
+- **The msgid fallback.** Return `Msgid (Request)` for a message you do not
+  translate. For a plural message, `Msgid (Request)` is the singular form, so a
   missing plural entry shows the singular text. Choose the form with
   `Request.N` yourself if you need a different text.
 - **`Compose_Identity`.** It returns the English text with the parameters
   filled in: the plural form is picked by `N = 1`, and each `{k}` placeholder
-  is replaced by `Params (k + 1)`. Use it as the fallback in your callback
-  whenever you do not translate a message. A plain `Request.Msgid` would show
+  is replaced by `Param (Request, k + 1)`. Use it as the fallback in your callback
+  whenever you do not translate a message. A plain `Msgid (Request)` would show
   `{0}` unexpanded for a parameterized message.
 
 Do not build the text from the msgid yourself: the framework passes the

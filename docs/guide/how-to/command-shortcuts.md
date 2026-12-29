@@ -26,7 +26,7 @@ only an access value):
 
 ```ada
 Provider : aliased Aclida.CLI.Shortcuts.Static_Shortcut_Provider :=
-  Aclida.CLI.Shortcuts.Make (To_String_Type ("myapp.static"));
+  Aclida.CLI.Shortcuts.Make ("myapp.static");
 
 Provider_Ref : constant Aclida.CLI.Shortcuts.Shortcut_Provider_Access := Provider'Access;
 ```
@@ -41,9 +41,9 @@ declare
    Cg    : Shr.Token_Vector := Shr.Empty_Tokens;
    Add_R : Shr.Result_Type := Shr.Make_Success;
 begin
-   Shr.Append (Cg, To_String_Type ("config"));
-   Shr.Append (Cg, To_String_Type ("get"));
-   Shr.Add (Provider, To_String_Type ("cg"), Cg, Add_R);
+   Shr.Append (Cg, "config");
+   Shr.Append (Cg, "get");
+   Shr.Add (Provider, "cg", Cg, Add_R);
 end;
 
 Root.Register_Shortcut_Provider (App, Provider_Ref, Reg_Result, Reg_Outcome);

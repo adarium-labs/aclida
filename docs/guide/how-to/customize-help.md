@@ -76,7 +76,6 @@ with Ada.Text_IO;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Help;
 with Help_Categories_Args;
-with String_Types; use String_Types;
 
 procedure Help_Categories is
 
@@ -91,19 +90,18 @@ procedure Help_Categories is
    procedure Show (Title : String) is
    begin
       Ada.Text_IO.Put_Line ("=== " & Title);
-      Ada.Text_IO.Put_Line
-        (To_Latin_1 (Root.Generate_Help (App, Width => 80)));
+      Ada.Text_IO.Put_Line (Root.Generate_Help (App, Width => 80));
    end Show;
 
 begin
-   Root.Set_Env_Prefix (App, To_String_Type ("DEMO"));
+   Root.Set_Env_Prefix (App, "DEMO");
    Root.Add_Option (App, Args.Host_Opt);
    Root.Add_Environment_Variable (App, Args.Token_Var);
    Root.Add_Example
      (App,
       Aclida.CLI.Help.Make_Example
-        (Description => To_String_Type ("Listen on all interfaces"),
-         Command     => To_String_Type ("demo --host 0.0.0.0")));
+        (Description => "Listen on all interfaces",
+         Command     => "demo --host 0.0.0.0"));
 
    --  The Environment variables section, with the option-bound names
    --  repeated in it under the reserved category.
@@ -198,7 +196,7 @@ is
    ...
 begin
    if Hlp.Content_Kind_Of (Document, Section) = Hlp.Content_Free_Text then
-      return Term.Plain (To_String_Type (... Hlp.Text_Of (Document, Section) ...));
+      return Term.Plain (... Hlp.Text_Of (Document, Section) ...);
    else
       return Hlp.Renderer.Render_Section (Document, Section);
    end if;

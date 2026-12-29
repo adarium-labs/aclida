@@ -122,7 +122,7 @@ end Validate_Input_Args;
 
 ```ada
 with Ada.Text_IO;
-with String_Types; use String_Types;  --  Validation_Failure still takes String_Type
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 
 package body Validate_Input_Args is
 
@@ -133,7 +133,7 @@ package body Validate_Input_Args is
    begin
       if Value <= 1024 then
          return Types.Validation_Failure
-           (To_String_Type ("the port must be above 1024"));
+           ("the port must be above 1024");
       end if;
       return Types.Validation_Success;
    end Unprivileged;
@@ -141,9 +141,9 @@ package body Validate_Input_Args is
    function Long_Enough
      (Value : Aclida.UTF_8.UTF_8_String) return Types.Validation_Result is
    begin
-      if Code_Point_Length (Value) < 8 then  --  code points, not octets
+      if Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Value)'Length < 8 then  --  code points, not octets
          return Types.Validation_Failure
-           (To_String_Type ("the token is too short"));
+           ("the token is too short");
       end if;
       return Types.Validation_Success;
    end Long_Enough;

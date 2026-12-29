@@ -94,7 +94,7 @@ package body Exit_Codes_Handles is
    begin
       if Args.Get_Flag (Reject_Flag) then
          Aclida.CLI.Context.Set_Error
-           (Context, To_String_Type ("the policy hook rejected the run"));
+           (Context, "the policy hook rejected the run");
          Result := Aclida.CLI.Hooks.Hook_Types.Hook_Error;
       else
          Result := Aclida.CLI.Hooks.Hook_Types.Hook_Continue;

@@ -40,10 +40,10 @@ The renderer can only document what the dump carries, and the dump carries what
 you declare. The usual sources:
 
 ```ada
-Root.Set_Version (App, To_String_Type ("1.2.0"));        --  "Version 1.2.0" header line
+Root.Set_Version (App, "1.2.0");        --  "Version 1.2.0" header line
 Root.Set_Authors (App, Authors);                         --  "Authors: ..." header line (String_Vectors.Vector)
 Root.Set_Long_Description (App, ...);                    --  Description body
-Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));     --  Environment table names
+Root.Set_Env_Prefix (App, "MYAPP");     --  Environment table names
 Root.Add_Exit_Code (App, 69, "Service unavailable");    --  Exit status table
 ```
 

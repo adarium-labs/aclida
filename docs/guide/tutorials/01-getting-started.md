@@ -135,9 +135,8 @@ end Hello_CLI_Handles;
 
 - The text of the typed generics (`Aclida.CLI.Types.Constrained.*`), of the
   argument and flag factories, of `New_Root_Command` and of `Add_Exit_Code` is
-  `Aclida.UTF_8.UTF_8_String` (ADR-0045): a string literal is passed as is.
-  The root metadata setters such as `Set_Version` still take `String_Type` of
-  the `anystrings` crate (ADR-0006), and `To_String_Type` converts a literal for them.
+  `Aclida.UTF_8.UTF_8_String` (ADR-0045): a string literal is passed as is, and so
+  it is for the root metadata setters such as `Set_Version`.
 - `Aclida.CLI.Types.Constrained.Strings` and `...Integers` are generics.
   Their factories (`Create_Argument`, `Create_Option`) return an
   `Argument_Access`, and their accessors (`Has_Value`, `Get_Value`) return
@@ -194,7 +193,6 @@ with Ada.Command_Line;
 
 with Aclida.CLI.Commands.Root_Command;
 with Hello_CLI_Handles;
-with String_Types; use String_Types;
 
 procedure Hello_CLI is
 
@@ -210,7 +208,7 @@ procedure Hello_CLI is
    Status : Root.Exit_Code;
 
 begin
-   Root.Set_Version (App, To_String_Type ("0.1.0"));
+   Root.Set_Version (App, "0.1.0");
 
    --  Positional tokens are argument values, not sub-command names.
    Root.Set_Direct_Mode (App);
