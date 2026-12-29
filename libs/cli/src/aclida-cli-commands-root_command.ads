@@ -1254,10 +1254,15 @@ package Aclida.CLI.Commands.Root_Command is
    --  on the parent of the new command; the overloads with a handler also need a free handler slot.
    procedure Add_Subcommand (Root : Root_Command_Access; Cmd : in out Aclida.CLI.Command.Command)
    with
-     Pre =>
+     Pre  =>
        Root /= null
        and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
-       and then Subcommand_Count (Root) < Aclida.CLI.Command.Max_Subcommands;
+       and then Subcommand_Count (Root) < Aclida.CLI.Command.Max_Subcommands,
+     Post =>
+       --  Both counts grow by one (one relation: a use of 'Old after "and then" is not allowed).
+       Boolean'Pos (Command_Count (Root) = Command_Count (Root)'Old + 1)
+       + Boolean'Pos (Subcommand_Count (Root) = Subcommand_Count (Root)'Old + 1)
+       = 2;
 
    --  Add a subcommand with an optional handler.
    --  This is the preferred way to add subcommands with handlers in one call.
@@ -1275,12 +1280,16 @@ package Aclida.CLI.Commands.Root_Command is
       Cmd     : in out Aclida.CLI.Command.Command;
       Handler : Aclida.CLI.Execution.Command_Handler)
    with
-     Pre =>
+     Pre  =>
        Root /= null
        and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
        and then Subcommand_Count (Root) < Aclida.CLI.Command.Max_Subcommands
        and then (Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd))  --  @relation(REQ-TOPIC-003)
-       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers);
+       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers),
+     Post =>
+       Boolean'Pos (Command_Count (Root) = Command_Count (Root)'Old + 1)
+       + Boolean'Pos (Subcommand_Count (Root) = Subcommand_Count (Root)'Old + 1)
+       = 2;
 
    --  Add a subcommand and return its Command_Id for advanced use.
    --  Use this when you need to register hooks or middleware for the subcommand.
@@ -1299,12 +1308,16 @@ package Aclida.CLI.Commands.Root_Command is
       Child_Id : out Aclida.CLI.Command.Command_Id;
       Handler  : Aclida.CLI.Execution.Command_Handler := null)
    with
-     Pre =>
+     Pre  =>
        Root /= null
        and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
        and then Subcommand_Count (Root) < Aclida.CLI.Command.Max_Subcommands
        and then (Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd))  --  @relation(REQ-TOPIC-003)
-       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers);
+       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers),
+     Post =>
+       Boolean'Pos (Command_Count (Root) = Command_Count (Root)'Old + 1)
+       + Boolean'Pos (Subcommand_Count (Root) = Subcommand_Count (Root)'Old + 1)
+       = 2;
 
    ---------------------------------------------------------------------------
    --  Nested Subcommand Management
@@ -1329,13 +1342,17 @@ package Aclida.CLI.Commands.Root_Command is
       Cmd       : in out Aclida.CLI.Command.Command;
       Handler   : Aclida.CLI.Execution.Command_Handler := null)
    with
-     Pre =>
+     Pre  =>
        Root /= null
        and then Is_Registered_Command (Root, Parent_Id)
        and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
        and then Subcommand_Count (Root, Parent_Id) < Aclida.CLI.Command.Max_Subcommands
        and then (Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd))  --  @relation(REQ-TOPIC-003)
-       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers);
+       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers),
+     Post =>
+       Boolean'Pos (Command_Count (Root) = Command_Count (Root)'Old + 1)
+       + Boolean'Pos (Subcommand_Count (Root, Parent_Id) = Subcommand_Count (Root, Parent_Id)'Old + 1)
+       = 2;
 
    --  Add a subcommand to a specific parent and return its Command_Id.
    --  Use this when building deep hierarchies where you need the child's ID
@@ -1361,13 +1378,17 @@ package Aclida.CLI.Commands.Root_Command is
       Child_Id  : out Aclida.CLI.Command.Command_Id;
       Handler   : Aclida.CLI.Execution.Command_Handler := null)
    with
-     Pre =>
+     Pre  =>
        Root /= null
        and then Is_Registered_Command (Root, Parent_Id)
        and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
        and then Subcommand_Count (Root, Parent_Id) < Aclida.CLI.Command.Max_Subcommands
        and then (Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd))  --  @relation(REQ-TOPIC-003)
-       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers);
+       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers),
+     Post =>
+       Boolean'Pos (Command_Count (Root) = Command_Count (Root)'Old + 1)
+       + Boolean'Pos (Subcommand_Count (Root, Parent_Id) = Subcommand_Count (Root, Parent_Id)'Old + 1)
+       = 2;
 
    --  Find a subcommand of root by name (returns No_Command if not found)
    function Find_Subcommand
