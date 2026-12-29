@@ -1091,3 +1091,11 @@ Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
   RESTE (sous-lot G, docs) : 11 pages du guide avec du code exemple String_Types/To_String_Type (~60 lignes) :
   how-to/{command-shortcuts,customize-help,declare-exit-codes,man-pages,markdown-docs,shell-completions,
   translate-messages,validate-input}.md, reference/{api-help,api-i18n}.md, tutorials/01-getting-started.md.
+- G (Sonnet 92a49983, archivé) : 9a04eed2 (11 pages du guide ; 0 String_Types/To_String_Type/String_Type/To_Latin_1 sous docs/guide) ; compilés hors dépôt rc 0 : tutoriel 01, customize-help, validate-input ; autres = fragments vérifiés sur specs. Douteux : validate-input Code_Point_Length (privé) → Wide_Wide_Strings.Decode'Length. Backlog U6 : exemples libs/cli/examples/env_vars et env_mapping utilisent encore To_String_Type / Code_Point_Length (compilent via anystrings des exemples). Revue Terra G lancée.
+- G revue Terra 107c239f (archivé) : DNS avec SEUL un P2 → pas un refus (règle : P0/P1 seuls), G accepté ; P2 R1 api-i18n.md:46 « Param (Request, 1 .. Param_Count (Request)) » invalide → boucle sur Param (Request, Index) : fix au prochain codeur. Code_Point_Length : aucun équivalent public (Aclida.UTF_8 sans compteur complet) → Decode'Length acceptable.
+- VPS run b9a7f14961b14aacb786167c257ee405 (runner 2a28bb8f archivé) sur 33bcb470 : build-style ×2 0, test-cli 0,
+  prove 0 (2945 s), prove-diff common 0 / style 0 / **cli 1 : 70 = 66 baseline + 4 NEW** (command.ads ×2 Post
+  d'Add_Exit_Code : Get_Exit_Code_Count = 'Old + Boolean'Pos (not Has_Exit_Code'Old) ; execution.adb Pre (invariant
+  de boucle sur Engine) ; execution.ads Post d'Attach_Handler Handler_Count = 'Old + Boolean'Pos (not Has_Handler'Old)),
+  **coverage 0** (root_command.ads résolu), reqs 0, **pot 1** (drift : décalages de références + msgctxt error ; à
+  régénérer en fin de lot). Disque VPS 60 %. → réparation de preuve Sonnet (règle 23).
