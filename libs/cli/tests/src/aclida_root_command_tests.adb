@@ -25,6 +25,8 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
+with Aclida.CLI.Diagnostics;
+with Aclida.CLI.I18n;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Defaults;
@@ -1441,6 +1443,16 @@ package body Aclida_Root_Command_Tests is
       Assert (Contains (Root.Generate_Help (R), Cafe & " long"), "Help should carry the long description bytes");
    end Test_Names_Non_ASCII_Round_Trip;
 
+   procedure Test_Callback_Error_Diagnostic_Non_ASCII_Round_Trip (T : in out Root_Command_Test) is
+      --@covers none: the callback-error diagnostic of a given message is not stated by a test-verified requirement
+      pragma Unreferenced (T);
+      Cafe : constant String := Cafe_Check;
+      D    : constant Aclida.CLI.Diagnostics.Diagnostic := Root.Callback_Error_Diagnostic (Cafe);
+   begin
+      Assert (Aclida.CLI.Diagnostics.Code (D) = "callback-error", "The code should be callback-error");
+      Assert (Aclida.CLI.I18n.Text (Aclida.CLI.Diagnostics.Message (D)) = Cafe, "The message octets should round-trip");
+   end Test_Callback_Error_Diagnostic_Non_ASCII_Round_Trip;
+
    procedure Test_Category_Priority_Non_ASCII_Round_Trip (T : in out Root_Command_Test) is
       --@covers none: the category display priority setters and getters are not stated by a test-verified requirement
       pragma Unreferenced (T);
@@ -1733,6 +1745,10 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Set_Get_Epilogue", Test_Set_Get_Epilogue'Access));
       S.Add_Test (Caller.Create ("Test_Metadata_Non_ASCII_Round_Trip", Test_Metadata_Non_ASCII_Round_Trip'Access));
       S.Add_Test (Caller.Create ("Test_Names_Non_ASCII_Round_Trip", Test_Names_Non_ASCII_Round_Trip'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Callback_Error_Diagnostic_Non_ASCII_Round_Trip",
+            Test_Callback_Error_Diagnostic_Non_ASCII_Round_Trip'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Category_Priority_Non_ASCII_Round_Trip", Test_Category_Priority_Non_ASCII_Round_Trip'Access));
