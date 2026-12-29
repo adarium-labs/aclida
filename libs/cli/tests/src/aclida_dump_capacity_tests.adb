@@ -70,6 +70,97 @@ package body Aclida_Dump_Capacity_Tests is
       return VP.Make_Absent;
    end Lookup;
 
+   function Number (Value : Positive) return String
+   is (Ada.Strings.Fixed.Trim (Integer'Image (Value), Ada.Strings.Left));
+
+   --  How many times Pattern occurs in Text.
+   function Count_Of (Text, Pattern : String) return Natural is
+      Result : Natural := 0;
+      From   : Positive := Text'First;
+      Found  : Natural;
+   begin
+      loop
+         Found := Ada.Strings.Fixed.Index (Text, Pattern, From);
+         exit when Found = 0;
+         Result := Result + 1;
+         From := Found + Pattern'Length;
+      end loop;
+      return Result;
+   end Count_Of;
+
+   --  The JSON object of the command Name: from its "name" member up to the
+   --  brace that closes the object.  Nested objects and arrays, and strings
+   --  (with their escapes), are skipped.  Empty when Name is absent.
+   function Object_Of (Text : String; Name : String) return String is
+      Key       : constant String := """name"": """ & Name & """";
+      Start     : constant Natural := Ada.Strings.Fixed.Index (Text, Key);
+      Depth     : Natural := 0;
+      In_String : Boolean := False;
+      Escaped   : Boolean := False;
+   begin
+      if Start = 0 then
+         return "";
+      end if;
+      for Pos in Start + Key'Length .. Text'Last loop
+         if In_String then
+            if Escaped then
+               Escaped := False;
+            elsif Text (Pos) = '\' then
+               Escaped := True;
+            elsif Text (Pos) = '"' then
+               In_String := False;
+            end if;
+         elsif Text (Pos) = '"' then
+            In_String := True;
+         elsif Text (Pos) = '{' or else Text (Pos) = '[' then
+            Depth := Depth + 1;
+         elsif Text (Pos) = '}' or else Text (Pos) = ']' then
+            if Depth = 0 then
+               return Text (Start .. Pos);
+            end if;
+            Depth := Depth - 1;
+         end if;
+      end loop;
+      return Text (Start .. Text'Last);
+   end Object_Of;
+
+   --  A value provider named after its slot, so that every serialized entry is distinct.
+   type Indexed_Value_Provider is new VP.Value_Provider with record
+      Slot : Positive := 1;
+   end record;
+
+   overriding
+   function Name (Self : Indexed_Value_Provider) return Aclida.UTF_8.UTF_8_String;
+
+   overriding
+   function Lookup
+     (Self : Indexed_Value_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result;
+
+   overriding
+   function Name (Self : Indexed_Value_Provider) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return "capacity-value-" & Number (Self.Slot);
+   end Name;
+
+   overriding
+   function Lookup
+     (Self : Indexed_Value_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result
+   is
+      pragma Unreferenced (Self, Long_Name, Path);
+   begin
+      return VP.Make_Absent;
+   end Lookup;
+
+   --  One value provider per slot of the feed, each under its own name.
+   Value_Providers : array (1 .. Root.Max_Value_Providers) of aliased Indexed_Value_Provider;
+
+   --  One static shortcut provider per slot of the feed, each under its own name.  The provider type
+   --  is limited, so the slots hold heap objects.
+   type Shortcut_Access is access all SC.Static_Shortcut_Provider;
+   Shortcut_Providers : array (1 .. Root.Max_Shortcut_Providers) of Shortcut_Access;
+
    Quiet : aliased Quiet_Value_Provider;
    Fixed : aliased SC.Static_Shortcut_Provider := SC.Make ("capacity.static");
 
@@ -373,9 +464,6 @@ package body Aclida_Dump_Capacity_Tests is
       Free_Examples : constant Natural :=
         Aclida.CLI.Help.Max_Examples - Root.Example_Count (App, Root.Get_Command_Id (App));
 
-      function Number (Value : Positive) return String
-      is (Ada.Strings.Fixed.Trim (Integer'Image (Value), Ada.Strings.Left));
-
       function Present (Text : String; Run : Aclida_Integration_Support.Captured_Run) return Boolean
       is (Ada.Strings.Fixed.Index (Run.Stdout, Text) > 0);
    begin
@@ -386,10 +474,13 @@ package body Aclida_Dump_Capacity_Tests is
          Root.Add_Example (App, Aclida.CLI.Help.Make_Example ("capacity example " & Number (I), "app run"));
       end loop;
       for I in 1 .. Root.Max_Value_Providers loop
-         Root.Register_Value_Provider (App, Quiet'Access);
+         Value_Providers (I).Slot := I;
+         Root.Register_Value_Provider (App, Value_Providers (I)'Access);
       end loop;
+      Root.Enable_Shortcuts (App);
       for I in 1 .. Root.Max_Shortcut_Providers loop
-         Root.Register_Shortcut_Provider (App, Fixed'Access, Result, Report);
+         Shortcut_Providers (I) := new SC.Static_Shortcut_Provider'(SC.Make ("capacity.shortcut." & Number (I)));
+         Root.Register_Shortcut_Provider (App, Shortcut_Providers (I).all'Access, Result, Report);
          Assert (Aclida.CLI.Shortcuts.Is_Success (Result), "a shortcut provider below the bound is accepted");
       end loop;
       for I in 1 .. Root.Max_Constraints loop
@@ -413,13 +504,26 @@ package body Aclida_Dump_Capacity_Tests is
            Aclida_Integration_Support.Run_Captured (App, "__dump-registry");
       begin
          Assert (Run.Code = Root.Exit_Success, "__dump-registry exits 0 with every feed full: " & Run.Stderr);
-         Assert (Present ("""key 1024""", Run), "the last metadata pair reaches the document");
+         --  Each feed: its last entry reaches the document (the constraints are
+         --  all alike, so every one is counted).
+         Assert
+           (Present ("""key " & Number (Root.Max_Metadata) & """", Run), "the last metadata pair reaches the document");
          Assert (Present ("capacity example " & Number (Free_Examples), Run), "the last example reaches the document");
-         Assert (Present ("quiet", Run), "the value providers reach the document");
+         Assert
+           (Present ("""capacity-value-" & Number (Root.Max_Value_Providers) & """", Run),
+            "the last value provider reaches the document");
+         Assert
+           (Present ("""name"": ""capacity.shortcut." & Number (Root.Max_Shortcut_Providers) & """", Run),
+            "the last shortcut provider reaches the document");
+         Assert
+           (Count_Of (Run.Stdout, """kind"": ""requires""") = Root.Max_Constraints,
+            "every constraint of the feed is serialized");
          Assert
            (Present ("CAPACITY_ENV_" & Number (Root.Max_Environment_Variables), Run),
             "the last environment entity reaches the document");
-         Assert (Present ("capacity author " & Number (Root.Max_Authors), Run), "the last author reaches the document");
+         Assert
+           (Present ("""capacity author " & Number (Root.Max_Authors) & """", Run),
+            "the last author reaches the document");
       end;
    end Test_Root_Every_Feed_Full_Dumps;
 
@@ -486,19 +590,17 @@ package body Aclida_Dump_Capacity_Tests is
       Install        : Cmd.Command := Cmd.Make_Command ("install", "Install");
       Builtin_Marker : constant String := """x-aclida-builtin"": true";
 
-      function Count_Of (Text, Pattern : String) return Natural is
-         Result : Natural := 0;
-         From   : Positive := Text'First;
-         Found  : Natural;
+      --  The command object Name is built-in, and carries the entry-point Role when Role is not empty.
+      procedure Assert_Builtin (Text : String; Name : String; Role : String) is
+         Node : constant String := Object_Of (Text, Name);
       begin
-         loop
-            Found := Ada.Strings.Fixed.Index (Text, Pattern, From);
-            exit when Found = 0;
-            Result := Result + 1;
-            From := Found + Pattern'Length;
-         end loop;
-         return Result;
-      end Count_Of;
+         Assert (Ada.Strings.Fixed.Index (Node, Builtin_Marker) > 0, "the command " & Name & " is built-in: " & Node);
+         if Role'Length > 0 then
+            Assert
+              (Ada.Strings.Fixed.Index (Node, """x-aclida-builtin-role"": """ & Role & """") > 0,
+               "the command " & Name & " has the " & Role & " role: " & Node);
+         end if;
+      end Assert_Builtin;
    begin
       Root.Add_Subcommand (App, Install);
       Root.Enable_Shortcuts (App);
@@ -507,23 +609,20 @@ package body Aclida_Dump_Capacity_Tests is
          Run  : constant Aclida_Integration_Support.Captured_Run :=
            Aclida_Integration_Support.Run_Captured (App, "__dump-registry");
          Text : String renames Run.Stdout;
-         Tail : constant String :=
-           (if Ada.Strings.Fixed.Index (Text, """name"": ""shortcut""") > 0
-            then Text (Ada.Strings.Fixed.Index (Text, """name"": ""shortcut""") .. Text'Last)
-            else "");
       begin
          Assert (Run.Code = Root.Exit_Success, "__dump-registry exits 0 with the shortcut built-ins: " & Run.Stderr);
-         Assert (Ada.Strings.Fixed.Index (Text, """x-aclida-builtin-role"": ""help""") > 0, "the help role: " & Text);
-         Assert (Ada.Strings.Fixed.Index (Text, """x-aclida-builtin-role"": ""version""") > 0, "the version role");
+         Assert_Builtin (Text, "help", "help");
+         Assert_Builtin (Text, "version", "version");
+         Assert_Builtin (Text, "completion", "completion");
+         Assert_Builtin (Text, "__complete", "complete");
+         Assert_Builtin (Text, "shortcut", "shortcut");
+         --  The sub-commands of the shortcut command carry the marker, not a role.
+         Assert_Builtin (Text, "add", "");
+         Assert_Builtin (Text, "remove", "");
+         Assert_Builtin (Text, "list", "");
          Assert
-           (Ada.Strings.Fixed.Index (Text, """x-aclida-builtin-role"": ""completion""") > 0, "the completion role");
-         Assert (Ada.Strings.Fixed.Index (Text, """x-aclida-builtin-role"": ""complete""") > 0, "the complete role");
-         Assert (Ada.Strings.Fixed.Index (Text, """x-aclida-builtin-role"": ""shortcut""") > 0, "the shortcut role");
-         Assert (Tail'Length > 0, "the shortcut command is in the document");
-         --  The shortcut command and its sub-commands add, remove and list carry the built-in marker.
-         Assert
-           (Count_Of (Tail, Builtin_Marker) >= Root.Shortcut_Tree_Command_Count,
-            "the shortcut command and its sub-commands are marked built-in");
+           (Ada.Strings.Fixed.Index (Object_Of (Text, "install"), Builtin_Marker) = 0,
+            "the application command install is not built-in");
       end;
    end Test_Root_Dump_Marks_Builtins;
 
