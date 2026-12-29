@@ -889,3 +889,5 @@ du lecteur de présence), (b) String_Type_Array public (renommer ou garder) — 
   la condition de capacité est fausse et après le refus que le compte est inchangé ; U5E-2 (doc_facts_tests:407)
   remplacement de Set_History à pleine capacité non testé.
 - A-U5e-21 = B reçue (1024/4096/1024/1024, auteurs 64). Faits (moi) : la spec root avait déjà `with ...Serialization.Doc_Fact_Feed_Vectors` public (ads:88) et `private with ...Serialization` (ads:116) passé en public ; Serialization ne dépend jamais de Root_Command par conception (serialization.ads:22,42,76). Stored_String = Unbounded en privé (utf_8_storage.ads:65) → tableau de 1024 entrées ≈ dizaines de Ko dans le record alloué. Avis Astra demandé (élaboration).
+- Position (avant avis Astra d4850beb) : acceptable tel quel — dépendance déjà publique via l'enfant (ads:88), aucun cycle (Serialization découplée du root par conception) ; pas de déplacement de type.
+- R-CAP-A gate relancée VÉRIFIÉE (rapport rc) : e2e 0 12:32, check-client 0, trace-check 0, validate-reqs 0, check-spark-mode 0 PASS. Fix R-CAP-A confié au même codeur e97b2dbd : bornes A-U5e-21 + P2 U5E-1/U5E-2 (retirés du packet R-CAP-B).
