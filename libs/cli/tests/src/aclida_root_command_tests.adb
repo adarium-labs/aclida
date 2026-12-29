@@ -1420,7 +1420,7 @@ package body Aclida_Root_Command_Tests is
        & Character'Val (16#93#));
 
    procedure Test_Names_Non_ASCII_Round_Trip (T : in out Root_Command_Test) is
-      --@covers none: the octets of the name and the descriptions are not stated by a test-verified requirement
+      --@covers llr_12_help.1 llr_12_help.10
       pragma Unreferenced (T);
       Cafe   : constant String := Cafe_Check;
       R      : constant Root.Root_Command_Access :=
@@ -1442,7 +1442,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Names_Non_ASCII_Round_Trip;
 
    procedure Test_Category_Priority_Non_ASCII_Round_Trip (T : in out Root_Command_Test) is
-      --@covers none: category display-priority keys are not stated by a test-verified requirement
+      --@covers llr_12_help.8 llr_12_help.24
       pragma Unreferenced (T);
       Cafe : constant String := Cafe_Check;
       R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "pkg", Description => "Packages");
