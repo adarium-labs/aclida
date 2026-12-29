@@ -812,3 +812,40 @@ Après R-CAP : run VPS complet ; puis Z (closing). Bind_Shortcuts (A-U5e-18) : c
   llr_20_shell.58 (fournisseur qui lève) alors qu'il teste une expansion réussie → retag vers l'exigence des lecteurs
   ou none ; U5E-02 :1010 jeton et nom de fournisseur avec la même constante Accented → deux textes non-ASCII distincts.
   BS : SHIPS, VPS au run complet.
+- Inventaire R-CAP-A + ANYSTRINGS (Haiku b599b236, archivé, HEAD 73186001) — faits :
+  - Metadata : Set/Get/Has_Metadata ads:1561/1565/1568 sans Pre/Post ; Metadata_Map ads:2589, Metadata_Vectors =
+    SPARK.Containers.Formal.Unbounded_Vectors "=" => Same_Entry (ads:2342-2349) ; remplace si clé présente, tri par clé,
+    SENSIBLE à la casse (adb:2551-2581 ; le Context est insensible) ; aucune borne côté root (Max_Metadata 16 = Context).
+  - Authors : Set_Authors/Add_Author/Get_Authors ads:1548/1551/1554 sans Pre ; Author_Vectors ads:2285-2289 sur
+    Stored_String "=" => Same_Text (ads:2282-2283) ; Max_Authors = 64 dans command-serialization.ads:199 (Pre dump :639).
+  - Priorités : Set_Command/Option_Category_Display_Priority ads:2055/2060, getters :2065/:2070 ; Category_Priority_Vectors
+    ads:2358 (formel, égalité prédéfinie) ; remplacement sensible à la casse (adb:1031-1057).
+  - Faits du man : Add_See_Also :1787, Add_File :1801, Add_Standard :1815, Set_Bugs :1826, Set_History :1837,
+    Add_Custom_Section :1848 (Pre : commande enregistrée + texte non vide) ; Doc_Facts ads:2602, Doc_Fact_Feed_Vectors
+    (Ada.Containers.Vectors, SPARK On) ; Store_Doc_Fact adb:2875-2891 remplace Bugs/History (même Command_Id et Kind).
+  - Couverture : lignes gnatcov du run 867cd84c décalées (rebase) : Same_Text ads:2282-2283, Same_Entry ads:2342-2343 ;
+    "=" formel du générique utilisé seulement par "=" de vecteur et Contains : aucun appel. Root spec/corps sans SPARK_Mode.
+  - ANYSTRINGS : 5 sites seulement. arguments.ads:137 → Character_Type seul (:1365) ; arity.ads:55 → Character_Type
+    (:71,:308,:323,:328,:375) ; parsing-lexer.adb:11 → Character_Type (:56-58,:106,:281,:296,:298) ; defaults.ads:44 mort ;
+    defaults.ads:45 → Exit_Status/Success/Failure (:114-118) → Ada.Command_Line. Character_Type = subtype de Character
+    (string_types.ads:32) → remplacement par Character, sans changement de type. String_Type_Array :
+    effect_interface.ads:59 PUBLIC, subtype de Text_Vectors.Vector (Indefinite_Vectors UTF_8_String) ; alias
+    concrete_effects.ads:46 ; 5 fichiers de tests ; renommage = API → question groupée. String_Type_Info : corps seul
+    (constrained-strings.adb:3212), 0 appelant externe → renommage interne.
+
+## Position Q-U5e-RCAP-A (écrite AVANT l'avis Astra)
+1. Stockage sans égalité morte : root_command (spec et corps sans SPARK_Mode) n'a pas besoin de conteneurs formels pour
+   auteurs/métadonnées ; préférence : conteneurs dont l'égalité est prédéfinie (aucune fonction "=" utilisateur), p. ex.
+   Indefinite_Vectors / Indefinite_Ordered_Maps sur UTF_8_String, ou Stored_String si son "=" est exporté par common ;
+   à condition que ça ne casse pas la preuve (note antérieure : égalité par défaut → 4 NEW dans l'arène, à expliquer).
+2. Bornes : Max_<C> au root = capacité du dump de la même collection quand elle existe (Max_Authors 64), sinon
+   constante de config existante (Max_Metadata 16 ?) : un Root accepté par la Pre se sérialise toujours.
+3. Compteurs publics : Author_Count, Metadata_Count, Command_/Option_Category_Priority_Count, un Doc_Fact_Count commun
+   aux 6 faits (chemin commun). Remplacement à capacité : Set_Metadata (or else Has_Metadata), priorités (or else la
+   catégorie déjà présente — lecteur public existant ?), Set_Bugs/Set_History (or else fait déjà présent : AUCUN
+   prédicat public connu → nouveau prédicat = hors décision → question, ou Pre sans remplacement ?).
+4. Casse : ne rien changer (root sensible, Context insensible) — hors périmètre, au rapport.
+5. AS : Character_Type → Character et Exit_Status → Ada.Command_Line sans changement de type (vérifier que
+   String_Types.Command_Line.Exit_Status est bien Ada.Command_Line.Exit_Status) = consensus ; String_Type_Info renommé
+   (Type_Info_Of_String…) interne ; String_Type_Array (public) → question humaine groupée (renommer en Text_Array ou
+   supprimer l'alias au profit de Text_Vectors.Vector).
