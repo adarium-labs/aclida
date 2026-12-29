@@ -15,6 +15,7 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
+with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.I18n;
 
 with Aclida_Integration_Support;
@@ -350,6 +351,82 @@ package body Aclida_Doc_Facts_Tests is
       Assert (Has (Content_Message, "Add_Custom_Section: empty content"), "empty section content");
    end Test_Preconditions;
 
+   --  The documentation fact budget: Max_Doc_Facts facts in all, then the adders refuse and the single-valued
+   --  setters still replace.
+   --  @relation(FUNC-DOCF-003)
+   procedure Test_Doc_Fact_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the shared budget of documentation facts has no requirement (proposed: llr_14_doc_facts clause
+      --  on Max_Doc_Facts, see the U5e R-CAP-A report)
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (App);
+      Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "install", Sub_Handler'Access);
+      Bugs    : constant Aclida.CLI.Command.Serialization.Doc_Fact_Kind := Aclida.CLI.Command.Serialization.Fact_Bugs;
+      History : constant Aclida.CLI.Command.Serialization.Doc_Fact_Kind :=
+        Aclida.CLI.Command.Serialization.Fact_History;
+      Before  : Natural;
+
+      procedure Refused (Name : String; Add : not null access procedure) is
+      begin
+         Add.all;
+         Assert (False, Name & " past Max_Doc_Facts must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end Refused;
+
+      procedure See_Also is
+      begin
+         Root.Add_See_Also (App, Root_Id, "page", 1);
+      end See_Also;
+
+      procedure File is
+      begin
+         Root.Add_File (App, Root_Id, "/etc/app.conf");
+      end File;
+
+      procedure Standard_Text is
+      begin
+         Root.Add_Standard (App, Root_Id, "POSIX.1-2017");
+      end Standard_Text;
+
+      procedure Section is
+      begin
+         Root.Add_Custom_Section (App, Root_Id, "NOTES", "text");
+      end Section;
+
+      procedure Sub_Bugs is
+      begin
+         Root.Set_Bugs (App, Sub_Id, "text");
+      end Sub_Bugs;
+
+      procedure Sub_History is
+      begin
+         Root.Set_History (App, Sub_Id, "text");
+      end Sub_History;
+   begin
+      Root.Set_Bugs (App, Root_Id, "report it");
+      Assert (Root.Doc_Fact_Count (App, Root_Id, Bugs) = 1, "A first Set_Bugs adds one fact");
+      Before := Root.Doc_Fact_Count (App);
+      Root.Set_Bugs (App, Root_Id, "report it again");
+      Assert (Root.Doc_Fact_Count (App) = Before, "A second Set_Bugs replaces: the total is unchanged");
+      for I in Before + 1 .. Root.Max_Doc_Facts loop
+         Root.Add_See_Also (App, Root_Id, "page", 1);
+         Assert (Root.Doc_Fact_Count (App) = I, "Each adder adds exactly one fact");
+      end loop;
+      Assert (Root.Doc_Fact_Count (App) = Root.Max_Doc_Facts, "The budget is full");
+      Root.Set_Bugs (App, Root_Id, "replaced at full budget");
+      Assert (Root.Doc_Fact_Count (App) = Root.Max_Doc_Facts, "Replacing the bugs text at full budget keeps the count");
+      Assert (Root.Doc_Fact_Count (App, Root_Id, Bugs) = 1, "Still one bugs fact");
+      Assert (Root.Doc_Fact_Count (App, Sub_Id, History) = 0, "No history fact on the subcommand");
+      Refused ("Set_Bugs (new command)", Sub_Bugs'Access);
+      Refused ("Set_History (new command)", Sub_History'Access);
+      Refused ("Add_See_Also", See_Also'Access);
+      Refused ("Add_File", File'Access);
+      Refused ("Add_Standard", Standard_Text'Access);
+      Refused ("Add_Custom_Section", Section'Access);
+   end Test_Doc_Fact_Capacity;
+
    --  The --help output does not show the documentation facts.
    --  @relation(FUNC-DOCF-003)
    procedure Test_Help_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -386,6 +463,7 @@ package body Aclida_Doc_Facts_Tests is
         (T,
          (Test_Builtin_Help_Spelling_Per_Level'Access, AUnit.Format ("the root built-in help spelling is per level")));
       Add_Routine (T, (Test_Preconditions'Access, AUnit.Format ("declaration preconditions and messages")));
+      Add_Routine (T, (Test_Doc_Fact_Capacity'Access, AUnit.Format ("documentation fact budget")));
       Add_Routine (T, (Test_Help_Unchanged'Access, AUnit.Format ("help unchanged by the documentation facts")));
    end Register_Tests;
 

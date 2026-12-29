@@ -15,6 +15,7 @@ with Aclida.UTF_8;
 
 with Aclida.CLI.Native_Vectors;
 with Ada.Assertions;
+with Ada.Containers;
 with Ada.Command_Line;
 with Ada.Strings.Fixed;
 with AUnit.Assertions;
@@ -352,6 +353,171 @@ package body Aclida_Root_Command_Tests is
       Root.Set_Metadata (R, "license", "MIT");
       Assert (Root.Has_Metadata (R, "license"), "Should have 'license' metadata");
    end Test_Set_Metadata;
+
+   --  The decimal text of N, without the leading blank of 'Image.
+   function Number_Text (N : Natural) return String
+   is (Natural'Image (N) (2 .. Natural'Image (N)'Last));
+
+   --  "café ✓" as UTF-8 octets (U+00E9, U+2713).
+   Accented : constant String :=
+     "caf"
+     & Character'Val (16#C3#)
+     & Character'Val (16#A9#)
+     & " "
+     & Character'Val (16#E2#)
+     & Character'Val (16#9C#)
+     & Character'Val (16#93#);
+
+   --  A vector of Count authors named "author N", the last one non-ASCII.
+   function Authors_Of (Count : Natural) return Aclida.Containers.String_Vectors.Vector is
+      Result : Aclida.Containers.String_Vectors.Vector :=
+        Aclida.Containers.String_Vectors.Empty_Vector (Ada.Containers.Count_Type (Count));
+   begin
+      for I in 1 .. Count - 1 loop
+         Aclida.Containers.String_Vectors.Append (Result, "author " & Number_Text (I));
+      end loop;
+      Aclida.Containers.String_Vectors.Append (Result, Accented);
+      return Result;
+   end Authors_Of;
+
+   procedure Test_Author_Capacity (T : in out Root_Command_Test) is
+      --@covers none: the capacity of the root author list has no requirement (proposed: llr_21_command_ir_json_dump
+      --  clause on Max_Authors, see the U5e R-CAP-A report)
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+   begin
+      Assert (Root.Author_Count (R) = 0, "A new root has no author");
+      for I in 1 .. Root.Max_Authors loop
+         Root.Add_Author (R, "author " & Number_Text (I));
+         Assert (Root.Author_Count (R) = I, "Each Add_Author adds exactly one author");
+      end loop;
+      begin
+         Root.Add_Author (R, "one too many");
+         Assert (False, "The author after Max_Authors must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert (Root.Author_Count (R) = Root.Max_Authors, "A refused Add_Author leaves the list unchanged");
+
+      --  Set_Authors: Max_Authors accepted (it replaces, whatever the count before), one more refused.
+      Root.Set_Authors (R, Authors_Of (Root.Max_Authors));
+      Assert (Root.Author_Count (R) = Root.Max_Authors, "Set_Authors at Max_Authors replaces the list");
+      declare
+         Authors : constant Aclida.Containers.String_Vectors.Vector := Root.Get_Authors (R);
+      begin
+         Assert
+           (Aclida.Containers.String_Vectors.Element (Authors, 1) = "author 1", "The first author is the first given");
+         Assert
+           (Aclida.Containers.String_Vectors.Element (Authors, Root.Max_Authors) = Accented,
+            "A non-ASCII author keeps its exact octets");
+      end;
+      begin
+         Root.Set_Authors (R, Authors_Of (Root.Max_Authors + 1));
+         Assert (False, "Set_Authors past Max_Authors must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert (Root.Author_Count (R) = Root.Max_Authors, "A refused Set_Authors leaves the list unchanged");
+   end Test_Author_Capacity;
+
+   procedure Test_Metadata_Capacity (T : in out Root_Command_Test) is
+      --@covers none: the capacity of the root metadata has no requirement (proposed: llr_21_command_ir_json_dump
+      --  clause on Max_Metadata, see the U5e R-CAP-A report)
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+   begin
+      Assert (Root.Metadata_Count (R) = 0, "A new root has no metadata");
+      Root.Set_Metadata (R, Accented, Accented & " value");
+      for I in 2 .. Root.Max_Metadata loop
+         Root.Set_Metadata (R, "key " & Number_Text (I), "value " & Number_Text (I));
+         Assert (Root.Metadata_Count (R) = I, "A new key adds exactly one entry");
+      end loop;
+      Assert (Root.Metadata_Count (R) = Root.Max_Metadata, "The store holds Max_Metadata entries");
+
+      begin
+         Root.Set_Metadata (R, "one too many", "value");
+         Assert (False, "A new key at Max_Metadata must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      begin
+         Root.Set_Metadata (R, "KEY 2", "other case");
+         Assert (False, "Keys are case-sensitive: another case is a new key and must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert (Root.Metadata_Count (R) = Root.Max_Metadata, "Refused calls leave the store unchanged");
+
+      Root.Set_Metadata (R, "key 2", "replaced");
+      Assert (Root.Metadata_Count (R) = Root.Max_Metadata, "Replacing a key at full capacity keeps the count");
+      Assert (Root.Get_Metadata (R, "key 2") = "replaced", "The replaced value is read back");
+      Root.Set_Metadata (R, Accented, "plain");
+      Assert (Root.Get_Metadata (R, Accented) = "plain", "A non-ASCII key is found by its octets and replaced");
+      Assert (Root.Metadata_Count (R) = Root.Max_Metadata, "Replacing a non-ASCII key keeps the count");
+      Assert (Root.Get_Metadata (R, "key 3") = "value 3", "Other entries are untouched");
+   end Test_Metadata_Capacity;
+
+   procedure Test_Category_Priority_Capacity (T : in out Root_Command_Test) is
+      --@covers none: the capacity of the category priorities has no requirement (proposed: llr_1_cmd clause on
+      --  Max_Command_Category_Priorities and Max_Option_Category_Priorities, see the U5e R-CAP-A report)
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+
+      procedure Refuse_Command is
+      begin
+         Root.Set_Command_Category_Display_Priority (R, "one too many", 1);
+         Assert (False, "A new command category at the maximum must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end Refuse_Command;
+
+      procedure Refuse_Option is
+      begin
+         Root.Set_Option_Category_Display_Priority (R, "one too many", 1);
+         Assert (False, "A new option category at the maximum must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end Refuse_Option;
+   begin
+      Root.Set_Command_Category_Display_Priority (R, Accented, 5);
+      for I in 2 .. Root.Max_Command_Category_Priorities loop
+         Root.Set_Command_Category_Display_Priority (R, "category " & Number_Text (I), I);
+         Assert (Root.Command_Category_Priority_Count (R) = I, "A new category adds exactly one entry");
+      end loop;
+      Root.Set_Option_Category_Display_Priority (R, Accented, 5);
+      for I in 2 .. Root.Max_Option_Category_Priorities loop
+         Root.Set_Option_Category_Display_Priority (R, "category " & Number_Text (I), I);
+      end loop;
+      Assert (Root.Option_Category_Priority_Count (R) = Root.Max_Option_Category_Priorities, "Option categories full");
+
+      Refuse_Command;
+      Refuse_Option;
+      Assert
+        (Root.Command_Category_Priority_Count (R) = Root.Max_Command_Category_Priorities,
+         "A refused call leaves the command categories unchanged");
+      Assert (Root.Command_Category_Priority_Count (R, "CATEGORY 2") = 0, "The category key is case-sensitive");
+      Assert (Root.Command_Category_Priority_Count (R, Accented) = 1, "A non-ASCII category is found by its octets");
+
+      --  A replacement at full capacity succeeds, priority 0 included.
+      Root.Set_Command_Category_Display_Priority (R, "category 2", 0);
+      Assert
+        (Root.Command_Category_Priority_Count (R) = Root.Max_Command_Category_Priorities,
+         "Replacing keeps the command category count");
+      Assert (Root.Get_Command_Category_Display_Priority (R, "category 2") = 0, "Priority 0 is stored");
+      Root.Set_Command_Category_Display_Priority (R, Accented, 9);
+      Assert (Root.Get_Command_Category_Display_Priority (R, Accented) = 9, "The non-ASCII category is replaced");
+      Root.Set_Option_Category_Display_Priority (R, "category 2", 0);
+      Assert
+        (Root.Option_Category_Priority_Count (R) = Root.Max_Option_Category_Priorities,
+         "Replacing keeps the option category count");
+      Assert (Root.Get_Option_Category_Display_Priority (R, "category 3") = 3, "Other option categories are untouched");
+   end Test_Category_Priority_Capacity;
 
    procedure Test_Get_Metadata (T : in out Root_Command_Test) is
       --@covers none: arbitrary root metadata has no requirement
@@ -1666,6 +1832,9 @@ package body Aclida_Root_Command_Tests is
 
       --  Extensible metadata tests
       S.Add_Test (Caller.Create ("Test_Set_Metadata", Test_Set_Metadata'Access));
+      S.Add_Test (Caller.Create ("Test_Author_Capacity", Test_Author_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Metadata_Capacity", Test_Metadata_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Category_Priority_Capacity", Test_Category_Priority_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Get_Metadata", Test_Get_Metadata'Access));
       S.Add_Test (Caller.Create ("Test_Has_Metadata", Test_Has_Metadata'Access));
       S.Add_Test (Caller.Create ("Test_Get_Missing_Metadata", Test_Get_Missing_Metadata'Access));

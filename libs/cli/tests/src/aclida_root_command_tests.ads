@@ -87,6 +87,15 @@ package Aclida_Root_Command_Tests is
    --  Test setting metadata
    procedure Test_Set_Metadata (T : in out Root_Command_Test);
 
+   --  Test the author capacity: Add_Author and Set_Authors at Max_Authors and one past
+   procedure Test_Author_Capacity (T : in out Root_Command_Test);
+
+   --  Test the metadata capacity: new key refused at Max_Metadata, existing key replaced
+   procedure Test_Metadata_Capacity (T : in out Root_Command_Test);
+
+   --  Test the category priority capacity: new category refused at the maximum, existing replaced
+   procedure Test_Category_Priority_Capacity (T : in out Root_Command_Test);
+
    --  Test getting metadata
    procedure Test_Get_Metadata (T : in out Root_Command_Test);
 
