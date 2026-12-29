@@ -175,3 +175,30 @@ C : exception AoRTE documentée. Accord Astra 9c07932b sur A. Envoyée.
 ## Q-U5e-18 (orchestrateur, 2026-12-29) — forme de Bind_Shortcuts (sorties texte)
 A (Astra) Shortcut_Text privé + Value ; B (orchestrateur) record de résultat privé + lecteurs ; C String_Type jusqu'à U7.
 Divergence. Envoyée.
+
+**A-U5e-17 (HUMAIN via parent, 2026-12-29) : B.** TOUTE la famille dans U5e, patron U5b (Execution_Context.Set_Metadata,
+context.ads:743) : pour chaque collection alimentée par l'appelant (Set_Metadata, Register_Value_Provider,
+Register_Shortcut_Provider, Add_Environment_Variable, Add_Constraint, Add_Author, priorités de catégorie, chemin commun
+Add_See_Also/Add_File/Add_Standard/Set_Bugs/Set_History/Add_Custom_Section, Add_Subcommand, Shortcuts.Append ×2, flux
+de sérialisation) : fonction publique `<Collection>_Count`, Pre de capacité (remplacement à capacité toujours permis
+là où il existe), Post (variation exacte du compte), tests. Ces fonctions publiques sont COUVERTES par la décision ;
+liste exhaustive au rapport. Inventaire exhaustif délégué d'abord, puis sous-lot dédié R-CAP découpé ; Opus/Sonnet
+pour la preuve ; vérifier Add_Argument/Add_Flag/Add_Option/Add_Example (déjà bornés) pour l'uniformité des noms.
+
+**A-U5e-18 (HUMAIN via parent, 2026-12-29) : B.** Bind_Shortcuts rend un record PRIVÉ de résultat (vecteur réécrit,
+Expanded, Original_Token, Provider_Name, Outcome) avec lecteurs `…_Of` (UTF_8_String pour les textes) ; tous les
+appelants adaptés (exemple command-shortcuts compile-only, Run_With_Argv, tests) ; 1 type + lecteurs publics couverts,
+au rapport ; test non-ASCII des lecteurs. (Rappel parent A-U5e-17 : redessiner le stockage métadonnées/auteurs UNE fois
+dans R-CAP, couverture root_command.ads traitée là, sans test artificiel ni exemption.)
+
+## Q-U5e-19 (orchestrateur, 2026-12-29) — périmètre de A-U5e-17 (extras de l'inventaire)
+A étendre aux points 1-2 + Pre'Class pour les Add dispatchants ; B liste initiale seulement, extras → KI ; C point 1 seul. Envoyée.
+
+**A-U5e-19 (HUMAIN via parent, 2026-12-29) : A.** A-U5e-17 étendue aux points 1 (Set_Handler ×2 avec remplacement à
+capacité, Add_Exit_Code, Set_Section_Order) et 2 (Add_Alias_For, Add_Validator ×6, Value_Vectors.Append,
+Completion.Append, Translator_Failure.Add_Sensitive_Value, Condition_Interface.Add, puits de Diagnostics), même patron,
+au rapport ; point 3 : `Pre'Class` de capacité sur l'Add abstrait des fournisseurs de raccourcis (contrat imposé aux
+implémentations utilisateur, documenté spec + rapport). Add_Author borné à 64 (cohérent avec le dump), test du 65e
+refusé par la Pre. Puits de Diagnostics internes : si appelés QUE par le framework, une Pre que le framework prouve
+suffit (pas de compteur public inutile si un compteur existant ou la structure l'exprime) — au cas par cas avec Astra,
+sans nouvelle question tant que c'est ce patron. Découper en lots supplémentaires.

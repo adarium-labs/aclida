@@ -744,3 +744,52 @@ réutiliser : interdit inter-paquets). Question humaine dans tous les cas (entit
   EN UNE FOIS avec la réponse Q-U5e-17 (stockage de Set_Metadata). de72cfdc (doc boundaries.md:194) fait.
 - Chemin critique : réponses humaines Q-U5e-17 et Q-U5e-18 → packet unique (capacité Set_Metadata + stockage
   métadonnées/auteurs sans égalité morte + Bind_Shortcuts) → revue → VPS complet → closing.
+- A-U5e-17 = B et A-U5e-18 = B enregistrés. Vivants : inventaire R-CAP (Explore local) + Sonnet Bind_Shortcuts 908584f1. R-CAP codé après l'inventaire (Sonnet/Opus pour la preuve).
+- Inventaire R-CAP (Explore, archivé) : 24 groupes. Liste initiale A-U5e-17 = lignes 1-9, 13-14, 16 (+17 couplé).
+  Extras : 10 Set_Handler (Attach_Handler Pre Handler_Count < Max_Handlers, échoue même en remplacement), 11
+  Add_Exit_Code sans Status (24), 12 Set_Section_Order (16), 15 Add dispatchant des fournisseurs de raccourcis
+  (Pre'Class ou Result), 18 Add_Alias_For (64), 19 Add_Validator ×6, 20 Value_Vectors.Append, 21 Completion.Append, 22
+  Add_Sensitive_Value, 23 Condition_Interface.Add, 24 Diagnostics (puits internes). FAIT : Add_Author sans borne mais
+  Serialization.Set_Authors exige ≤ 64 (adb:10498) → 65 auteurs cassent __dump-registry → borne 64 en lot A.
+  Nommage existant : Has_Declaration_Capacity (Boolean) / MAX_DECLARATIONS 64 ; Example_Count < Help.Max_Examples ;
+  Command : Alias_Count < Max_Aliases (Post 'Old + 1), Get_Exit_Code_Count < Max_Exit_Codes or else Has_Exit_Code ;
+  Context : Metadata_Count / Max_Metadata. Lots : A doc/métadonnées RC (1,6,7,8,17) ; B registres RC (2,3,4,5,9 [+10-12]) ;
+  C Shortcuts/Completion (13,14 [+15,21]) ; D sérialisation/types/validation (16 [+18-24]). RC spec sans SPARK_Mode,
+  corps Off → Pre = contrôles à l'exécution ; types contraints On → lot D le plus sensible en preuve.
+- Q-U5e-19 (périmètre : extras 1-3) envoyée ; sans réponse : liste initiale seulement.
+
+## HANDOFF R-CAP (2026-12-29, mis à jour — à lire par un éventuel orchestrateur remplaçant)
+Décisions : A-U5e-17 = B, A-U5e-18 = B, A-U5e-19 = A (questions.md fin). Inventaire : section « Inventaire R-CAP »
+ci-dessus (24 groupes, numéros de ligne à HEAD ~f7e468b5). Patron : `<Collection>_Count` public + Pre
+`<Collection>_Count (…) < Max_<…> [or else <entrée déjà présente>]` + Post (variation exacte du compte) + tests (au
+plein : refus par la Pre ; remplacement à capacité permis) ; noms alignés sur Command (Alias_Count < Max_Aliases),
+Context (Metadata_Count / Max_Metadata), Root (Example_Count < Help.Max_Examples). Bornes : choisir des constantes
+cohérentes avec l'existant (ex. Max_Authors = 64 de la sérialisation) — documentées.
+Lots (un codeur Sonnet par lot, Opus 5.5 si preuve difficile ; revue Terra 6.1 high par tranches de 80 lignes) :
+ R-CAP-A : Root_Command doc/métadonnées : Set_Metadata (+ redessin du stockage sans égalité morte : vecteurs dont
+   l'égalité n'est pas requise ou déjà couverte, cf. couverture root_command.ads:2264/2324), Add_Author/Set_Authors (64,
+   test du 65e), priorités de catégorie (remplacement), faits du man (Bugs/History remplacent), Store_Doc_Fact.
+ R-CAP-B : Root_Command registres : Register_Value_Provider ×2, Register_Shortcut_Provider ×2,
+   Add_Environment_Variable ×2, Add_Constraint ×2, Add_Subcommand ×5 (réutiliser Command_Count/Subcommand_Count et les
+   Pre du Command), Set_Handler ×2 (remplacement à capacité), Add_Exit_Code (sans Status), Set_Section_Order (16).
+ R-CAP-C : Shortcuts.Append ×2, Pre'Class de capacité sur l'Add abstrait (Static/File_Shortcut_Provider), Completion.Append.
+ R-CAP-D : Serialization Add_Dump_* / Add_Doc_Fact / Add_Environment_Entity / Set_Environment_Entities,
+   Translator_Failure.Add_Sensitive_Value, Condition_Interface.Add, puits de Diagnostics (cas par cas avec Astra :
+   Pre prouvée par le framework si appel interne seulement).
+ R-CAP-E (le plus sensible en preuve, specs SPARK On) : Add_Alias_For (64), Add_Validator ×6, Value_Vectors.Append.
+Après R-CAP : run VPS complet ; puis Z (closing). Bind_Shortcuts (A-U5e-18) : codeur 908584f1 en fin de gate.
+- Bind_Shortcuts (A-U5e-18, Sonnet 908584f1, archivé) : 1430c874 (Shortcut_Binding privé + Arguments_Of, Expanded_Of,
+  Original_Token_Of, Provider_Name_Of, Outcome_Of), 045a17da (exemple), 203d72e1, 3f9880c9 (tests, llr_20_shell.58).
+  gmake test rc=0 10:54:05 VÉRIFIÉ ; e2e, check-client, trace, validate, spark-mode, truncation OK (rapportés). PLUS
+  AUCUN String_Type en code dans libs/cli/src (1 commentaire root_command.ads:2019). NON REVU (revue Terra à faire) ;
+  VPS à faire (au run complet après R-CAP).
+
+## REMPLACEMENT ORCHESTRATEUR (2026-12-29, accord parent) — point d'arrêt
+- Tête : voir `git log -1` (commit docs qui suit 3f9880c9). Aucun sous-agent vivant, aucun run VPS en vol (dernier :
+  867cd84c sur b5094f9c, terminé). Arbre propre.
+- À faire par le remplaçant, dans l'ordre : (1) revue Terra 6.1 de Bind_Shortcuts (1430c874..3f9880c9) ; (2) R-CAP-A
+  à E (§ HANDOFF R-CAP) ; (3) run VPS complet ; (4) Z closing + report.md final + nettoyage.
+- Auxiliaires locaux (tous intégrés par cherry-pick, plus utiles) : worktrees utf8-u5e-proof (fix/utf8-u5e-e1-proof,
+  7c6f426c, branche supprimée du bare VPS), utf8-u5e-e3fix (fix/utf8-u5e-e3-review, 59a3b2e1), utf8-u5e-e5afix
+  (fix/utf8-u5e-e5a-review, f9972023) ; branche locale backup/u5e-pre-rebase (sauvegarde du rebase). Aucun n'a de
+  slug VPS hormis e1-proof (déjà supprimé par le parent). Suppression locale possible (accord demandé au parent).

@@ -27,3 +27,5 @@ mesurés par le prove-diff du sous-lot. Statuts : todo / in-progress / oracle-pa
 
 Ordre : C → E1 → E2 → E3 → E4 → E5 → R1 … R7 → Z (feuilles avant root_command ; un sous-lot à la fois dans le
 worktree ; revue du sous-lot n pendant le codage de n+1 si fichiers disjoints).
+| R-CAP | A-U5e-17 = B : compteurs publics + Pre de capacité + Post pour toute la famille des collections alimentées par l'appelant (inventaire d'abord) ; inclut le stockage métadonnées/auteurs sans égalité morte | — | todo (inventaire fait ; lots A-E dans notes § HANDOFF R-CAP) |
+| BS | Bind_Shortcuts → Shortcut_Binding privé + lecteurs (A-U5e-18) | — | in-progress (1430c874..3f9880c9 ; gate local vert ; revue + VPS à faire) |
