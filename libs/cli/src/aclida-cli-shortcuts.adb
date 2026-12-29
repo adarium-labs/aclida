@@ -146,6 +146,24 @@ package body Aclida.CLI.Shortcuts is
       return R.Mutation_Error;
    end Get_Error;
 
+   --  Shortcut_Provider
+
+   function Shortcut_Count (Self : Shortcut_Provider) return Natural is
+   begin
+      return Length (List (Shortcut_Provider'Class (Self)));
+   end Shortcut_Count;
+
+   function Shortcut_Count (Self : Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return Natural is
+      Pairs : constant Entries := List (Shortcut_Provider'Class (Self));
+   begin
+      for I in 1 .. Length (Pairs) loop
+         if Aclida.CLI.Shortcuts.Token (Pairs, I) = Token then
+            return 1;
+         end if;
+      end loop;
+      return 0;
+   end Shortcut_Count;
+
    --  Static_Shortcut_Provider
 
    function Make (Name : Aclida.UTF_8.UTF_8_String) return Static_Shortcut_Provider is
@@ -178,6 +196,23 @@ package body Aclida.CLI.Shortcuts is
    begin
       return Self.Data;
    end List;
+
+   overriding
+   function Shortcut_Count (Self : Static_Shortcut_Provider) return Natural is
+   begin
+      return Length (Self.Data);
+   end Shortcut_Count;
+
+   overriding
+   function Shortcut_Count (Self : Static_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return Natural is
+   begin
+      for I in 1 .. Length (Self.Data) loop
+         if Aclida.CLI.Shortcuts.Token (Self.Data, I) = Token then
+            return 1;
+         end if;
+      end loop;
+      return 0;
+   end Shortcut_Count;
 
    overriding
    procedure Add
@@ -279,6 +314,23 @@ package body Aclida.CLI.Shortcuts is
    begin
       return Self.Cache;
    end List;
+
+   overriding
+   function Shortcut_Count (Self : File_Shortcut_Provider) return Natural is
+   begin
+      return Length (Self.Cache);
+   end Shortcut_Count;
+
+   overriding
+   function Shortcut_Count (Self : File_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return Natural is
+   begin
+      for I in 1 .. Length (Self.Cache) loop
+         if Aclida.CLI.Shortcuts.Token (Self.Cache, I) = Token then
+            return 1;
+         end if;
+      end loop;
+      return 0;
+   end Shortcut_Count;
 
    overriding
    procedure Add

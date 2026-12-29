@@ -100,7 +100,15 @@ package Aclida.CLI.Shortcuts is
    function Expansion (E : Entries; I : Positive) return Token_Vector
    with Pre => I <= Length (E);
 
-   procedure Append (E : in out Entries; T : Aclida.UTF_8.UTF_8_String; X : Token_Vector);
+   --  Most (token, expansion) pairs one provider holds.  A shortcut is typed by a person, so 4096 is far above
+   --  any real set while keeping every provider collection bounded.
+   Max_Shortcut_Entries : constant := 4096;
+
+   --  The only writer of an entries collection: the collection holds fewer than Max_Shortcut_Entries pairs
+   --  before the call and exactly one more after it.  The Load callback of a File_Shortcut_Provider fills its
+   --  cache through this procedure, so the callback is the one that keeps within the bound.
+   procedure Append (E : in out Entries; T : Aclida.UTF_8.UTF_8_String; X : Token_Vector)
+   with Pre => Length (E) < Max_Shortcut_Entries, Post => Length (E) = Length (E)'Old + 1;
 
    --  Lookup_Result - Tristate Outcome  @relation(FUNC-SHELL-011-B)
 
@@ -159,12 +167,26 @@ package Aclida.CLI.Shortcuts is
    --  built-in "shortcut list" command.  @relation(FUNC-SHELL-011-C)
    function List (Self : Shortcut_Provider) return Entries is abstract;
 
+   --  Number of pairs the provider holds.  The version given here is computed from List, so it
+   --  materializes the whole list at each call (and so at each Add of a user-defined provider that does
+   --  not redefine it).  Consistency obligation: a user-defined provider that redefines List or
+   --  Shortcut_Count keeps Shortcut_Count (P) equal to the length of List (P).
+   function Shortcut_Count (Self : Shortcut_Provider) return Natural;
+
+   --  1 when a pair whose token is Token (byte for byte, case included) is held, else 0.  The version given
+   --  here is computed from List, at the same cost.  Consistency obligation: a user-defined provider that
+   --  redefines List or Shortcut_Count keeps Shortcut_Count (P, T) equal to the presence of T in List (P).
+   function Shortcut_Count (Self : Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return Natural
+   with Post'Class => Shortcut_Count'Result <= 1;
+
    --  Register or replace a shortcut mapping.  Empty Token or empty
    --  Expansion must return Failure.  Duplicate-token policy is
    --  concrete-provider-specific: framework-shipped providers replace
    --  the existing entry so the later Expansion wins.  Providers that
    --  do not support mutation (e.g. read-only user-defined ones) shall
    --  return a Failure result naming the unsupported operation.
+   --  A provider holding Max_Shortcut_Entries pairs accepts only a Token it
+   --  already holds (the pair is replaced); the Pre'Class refuses any other.
    --  @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-E)
    --  @relation(FUNC-SHELL-011-F)
    procedure Add
@@ -172,7 +194,16 @@ package Aclida.CLI.Shortcuts is
       Token     : Aclida.UTF_8.UTF_8_String;
       Expansion : Token_Vector;
       Result    : out Result_Type)
-   is abstract;
+   is abstract
+   with
+     Pre'Class  =>
+       Shortcut_Count (Shortcut_Provider'Class (Self), Token) = 1
+       or else Shortcut_Count (Shortcut_Provider'Class (Self)) < Max_Shortcut_Entries,
+     Post'Class =>
+       Shortcut_Count (Shortcut_Provider'Class (Self))
+       = Shortcut_Count (Shortcut_Provider'Class (Self))'Old
+         + Boolean'Pos (Is_Success (Result)) * (1 - Shortcut_Count (Shortcut_Provider'Class (Self), Token)'Old)
+       and then (if Is_Success (Result) then Shortcut_Count (Shortcut_Provider'Class (Self), Token) = 1);
 
    --  Remove a shortcut mapping.  Returns Failure if Token is unknown.
    --  @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-E)
@@ -208,6 +239,12 @@ package Aclida.CLI.Shortcuts is
    overriding
    function List (Self : Static_Shortcut_Provider) return Entries;
 
+   overriding
+   function Shortcut_Count (Self : Static_Shortcut_Provider) return Natural;
+
+   overriding
+   function Shortcut_Count (Self : Static_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return Natural;
+
    --  Register or replace a shortcut mapping.  Empty Token or empty
    --  Expansion returns Failure.  Duplicate policy: existing entry for
    --  the same Token is replaced (later Expansion wins).  Cross-provider
@@ -238,7 +275,8 @@ package Aclida.CLI.Shortcuts is
    --  cache.  Save is called after every successful Add/Remove; a Save
    --  failure rolls back the in-memory mutation.  The framework
    --  bundles no format parser -- TOML/JSON/INI/etc. are entirely the
-   --  developer's concern (ADR-0017 stance).
+   --  developer's concern (ADR-0017 stance).  Load fills the cache through the public
+   --  Entries.Append, so Load keeps the cache within Max_Shortcut_Entries pairs.
    function Create
      (Path : Aclida.UTF_8.UTF_8_String; Load : Load_Callback; Save : Save_Callback) return File_Shortcut_Provider
    with Pre => Path'Length <= Natural'Last - 5;  --  the diagnostic name is "file:" & Path
@@ -251,6 +289,12 @@ package Aclida.CLI.Shortcuts is
 
    overriding
    function List (Self : File_Shortcut_Provider) return Entries;
+
+   overriding
+   function Shortcut_Count (Self : File_Shortcut_Provider) return Natural;
+
+   overriding
+   function Shortcut_Count (Self : File_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return Natural;
 
    --  Add mutates the in-memory Cache, then invokes Save.  If Save
    --  returns Failure the Cache is rolled back to its pre-mutation
