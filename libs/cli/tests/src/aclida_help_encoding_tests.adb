@@ -11,7 +11,6 @@
 with Ada.Directories;
 with Ada.Streams.Stream_IO;
 with Ada.Strings.Fixed;
-with Ada.Text_IO;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -143,25 +142,25 @@ package body Aclida_Help_Encoding_Tests is
       Assert_Ellipsis (Root.Generate_Help (App, Sub_Id, Width => 80), "<sources", "sub-command");
    end Test_Subcommand_Required_Variadic;
 
-   --  The help written through the text I/O layer keeps the ellipsis bytes
-   --  when the output file uses the UTF-8 wide-character method (what
-   --  -gnatW8 on the main gives stdout): KI-021, fixed in anystrings.
+   --  The help written to a file as it is keeps the ellipsis octets (KI-021:
+   --  the help is UTF-8 octets, never encoded a second time).
    --  @relation(FUNC-HELP-013) @relation(FUNC-HELP-014)
    procedure Test_Written_Help_Under_WCEM_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.12 llr_12_help.13
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "ls_like");
       Path : constant String := "/tmp/aclida_help_wcem8.txt";
-      File : Ada.Text_IO.File_Type;
+      File : Ada.Streams.Stream_IO.File_Type;
    begin
       Root.Set_Direct_Mode (App);
       Root.Add_Argument
         (App,
          Strings.Create_Argument
            (Name => "directories", Description => "Directories", Arity_In => Aclida.CLI.Arity.Any_Count));
-      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, Path, Form => "WCEM=8");
-      Ada.Text_IO.Put_Line (File, Root.Generate_Help (App, Width => 80));
-      Ada.Text_IO.Close (File);
+      --  The help is UTF-8 octets: they are written as they are (Text_IO would encode each octet again).
+      Ada.Streams.Stream_IO.Create (File, Ada.Streams.Stream_IO.Out_File, Path);
+      String'Write (Ada.Streams.Stream_IO.Stream (File), Root.Generate_Help (App, Width => 80));
+      Ada.Streams.Stream_IO.Close (File);
       declare
          Input  : Ada.Streams.Stream_IO.File_Type;
          Size   : constant Natural := Natural (Ada.Directories.Size (Path));

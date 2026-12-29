@@ -1476,11 +1476,11 @@ package body Aclida_Root_Command_Tests is
          Root.Add_Option (R, Opt);
          Config.Length := 2;
          Config.Fields (1) := Root.Make_Option_Field_Spec (Root.Field_Long_Flag, Root.Placement_Left, "");
-         Config.Fields (2) := Root.Make_Option_Field_Spec (Root.Field_Description, Root.Placement_Right, Cafe);
+         Config.Fields (2) := Root.Make_Option_Field_Spec (Root.Field_Value_Placeholder, Root.Placement_Left, Cafe);
          Assert
            (Aclida.CLI.Types.Validation_Results.Is_Ok (Root.Set_Options_Format_Config (R, Config)),
             "The configuration should be accepted");
-         Assert (Contains (Root.Generate_Help (R), Cafe & "Be loud"), "Help should carry the separator bytes");
+         Assert (Contains (Root.Generate_Help (R), "--verbose" & Cafe), "Help should carry the separator bytes");
       end;
    end Test_Option_Field_Spec_Non_ASCII_Round_Trip;
 
