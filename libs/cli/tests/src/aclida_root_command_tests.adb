@@ -29,6 +29,10 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Execution;
+with Aclida.CLI.Help;
+with Aclida.CLI.Validation.Typed_Relationships;
+with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Defaults;
 
@@ -50,6 +54,7 @@ package body Aclida_Root_Command_Tests is
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Root.Root_Command_Access;
+   use type Root.Section_Order_Array;
    use type Args.Flag_Access;
    use type Args.Category_Access;
    use type Ada.Command_Line.Exit_Status;
@@ -471,6 +476,315 @@ package body Aclida_Root_Command_Tests is
       Assert (Root.Metadata_Count (R) = Root.Max_Metadata, "Replacing a non-ASCII key keeps the count");
       Assert (Root.Get_Metadata (R, "key 3") = "value 3", "Other entries are untouched");
    end Test_Metadata_Capacity;
+
+   procedure Test_Environment_Variable_Capacity (T : in out Root_Command_Test) is
+      --@covers none: the capacity of the environment variable entities has no requirement (proposed: llr_1_cmd
+      --  clause on Max_Environment_Variables, see the U5e R-CAP-B report)
+      pragma Unreferenced (T);
+      R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (R);
+
+      function Fresh (N : Natural) return Args.Argument_Access
+      is (String_Args.Create_Environment_Variable (Name => "ENV_" & Number_Text (N)));
+
+      procedure Refused (Name : String; Add : not null access procedure) is
+      begin
+         Assert
+           (Root.Get_Env_Entity_Count (R) = Root.Max_Environment_Variables,
+            Name & ": the entities are full before the call");
+         begin
+            Add.all;
+            Assert (False, Name & " past Max_Environment_Variables must fail the precondition");
+         exception
+            when Ada.Assertions.Assertion_Error =>
+               null;
+         end;
+         Assert (Root.Get_Env_Entity_Count (R) = Root.Max_Environment_Variables, Name & ": the count is unchanged");
+      end Refused;
+
+      procedure Add_On_Root is
+      begin
+         Root.Add_Environment_Variable (R, Fresh (0));
+      end Add_On_Root;
+
+      procedure Add_On_Command is
+      begin
+         Root.Add_Environment_Variable (R, Root_Id, Fresh (0));
+      end Add_On_Command;
+   begin
+      Assert (Root.Get_Env_Entity_Count (R) = 0, "A new root has no environment entity");
+      for I in 1 .. Root.Max_Environment_Variables loop
+         Root.Add_Environment_Variable (R, Fresh (I));
+         Assert (Root.Get_Env_Entity_Count (R) = I, "Each registration adds exactly one entity");
+      end loop;
+      Refused ("Add_Environment_Variable (root)", Add_On_Root'Access);
+      Refused ("Add_Environment_Variable (command)", Add_On_Command'Access);
+   end Test_Environment_Variable_Capacity;
+
+   procedure Test_Constraint_Capacity (T : in out Root_Command_Test) is
+      --@covers none: the capacity of the constraint rules has no requirement (proposed: llr_9_val clause on
+      --  Max_Constraints, see the U5e R-CAP-B report)
+      pragma Unreferenced (T);
+      R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (R);
+      Flag    : constant Args.Flag_Access := Args.New_Flag (Long_Name => "flag", Description => "");
+      Rule    : constant Aclida.CLI.Validation.Typed_Rules.Typed_Rule :=
+        Aclida.CLI.Validation.Typed_Relationships.At_Least_One ([Args.To_Argument_Access (Flag)]);
+
+      procedure Refused (Name : String; Add : not null access procedure) is
+      begin
+         Assert (Root.Constraint_Count (R) = Root.Max_Constraints, Name & ": the rules are full before the call");
+         begin
+            Add.all;
+            Assert (False, Name & " past Max_Constraints must fail the precondition");
+         exception
+            when Ada.Assertions.Assertion_Error =>
+               null;
+         end;
+         Assert (Root.Constraint_Count (R) = Root.Max_Constraints, Name & ": the count is unchanged");
+      end Refused;
+
+      procedure Add_On_Root is
+      begin
+         Root.Add_Constraint (R, Rule);
+      end Add_On_Root;
+
+      procedure Add_On_Command is
+      begin
+         Root.Add_Constraint (R, Root_Id, Rule);
+      end Add_On_Command;
+   begin
+      Root.Add_Flag (R, Flag);
+      Assert (Root.Constraint_Count (R) = 0, "A new root has no constraint");
+      for I in 1 .. Root.Max_Constraints loop
+         if I mod 2 = 0 then
+            Root.Add_Constraint (R, Rule);
+         else
+            Root.Add_Constraint (R, Root_Id, Rule);
+         end if;
+         Assert (Root.Constraint_Count (R) = I, "Each registration adds exactly one rule");
+      end loop;
+      Refused ("Add_Constraint (root)", Add_On_Root'Access);
+      Refused ("Add_Constraint (command)", Add_On_Command'Access);
+   end Test_Constraint_Capacity;
+
+   procedure Handler_Stub (Context : in out Aclida.CLI.Context.Execution_Context) is null;
+
+   procedure Test_Subcommand_Handler_Capacity (T : in out Root_Command_Test) is
+      --@covers none: the capacity of the commands, subcommands and handlers has no requirement (proposed: llr_1_cmd
+      --  clause on Command.Max_Commands, Command.Max_Subcommands and Execution.Max_Handlers, see the U5e R-CAP-B
+      --  report)
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Root_Id  : constant Cmd.Command_Id := Root.Get_Command_Id (R);
+      Children : array (1 .. Cmd.Max_Subcommands) of Cmd.Command_Id;
+      Target   : Cmd.Command_Id := Root_Id;
+      Created  : Natural := 0;
+
+      function Fresh return Cmd.Command is
+      begin
+         Created := Created + 1;
+         return Cmd.Make_Command ("c" & Number_Text (Created), "");
+      end Fresh;
+
+      --  A call refused: a capacity condition on Target is false before it, nothing changed after it.
+      procedure Refused (Name : String; Add : not null access procedure) is
+         Commands : constant Natural := Root.Command_Count (R);
+         Siblings : constant Natural := Root.Subcommand_Count (R, Target);
+      begin
+         Assert
+           (Commands = Cmd.Max_Commands or else Siblings = Cmd.Max_Subcommands,
+            Name & ": a capacity condition is false before the call");
+         begin
+            Add.all;
+            Assert (False, Name & " past the bound must fail the precondition");
+         exception
+            when Ada.Assertions.Assertion_Error =>
+               null;
+         end;
+         Assert (Root.Command_Count (R) = Commands, Name & ": the command count is unchanged");
+         Assert (Root.Subcommand_Count (R, Target) = Siblings, Name & ": the subcommand count is unchanged");
+      end Refused;
+
+      procedure Add_To_Root is
+         Extra : Cmd.Command := Fresh;
+      begin
+         Root.Add_Subcommand (R, Extra);
+      end Add_To_Root;
+
+      procedure Add_To_Root_With_Handler is
+         Extra : Cmd.Command := Fresh;
+      begin
+         Root.Add_Subcommand (R, Extra, Handler_Stub'Access);
+      end Add_To_Root_With_Handler;
+
+      procedure Add_To_Root_With_Id is
+         Extra : Cmd.Command := Fresh;
+         Id    : Cmd.Command_Id;
+      begin
+         Root.Add_Subcommand (R, Extra, Id);
+      end Add_To_Root_With_Id;
+
+      procedure Add_To_Parent is
+         Extra : Cmd.Command := Fresh;
+      begin
+         Root.Add_Subcommand (R, Target, Extra);
+      end Add_To_Parent;
+
+      procedure Add_To_Parent_With_Id is
+         Extra : Cmd.Command := Fresh;
+         Id    : Cmd.Command_Id;
+      begin
+         Root.Add_Subcommand (R, Target, Extra, Id, Handler_Stub'Access);
+      end Add_To_Parent_With_Id;
+
+      Replaced : Natural;
+   begin
+      --  The root is full of subcommands (Max_Subcommands), the registry is not full.
+      for I in Children'Range loop
+         declare
+            Extra : Cmd.Command := Fresh;
+         begin
+            Root.Add_Subcommand (R, Extra, Children (I));
+         end;
+         Assert (Root.Subcommand_Count (R) = I, "Each Add_Subcommand adds exactly one child");
+         Assert (Root.Command_Count (R) = I + 1, "Each Add_Subcommand adds exactly one command");
+      end loop;
+      Refused ("Add_Subcommand (root)", Add_To_Root'Access);
+      Refused ("Add_Subcommand (root, handler)", Add_To_Root_With_Handler'Access);
+      Refused ("Add_Subcommand (root, Id)", Add_To_Root_With_Id'Access);
+      Refused ("Add_Subcommand (parent)", Add_To_Parent'Access);
+      Refused ("Add_Subcommand (parent, Id, handler)", Add_To_Parent_With_Id'Access);
+
+      --  The registry is full (Max_Commands), the next parent has no child.
+      for Parent of Children loop
+         while Root.Command_Count (R) < Cmd.Max_Commands
+           and then Root.Subcommand_Count (R, Parent) < Cmd.Max_Subcommands
+         loop
+            declare
+               Extra : Cmd.Command := Fresh;
+               Id    : Cmd.Command_Id;
+            begin
+               Root.Add_Subcommand (R, Parent, Extra, Id);
+            end;
+         end loop;
+      end loop;
+      Assert (Root.Command_Count (R) = Cmd.Max_Commands, "The registry holds Max_Commands commands");
+      Target := Children (Children'Last);
+      Assert (Root.Subcommand_Count (R, Target) = 0, "The refused parent holds no child");
+      Refused ("Add_Subcommand (full registry, parent)", Add_To_Parent'Access);
+      Refused ("Add_Subcommand (full registry, parent, Id, handler)", Add_To_Parent_With_Id'Access);
+
+      --  A handler on every command: every Set_Handler of a new command adds one, none replaces.
+      for Id in Cmd.Command_Id loop
+         Assert (Root.Handler_Count (R, Id) = 0, "No handler before the first Set_Handler");
+         Root.Set_Handler (R, Id, Handler_Stub'Access);
+         Assert (Root.Handler_Count (R, Id) = 1, "The command holds one handler");
+         Assert (Root.Handler_Count (R) = Id, "A first handler adds exactly one");
+      end loop;
+      Assert (Root.Handler_Count (R) = Aclida.CLI.Execution.Max_Handlers, "The handlers are full");
+
+      --  At full, replacing a handler is accepted and changes no count.
+      Replaced := Root.Handler_Count (R);
+      Root.Set_Handler (R, Children (1), Handler_Stub'Access);
+      Assert (Root.Handler_Count (R) = Replaced, "Replacing a handler at full keeps the count");
+      Assert (Root.Handler_Count (R, Children (1)) = 1, "The replaced command still holds one handler");
+      Root.Set_Handler (R, Handler_Stub'Access);
+      Assert (Root.Handler_Count (R) = Replaced, "Replacing the root handler at full keeps the count");
+      Assert (Root.Handler_Count (R, Root_Id) = 1, "The root still holds one handler");
+   end Test_Subcommand_Handler_Capacity;
+
+   procedure Test_Exit_Code_Capacity (T : in out Root_Command_Test) is
+      --@covers none: the capacity of the exit codes of a command has no requirement (proposed: llr_7_exit_codes
+      --  clause on Max_Exit_Codes for the Add_Exit_Code procedure, see the U5e R-CAP-B report)
+      pragma Unreferenced (T);
+      R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Sub     : Cmd.Command := Cmd.Make_Command ("sub", "");
+      Sub_Id  : Cmd.Command_Id;
+      Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (R);
+      First   : constant Root.Exit_Code := 10;
+      Extra   : constant Root.Exit_Code := 100;
+
+      function Count (Id : Cmd.Command_Id) return Natural
+      is (Cmd.Get_Exit_Code_Count (Root.Get_Command (R, Id)));
+
+      function Has (Id : Cmd.Command_Id; Code : Root.Exit_Code) return Boolean
+      is (Cmd.Has_Exit_Code (Root.Get_Command (R, Id), Code));
+
+      procedure Fill (Id : Cmd.Command_Id) is
+         Before : constant Natural := Count (Id);
+      begin
+         for I in 0 .. Cmd.Max_Exit_Codes - Before - 1 loop
+            declare
+               Code : constant Root.Exit_Code := First + Root.Exit_Code (I);
+            begin
+               if Id = Root_Id then
+                  Root.Add_Exit_Code (R, Code, "code");
+               else
+                  Root.Add_Exit_Code (R, Id, Code, "code");
+               end if;
+               Assert (Count (Id) = Before + I + 1, "A new code adds exactly one entry");
+            end;
+         end loop;
+      end Fill;
+
+      procedure Check (Id : Cmd.Command_Id; Name : String) is
+      begin
+         Fill (Id);
+         Assert (Count (Id) = Cmd.Max_Exit_Codes, Name & ": the table is full before the calls");
+         Assert (not Has (Id, Extra), Name & ": the refused code is absent before the call");
+         begin
+            if Id = Root_Id then
+               Root.Add_Exit_Code (R, Extra, "too many");
+            else
+               Root.Add_Exit_Code (R, Id, Extra, "too many");
+            end if;
+            Assert (False, Name & ": a new code on a full table must fail the precondition");
+         exception
+            when Ada.Assertions.Assertion_Error =>
+               null;
+         end;
+         Assert (Count (Id) = Cmd.Max_Exit_Codes, Name & ": the count is unchanged after the refusal");
+         Assert (not Has (Id, Extra), Name & ": the refused code is still absent");
+         Assert (Has (Id, First), Name & ": the declared code is present before the replacement");
+         if Id = Root_Id then
+            Root.Add_Exit_Code (R, First, "replaced");
+         else
+            Root.Add_Exit_Code (R, Id, First, "replaced");
+         end if;
+         Assert (Count (Id) = Cmd.Max_Exit_Codes, Name & ": replacing a code at full keeps the count");
+         Assert (Has (Id, First), Name & ": the replaced code is still declared");
+      end Check;
+   begin
+      Root.Add_Subcommand (R, Sub, Sub_Id);
+      Check (Root_Id, "Add_Exit_Code (root)");
+      Check (Sub_Id, "Add_Exit_Code (subcommand)");
+   end Test_Exit_Code_Capacity;
+
+   procedure Test_Section_Order_Capacity (T : in out Root_Command_Test) is
+      --@covers none: the capacity of the section order has no requirement (proposed: llr_12_help clause on
+      --  Max_Section_Order, see the U5e R-CAP-B report)
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Full     : constant Root.Section_Order_Array (1 .. Root.Max_Section_Order) :=
+        [others => Aclida.CLI.Help.Section_Custom];
+      Too_Long : constant Root.Section_Order_Array (1 .. Root.Max_Section_Order + 1) :=
+        [others => Aclida.CLI.Help.Section_Custom];
+   begin
+      Assert (Too_Long'Length > Root.Max_Section_Order, "The order is past the bound before the refused call");
+      Assert (not Root.Has_Section_Order (R), "A new root has no section order");
+      begin
+         Root.Set_Section_Order (R, Too_Long);
+         Assert (False, "An order past Max_Section_Order must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert (not Root.Has_Section_Order (R), "A refused order leaves the root without one");
+      Root.Set_Section_Order (R, Full);
+      Assert (Root.Has_Section_Order (R), "An order of Max_Section_Order kinds is accepted");
+      Assert (Root.Get_Section_Order_Array (R) = Full, "The accepted order is returned unchanged");
+   end Test_Section_Order_Capacity;
 
    procedure Test_Category_Priority_Capacity (T : in out Root_Command_Test) is
       --@covers none: the capacity of the category priorities has no requirement (proposed: llr_1_cmd clause on
@@ -1866,6 +2180,11 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Author_Capacity", Test_Author_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Metadata_Capacity", Test_Metadata_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Category_Priority_Capacity", Test_Category_Priority_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Environment_Variable_Capacity", Test_Environment_Variable_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Constraint_Capacity", Test_Constraint_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Subcommand_Handler_Capacity", Test_Subcommand_Handler_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Exit_Code_Capacity", Test_Exit_Code_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Section_Order_Capacity", Test_Section_Order_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Get_Metadata", Test_Get_Metadata'Access));
       S.Add_Test (Caller.Create ("Test_Has_Metadata", Test_Has_Metadata'Access));
       S.Add_Test (Caller.Create ("Test_Get_Missing_Metadata", Test_Get_Missing_Metadata'Access));

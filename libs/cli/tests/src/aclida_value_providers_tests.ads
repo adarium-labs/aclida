@@ -96,6 +96,9 @@ package Aclida_Value_Providers_Tests is
    --  @relation(FUNC-SHELL-003-B)
    procedure Test_Register_Three_Providers (T : in out Value_Providers_Test);
 
+   --  Max_Value_Providers: the provider past the bound is refused, the count is unchanged.
+   procedure Test_Value_Provider_Capacity (T : in out Value_Providers_Test);
+
    --  @relation(FUNC-SHELL-003-B)
    procedure Test_Stub_Provider_Name (T : in out Value_Providers_Test);
 

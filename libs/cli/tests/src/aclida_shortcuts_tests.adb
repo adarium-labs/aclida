@@ -14,6 +14,7 @@
 with Aclida.CLI.Native_Vectors;
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
+with Ada.Assertions;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with AUnit.Assertions;
@@ -786,6 +787,59 @@ package body Aclida_Shortcuts_Tests is
       Assert (SC.Is_Success (Result), "Register_Shortcut_Provider must accept a valid provider");
    end Test_Register_Shortcut_Provider_Success;
 
+   procedure Test_Shortcut_Provider_Capacity (T : in out Shortcuts_Test) is
+      --@covers none: the capacity of the shortcut providers has no requirement (proposed: llr_20_shell clause on
+      --  Max_Shortcut_Providers, see the U5e R-CAP-B report)
+      pragma Unreferenced (T);
+      R         : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Sub_Cmd   : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Exp       : SC.Token_Vector := SC.Empty_Tokens;
+      Colliding : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Add_R     : SC.Result_Type := SC.Make_Success;
+      Collision : SC.Result_Type := SC.Make_Success;
+      P         : aliased Stub_Shortcut_Provider :=
+        (SC.Shortcut_Provider
+         with
+           Provider_Name  => +"stub",
+           Match_Token    => Empty_String,
+           Canned_Tokens  => SC.Empty_Tokens,
+           Outcome_On_Hit => SC.Absent);
+      Result    : SC.Result_Type := SC.Make_Success;
+      Outcome   : CO.Outcome;
+   begin
+      Root.Add_Subcommand (R, Sub_Cmd);
+      SC.Append (Exp, "remote");
+      SC.Add (Colliding, "remote", Exp, Add_R);
+      Assert (SC.Is_Success (Add_R), "The colliding static provider is built");
+      Assert (Root.Shortcut_Provider_Count (R) = 0, "A new root has no shortcut provider");
+      Register_Shortcut (R, Colliding'Unchecked_Access, Collision);
+      Assert (SC.Is_Failure (Collision), "A token that collides with a subcommand name is refused");
+      Assert (Root.Shortcut_Provider_Count (R) = 0, "A collision adds no provider");
+
+      for I in 1 .. Root.Max_Shortcut_Providers loop
+         Register_Shortcut (R, P'Unchecked_Access, Result);
+         Assert (SC.Is_Success (Result), "A provider below the bound is accepted");
+         Assert (Root.Shortcut_Provider_Count (R) = I, "A success adds exactly one provider");
+      end loop;
+      Assert (Root.Shortcut_Provider_Count (R) = Root.Max_Shortcut_Providers, "The registry is full before refusal");
+      begin
+         Root.Register_Shortcut_Provider (R, P'Unchecked_Access, Result, Outcome);
+         Assert (False, "A provider past Max_Shortcut_Providers must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert (Root.Shortcut_Provider_Count (R) = Root.Max_Shortcut_Providers, "The count is unchanged after refusal");
+      begin
+         Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Result, Outcome);
+         Assert (False, "The in-out form is refused at the bound too");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert (Root.Shortcut_Provider_Count (R.all) = Root.Max_Shortcut_Providers, "The count is still unchanged");
+   end Test_Shortcut_Provider_Capacity;
+
    ---------------------------------------------------------------------------
    --  Static.Add / Static.Remove validation contract (FUNC-SHELL-011-D)
    ---------------------------------------------------------------------------
@@ -1538,6 +1592,7 @@ package body Aclida_Shortcuts_Tests is
       S.Add_Test (Caller.Create ("Test_Enable_Shortcuts_Idempotent", Test_Enable_Shortcuts_Idempotent'Access));
       S.Add_Test
         (Caller.Create ("Test_Register_Shortcut_Provider_Success", Test_Register_Shortcut_Provider_Success'Access));
+      S.Add_Test (Caller.Create ("Test_Shortcut_Provider_Capacity", Test_Shortcut_Provider_Capacity'Access));
 
       --  Static.Add / Static.Remove validation contract (FUNC-SHELL-011-D)
       S.Add_Test (Caller.Create ("Test_Add_Empty_Token_Failure", Test_Add_Empty_Token_Failure'Access));

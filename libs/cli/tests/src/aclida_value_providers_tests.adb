@@ -14,6 +14,7 @@
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
 with Aclida_Registry_Test_Support;
+with Ada.Assertions;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with AUnit.Assertions;
@@ -406,6 +407,37 @@ package body Aclida_Value_Providers_Tests is
    ---------------------------------------------------------------------------
    --  Register_Value_Provider Ordering (FUNC-SHELL-003-B)
    ---------------------------------------------------------------------------
+
+   procedure Test_Value_Provider_Capacity (T : in out Value_Providers_Test) is
+      --@covers none: the capacity of the value providers has no requirement (proposed: llr_20_shell clause on
+      --  Max_Value_Providers, see the U5e R-CAP-B report)
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      P : aliased Stub_Provider := (VP.Value_Provider with Id => 1, others => <>);
+   begin
+      Assert (Root.Value_Provider_Count (R) = 0, "A new root has no value provider");
+      for I in 1 .. Root.Max_Value_Providers loop
+         Root.Register_Value_Provider (R, P'Unchecked_Access);
+         Assert (Root.Value_Provider_Count (R) = I, "Each registration adds exactly one provider");
+      end loop;
+      Assert (Root.Value_Provider_Count (R) = Root.Max_Value_Providers, "The registry is full before the refusal");
+      begin
+         Root.Register_Value_Provider (R, P'Unchecked_Access);
+         Assert (False, "A provider past Max_Value_Providers must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert (Root.Value_Provider_Count (R) = Root.Max_Value_Providers, "The count is unchanged after the refusal");
+      begin
+         Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+         Assert (False, "The in-out form is refused at the bound too");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert (Root.Value_Provider_Count (R.all) = Root.Max_Value_Providers, "The count is still unchanged");
+   end Test_Value_Provider_Capacity;
 
    procedure Test_Register_Three_Providers (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.3
@@ -2811,6 +2843,7 @@ package body Aclida_Value_Providers_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Declared_Sensitive_CLI_Validator_Masked", Test_Declared_Sensitive_CLI_Validator_Masked'Access));
+      S.Add_Test (Caller.Create ("Test_Value_Provider_Capacity", Test_Value_Provider_Capacity'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Declared_Sensitive_CLI_Conversion_Masked", Test_Declared_Sensitive_CLI_Conversion_Masked'Access));

@@ -96,6 +96,21 @@ package Aclida_Root_Command_Tests is
    --  Test the category priority capacity: new category refused at the maximum, existing replaced
    procedure Test_Category_Priority_Capacity (T : in out Root_Command_Test);
 
+   --  Test the environment variable entities: refused at Max_Environment_Variables, count unchanged
+   procedure Test_Environment_Variable_Capacity (T : in out Root_Command_Test);
+
+   --  Test the constraint rules: refused at Max_Constraints, count unchanged
+   procedure Test_Constraint_Capacity (T : in out Root_Command_Test);
+
+   --  Test the subcommands and the handlers: refused at the command or subcommand bound, handler replaced when full
+   procedure Test_Subcommand_Handler_Capacity (T : in out Root_Command_Test);
+
+   --  Test the exit codes of a command: new code refused when full, existing code replaced
+   procedure Test_Exit_Code_Capacity (T : in out Root_Command_Test);
+
+   --  Test the section order: 16 kinds accepted, 17 refused
+   procedure Test_Section_Order_Capacity (T : in out Root_Command_Test);
+
    --  Test getting metadata
    procedure Test_Get_Metadata (T : in out Root_Command_Test);
 
