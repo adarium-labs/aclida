@@ -202,3 +202,8 @@ implémentations utilisateur, documenté spec + rapport). Add_Author borné à 6
 refusé par la Pre. Puits de Diagnostics internes : si appelés QUE par le framework, une Pre que le framework prouve
 suffit (pas de compteur public inutile si un compteur existant ou la structure l'exprime) — au cas par cas avec Astra,
 sans nouvelle question tant que c'est ce patron. Découper en lots supplémentaires.
+
+## Q-U5e-20 (orchestrateur, 2026-12-29) — R-CAP : remplacement à capacité sans lecteur de présence ; String_Type_Array
+(a) Priorités de catégorie et Set_Bugs/Set_History : aucun lecteur public ne dit « déjà présent ». A surcharges
+`<Collection>_Count (Root, Clé)` (0 ou 1) ; B prédicats Has_… ; C Pre stricte sans remplacement. (b) String_Type_Array
+(public, sans anystrings) : A garder ; B renommer Text_Array. Envoyée au parent.

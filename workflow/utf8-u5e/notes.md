@@ -849,3 +849,27 @@ Après R-CAP : run VPS complet ; puis Z (closing). Bind_Shortcuts (A-U5e-18) : c
    String_Types.Command_Line.Exit_Status est bien Ada.Command_Line.Exit_Status) = consensus ; String_Type_Info renommé
    (Type_Info_Of_String…) interne ; String_Type_Array (public) → question humaine groupée (renommer en Text_Array ou
    supprimer l'alias au profit de Text_Vectors.Vector).
+
+## Avis Astra fef1a579 (Q-U5e-RCAP-A, aveugle, lu APRÈS ma position) — archivé
+1. Auteurs → Aclida.Containers.String_Vectors.Vector (Max_Authors) (common, SPARK, string_vectors.ads:31-106) ;
+   Set_Authors copie élément par élément ; métadonnées → tableau privé borné de Metadata_Entry + compte
+   0 .. Max_Metadata, insertion triée sous la Pre ; supprime Same_Text/Same_Entry du root ; arène intacte
+   (argument_arena.ads:73,652-660 : sa propre instanciation) ; prove-diff tranche.
+2. Max_Authors = Serialization.Max_Authors (64) ; Max_Metadata = Aclida_Cli_Config.Max_Metadata (16) ;
+   Max_Command_Category_Priorities 256, Max_Option_Category_Priorities 100, Max_Doc_Facts 1024 (partie visible).
+3. 5 compteurs : Author_Count, Metadata_Count, Command_/Option_Category_Priority_Count, Doc_Fact_Count (commun) ;
+   Set_Authors : Pre Length <= Max_Authors, Post = Length.
+4. Set_Metadata : Pre `Has_Metadata or else Metadata_Count < Max_Metadata`, 'Old sur les RÉSULTATS (Root est un accès).
+   Priorités et Bugs/History : AUCUN lecteur public n'exprime « déjà présent » (getters de priorité confondent absence et
+   0) → compteur à filtre, ou prédicats Has_… = humain.
+5. Anystrings : tout retirable sans changer de type public (Character_Type subtype de Character, string_types.ads:32 ;
+   Exit_Status/Success/Failure = Ada.Command_Line, string_types-command_line.ads:37-40) ; corps aussi : arity.adb:389,
+   arguments.adb:632. String_Type_Array et String_Type_Info : GARDER (aucune dépendance anystrings ; String_Type_Info
+   = info du type chaîne contraint).
+Comparaison : accord sur 2, 3, 5 (sauf noms hérités) et Set_Metadata ; stockage : j'adopte Astra (borné, SPARK,
+cohérent avec Context) → O-U5e-13. String_Type_Info : interne, nom descriptif (« type chaîne ») → gardé, O-U5e-14.
+DIVERGENCE/entité nouvelle → Q-U5e-20 : (a) remplacement à capacité des priorités et de Set_Bugs/Set_History (forme
+du lecteur de présence), (b) String_Type_Array public (renommer ou garder) — question groupée parent (consigne 47).
+- O-U5e-13 : stockage R-CAP-A selon Astra fef1a579 §1-3 (bornes : 64, Config.Max_Metadata, 256, 100, 1024).
+- O-U5e-14 : String_Type_Info (corps seul) garde son nom ; anystrings retiré des 5 sites (Character, Ada.Command_Line).
+- R-CAP-A lancé SANS les parties bloquées par Q-U5e-20 (priorités ; Pre de Set_Bugs/Set_History).
