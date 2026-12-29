@@ -1067,3 +1067,12 @@ Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
   Limit => Positive'Last adb:4717 ; éléments de fournisseurs Bind_Source_Elements adb:6552/6563 ; Default_Count
   redéfinissable) → Q-U5e-28. R1 (a)(b) impossibles (pas d'Enable_Completion ; Disable définitif) ; R2 handlers non
   constructible (256 = 256). Clauses LLR proposées (llr_21 ×2, llr_20_shell ×2, llr_1_cmd).
+- D2 revue Terra 80bb578c (archivé) : SHIPS ; Post pondérée EXACTE (max 3107 avec Max_Subcommands 512, sans débordement) ; Max_Builtin_Commands suffit ; Post de Subcommand_Count vraie ; Remove restaure le snapshot. P2 R1 (rollback : liste complète) et R2 (marqueurs/rôles dans le document) → file du codeur E 297dce35. D2 (points 3-4) SHIPS → VPS au run complet.
+- E (Sonnet 297dce35, archivé) : b9911742 (Add_Validator ×6 : Max_Validators EXISTANT types.ads:57 passé de 16 (inutilisé)
+  à 1024 ; compteur Get_Type_Info.Validator_Count réutilisé ; Pre < Max ; Post +1 si handle de l'instanciation, 0 sinon ;
+  aucune entité nouvelle ; aucun appelant framework), 7c401a34 (tests validateurs + dump d'un root plein tous flux),
+  abc95c9e (P2 D2 : liste complète, marqueurs/rôles ; révèle que l'ancien test ne créait pas l'arbre shortcut). Gate
+  b9911742 8 cibles rc=0 (cli 3463) ; prove.sh cli --mode=check rc 0 454 s (génériques non couverts par -u : légalité
+  via instanciations de test). STOP point 2 Add_Alias_For : appelant Register_Catalog_Aliases
+  (completion-shells-arguments.ads:67, .adb:18-32, fichiers INTERDITS du périmètre) boucle sur Shell_Enums.Add_Alias_For
+  (instanciation publique, table de 64 remplissable par un client) sans Pre → Q-U5e-29 (périmètre = humain).

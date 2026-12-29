@@ -289,3 +289,7 @@ PREMIÈRE (comportement d'avant conservé, plus aucun doublon) ; C dédoublonnag
 Condition_Interface.Add, Translator_Failure.Add_Sensitive_Value (+ D3 Diagnostics probablement) : A hors R-CAP, vers
 l'étude « collections non bornées » / Track 3 (recommandée) ; B borner chaque flux amont (nouvelles Pre publiques).
 Post ajoutée à Command.Subcommand_Count (≤ Max) : info. Envoyée au parent.
+
+## Q-U5e-29 (orchestrateur, 2026-12-29) — Add_Alias_For : appelant dans completion-shells-* (hors périmètre)
+A autoriser une Pre sur Register_Catalog_Aliases (completion-shells-arguments.ads/.adb) ; B exception déclarée, sans
+Pre de capacité sur Add_Alias_For ; C Pre d'Add_Alias_For seulement de compatibilité (pas de capacité). Envoyée au parent.
