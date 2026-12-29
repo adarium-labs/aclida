@@ -147,17 +147,15 @@ begin
       Arg_Count : constant Natural := Ada.Command_Line.Argument_Count;
       Cli       : Vec.Vector := Vec.Empty_Vector (Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
       Errs      : Val.Aggregate_Result := Val.Create_Aggregate;
-      Expanded  : Boolean := False;
-      Orig      : String_Type := Empty_String;
-      Prov      : String_Type := Empty_String;
    begin
       for I in 1 .. Arg_Count loop
          Vec.Append (Cli, Aclida.UTF_8.Substitution.To_Well_Formed ((Ada.Command_Line.Argument (I))));
       end loop;
 
       declare
-         Bind_Outcome : Aclida.CLI.Callback_Outcome.Outcome;
-         Rewritten    : constant Vec.Vector := Root.Bind_Shortcuts (App, Cli, Errs, Expanded, Orig, Prov, Bind_Outcome);
+         Binding      : constant Root.Shortcut_Binding := Root.Bind_Shortcuts (App, Cli, Errs);
+         Bind_Outcome : constant Aclida.CLI.Callback_Outcome.Outcome := Root.Outcome_Of (Binding);
+         Rewritten    : constant Vec.Vector := Root.Arguments_Of (Binding);
          Total        : constant Natural := Natural (Vec.Length (Rewritten));
       begin
          if not Aclida.CLI.Callback_Outcome.Is_Ok (Bind_Outcome) then
@@ -170,15 +168,15 @@ begin
          end if;
          Put_Line (Standard_Error, "Original argv (" & Image (Arg_Count) & "): " & Joined (Cli));
          Put_Line (Standard_Error, "Rewritten argv (" & Image (Total) & "): " & Joined (Rewritten));
-         if Expanded then
+         if Root.Expanded_Of (Binding) then
             Put_Line
               (Standard_Error,
                "Expansion applied: '"
-               & To_Latin_1 (Orig)
+               & To_Latin_1 (To_String_Type (Root.Original_Token_Of (Binding)))
                & "' -> "
                & Image (Total - Arg_Count + 1)
                & " tokens via provider "
-               & To_Latin_1 (Prov));
+               & To_Latin_1 (To_String_Type (Root.Provider_Name_Of (Binding))));
          else
             Put_Line (Standard_Error, "No expansion applied.");
          end if;
