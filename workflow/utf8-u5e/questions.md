@@ -273,3 +273,19 @@ entité) ; B façade bornée. Envoyée au parent.
 **A-U5e-25 (HUMAIN via parent, 2026-12-29) — stockage borné des métadonnées du root (point soulevé après A-U5e-24).**
 GARDER le tableau privé borné des métadonnées (1024) dans U5e ; le lister EN TÊTE de l'étude « collections non
 bornées » au rapport.
+
+**A-U5e-26 (HUMAIN via parent, 2026-12-29).**
+- (a) = A : Add_Alias_For : observateur public nouveau (Alias_Value / Is_Alias_Compatible — un seul si suffisant) +
+  Alias_Count (total et par alias) ; Pre `(Alias_Count (Alias) = 1 and then compatible) or else Alias_Count <
+  Max_Aliases` ; raise supprimé ; tests (redéclaration compatible acceptée, conflit refusé par la Pre, capacité) ; preuve
+  au VPS ; table de 64 listée dans l'étude « collections non bornées ».
+- (b) = A : Value_Vectors.Append : rien à ajouter (Pre du conteneur formel + Length) ; au rapport.
+
+## Q-U5e-27 (orchestrateur, 2026-12-29) — doublons d'un jeton chargés par Load (File_Shortcut_Provider)
+A la dernière gagne dès Load (état 9cdea17d, règle nouvelle + clause LLR) ; B dédoublonnage à la création en gardant la
+PREMIÈRE (comportement d'avant conservé, plus aucun doublon) ; C dédoublonnage en gardant la dernière. Envoyée au parent.
+
+## Q-U5e-28 (orchestrateur, 2026-12-29) — puits alimentés par des flux amont non bornés
+Condition_Interface.Add, Translator_Failure.Add_Sensitive_Value (+ D3 Diagnostics probablement) : A hors R-CAP, vers
+l'étude « collections non bornées » / Track 3 (recommandée) ; B borner chaque flux amont (nouvelles Pre publiques).
+Post ajoutée à Command.Subcommand_Count (≤ Max) : info. Envoyée au parent.

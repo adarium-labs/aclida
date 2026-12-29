@@ -1048,3 +1048,22 @@ Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
   un doublon de Load peut survivre), 492144a8 (aclida_dump_capacity_tests nouveau). Gate rc=0 (cli 3455). Preuve à la
   main du handler de dump (commentaire). Point 7 : raise dans la Pre de Make_Dump_Input = échec de Pre nommé (pas une
   violation AoRTE en soi) ; Add_Builtin_Command public SANS borne, double append → borner dans D2 (patron).
+- D1 revue Terra 20f2e11a (archivé) : SHIPS ; alias de constantes sans changement de valeur ; Post conformes ; nouveau fichier de tests enregistré ; Lookup inversé neutre sans doublon. Non vérifié à fond : borne globale des exemples et propriétaires des hooks dans le handler de dump. P2 R1 (dump_capacity_tests:324) : test de dump d'un root PLEIN sur tous les flux via __dump-registry (pas seulement les métadonnées) → packet D3 (couvre aussi le point non vérifié). D1 SHIPS → VPS au run complet.
+- Étude collections non bornées : inventaire Sonnet c0983bb0 (archivé) écrit dans workflow/utf8-u5e/study-unbounded-collections.md (99 l., commit avec les notes) → entrée backlog du rapport.
+- A-U5e-26 a=A (E2 Add_Alias_For : observateur + Alias_Count, raise supprimé), b=A (E3 rien). Ajouter la table d'alias (64) à l'étude.
+- ÉCART E-U5e-4 : 9cdea17d (Lookup inversé, « la dernière gagne » pour les doublons de Load) codé sur un finding de revue SANS avis Codex aveugle préalable (règle 1). Règle déjà écrite dans la spec préexistante (shortcuts.ads:183-185, 249-250 « later Expansion wins ») ; LLR llr_20_shell.yaml:635 « last-wins » à confirmer. Avis Astra b9a7b171 lancé a posteriori. Au rapport : changement de comportement observable + écart.
+- Avis Astra b9a7b171 (archivé) : avant 9cdea17d, après Add la nouvelle expansion devait gagner (shortcuts.ads:248-252,
+  303-304 ; llr_20_shell.yaml:523-526, 549-554, 583-585 ; guide command-shortcuts.md:80-86) → 9cdea17d CORRIGE ce cas ;
+  après Load seul, llr_20_shell.21 (yaml:577-579) exige une séquence ordonnée sans désigner le gagnant, la première
+  gagnait de fait → 9cdea17d CRÉE une règle nouvelle observable (la dernière). Clause proposée sous
+  hlr_7_cli_shell.2 si voulue. Changement visible d'un comportement public non décidé → Q-U5e-27 (règle 16).
+- D2 (Sonnet 8514ba37, archivé) : e35f5050 (Add_Builtin_Command : Max_Builtin_Commands = 5 + Max_Subcommands = 69,
+  Max_Builtin_Roles 5, Builtin_Command_Count, Builtin_Role_Count, Post pondérée ; Command.Subcommand_Count reçoit
+  Post <= Max_Subcommands = modification d'une entité publique existante), 313ccfb1 (Remove retire toutes les
+  occurrences, restauration si Save échoue), 0d68d649 (tests R1(c), R2, points 3-4). Gate 8 cibles rc=0 (cli 3460).
+  STOP point 1 Condition_Interface.Add : 14 appelants (concrete_effects.adb:522-576, concrete_conditions.adb:365-404,
+  typed_constraints.adb:300-306, constrained-strings.adb:2831-2833) bouclent sur Argument_Access_Array NON BORNÉ de
+  l'application. STOP point 2 Add_Sensitive_Value : flux amont non bornés (env découpé Split_Element_Texts
+  Limit => Positive'Last adb:4717 ; éléments de fournisseurs Bind_Source_Elements adb:6552/6563 ; Default_Count
+  redéfinissable) → Q-U5e-28. R1 (a)(b) impossibles (pas d'Enable_Completion ; Disable définitif) ; R2 handlers non
+  constructible (256 = 256). Clauses LLR proposées (llr_21 ×2, llr_20_shell ×2, llr_1_cmd).
