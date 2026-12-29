@@ -28,6 +28,7 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Streams.Stream_IO;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Stored_String_Vectors;
 with Aclida.CLI.Code_Point_Slice;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.AST;
@@ -1700,7 +1701,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Initialize metadata containers
       --  Authors vector is already initialized empty
-      --  Metadata_Map is already initialized empty
+      --  The metadata table is already empty (Metadata_Used = 0)
 
       --  Built-in subcommands (help and version) are added at Run() time
       --  to ensure they don't interfere with user's subcommand setup
@@ -2447,23 +2448,25 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Author Metadata
    ---------------------------------------------------------------------------
 
+   function Author_Count (Root : Root_Command_Access) return Natural
+   is (Natural (Aclida.Containers.String_Vectors.Length (Root.Authors)));
+
    procedure Set_Authors (Root : Root_Command_Access; Authors : Aclida.Containers.String_Vectors.Vector) is
    begin
-      --  Clear existing authors and add new ones
-      Author_Vectors.Clear (Root.Authors);
+      --  Clear existing authors and add new ones (the capacities of the two vectors differ)
+      Aclida.Containers.String_Vectors.Clear (Root.Authors);
       for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Authors)) loop
-         Author_Vectors.Append
-           (Root.Authors, Aclida.UTF_8_Storage.To_Stored (Aclida.Containers.String_Vectors.Element (Authors, I)));
+         Aclida.Containers.String_Vectors.Append (Root.Authors, Aclida.Containers.String_Vectors.Element (Authors, I));
       end loop;
    end Set_Authors;
 
    procedure Add_Author (Root : Root_Command_Access; Author : Aclida.UTF_8.UTF_8_String) is
    begin
-      Author_Vectors.Append (Root.Authors, Aclida.UTF_8_Storage.To_Stored (Author));
+      Aclida.Containers.String_Vectors.Append (Root.Authors, Author);
    end Add_Author;
 
    function Get_Authors (Root : Root_Command_Access) return Aclida.Containers.String_Vectors.Vector is
-      Count : constant Natural := Natural (Author_Vectors.Length (Root.Authors));
+      Count : constant Natural := Author_Count (Root);
    begin
       if Count = 0 then
          return Aclida.Containers.String_Vectors.Empty_Vector (0);
@@ -2477,8 +2480,7 @@ package body Aclida.CLI.Commands.Root_Command is
             pragma
               Loop_Invariant (Aclida.Containers.String_Vectors.Length (Result) = Ada.Containers.Count_Type (I - 1));
             Aclida.Containers.String_Vectors.Append
-              (Result,
-               Aclida.UTF_8_Storage.Value (Author_Vectors.Element (Root.Authors, Author_Vectors.Extended_Index (I))));
+              (Result, Aclida.Containers.String_Vectors.Element (Root.Authors, I));
          end loop;
          return Result;
       end;
@@ -2541,16 +2543,16 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Extensible Metadata (Key-Value Store)
    ---------------------------------------------------------------------------
 
-   --  The index of the first entry whose key is not below Key (the entries are
+   function Metadata_Count (Root : Root_Command_Access) return Natural
+   is (Root.Metadata_Used);
+
+   --  The index of the first occupied entry whose key is not below Key (the entries are
    --  kept in key order, as the former ordered map did), or 0 when every key is
-   --  below Key (the position is then past the end, and no index is computed).
-   function Metadata_Position (Entries : Metadata_Vectors.Vector; Key : Aclida.UTF_8.UTF_8_String) return Natural is
-      Count : constant Natural := Natural (Metadata_Vectors.Length (Entries));
+   --  below Key (the position is then past the end).
+   function Metadata_Position (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String) return Natural is
    begin
-      for I in 1 .. Count loop
-         if Aclida.UTF_8_Storage.Value (Metadata_Vectors.Element (Entries, Metadata_Vectors.Extended_Index (I)).Key)
-           >= Key
-         then
+      for I in 1 .. Root.Metadata_Used loop
+         if Aclida.UTF_8_Storage.Value (Root.Metadata_Map (I).Key) >= Key then
             return I;
          end if;
       end loop;
@@ -2558,43 +2560,46 @@ package body Aclida.CLI.Commands.Root_Command is
    end Metadata_Position;
 
    function Metadata_Found
-     (Entries : Metadata_Vectors.Vector; Key : Aclida.UTF_8.UTF_8_String; Position : Natural) return Boolean
-   is (Position /= 0
-       and then Aclida.UTF_8_Storage.Value
-                  (Metadata_Vectors.Element (Entries, Metadata_Vectors.Extended_Index (Position)).Key)
-                = Key);
+     (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String; Position : Natural) return Boolean
+   is (Position /= 0 and then Aclida.UTF_8_Storage.Value (Root.Metadata_Map (Position).Key) = Key);
 
    procedure Set_Metadata
      (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String)
    is
-      Position : constant Natural := Metadata_Position (Root.Metadata_Map, Key);
+      Position : constant Natural := Metadata_Position (Root, Key);
       Entry_Of : constant Metadata_Entry :=
         (Key => Aclida.UTF_8_Storage.To_Stored (Key), Value => Aclida.UTF_8_Storage.To_Stored (Value));
    begin
-      if Position = 0 then
-         Metadata_Vectors.Append (Root.Metadata_Map, Entry_Of);
-      elsif Metadata_Found (Root.Metadata_Map, Key, Position) then
-         Metadata_Vectors.Replace_Element (Root.Metadata_Map, Metadata_Vectors.Extended_Index (Position), Entry_Of);
+      if Metadata_Found (Root, Key, Position) then
+         Root.Metadata_Map (Position) := Entry_Of;
       else
-         Metadata_Vectors.Insert (Root.Metadata_Map, Metadata_Vectors.Extended_Index (Position), Entry_Of);
+         --  A free slot is guaranteed by the precondition; open it at the sorted place.
+         declare
+            Last   : constant Metadata_Used_Count := Root.Metadata_Used + 1;
+            Target : constant Positive := (if Position = 0 then Last else Position);
+         begin
+            for I in reverse Target + 1 .. Last loop
+               Root.Metadata_Map (I) := Root.Metadata_Map (I - 1);
+            end loop;
+            Root.Metadata_Map (Target) := Entry_Of;
+            Root.Metadata_Used := Last;
+         end;
       end if;
    end Set_Metadata;
 
    function Get_Metadata (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is
-      Position : constant Natural := Metadata_Position (Root.Metadata_Map, Key);
+      Position : constant Natural := Metadata_Position (Root, Key);
    begin
-      if Metadata_Found (Root.Metadata_Map, Key, Position) then
-         return
-           Aclida.UTF_8_Storage.Value
-             (Metadata_Vectors.Element (Root.Metadata_Map, Metadata_Vectors.Extended_Index (Position)).Value);
+      if Metadata_Found (Root, Key, Position) then
+         return Aclida.UTF_8_Storage.Value (Root.Metadata_Map (Position).Value);
       else
          return "";
       end if;
    end Get_Metadata;
 
    function Has_Metadata (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String) return Boolean
-   is (Metadata_Found (Root.Metadata_Map, Key, Metadata_Position (Root.Metadata_Map, Key)));
+   is (Metadata_Found (Root, Key, Metadata_Position (Root, Key)));
 
    ---------------------------------------------------------------------------
    --  Epilogue (Bottom-of-Help Text)
@@ -2869,6 +2874,27 @@ package body Aclida.CLI.Commands.Root_Command is
       Ser.Set_Detail (Fact, Detail);
       return Fact;
    end Make_Doc_Fact;
+
+   function Doc_Fact_Count (Root : Root_Command_Access) return Natural
+   is (Natural (Ser.Doc_Fact_Feed_Vectors.Length (Root.Doc_Facts)));
+
+   function Doc_Fact_Count
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Kind : Ser.Doc_Fact_Kind) return Natural
+   is
+      use type Ser.Doc_Fact_Kind;
+      Result : Natural := 0;
+   begin
+      for I in 1 .. Doc_Fact_Count (Root) loop
+         declare
+            Stored : constant Ser.Doc_Fact_Entry := Ser.Doc_Fact_Feed_Vectors.Element (Root.Doc_Facts, I);
+         begin
+            if Stored.Command_Id = Command_Id and then Stored.Kind = Kind then
+               Result := Result + 1;
+            end if;
+         end;
+      end loop;
+      return Result;
+   end Doc_Fact_Count;
 
    --  Append a per-command fact; a single-valued kind (bugs, history)
    --  replaces the command's previous one.  @relation(FUNC-DOCF-003)
@@ -3621,6 +3647,20 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
    --  Category Display-Priority API (FUNC-HELP-009)
    ---------------------------------------------------------------------------
+
+   function Command_Category_Priority_Count (Root : Root_Command_Access) return Natural
+   is (Natural (Category_Priority_Vectors.Length (Root.Command_Category_Priorities)));
+
+   function Command_Category_Priority_Count
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String) return Natural
+   is (if Find_Category_Priority_Index (Root.Command_Category_Priorities, Category) = 0 then 0 else 1);
+
+   function Option_Category_Priority_Count (Root : Root_Command_Access) return Natural
+   is (Natural (Category_Priority_Vectors.Length (Root.Option_Category_Priorities)));
+
+   function Option_Category_Priority_Count
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String) return Natural
+   is (if Find_Category_Priority_Index (Root.Option_Category_Priorities, Category) = 0 then 0 else 1);
 
    procedure Set_Command_Category_Display_Priority
      (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String; Priority : Integer) is
@@ -6322,7 +6362,7 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd : Root_Command_Access; Cmd_Id : Cmd.Command_Id_Extended) return VP.Command_Path
    is
       Path     : VP.Command_Path := VP.Empty_Path;
-      Segments : Author_Vectors.Vector;
+      Segments : Aclida.CLI.Stored_String_Vectors.Vector;
       Current  : Cmd.Command_Id_Extended := Cmd_Id;
    begin
       --  Walk from the declaring command up to (but excluding) the root,
@@ -6332,16 +6372,14 @@ package body Aclida.CLI.Commands.Root_Command is
             Cmd_Name : constant Aclida.UTF_8.UTF_8_String :=
               Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Current)));
          begin
-            Author_Vectors.Append (Segments, Aclida.UTF_8_Storage.To_Stored (Cmd_Name));
+            Aclida.CLI.Stored_String_Vectors.Append_Text (Segments, Cmd_Name);
          end;
          Current := Cmd.Get_Parent_Command (Root_Cmd.Registry, Cmd.Command_Id (Current));
       end loop;
 
       --  Re-emit outermost-first to honour the documented segment order.
-      for J in reverse 1 .. Natural (Author_Vectors.Length (Segments)) loop
-         Path :=
-           VP.Append_Segment
-             (Path, Aclida.UTF_8_Storage.Value (Author_Vectors.Element (Segments, Author_Vectors.Extended_Index (J))));
+      for J in reverse 1 .. Natural (Aclida.CLI.Stored_String_Vectors.Length (Segments)) loop
+         Path := VP.Append_Segment (Path, Aclida.CLI.Stored_String_Vectors.Text_At (Segments, J));
       end loop;
 
       return Path;
@@ -10479,10 +10517,9 @@ package body Aclida.CLI.Commands.Root_Command is
       end loop;
 
       --  Root metadata (Set_Metadata), key order (ADR-0033 §3)
-      for I in 1 .. Natural (Metadata_Vectors.Length (Current_Root.Metadata_Map)) loop
+      for I in 1 .. Current_Root.Metadata_Used loop
          declare
-            Item : constant Metadata_Entry :=
-              Metadata_Vectors.Element (Current_Root.Metadata_Map, Metadata_Vectors.Extended_Index (I));
+            Item : constant Metadata_Entry := Current_Root.Metadata_Map (I);
          begin
             Ser.Add_Dump_Metadata
               (Input, Aclida.UTF_8_Storage.Value (Item.Key), Aclida.UTF_8_Storage.Value (Item.Value));

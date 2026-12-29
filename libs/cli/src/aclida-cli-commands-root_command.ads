@@ -113,7 +113,7 @@ with Aclida.CLI.Value_Providers.Handle;
 with Aclida.CLI.Validation;
 with Aclida.Terminal;
 with Ada.Command_Line;
-private with Aclida.CLI.Command.Serialization;
+with Aclida.CLI.Command.Serialization;
 private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Commands.Root_Command is
@@ -1544,11 +1544,25 @@ package Aclida.CLI.Commands.Root_Command is
    --  Author Metadata
    ---------------------------------------------------------------------------
 
-   --  Set the full list of authors (replaces any existing authors)
-   procedure Set_Authors (Root : Root_Command_Access; Authors : Aclida.Containers.String_Vectors.Vector);
+   --  The number of authors a root command holds at most (the capacity of the dump feed, one source).
+   Max_Authors : constant := Aclida.CLI.Command.Serialization.Max_Authors;
 
-   --  Add a single author to the list
-   procedure Add_Author (Root : Root_Command_Access; Author : Aclida.UTF_8.UTF_8_String);
+   --  The number of authors held by Root, at most Max_Authors.
+   function Author_Count (Root : Root_Command_Access) return Natural
+   with Pre => Root /= null, Post => Author_Count'Result <= Max_Authors;
+
+   --  Set the full list of authors (replaces any existing authors).
+   --  The new list holds at most Max_Authors authors.
+   procedure Set_Authors (Root : Root_Command_Access; Authors : Aclida.Containers.String_Vectors.Vector)
+   with
+     Pre  => Root /= null and then Natural (Aclida.Containers.String_Vectors.Length (Authors)) <= Max_Authors,
+     Post => Author_Count (Root) = Natural (Aclida.Containers.String_Vectors.Length (Authors));
+
+   --  Add a single author to the list.  The list must hold fewer than Max_Authors authors.
+   procedure Add_Author (Root : Root_Command_Access; Author : Aclida.UTF_8.UTF_8_String)
+   with
+     Pre  => Root /= null and then Author_Count (Root) < Max_Authors,
+     Post => Author_Count (Root) = Author_Count (Root)'Old + 1;
 
    --  Get all authors as an array
    function Get_Authors (Root : Root_Command_Access) return Aclida.Containers.String_Vectors.Vector;
@@ -1557,15 +1571,29 @@ package Aclida.CLI.Commands.Root_Command is
    --  Extensible Metadata (Key-Value Store)
    ---------------------------------------------------------------------------
 
-   --  Set a custom metadata value by key
+   --  The number of metadata keys a root command holds at most (its own bound: the dump feed is unbounded, and
+   --  the run context keeps its own, smaller, Aclida.CLI.Context.Max_Metadata).  The same 64 as Max_Authors.
+   Max_Metadata : constant := 64;
+
+   --  The number of metadata keys held by Root, at most Max_Metadata.
+   function Metadata_Count (Root : Root_Command_Access) return Natural
+   with Pre => Root /= null, Post => Metadata_Count'Result <= Max_Metadata;
+
+   --  Check if a metadata key exists (the key is compared case-sensitively)
+   function Has_Metadata (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String) return Boolean;
+
+   --  Set a custom metadata value by key.  An existing key is replaced; a new key needs a free slot:
+   --  the call is accepted while Metadata_Count (Root) < Max_Metadata, or when the key exists.
    procedure Set_Metadata
-     (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String);
+     (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String)
+   with
+     Pre  => Root /= null and then (Has_Metadata (Root, Key) or else Metadata_Count (Root) < Max_Metadata),
+     Post =>
+       Metadata_Count (Root) = Metadata_Count (Root)'Old + Boolean'Pos (not Has_Metadata (Root, Key)'Old)
+       and then Has_Metadata (Root, Key);
 
    --  Get a metadata value by key (returns an empty string if not found)
    function Get_Metadata (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
-
-   --  Check if a metadata key exists
-   function Has_Metadata (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Epilogue (Bottom-of-Help Text)
@@ -1782,6 +1810,22 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Set_Man_Manual (Root : Root_Command_Access; Manual : Aclida.UTF_8.UTF_8_String)
    with Pre => (Manual'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Man_Manual: empty manual");
 
+   --  The number of documentation facts a root command accepts from the adders (SEE ALSO, FILES, STANDARDS,
+   --  custom sections), one budget shared by the six kinds of fact.
+   Max_Doc_Facts : constant := 1024;
+
+   --  The number of documentation facts held by Root, all six kinds together.
+   function Doc_Fact_Count (Root : Root_Command_Access) return Natural
+   with Pre => Root /= null;
+
+   --  The number of facts of one kind held for command Command_Id: 0 or 1 for the single-valued kinds (bugs,
+   --  history).
+   function Doc_Fact_Count
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Kind       : Aclida.CLI.Command.Serialization.Doc_Fact_Kind) return Natural
+   with Pre => Root /= null;
+
    --  A SEE ALSO reference of command Command_Id: a page name and its man
    --  section (0 = none).  Registration order.  @relation(FUNC-DOCF-003)
    procedure Add_See_Also
@@ -1790,11 +1834,14 @@ package Aclida.CLI.Commands.Root_Command is
       Name       : Aclida.UTF_8.UTF_8_String;
       Section    : See_Also_Section := 0)
    with
-     Pre =>
-       (Is_Registered_Command (Root, Command_Id)
-        or else raise Ada.Assertions.Assertion_Error
-                  with "Add_See_Also: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Name'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_See_Also: empty page name");
+     Pre  =>
+       Root /= null
+       and then Doc_Fact_Count (Root) < Max_Doc_Facts
+       and then (Is_Registered_Command (Root, Command_Id)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Add_See_Also: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+       and then (Name'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_See_Also: empty page name"),
+     Post => Doc_Fact_Count (Root) = Doc_Fact_Count (Root)'Old + 1;
 
    --  A file the command reads or writes (FILES): its path and an optional
    --  description.  Registration order.  @relation(FUNC-DOCF-003)
@@ -1804,44 +1851,64 @@ package Aclida.CLI.Commands.Root_Command is
       Path        : Aclida.UTF_8.UTF_8_String;
       Description : Aclida.UTF_8.UTF_8_String := "")
    with
-     Pre =>
-       (Is_Registered_Command (Root, Command_Id)
-        or else raise Ada.Assertions.Assertion_Error
-                  with "Add_File: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Path'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_File: empty path");
+     Pre  =>
+       Root /= null
+       and then Doc_Fact_Count (Root) < Max_Doc_Facts
+       and then (Is_Registered_Command (Root, Command_Id)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Add_File: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+       and then (Path'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_File: empty path"),
+     Post => Doc_Fact_Count (Root) = Doc_Fact_Count (Root)'Old + 1;
 
    --  A standard the command conforms to (STANDARDS), one sentence.
    --  Registration order.  @relation(FUNC-DOCF-003)
    procedure Add_Standard
      (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Text : Aclida.UTF_8.UTF_8_String)
    with
-     Pre =>
-       (Is_Registered_Command (Root, Command_Id)
-        or else raise Ada.Assertions.Assertion_Error
-                  with "Add_Standard: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_Standard: empty text");
+     Pre  =>
+       Root /= null
+       and then Doc_Fact_Count (Root) < Max_Doc_Facts
+       and then (Is_Registered_Command (Root, Command_Id)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Add_Standard: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_Standard: empty text"),
+     Post => Doc_Fact_Count (Root) = Doc_Fact_Count (Root)'Old + 1;
 
    --  The BUGS text of the command (known defects, how to report one).  A
    --  second call replaces it.  @relation(FUNC-DOCF-003)
    procedure Set_Bugs
      (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Text : Aclida.UTF_8.UTF_8_String)
    with
-     Pre =>
-       (Is_Registered_Command (Root, Command_Id)
-        or else raise Ada.Assertions.Assertion_Error
-                  with "Set_Bugs: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Bugs: empty text");
+     Pre  =>
+       Root /= null
+       and then (Doc_Fact_Count (Root, Command_Id, Aclida.CLI.Command.Serialization.Fact_Bugs) = 1
+                 or else Doc_Fact_Count (Root) < Max_Doc_Facts)
+       and then (Is_Registered_Command (Root, Command_Id)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Set_Bugs: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Bugs: empty text"),
+     Post =>
+       Doc_Fact_Count (Root)
+       = Doc_Fact_Count (Root)'Old
+         + (1 - Doc_Fact_Count (Root, Command_Id, Aclida.CLI.Command.Serialization.Fact_Bugs)'Old);
 
    --  The HISTORY text of the command.  A second call replaces it.
    --  @relation(FUNC-DOCF-003)
    procedure Set_History
      (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Text : Aclida.UTF_8.UTF_8_String)
    with
-     Pre =>
-       (Is_Registered_Command (Root, Command_Id)
-        or else raise Ada.Assertions.Assertion_Error
-                  with "Set_History: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_History: empty text");
+     Pre  =>
+       Root /= null
+       and then (Doc_Fact_Count (Root, Command_Id, Aclida.CLI.Command.Serialization.Fact_History) = 1
+                 or else Doc_Fact_Count (Root) < Max_Doc_Facts)
+       and then (Is_Registered_Command (Root, Command_Id)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Set_History: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_History: empty text"),
+     Post =>
+       Doc_Fact_Count (Root)
+       = Doc_Fact_Count (Root)'Old
+         + (1 - Doc_Fact_Count (Root, Command_Id, Aclida.CLI.Command.Serialization.Fact_History)'Old);
 
    --  A section of the command's page with a title of its own and a text.
    --  Registration order.  @relation(FUNC-DOCF-003)
@@ -1851,13 +1918,18 @@ package Aclida.CLI.Commands.Root_Command is
       Title      : Aclida.UTF_8.UTF_8_String;
       Content    : Aclida.UTF_8.UTF_8_String)
    with
-     Pre =>
-       (Is_Registered_Command (Root, Command_Id)
-        or else raise Ada.Assertions.Assertion_Error
-                  with "Add_Custom_Section: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+     Pre  =>
+       Root /= null
+       and then Doc_Fact_Count (Root) < Max_Doc_Facts
+       and then (Is_Registered_Command (Root, Command_Id)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Add_Custom_Section: unknown Command_Id "
+                             & "(use the root or an Id returned by Add_Subcommand)")
        and then (Title'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_Custom_Section: empty title")
        and then (Content'Length > 0
-                 or else raise Ada.Assertions.Assertion_Error with "Add_Custom_Section: empty content");
+                 or else raise Ada.Assertions.Assertion_Error with "Add_Custom_Section: empty content"),
+     Post => Doc_Fact_Count (Root) = Doc_Fact_Count (Root)'Old + 1;
 
    ---------------------------------------------------------------------------
    --  Main Entry Point
@@ -2049,16 +2121,58 @@ package Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-HELP-009)
    ---------------------------------------------------------------------------
 
+   --  The number of category priorities a root command holds at most, for the command categories and for the
+   --  option categories.
+   Max_Command_Category_Priorities : constant := 256;
+   Max_Option_Category_Priorities  : constant := 100;
+
+   --  The number of command categories with a priority set on Root, all of them.
+   function Command_Category_Priority_Count (Root : Root_Command_Access) return Natural
+   with Pre => Root /= null, Post => Command_Category_Priority_Count'Result <= Max_Command_Category_Priorities;
+
+   --  1 when a priority is set for Category (compared case-sensitively), 0 otherwise.
+   function Command_Category_Priority_Count
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String) return Natural
+   with Pre => Root /= null, Post => Command_Category_Priority_Count'Result <= 1;
+
+   --  The same two counts for the option/flag categories.
+   function Option_Category_Priority_Count (Root : Root_Command_Access) return Natural
+   with Pre => Root /= null, Post => Option_Category_Priority_Count'Result <= Max_Option_Category_Priorities;
+
+   function Option_Category_Priority_Count
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String) return Natural
+   with Pre => Root /= null, Post => Option_Category_Priority_Count'Result <= 1;
+
    --  Set the display-priority hint for a command category group.
    --  Lower values sort earlier; the uncategorised group is always first.
+   --  A category already set is replaced; a new one needs a free slot (Max_Command_Category_Priorities).
    --  @relation(FUNC-HELP-009)
    procedure Set_Command_Category_Display_Priority
-     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String; Priority : Integer);
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String; Priority : Integer)
+   with
+     Pre  =>
+       Root /= null
+       and then (Command_Category_Priority_Count (Root, Category) = 1
+                 or else Command_Category_Priority_Count (Root) < Max_Command_Category_Priorities),
+     Post =>
+       Command_Category_Priority_Count (Root)
+       = Command_Category_Priority_Count (Root)'Old + (1 - Command_Category_Priority_Count (Root, Category)'Old)
+       and then Command_Category_Priority_Count (Root, Category) = 1;
 
    --  Set the display-priority hint for an option/flag category group.
+   --  A category already set is replaced; a new one needs a free slot (Max_Option_Category_Priorities).
    --  @relation(FUNC-HELP-009)
    procedure Set_Option_Category_Display_Priority
-     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String; Priority : Integer);
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String; Priority : Integer)
+   with
+     Pre  =>
+       Root /= null
+       and then (Option_Category_Priority_Count (Root, Category) = 1
+                 or else Option_Category_Priority_Count (Root) < Max_Option_Category_Priorities),
+     Post =>
+       Option_Category_Priority_Count (Root)
+       = Option_Category_Priority_Count (Root)'Old + (1 - Option_Category_Priority_Count (Root, Category)'Old)
+       and then Option_Category_Priority_Count (Root, Category) = 1;
 
    --  Return the display-priority for a command category (0 if not set).
    --  @relation(FUNC-HELP-009)
@@ -2273,21 +2387,6 @@ private
       Stdout   : aliased in out Aclida.Terminal.Terminal;
       Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code;
 
-   ---------------------------------------------------------------------------
-   --  String Vector for Authors
-   ---------------------------------------------------------------------------
-
-   --  Equality of the stored texts (octets), for the formal vectors
-   --  (as Aclida.CLI.Value_Providers does).
-   function Same_Text (Left, Right : Aclida.UTF_8_Storage.Stored_String) return Boolean
-   is (Aclida.UTF_8_Storage.Value (Left) = Aclida.UTF_8_Storage.Value (Right));
-
-   package Author_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors
-       (Index_Type   => Positive,
-        Element_Type => Aclida.UTF_8_Storage.Stored_String,
-        "="          => Same_Text);
-
    --  Full view of Option_Field_Spec: the separator is stored UTF-8 (ADR-0045).
    type Option_Field_Spec is record
       Field     : Option_Field := Option_Field'First;
@@ -2339,14 +2438,10 @@ private
       Value : Aclida.UTF_8_Storage.Stored_String;
    end record;
 
-   function Same_Entry (Left, Right : Metadata_Entry) return Boolean
-   is (Same_Text (Left.Key, Right.Key) and then Same_Text (Left.Value, Right.Value));
+   --  The entries, in key order: the first Metadata_Used of them are occupied.
+   type Metadata_Table is array (1 .. Max_Metadata) of Metadata_Entry;
 
-   package Metadata_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors
-       (Index_Type   => Positive,
-        Element_Type => Metadata_Entry,
-        "="          => Same_Entry);
+   subtype Metadata_Used_Count is Natural range 0 .. Max_Metadata;
 
    --  Category-priority storage (FUNC-HELP-009).
    --  Priority is a lookup attribute on the category, not an ordering of keys.
@@ -2584,9 +2679,10 @@ private
       Typed_Rules : Typed_Rule_Vectors.Vector;
 
       --  Metadata
-      Version      : Aclida.UTF_8_Storage.Stored_String;
-      Authors      : Author_Vectors.Vector;
-      Metadata_Map : Metadata_Vectors.Vector;
+      Version       : Aclida.UTF_8_Storage.Stored_String;
+      Authors       : Aclida.Containers.String_Vectors.Vector (Max_Authors);
+      Metadata_Map  : Metadata_Table;
+      Metadata_Used : Metadata_Used_Count := 0;
 
       --  Application-level environment variable prefix (FUNC-SHELL-002-B).
       --  Empty = automatic env name derivation disabled. @relation(FUNC-SHELL-002-B)
