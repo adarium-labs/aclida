@@ -73,7 +73,7 @@ package Aclida.CLI.Shortcuts is
 
    --  The only writer of a token vector. Each stored token is at most the seam bound
    --  of a value (Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH), so a token rewritten
-   --  into an argv satisfies the precondition of String_Type_Text.To_UTF_8_Text.
+   --  into an argv is bounded.
    procedure Append (V : in out Token_Vector; T : Aclida.UTF_8.UTF_8_String)
    with Pre => T'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
 

@@ -16,8 +16,7 @@
 --  (Aclida.UTF_8.Substitution), so a value that holds ill-formed octets is never
 --  dropped and never raises. A text above the conversion limit is not replaced
 --  (its replacement result would not fit in Natural): see Message_Text for the
---  three cases. The units that still hold their text in the anystrings type cross through
---  Aclida.CLI.String_Type_Text.
+--  three cases.
 --
 --  Make_Error (Message) has no precondition: it is total. Its callers
 --  (Validation.Validation_Failure, Validation.Add_Error,
