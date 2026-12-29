@@ -922,3 +922,36 @@ Add_Constraint ×2, Add_Subcommand ×5, Set_Handler ×2, Add_Exit_Code (sans Sta
   les non-bornés, Astra 4096 env/contraintes) → je prends Astra (≥, aucune réduction). Flux dump adb:10502-10561.
 - R-CAP-B : codeur Sonnet à lancer APRÈS le retour du fix R-CAP-A (un seul écrivain par worktree).
 - R-CAP-A fix (e97b2dbd, archivé) : 3217b4d8 (bornes 1024/4096/1024/1024, auteurs 64), 7bb3f59b (U5E-1/U5E-2) ; gate 8 cibles rc=0 (test 12:57:39, cli 3432) ; bornes aval vérifiées non bornées (serialization.ads:858/906, docgen model:495). Lancés : Terra delta r2 + codeur R-CAP-B Sonnet.
+- R-CAP-A fix r2 Terra delta d85f6738 (archivé) : SHIPS, 0 finding (U5E-1/U5E-2 corrigés, constantes = A-U5e-21,
+  feeds aval non bornés). R-CAP-A SHIPS → VPS au run complet.
+
+## Position Q-U5e-RCAP-C (écrite AVANT l'avis Astra)
+Shortcuts.Append ×2 (vecteur privé de jetons UTF-8, Append déjà à Pre bornée selon l'inventaire) : compteur public
+existant (Length ?) réutilisé + Pre `< Max` + Post +1 ; Add abstrait des fournisseurs de raccourcis (Static_ et
+File_Shortcut_Provider) : `Pre'Class => Entry_Count (Provider) < Max_Entries or else <clé présente>` (remplacement
+d'un doublon existant) — l'abstrait doit déclarer le compteur abstrait/primitif utilisé par la Pre'Class ; implémentations
+utilisateur héritent du contrat (documenté spec + rapport). Completion.Append : idem patron. Bornes : ≥ capacité
+actuelle, 1024 pour les non-bornés (précédent A-U5e-21).
+- (parent, consigne 48) R-CAP-C Pre'Class : si elle exige une NOUVELLE primitive abstraite (obligation pour le code utilisateur) → question humaine avant commit, avec alternatives (primitive non abstraite à implémentation par défaut ; capacité portée par un compteur côté framework). Primitives existantes → couvert par A-U5e-19.
+- Avis Astra 9591f818 (R-CAP-C, aveugle, lu APRÈS ma position ; archivé) : shortcuts/completion sans SPARK_Mode.
+  Token_Vector.Append (shortcuts.ads:77) → réutiliser Length (:69), Max_Shortcut_Tokens = Integer'Max (4096,
+  Aclida_Cli_Config.Max_Tokens) (lexer jusqu'à 10 000), Pre existante (octets) + Length < Max, Post +1 ;
+  Entries.Append (:94) → Length (:86), Max_Shortcut_Entries 4096, Post +1 ; Completion_Result.Append
+  (completion.ads:178) → Item_Count (:184, à déplacer avant), Max_Completion_Items 4096 — LIMITE : Items est un
+  composant public concaténé directement par le moteur (completion-engine.adb:803) → borne d'Append seulement (rapport).
+  Add abstrait (shortcuts.ads:161 ; Static :208, File :253 ; remplace la 1re paire de même jeton, casse comprise) :
+  Astra propose 2 primitives ABSTRAITES nouvelles Shortcut_Count (Self) et (Self, Token), Pre'Class
+  `K = 1 or else N < Max_Shortcut_Entries`, Post'Class `N = N'Old + S * (1 - K'Old) and then K = Natural'Max (K'Old, S)`.
+  Accord avec ma position sur tout ; MAIS primitive abstraite nouvelle = obligation utilisateur → consigne 48 →
+  Q-U5e-22 au parent. O-U5e-17 : Append ×2 + Completion.Append selon Astra (couverts).
+- R-CAP-B (Sonnet ddcbde74, archivé) : e4c2a20e (source), e5185355 (tests) ; gate 8 cibles rc=0 (test 13:41:17, cli 3439).
+  Public : constantes Max_Value_Providers 1024, Max_Shortcut_Providers 1024, Max_Environment_Variables 4096,
+  Max_Constraints 4096, Max_Section_Order 16 (privé → public) ; compteurs Value_Provider_Count, Shortcut_Provider_Count
+  (×2 : objet ET accès — déviation 1, formes in out), Handler_Count (Root) / (Root, Command_Id) ; réutilisés
+  Get_Env_Entity_Count, Constraint_Count (+ Pre Root /= null, déviation 2), Command.Get_Exit_Code_Count. Aval :
+  Execution.Attach_Handler Pre de remplacement + Post ; Command.Add_Exit_Code / Add_Subcommand Post exactes.
+  Déviations à juger : 3 Parent_Id → Is_Registered_Command (déjà exigé en aval) ; 6 refus de capacité des handlers
+  inatteignable (Max_Handlers 256 = Max_Commands 256 → à plein = remplacement ; clause `C < Max` jamais fausse → risque
+  couverture au VPS) ; 7 Post Add_Environment_Variable +1 inconditionnelle ; 8 PAS de Post côté root sur
+  Add_Subcommand ×5 (mon packet l'omettait ; la décision exige une Post exacte) → fix. LLR : tous `none`, clauses
+  proposées (llr_20_shell, llr_1_cmd, llr_9_val, llr_7_exit_codes, llr_12_help) → lot LLR en fin de R-CAP.

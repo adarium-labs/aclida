@@ -227,3 +227,8 @@ A garder 1024/256/100 ; B monter ; C autre. Envoyée au parent.
 ou STOP + question) ; tests à pleine capacité de durée raisonnable. Doc_Fact_Count exposant Serialization.Doc_Fact_Kind :
 couvert par A-U5e-20.a ; vérifier que le `with` Serialization public dans la spec du root ne crée ni cycle d'élaboration
 ni dépendance inversée gênante (sinon déplacer le type ou sous-type local) — consensus avec Astra suffit, au rapport.
+
+## Q-U5e-22 (orchestrateur, 2026-12-29) — Pre'Class de capacité sur Shortcut_Provider.Add : primitives de compte
+A primitives abstraites nouvelles Shortcut_Count (Self) / (Self, Token) ; B mêmes primitives NON abstraites,
+implémentation par défaut sur List, redéfinies par Static/File (recommandée) ; C capacité côté framework seulement
+(Failure à plein, pas de Pre'Class ; écart à A-U5e-19). Envoyée au parent.
