@@ -80,35 +80,35 @@ is
    is
       Entry_Val : constant Handler_Entry :=
         (Handler => Handler_Handle.Callbacks.To_Handle (Handler), Command_Id => Command_Id);
+      --  The slot of the handler already attached to Command_Id, 0 when there is none.  The scan alone does not
+      --  change Engine, so the loop invariant states only what it found.
+      Slot      : Natural := 0;
    begin
       for I in 1 .. Natural (Handler_Vectors.Length (Engine.Handlers)) loop
-         declare
-            Existing : constant Handler_Entry := Handler_Vectors.Element (Engine.Handlers, I);
-         begin
-            if Existing.Command_Id = Command_Id then
-               Handler_Vectors.Replace_Element (Engine.Handlers, I, Entry_Val);
-               return;
-            end if;
-         end;
+         pragma
+           Loop_Invariant
+             (Slot = 0
+                and then (for all J in 1 .. I - 1 =>
+                            Handler_Vectors.Element (Engine.Handlers, J).Command_Id /= Command_Id));
+         if Handler_Vectors.Element (Engine.Handlers, I).Command_Id = Command_Id then
+            Slot := I;
+            exit;
+         end if;
       end loop;
 
-      Handler_Vectors.Append (Engine.Handlers, Entry_Val);
+      if Slot /= 0 then
+         pragma Assert (Has_Handler (Engine, Command_Id));
+         Handler_Vectors.Replace_Element (Engine.Handlers, Slot, Entry_Val);
+         pragma Assert (Handler_Vectors.Element (Engine.Handlers, Slot).Command_Id = Command_Id);
+      else
+         pragma Assert (not Has_Handler (Engine, Command_Id));
+         Handler_Vectors.Append (Engine.Handlers, Entry_Val);
+         pragma
+           Assert
+             (Handler_Vectors.Element (Engine.Handlers, Natural (Handler_Vectors.Length (Engine.Handlers))).Command_Id
+                = Command_Id);
+      end if;
    end Attach_Handler;
-
-   function Has_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Boolean is
-   begin
-      for I in 1 .. Natural (Handler_Vectors.Length (Engine.Handlers)) loop
-         declare
-            Entry_Val : constant Handler_Entry := Handler_Vectors.Element (Engine.Handlers, I);
-         begin
-            if Entry_Val.Command_Id = Command_Id then
-               return True;
-            end if;
-         end;
-      end loop;
-
-      return False;
-   end Has_Handler;
 
    function Get_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Handler_Handle.Handle is
    begin

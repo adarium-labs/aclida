@@ -160,7 +160,11 @@ is
    --  Handler Registration
    ---------------------------------------------------------------------------
 
-   function Has_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Boolean;
+   --  True if a handler is attached to Command_Id.  An expression function: the proof of Attach_Handler reads the
+   --  stored entries through it.
+   function Has_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Boolean
+   is (for some I in 1 .. Natural (Handler_Vectors.Length (Engine.Handlers)) =>
+         Handler_Vectors.Element (Engine.Handlers, I).Command_Id = Command_Id);
 
    --  Attach Handler to Command_Id; a handler already attached to it is replaced.  A new command needs a free
    --  slot: the call is accepted while Handler_Count (Engine) < Max_Handlers, or when Command_Id has a handler.
