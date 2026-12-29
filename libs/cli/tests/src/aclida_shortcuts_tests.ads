@@ -109,6 +109,7 @@ package Aclida_Shortcuts_Tests is
    procedure Test_Entries_Append_Capacity (T : in out Shortcuts_Test);
    procedure Test_Minimal_Provider_Entries_Capacity (T : in out Shortcuts_Test);
    procedure Test_Static_Provider_Entries_Capacity (T : in out Shortcuts_Test);
+   procedure Test_Register_Builtin_At_Capacity (T : in out Shortcuts_Test);
    procedure Test_File_Provider_Entries_Capacity (T : in out Shortcuts_Test);
    procedure Test_File_Add_Rollback_At_Full (T : in out Shortcuts_Test);
    procedure Test_Builtin_Add_At_Full_Provider (T : in out Shortcuts_Test);

@@ -1,4 +1,5 @@
 with Aclida.Containers.String_Vectors;
+with Aclida_Integration_Support;
 with Aclida.UTF_8;
 -------------------------------------------------------------------------------
 --  Aclida_Root_Command_Tests - Unit Tests for Root_Command (Body)
@@ -51,6 +52,7 @@ package body Aclida_Root_Command_Tests is
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Root renames Aclida.CLI.Commands.Root_Command;
+   package Integ renames Aclida_Integration_Support;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Root.Root_Command_Access;
@@ -582,12 +584,13 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Subcommand_Handler_Capacity (T : in out Root_Command_Test) is
       --@covers none: the capacity of the commands, subcommands and handlers has no requirement (proposed: llr_1_cmd
-      --  clause on Command.Max_Commands, Command.Max_Subcommands and Execution.Max_Handlers, see the U5e R-CAP-B
-      --  report)
+      --  clause on Command.Max_Commands, Command.Max_Subcommands and Execution.Max_Handlers, with the reserve of
+      --  Builtin_Command_Reserve places kept for Run, see the U5e BI report)
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Root_Id  : constant Cmd.Command_Id := Root.Get_Command_Id (R);
-      Children : array (1 .. Cmd.Max_Subcommands) of Cmd.Command_Id;
+      Reserve  : constant := Root.Builtin_Command_Reserve;
+      Children : array (1 .. Cmd.Max_Subcommands - Reserve) of Cmd.Command_Id;
       Target   : Cmd.Command_Id := Root_Id;
       Created  : Natural := 0;
 
@@ -597,13 +600,16 @@ package body Aclida_Root_Command_Tests is
          return Cmd.Make_Command ("c" & Number_Text (Created), "");
       end Fresh;
 
-      --  A call refused: a capacity condition on Target is false before it, nothing changed after it.
+      --  A call refused: a capacity condition on Target is false before it, nothing changed after it.  The
+      --  places of Run's built-ins stay free: the registry stops Reserve short of Max_Commands, the root
+      --  Reserve short of Max_Subcommands.
       procedure Refused (Name : String; Add : not null access procedure) is
          Commands : constant Natural := Root.Command_Count (R);
          Siblings : constant Natural := Root.Subcommand_Count (R, Target);
       begin
          Assert
-           (Commands = Cmd.Max_Commands or else Siblings = Cmd.Max_Subcommands,
+           (Commands = Cmd.Max_Commands - Reserve
+            or else Siblings = Cmd.Max_Subcommands - (if Target = Root_Id then Reserve else 0),
             Name & ": a capacity condition is false before the call");
          begin
             Add.all;
@@ -652,7 +658,9 @@ package body Aclida_Root_Command_Tests is
       Child_Argv : Aclida.CLI.Native_Vectors.Vector;
       Code       : Root.Exit_Code;
    begin
-      --  The root is full of subcommands (Max_Subcommands), the registry is not full.
+      Assert (Root.Remaining_Builtin_Reserve (R) = Reserve, "A new root has not installed any built-in");
+
+      --  The root is full of subcommands (Max_Subcommands - Reserve), the registry is not full.
       for I in Children'Range loop
          declare
             Extra : Cmd.Command := Fresh;
@@ -665,12 +673,13 @@ package body Aclida_Root_Command_Tests is
       Refused ("Add_Subcommand (root)", Add_To_Root'Access);
       Refused ("Add_Subcommand (root, handler)", Add_To_Root_With_Handler'Access);
       Refused ("Add_Subcommand (root, Id)", Add_To_Root_With_Id'Access);
-      Refused ("Add_Subcommand (parent)", Add_To_Parent'Access);
-      Refused ("Add_Subcommand (parent, Id, handler)", Add_To_Parent_With_Id'Access);
+      Target := Root_Id;
+      Refused ("Add_Subcommand (root as parent)", Add_To_Parent'Access);
+      Refused ("Add_Subcommand (root as parent, Id, handler)", Add_To_Parent_With_Id'Access);
 
-      --  The registry is full (Max_Commands), the next parent has no child.
+      --  The registry is full (Max_Commands - Reserve), the next parent has no child.
       for Parent of Children loop
-         while Root.Command_Count (R) < Cmd.Max_Commands
+         while Root.Command_Count (R) < Cmd.Max_Commands - Reserve
            and then Root.Subcommand_Count (R, Parent) < Cmd.Max_Subcommands
          loop
             declare
@@ -681,20 +690,24 @@ package body Aclida_Root_Command_Tests is
             end;
          end loop;
       end loop;
-      Assert (Root.Command_Count (R) = Cmd.Max_Commands, "The registry holds Max_Commands commands");
+      Assert
+        (Root.Command_Count (R) = Cmd.Max_Commands - Reserve, "The registry holds Max_Commands - Reserve commands");
       Target := Children (Children'Last);
       Assert (Root.Subcommand_Count (R, Target) = 0, "The refused parent holds no child");
       Refused ("Add_Subcommand (full registry, parent)", Add_To_Parent'Access);
       Refused ("Add_Subcommand (full registry, parent, Id, handler)", Add_To_Parent_With_Id'Access);
 
-      --  A handler on every command: every Set_Handler of a new command adds one, none replaces.
-      for Id in Cmd.Command_Id loop
+      --  A handler on every command: every Set_Handler of a new command adds one, none replaces.  The registry
+      --  stops Reserve short of Max_Commands, so the handlers stop Reserve short of Max_Handlers too.
+      for Id in 1 .. Cmd.Command_Id (Root.Command_Count (R)) loop
          Assert (Root.Handler_Count (R, Id) = 0, "No handler before the first Set_Handler");
          Root.Set_Handler (R, Id, Handler_Stub'Access);
          Assert (Root.Handler_Count (R, Id) = 1, "The command holds one handler");
-         Assert (Root.Handler_Count (R) = Id, "A first handler adds exactly one");
+         Assert (Root.Handler_Count (R) = Natural (Id), "A first handler adds exactly one");
       end loop;
-      Assert (Root.Handler_Count (R) = Aclida.CLI.Execution.Max_Handlers, "The handlers are full");
+      Assert
+        (Root.Handler_Count (R) = Aclida.CLI.Execution.Max_Handlers - Reserve,
+         "The handlers stop Reserve short of Max_Handlers");
 
       --  At full, replacing a handler is accepted and changes no count.
       --  A second, distinct handler is installed: Run dispatches to it, not to the first one.
@@ -706,29 +719,102 @@ package body Aclida_Root_Command_Tests is
       Assert (Root.Handler_Count (R) = Replaced, "Replacing the root handler at full keeps the count");
       Assert (Root.Handler_Count (R, Root_Id) = 1, "The root still holds one handler");
 
-      --  Run cannot be observed on this full registry (its built-in commands need free slots), so the same two
-      --  replacements are dispatched on a root with room: the second handler is the one Run invokes.
-      declare
-         Small : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-         Child : Cmd.Command := Cmd.Make_Command ("c1", "");
-         Id    : Cmd.Command_Id;
-      begin
-         Root.Add_Subcommand (Small, Child, Id);
-         Root.Set_Handler (Small, Handler_Stub'Access);
-         Root.Set_Handler (Small, Id, Handler_Stub'Access);
-         Root.Set_Handler (Small, Replacement_Handler'Access);
-         Root.Set_Handler (Small, Id, Replacement_Handler'Access);
-         Assert (Root.Handler_Count (Small) = 2, "A replacement keeps one handler per command");
-         Replacement_Handler_Calls := 0;
-         Code := Root.Run (Small, Aclida.CLI.Native_Vectors.Empty_Vector);
-         Assert (Code = Root.Exit_Success, "Run of the root must exit successfully");
-         Assert (Replacement_Handler_Calls = 1, "The replacement root handler is the one installed");
-         Aclida.CLI.Native_Vectors.Append (Child_Argv, "c1");
-         Code := Root.Run (Small, Child_Argv);
-         Assert (Code = Root.Exit_Success, "Run of the replaced subcommand must exit successfully");
-         Assert (Replacement_Handler_Calls = 2, "The replacement subcommand handler is the one installed");
-      end;
+      --  Run takes the reserved places of its built-ins on this very registry, and dispatches to the second
+      --  handler of the root and of the first subcommand.
+      Replacement_Handler_Calls := 0;
+      Code := Root.Run (R, Aclida.CLI.Native_Vectors.Empty_Vector);
+      Assert (Code = Root.Exit_Success, "Run of the root must exit successfully");
+      Assert (Replacement_Handler_Calls = 1, "The replacement root handler is the one Run invokes");
+      Aclida.CLI.Native_Vectors.Append (Child_Argv, "c1");
+      Code := Root.Run (R, Child_Argv);
+      Assert (Code = Root.Exit_Success, "Run of the replaced subcommand must exit successfully");
+      Assert (Replacement_Handler_Calls = 2, "The replacement subcommand handler is the one Run invokes");
+      Assert (Root.Command_Count (R) = Cmd.Max_Commands, "Run took the Reserve places of the registry");
+      Assert
+        (Root.Handler_Count (R) = Aclida.CLI.Execution.Max_Handlers, "Run took the Reserve places of the handlers");
+      Assert (Root.Remaining_Builtin_Reserve (R) = 0, "Every built-in is installed");
    end Test_Subcommand_Handler_Capacity;
+
+   --  Run on a root the application filled to the capacity its preconditions allow.
+   procedure Check_Run_Help_At_Capacity (R : Root.Root_Command_Access; Name : String) is
+      Reserve : constant := Root.Builtin_Command_Reserve;
+      Before  : constant Natural := Root.Command_Count (R);
+   begin
+      Assert (Root.Remaining_Builtin_Reserve (R) = Reserve, Name & ": Run has installed nothing yet");
+      declare
+         Helped : constant Integ.Captured_Run := Integ.Run_Captured (R, "--help");
+      begin
+         Assert (Helped.Code = Root.Exit_Success, Name & ": Run --help exits successfully");
+         Assert (Ada.Strings.Fixed.Index (Helped.Stdout, "c1") > 0, Name & ": the help lists the application commands");
+         Assert
+           (Ada.Strings.Fixed.Index (Helped.Stdout, "completion") > 0, Name & ": the help lists a built-in command");
+      end;
+      Assert (Root.Command_Count (R) = Before + Reserve, Name & ": Run took the reserved places of the registry");
+      Assert (Root.Remaining_Builtin_Reserve (R) = 0, Name & ": the reserve is consumed");
+      declare
+         Again : constant Integ.Captured_Run := Integ.Run_Captured (R, "--help");
+      begin
+         Assert (Again.Code = Root.Exit_Success, Name & ": a second Run exits successfully");
+         Assert (Root.Command_Count (R) = Before + Reserve, Name & ": a second Run installs nothing more");
+         Assert (Root.Remaining_Builtin_Reserve (R) = 0, Name & ": the reserve stays consumed");
+      end;
+   end Check_Run_Help_At_Capacity;
+
+   procedure Test_Run_At_Direct_Child_Capacity (T : in out Root_Command_Test) is
+      --@covers none: Run at the capacity of the direct children of the root has no requirement (proposed:
+      --  llr_1_cmd clause on Builtin_Command_Reserve, see the U5e BI report)
+      pragma Unreferenced (T);
+      R     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Limit : constant := Cmd.Max_Subcommands - Root.Builtin_Command_Reserve;
+   begin
+      for I in 1 .. Limit loop
+         declare
+            Extra : Cmd.Command := Cmd.Make_Command ("c" & Number_Text (I), "");
+         begin
+            Root.Add_Subcommand (R, Extra);
+         end;
+      end loop;
+      Assert (Root.Subcommand_Count (R) = Limit, "The root holds the direct children its preconditions allow");
+      Check_Run_Help_At_Capacity (R, "direct children");
+      Assert (Root.Subcommand_Count (R) = Cmd.Max_Subcommands, "Run filled the direct children of the root");
+      Assert (Root.Handler_Count (R) = Root.Builtin_Command_Reserve, "Run attached its five handlers");
+   end Test_Run_At_Direct_Child_Capacity;
+
+   procedure Test_Run_At_Command_Capacity (T : in out Root_Command_Test) is
+      --@covers none: Run at the capacity of the registry has no requirement (proposed: llr_1_cmd clause on
+      --  Builtin_Command_Reserve, see the U5e BI report)
+      pragma Unreferenced (T);
+      R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Parents : array (1 .. 8) of Cmd.Command_Id;
+      Created : Natural := 0;
+   begin
+      for I in Parents'Range loop
+         declare
+            Extra : Cmd.Command := Cmd.Make_Command ("c" & Number_Text (I), "");
+         begin
+            Root.Add_Subcommand (R, Extra, Parents (I));
+         end;
+      end loop;
+      Created := Parents'Length;
+      for Parent of Parents loop
+         while Root.Command_Count (R) < Cmd.Max_Commands - Root.Builtin_Command_Reserve
+           and then Root.Subcommand_Count (R, Parent) < Cmd.Max_Subcommands
+         loop
+            declare
+               Extra : Cmd.Command := Cmd.Make_Command ("d" & Number_Text (Created), "");
+               Id    : Cmd.Command_Id;
+            begin
+               Created := Created + 1;
+               Root.Add_Subcommand (R, Parent, Extra, Id);
+            end;
+         end loop;
+      end loop;
+      Assert
+        (Root.Command_Count (R) = Cmd.Max_Commands - Root.Builtin_Command_Reserve,
+         "The registry holds the commands its preconditions allow (the root and 250 others)");
+      Check_Run_Help_At_Capacity (R, "commands");
+      Assert (Root.Command_Count (R) = Cmd.Max_Commands, "Run filled the registry");
+   end Test_Run_At_Command_Capacity;
 
    procedure Test_Add_Subcommand_Counts (T : in out Root_Command_Test) is
       --@covers none: the exact variation of the counts by Add_Subcommand has no requirement (proposed: llr_1_cmd
@@ -2282,6 +2368,8 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Environment_Variable_Capacity", Test_Environment_Variable_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Constraint_Capacity", Test_Constraint_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Subcommand_Handler_Capacity", Test_Subcommand_Handler_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Run_At_Direct_Child_Capacity", Test_Run_At_Direct_Child_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Run_At_Command_Capacity", Test_Run_At_Command_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Add_Subcommand_Counts", Test_Add_Subcommand_Counts'Access));
       S.Add_Test (Caller.Create ("Test_Exit_Code_Capacity", Test_Exit_Code_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Section_Order_Capacity", Test_Section_Order_Capacity'Access));

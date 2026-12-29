@@ -1637,6 +1637,78 @@ package body Aclida_Shortcuts_Tests is
       Check_Full_Provider (P, "static");
    end Test_Static_Provider_Entries_Capacity;
 
+   procedure Test_Register_Builtin_At_Capacity (T : in out Shortcuts_Test) is
+      --@covers none: the room of the built-in shortcut tree has no requirement (proposed: llr_20_shell clause on
+      --  Has_Shortcut_Command_Capacity, see the U5e BI report)
+      pragma Unreferenced (T);
+      Reserve : constant := Root.Builtin_Command_Reserve;
+
+      function Number (N : Natural) return String
+      is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
+
+      --  A root whose registry holds Count commands, the root included.
+      function Filled_Root (Count : Positive) return Root.Root_Command_Access is
+         R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+         Parents : array (1 .. 8) of Cmd.Command_Id;
+         Created : Natural := 0;
+      begin
+         for I in Parents'Range loop
+            declare
+               Extra : Cmd.Command := Cmd.Make_Command ("p" & Number (I), "");
+            begin
+               Root.Add_Subcommand (R, Extra, Parents (I));
+            end;
+         end loop;
+         for Parent of Parents loop
+            while Root.Command_Count (R) < Count and then Root.Subcommand_Count (R, Parent) < Cmd.Max_Subcommands loop
+               declare
+                  Extra : Cmd.Command := Cmd.Make_Command ("d" & Number (Created), "");
+                  Id    : Cmd.Command_Id;
+               begin
+                  Created := Created + 1;
+                  Root.Add_Subcommand (R, Parent, Extra, Id);
+               end;
+            end loop;
+         end loop;
+         return R;
+      end Filled_Root;
+
+      Fits   : constant Root.Root_Command_Access :=
+        Filled_Root (Cmd.Max_Commands - Reserve - Root.Shortcut_Tree_Command_Count);
+      Full   : constant Root.Root_Command_Access :=
+        Filled_Root (Cmd.Max_Commands - Reserve - Root.Shortcut_Tree_Command_Count + 1);
+      P1     : aliased SC.Static_Shortcut_Provider := SC.Make ("app.one");
+      P2     : aliased SC.Static_Shortcut_Provider := SC.Make ("app.two");
+      Before : constant Natural := Root.Command_Count (Full);
+      Argv   : Aclida.CLI.Native_Vectors.Vector;
+   begin
+      --  The tree fits besides the places reserved for Run.
+      Root.Register_Builtin_Shortcut_Command (Fits, P1'Unchecked_Access);
+      Assert
+        (Root.Command_Count (Fits) = Cmd.Max_Commands - Reserve, "The tree took its four commands of the registry");
+      Assert (Root.Handler_Count (Fits) = Root.Shortcut_Tree_Handler_Count, "The tree took its three handlers");
+      Assert (Root.Remaining_Builtin_Reserve (Fits) = Reserve, "The tree did not touch the reserve of Run");
+      Assert (Root.Has_Shortcut_Command_Capacity (Fits), "A root holding the tree has the capacity to register again");
+      Root.Register_Builtin_Shortcut_Command (Fits, P2'Unchecked_Access);
+      Assert (Root.Command_Count (Fits) = Cmd.Max_Commands - Reserve, "A second call only replaces the provider");
+
+      Aclida.CLI.Native_Vectors.Append (Argv, "--help");
+      Assert (Root.Run (Fits, Argv) = Root.Exit_Success, "Run --help exits successfully after the tree");
+      Assert (Root.Command_Count (Fits) = Cmd.Max_Commands, "Run took the Reserve places of the registry");
+      Assert (Root.Remaining_Builtin_Reserve (Fits) = 0, "The reserve is consumed");
+
+      --  One command more and the tree does not fit.
+      Assert (not Root.Has_Shortcut_Command_Capacity (Full), "The tree does not fit one command later");
+      begin
+         Root.Register_Builtin_Shortcut_Command (Full, P1'Unchecked_Access);
+         Assert (False, "Register_Builtin_Shortcut_Command past the bound must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert (Root.Command_Count (Full) = Before, "A refused registration changes nothing");
+   end Test_Register_Builtin_At_Capacity;
+
    procedure Test_File_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
       --@covers none: the capacity of the provider entries has no requirement (proposed: llr_20_shell clause, see
       --  Test_Minimal_Provider_Entries_Capacity)
@@ -1988,6 +2060,7 @@ package body Aclida_Shortcuts_Tests is
         (Caller.Create ("Test_Minimal_Provider_Entries_Capacity", Test_Minimal_Provider_Entries_Capacity'Access));
       S.Add_Test
         (Caller.Create ("Test_Static_Provider_Entries_Capacity", Test_Static_Provider_Entries_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Register_Builtin_At_Capacity", Test_Register_Builtin_At_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_File_Provider_Entries_Capacity", Test_File_Provider_Entries_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_File_Add_Rollback_At_Full", Test_File_Add_Rollback_At_Full'Access));
       S.Add_Test (Caller.Create ("Test_Builtin_Add_At_Full_Provider", Test_Builtin_Add_At_Full_Provider'Access));
