@@ -1572,8 +1572,9 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  The number of metadata keys a root command holds at most (its own bound: the dump feed is unbounded, and
-   --  the run context keeps its own, smaller, Aclida.CLI.Context.Max_Metadata).  The same 64 as Max_Authors.
-   Max_Metadata : constant := 64;
+   --  the run context keeps its own, smaller, Aclida.CLI.Context.Max_Metadata).
+   --  The dump and the documentation tool take any number of pairs (A-U5e-21).
+   Max_Metadata : constant := 1024;
 
    --  The number of metadata keys held by Root, at most Max_Metadata.
    function Metadata_Count (Root : Root_Command_Access) return Natural
@@ -1812,7 +1813,7 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  The number of documentation facts a root command accepts from the adders (SEE ALSO, FILES, STANDARDS,
    --  custom sections), one budget shared by the six kinds of fact.
-   Max_Doc_Facts : constant := 1024;
+   Max_Doc_Facts : constant := 4096;
 
    --  The number of documentation facts held by Root, all six kinds together.
    function Doc_Fact_Count (Root : Root_Command_Access) return Natural
@@ -2123,8 +2124,8 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  The number of category priorities a root command holds at most, for the command categories and for the
    --  option categories.
-   Max_Command_Category_Priorities : constant := 256;
-   Max_Option_Category_Priorities  : constant := 100;
+   Max_Command_Category_Priorities : constant := 1024;
+   Max_Option_Category_Priorities  : constant := 1024;
 
    --  The number of command categories with a priority set on Root, all of them.
    function Command_Category_Priority_Count (Root : Root_Command_Access) return Natural
