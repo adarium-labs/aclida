@@ -984,3 +984,56 @@ ajoute) et Pre d'Add_Subcommand côté root `Command_Count (Root) < Command.Max_
 handlers si les built-ins attachent des handlers) ; capacité utilisateur réduite de k → question humaine. Alternative :
 Pre sur Run (`Command_Count (Root) <= Max - réserve`) — moins bonne (échec tardif). Garde « pas de help si plein » =
 comportement silencieux, refusé.
+- C2 (Sonnet 12744cd8, IDLE, vivant) : STOP avant edit (bon). Plan réalisable dans shortcuts (Static.Add/File.Add
+  établissent la Pre d'Append ; restauration de File.Add conforme ; défaut : List (Shortcut_Provider'Class (Self))).
+  BLOQUEUR : Handle_Shortcut_Add (root_command.adb:3236, built-in `shortcut add <token> <expansion>`) appelle Add avec
+  un jeton de l'utilisateur final → doit établir la Pre'Class. Position (règle 16 : diagnostic ordinaire au point
+  d'entrée, pas une garde défensive) : avant Add, si Shortcut_Count (P, Tok) = 0 and then Shortcut_Count (P) >= Max →
+  Builtin_Failure / Shortcut_Failure existants avec un message « fournisseur plein » (msgid nouveau ? .pot) + test.
+  Question complémentaire envoyée à Astra 5550b799.
+- Avis Astra 5550b799 (archivé). (1) shortcut add : ACCORD avec ma position → O-U5e-18 (prédicat exact avant Add,
+  Builtin_Failure/Shortcut_Failure, msg existant « cannot add the shortcut '{0}' » + 1 msgid note « the shortcut
+  provider is full », .pot régénéré, test via Run) → envoyé au codeur C2 12744cd8.
+  (2) Built-ins : Run peut ajouter 5 commandes filles de la racine + 5 handlers (help/version si ≥ 1 enfant applicatif,
+  adb:3429-3475 ; completion/__complete si complétion activée (défaut), adb:9954-10027 ; __dump-registry toujours,
+  adb:10041-10049) ; idempotent à configuration égale (adb:7289-7308, 7846-7896) ; Register_Builtin_Shortcut_Command :
+  4 commandes, 1 enfant racine, 3 handlers (adb:10854-10897) ; Run ajoute aussi une définition --help PAR commande
+  (adb:1654-1662, 2988-3008) et des exemples (help 3, completion 5) → minima Max_Examples ≥ 5, Max_Options ≥ 2.
+  Déclarations capturées : 6 places internes déjà réservées (adb:1923-1930). Options : (a) réserve consommable sur
+  3 compteurs (commandes 250, enfants racine 59, handlers 251 par défaut) ; (b) Can_Run sur Run ; (c) installation au
+  constructeur ; (d) quotas utilisateur + stockage physique agrandi. Astra : (a). Moi : (a) (accord). Réduction de
+  capacité → Q-U5e-24 au parent.
+- R-CAP-C partie 1 revue c75ad7ec (archivé) : SHIPS 0 finding, 5 diffs lus ; NON établi : tous les appelants de Token_Vector.Append établissent la nouvelle Pre (argv utilisateur dans shortcut add, Bind_Shortcuts, Load) → revue ciblée 035d489e (P1 si une entrée utilisateur viole la Pre).
+- Revue ciblée 035d489e (archivé) : SHIPS, 0 finding : tous les appels de Token_Vector.Append établissent la Pre (shortcut add adb:3233 : argv borné par le lexer à Max_Tokens - 1 avec diagnostic Error_Too_Many_Arguments, lexer.adb:140-174/886-963, et Max_Shortcut_Tokens >= Max_Tokens ; exemples constants ; Bind_Shortcuts utilise Str_Vec.Append dimensionné adb:712-721 ; Load = callback utilisateur). R-CAP-C partie 1 SHIPS → VPS au run complet.
+
+## Position Q-U5e-RCAP-DE (écrite AVANT l'avis Astra)
+D : flux de sérialisation (Add_Dump_*, Add_Doc_Fact, Add_Environment_Entity, Set_Environment_Entities) appelés
+seulement par le dump handler du root → Pre dérivée des bornes du root (Max_Metadata, Max_Doc_Facts, Max_Environment_
+Variables…) que le framework prouve ; compteur public seulement si le flux est public ET alimentable par l'appelant ;
+Translator_Failure.Add_Sensitive_Value (append non vérifié) et Condition_Interface.Add : patron compteur + Pre + Post ;
+puits de Diagnostics : cas par cas (Pre prouvée par le framework si interne seulement, A-U5e-19).
+E (specs SPARK On, preuve sensible) : Enumerations.Add_Alias_For (64, raise de conflit existant → hors capacité ?),
+Add_Validator ×6 (types contraints, Validator_List Off), Value_Vectors.Append : compteurs existants (Length,
+Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
+- A-U5e-24 = A + consigne « collections non bornées » (règle 49 : aucun nouveau stockage borné physique en R-CAP-D/E ; entrée backlog Étude au rapport ; inventaire à déléguer avant clôture). Sous-lot BI (réserve built-ins) après C2. Point : R-CAP-A a introduit un tableau privé borné (métadonnées 1024, O-U5e-13) → signalé au parent.
+- Avis Astra 6acf16e5 (R-CAP-D/E, aveugle, lu APRÈS ma position ; archivé) — stockages existants conservés (règle 49) :
+  D1 Serialization (public Off/Off ; l'application peut construire un dump) : Add_Dump_Arg :531 (tableau 71 existant,
+  Arg_Count/Max_Registry_Args, Post +succès) ; Add_Dump_Example :542 (Example_Count, Max_Dump_Examples = Max_Commands *
+  Max_Examples) ; Add_Dump_Metadata :550 (Metadata_Count, 1024) ; Add_Dump_Hook :566 (Hook_Count, Max = Hooks.Max_Total_
+  Hooks ; borner aussi Options.Hooks.Length à Make_Dump_Input :491) ; providers :576/:581 (1024) ; contraintes :588 et faits
+  :600 (4096) ; Set_Authors :638 (exposer Author_Count) ; environnement :651/:656 (4096). Root dump handler adb:10466-10584
+  doit prouver les Pre (compteur destination = éléments parcourus). Signalés : raise dans la Pre du constructeur (:501),
+  double append public Add_Builtin_Command :596.
+  D2 Translator_Failure.Add_Sensitive_Value :64 (privé, root seul ; vide ignoré ; borne à justifier par les entrées
+  cumulées adb:4452/4463/6982, diagnostic à l'entrée) ; Condition_Interface.Add :231 (public ; paire (Arg, Role)
+  dédupliquée ; Length + surcharge à clé, Max_Involvements 4096).
+  D3 Diagnostics (public Off/Off) : Append :296, Append_New :299, Record_Reported :331, spans :130, aides :144/147, notes
+  :149/152, différés :183/190, highlights :172, masqués :140 ; Max_Diagnostics 4096 etc.
+  E1 Add_Validator ×6 (integers:781 floats:763 fixed_point:764 modular:762 strings:1038 enumerations:764 ; Max_Validators
+  1024 ; Get_Type_Info.Validator_Count réutilisé ; handle étranger : non-effet dans la Post).
+  E2 Add_Alias_For (enumerations:853 ; map 64 ; Assertion_Error adb:1490 sur valeur incompatible → observateur public
+  nécessaire = HUMAIN). E3 Value_Vectors (5 instances formelles non bornées exposent Append ; façade = HUMAIN).
+  Accord avec ma position (D par flux avec bornes du root ; E compteurs existants) ; faits nouveaux → Q-U5e-25.
+  Ordre : C2 → BI (réserve built-ins) → D1 → D2 → D3 → E1 → E2/E3 selon réponse → AS → VPS → Z.
+- A-U5e-25 : tableau métadonnées 1024 gardé, en tête de l'étude au rapport. Ma question Add_Alias_For/Value_Vectors renumérotée Q-U5e-26.
+- C2 (Sonnet 12744cd8, archivé) : 7d9125fe (Max_Shortcut_Entries, Entries.Append borné, Shortcut_Count ×2 non abstraits + redéfinitions Static/File, Pre'Class/Post'Class sur Add), fff63613 (Handle_Shortcut_Add : refus propre à plein), 8fcdc460 (.pot, regen_pot.sh --check 0), 80ffb187 (6 tests). Gate 8 cibles rc=0 (cli 3447, goldens inchangés). Remplissage Static 4096 : 4,3 s. Conversions classe-large dans les conditions de classe (GNAT). Revue + BI lancés.

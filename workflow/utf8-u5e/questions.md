@@ -249,3 +249,27 @@ remplacement à plein accepté, ajout à plein refusé. Au rapport (divergence m
 changement d'API ni de comportement ; capacité de la complétion (moteur + vecteurs non bornés de l'appelant) au backlog
 Track 3, listée au rapport avec le fait démenti (A-U5e-19 vs llr_19_config.9, completion.ads:147-149) et les lignes
 completion-engine.adb:574/609/653/802/862.
+
+## Q-U5e-24 (orchestrateur, 2026-12-29) — registre plein : Run échoue en ajoutant les commandes intégrées
+A réserve consommable (capacité utilisateur −5/−6) ; B quotas utilisateur + stockage physique agrandi (pas de
+réduction, plus de preuve) ; C hors U5e → KI Track 3. Envoyée au parent.
+
+**A-U5e-24 (HUMAIN via parent, 2026-12-29) : A.** Réserve consommable : constante publique de réserve, Pre d'admission
+sur les 3 compteurs (commandes, filles directes de la racine, handlers ; 250/59/251 par défaut), vérification statique
+des minima de config (Max_Examples ≥ 5, Max_Options ≥ 2), réserve d'une définition --help par commande ; au rapport.
+CONSIGNE HUMAINE associée : « il faudra sérieusement considérer de passer tous les éléments bornés (tableaux / vecteurs
+au minimum) en non bornés ». Pour U5e, cap inchangé (A), mais : (1) AUCUN nouveau stockage borné physique là où un
+vecteur non borné + Pre suffit (R-CAP-D/E : vecteur non borné) ; (2) au rapport, entrée backlog « Étude : collections
+non bornées » (destinataire : lot dédié avant/avec KI-045 et Track 3) : inventaire des stockages bornés physiques de
+libs/cli (tableaux fixes, vecteurs formels bornés : Max_Commands, Max_Subcommands, Max_Handlers, Max_Section_Order,
+tables d'exit codes, métadonnées 1024, etc.), coût du passage en non borné pour la preuve (AoRTE : Storage_Error, Pre
+restantes), effet sur la réserve d'A-U5e-24.
+
+## Q-U5e-26 (orchestrateur, 2026-12-29 ; envoyée sous le n° 25, renumérotée) — R-CAP-E : Add_Alias_For (raise sur conflit) et Value_Vectors.Append
+(a) Add_Alias_For : A observateur public de compatibilité dans la Pre ; B raise gardé, exception AoRTE au backlog ; C
+le conflit remplace. (b) Value_Vectors.Append (instances formelles) : A Pre du conteneur formel existante suffit (aucune
+entité) ; B façade bornée. Envoyée au parent.
+
+**A-U5e-25 (HUMAIN via parent, 2026-12-29) — stockage borné des métadonnées du root (point soulevé après A-U5e-24).**
+GARDER le tableau privé borné des métadonnées (1024) dans U5e ; le lister EN TÊTE de l'étude « collections non
+bornées » au rapport.
