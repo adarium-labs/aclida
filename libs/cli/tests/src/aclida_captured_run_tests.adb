@@ -3150,6 +3150,71 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Surplus_Argument_Hides_Invalid_Typed_Value;
 
+   --  The unexpected-argument diagnostic names a surplus token that holds non-ASCII text, octet for octet
+   --  (ADR-0045, U5e R4).
+   procedure Test_Surplus_Argument_Non_ASCII_Is_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.55
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Name     : constant Args.Argument_Access := Occ.String_Args.Create_Argument (Name => "name");
+      Surplus  : constant String :=
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Argument (App, Name);
+      Code := Root.Run (App, Occ.Argv ("a " & Surplus), Out_Sink, Err_Sink);
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Code = Root.Exit_Usage_Error, "a surplus argument exits with the usage code, got" & Code'Image);
+         Assert
+           (Has (Err_Text, "unexpected argument '" & Surplus & "'"),
+            "the surplus argument is named octet for octet; got: " & Err_Text);
+      end;
+   end Test_Surplus_Argument_Non_ASCII_Is_Named;
+
+   --  A non-sensitive environment value that is not an integer and holds an ill-formed byte: the diagnostic
+   --  carries U+FFFD for the byte, never the byte; a sensitive one shows neither the text nor the byte.
+   procedure Test_Env_Conversion_Failure_Malformed_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the repair of an echoed environment value is not stated by a requirement
+      pragma Unreferenced (T);
+      Bad : constant String := "caf" & Character'Val (16#FF#) & "x";
+   begin
+      for Sensitive in Boolean loop
+         declare
+            App      : constant Root.Root_Command_Access := New_App;
+            Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+            Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+            Env      : constant Args.Argument_Access :=
+              Slot_Args.Create_Environment_Variable (Name => "CAPTURED_SLOT_R4", Sensitive => Sensitive);
+            Code     : Root.Exit_Code;
+         begin
+            Ada.Environment_Variables.Set ("CAPTURED_SLOT_R4", Bad);
+            Root.Add_Environment_Variable (App, Env);
+            Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+            Ada.Environment_Variables.Clear ("CAPTURED_SLOT_R4");
+            declare
+               Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+            begin
+               Assert (Code = Root.Exit_Usage_Error, "a bad environment value exits 2, got" & Code'Image);
+               Assert
+                 (not Has (Err_Text, "" & Character'Val (16#FF#)), "the ill-formed byte is gone; got: " & Err_Text);
+               Assert (Has (Err_Text, "CAPTURED_SLOT_R4"), "the variable is named; got: " & Err_Text);
+               if Sensitive then
+                  Assert (not Has (Err_Text, "caf"), "a sensitive value is not shown; got: " & Err_Text);
+               end if;
+            end;
+         end;
+      end loop;
+   end Test_Env_Conversion_Failure_Malformed_Value;
+
    --  A raising post-handler hook runs after the handler; the run exits with
    --  exit code 3 and the handler ran exactly once.
    procedure Test_Raising_Post_Hook_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -6161,6 +6226,14 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Surplus_Argument_Hides_Invalid_Typed_Value'Access,
           AUnit.Format ("KI-023: a surplus argument hides an invalid typed value (usage only)")));
+      Add_Routine
+        (T,
+         (Test_Surplus_Argument_Non_ASCII_Is_Named'Access,
+          AUnit.Format ("llr_8_parse.55: a non-ASCII surplus argument is named octet for octet")));
+      Add_Routine
+        (T,
+         (Test_Env_Conversion_Failure_Malformed_Value'Access,
+          AUnit.Format ("a malformed environment value is repaired in the diagnostic, masked if sensitive")));
       Add_Routine
         (T,
          (Test_Env_Validator_Then_Sub_Help_Exits_3'Access,
