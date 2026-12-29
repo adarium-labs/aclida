@@ -16,9 +16,9 @@ Specification: [exit-code declaration tech spec](../../tech-specs/exit-code-decl
 
 ```ada
 --  Aclida.Defaults (re-exported by Aclida.CLI.Commands.Root_Command)
-subtype Exit_Code is String_Types.Command_Line.Exit_Status;
-Exit_Success       : constant Exit_Code := String_Types.Command_Line.Success;   --  0
-Exit_Failure       : constant Exit_Code := String_Types.Command_Line.Failure;   --  1
+subtype Exit_Code is Ada.Command_Line.Exit_Status;
+Exit_Success       : constant Exit_Code := Ada.Command_Line.Success;   --  0
+Exit_Failure       : constant Exit_Code := Ada.Command_Line.Failure;   --  1
 Exit_Usage_Error   : constant Exit_Code := 2;
 Exit_Internal      : constant Exit_Code := 3;
 Exit_Hook_Rejected : constant Exit_Code := 4;

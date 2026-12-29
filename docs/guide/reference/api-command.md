@@ -17,10 +17,9 @@ Related pages: [Help API](api-help.md), [Exit codes](api-exit-codes.md),
 [Internationalization](api-i18n.md).
 
 Text parameters of the command, argument and context APIs are
-`Aclida.UTF_8.UTF_8_String` (`with Aclida.UTF_8;`, ADR-0045). The root-command
-metadata setters not yet migrated (`Set_Version`, `Add_Author`, `Set_Epilogue`,
-`Set_Metadata`, `Set_Env_Prefix`, `Set_Locale`) still take `String_Type` from the
-`anystrings` crate (ADR-0006) until their migration (ADR-0045).
+`Aclida.UTF_8.UTF_8_String` (`with Aclida.UTF_8;`, ADR-0045), root-command metadata
+setters included (`Set_Version`, `Add_Author`, `Set_Epilogue`, `Set_Metadata`,
+`Set_Env_Prefix`, `Set_Locale`).
 
 ## Root Command
 
@@ -70,7 +69,7 @@ Two points differ from POSIX `getopt`:
 ### Running
 
 ```ada
-subtype Exit_Code is String_Types.Command_Line.Exit_Status;
+subtype Exit_Code is Ada.Command_Line.Exit_Status;
 
 function Run (Root_Cmd : Root_Command_Access) return Exit_Code;
 function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.CLI.Native_Vectors.Vector) return Exit_Code;
@@ -318,13 +317,13 @@ with `Occurrences => Root_Default` follows it.
 ### Application Metadata
 
 ```ada
-procedure Set_Version (Root : Root_Command_Access; Version : String_Type);
+procedure Set_Version (Root : Root_Command_Access; Version : Aclida.UTF_8.UTF_8_String);
 procedure Set_Authors (Root : Root_Command_Access; Authors : Aclida.Containers.String_Vectors.Vector);
-procedure Add_Author (Root : Root_Command_Access; Author : String_Type);
+procedure Add_Author (Root : Root_Command_Access; Author : Aclida.UTF_8.UTF_8_String);
 procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : Aclida.UTF_8.UTF_8_String);
-procedure Set_Epilogue (Root : Root_Command_Access; Epilogue : String_Type);
-procedure Set_Metadata (Root : Root_Command_Access; Key : String_Type; Value : String_Type);
-procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : String_Type);
+procedure Set_Epilogue (Root : Root_Command_Access; Epilogue : Aclida.UTF_8.UTF_8_String);
+procedure Set_Metadata (Root : Root_Command_Access; Key : Aclida.UTF_8.UTF_8_String; Value : Aclida.UTF_8.UTF_8_String);
+procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : Aclida.UTF_8.UTF_8_String);
 ```
 
 With a non-empty prefix, an option without an explicit environment name reads
@@ -411,10 +410,10 @@ Exit status and errors:
 ```ada
 procedure Set_Exit_Code (Ctx : in out Execution_Context; Exit_Code : Integer);
 procedure Request_Exit (Ctx : in out Execution_Context; Exit_Code : Integer := 0);
-procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type);
+procedure Set_Error (Ctx : in out Execution_Context; Message : Aclida.UTF_8.UTF_8_String);
 procedure Report (Ctx : in out Execution_Context; D : Aclida.CLI.Diagnostics.Diagnostic);
 procedure Report_Error
-  (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type);
+  (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : Aclida.UTF_8.UTF_8_String);
 ```
 
 `Report` renders an application diagnostic on standard error after the
