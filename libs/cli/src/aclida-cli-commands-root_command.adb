@@ -25,6 +25,7 @@ with Ada.Containers;
 with Ada.Containers.Vectors;
 with Ada.Directories;
 with Ada.Exceptions;
+with Ada.Strings.Fixed;
 with Ada.Streams.Stream_IO;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Code_Point_Slice;
@@ -4877,13 +4878,6 @@ package body Aclida.CLI.Commands.Root_Command is
       return Result;
    end Effect_Involved_Of;
 
-   --  Whether Part occurs in Whole (octet match: a well-formed Part matches at character boundaries only).
-   function Contains (Whole, Part : Aclida.UTF_8.UTF_8_String) return Boolean
-   is (Part'Length = 0
-       or else (Whole'Length >= Part'Length
-                and then (for some K in Whole'First .. Whole'Last - Part'Length + 1 =>
-                            Whole (K .. K + Part'Length - 1) = Part)));
-
    --  An error of a relationship or typed rule (FUNC-DIAG-007): one span
    --  per argument involved.  Exclusion: the primary span on the last
    --  occurrence; requires: on the option that requires, with a help line
@@ -5314,7 +5308,9 @@ package body Aclida.CLI.Commands.Root_Command is
                   declare
                      Name : constant Aclida.UTF_8.UTF_8_String := Args.Get_Display_Name (Item.Arg);
                   begin
-                     if not Contains (Val.Typed_Rules.Message_Of (Rule), Name) then
+                     if Name'Length > 0
+                       and then Ada.Strings.Fixed.Index (Val.Typed_Rules.Message_Of (Rule), Name) = 0
+                     then
                         Diag.Add_Note
                           (D,
                            I18n_Calls.Tr_Template
