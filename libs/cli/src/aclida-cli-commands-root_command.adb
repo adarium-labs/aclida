@@ -10548,7 +10548,16 @@ package body Aclida.CLI.Commands.Root_Command is
          Ser.Add_Excluded_Command (Input, Current_Root.Builtins.Dump_Id, Ser.Dump_Command_Name);
       end if;
       declare
-         procedure Mark (Id : Cmd.Command_Id_Extended; Role : Ser.Builtin_Role := Ser.No_Role) is
+         use type Ser.Builtin_Role;
+
+         --  The five entry points mark at most five commands and five roles, the shortcut command at most
+         --  Max_Subcommands sub-commands without a role: Max_Builtin_Commands and Max_Builtin_Roles hold them all.
+         procedure Mark (Id : Cmd.Command_Id_Extended; Role : Ser.Builtin_Role := Ser.No_Role)
+         with
+           Pre =>
+             Ser.Builtin_Command_Count (Input) < Ser.Max_Builtin_Commands
+             and then (Role = Ser.No_Role or else Ser.Builtin_Role_Count (Input) < Ser.Max_Builtin_Roles)
+         is
          begin
             if Id /= Cmd.No_Command then
                Ser.Add_Builtin_Command (Input, Cmd.Command_Id (Id), Role);
@@ -10567,6 +10576,7 @@ package body Aclida.CLI.Commands.Root_Command is
                  Cmd.Get_Command (Current_Root.Registry, Cmd.Command_Id (Current_Root.Builtins.Shortcut_Id));
             begin
                for S in 1 .. Cmd.Subcommand_Count (Shortcut_Cmd) loop
+                  pragma Loop_Invariant (Ser.Builtin_Command_Count (Input) <= 5 + (S - 1));
                   Mark (Cmd.Command_Id_Extended (Cmd.Get_Subcommand_Id (Shortcut_Cmd, S)));
                end loop;
             end;

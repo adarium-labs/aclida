@@ -319,7 +319,8 @@ is
    function Has_Subcommands (Cmd : Command) return Boolean;
 
    --  Get number of subcommands
-   function Subcommand_Count (Cmd : Command) return Natural;
+   function Subcommand_Count (Cmd : Command) return Natural
+   with Post => Subcommand_Count'Result <= Max_Subcommands;
 
    --  Get subcommand ID by index (1-based)
    function Get_Subcommand_Id (Cmd : Command; Index : Positive) return Command_Id

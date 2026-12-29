@@ -336,6 +336,13 @@ package Aclida.CLI.Command.Serialization is
    --  ("x-aclida-builtin-role"); No_Role for the shortcut sub-commands.
    type Builtin_Role is (No_Role, Role_Help, Role_Version, Role_Completion, Role_Complete, Role_Shortcut);
 
+   --  Built-in commands of the feed: the five entry points the root installs (help, version, completion, complete,
+   --  shortcut) and the sub-commands of the shortcut command, at most Command.Max_Subcommands.
+   Max_Builtin_Commands : constant := 5 + Aclida.CLI.Command.Max_Subcommands;
+
+   --  Built-in commands that carry a role: one per entry point, so one per role but No_Role.
+   Max_Builtin_Roles : constant := Builtin_Role'Pos (Builtin_Role'Last);
+
    --  ADR-0035: one per-command documentation fact, registration order.
    --  Text is the page name (see-also), path (file), sentence (standard),
    --  text (bugs, history) or title (custom section); Detail the file
@@ -562,6 +569,10 @@ package Aclida.CLI.Command.Serialization is
    with Post => Author_Count'Result <= Max_Authors;
    function Environment_Entity_Count (Input : Dump_Input) return Natural
    with Post => Environment_Entity_Count'Result <= Max_Dump_Environment_Entities;
+   function Builtin_Command_Count (Input : Dump_Input) return Natural
+   with Post => Builtin_Command_Count'Result <= Max_Builtin_Commands;
+   function Builtin_Role_Count (Input : Dump_Input) return Natural
+   with Post => Builtin_Role_Count'Result <= Max_Builtin_Roles;
 
    --  Add one captured-handle feed entry (registration order is the order of
    --  the Add_Dump_Arg calls).  Non-null is enforced by the parameter subtype —
@@ -664,8 +675,27 @@ package Aclida.CLI.Command.Serialization is
      Post => Constraint_Count (Input) = Constraint_Count (Input)'Old + 1;
 
    --  Mark command Id as framework-generated ("x-aclida-builtin": true).
+   --  Role, when not No_Role, is recorded as well.
+   --
+   --  **Preconditions:**
+   --    - Builtin_Command_Count (Input) < Max_Builtin_Commands.
+   --    - Role is No_Role, or Builtin_Role_Count (Input) < Max_Builtin_Roles.
+   --
+   --  **Postcondition:** one command more, and one role more when Role is not No_Role.  GNAT refuses 'Old on
+   --  the right of "and then" (RM 6.1.1 (27)), so both counts are stated in one equality, the role count
+   --  weighted by Max_Builtin_Commands + 1 (a command count never exceeds Max_Builtin_Commands).
+   --
    --  @relation(REQ-IRJSON-020)
-   procedure Add_Builtin_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Role : Builtin_Role := No_Role);
+   procedure Add_Builtin_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Role : Builtin_Role := No_Role)
+   with
+     Pre  =>
+       Builtin_Command_Count (Input) < Max_Builtin_Commands
+       and then (Role = No_Role or else Builtin_Role_Count (Input) < Max_Builtin_Roles),
+     Post =>
+       Builtin_Command_Count (Input) + (Max_Builtin_Commands + 1) * Builtin_Role_Count (Input)
+       = Builtin_Command_Count (Input)'Old
+         + 1
+         + (Max_Builtin_Commands + 1) * (Builtin_Role_Count (Input)'Old + Boolean'Pos (Role /= No_Role));
 
    --  Append one per-command documentation fact (ADR-0035), emitted on the
    --  node of Fact.Command_Id in registration order.  @relation(REQ-IRJSON-022)

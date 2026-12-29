@@ -303,6 +303,12 @@ is
    function Environment_Entity_Count (Input : Dump_Input) return Natural
    is (Natural (Environment_Feed_Vectors.Length (Input.Environments)));
 
+   function Builtin_Command_Count (Input : Dump_Input) return Natural
+   is (Natural (Command_Id_Feed_Vectors.Length (Input.Builtin_Commands)));
+
+   function Builtin_Role_Count (Input : Dump_Input) return Natural
+   is (Natural (Builtin_Role_Feed_Vectors.Length (Input.Builtin_Roles)));
+
    --  The owner rule of a dump (llr_21.27, llr_21.29; the public declaration
    --  states it): No_Command, or Root_Id or one of its descendants.
    function Is_Dump_Owner
