@@ -1820,6 +1820,93 @@ package body Aclida_Captured_Run_Tests is
          "the diagnostic names the exception without a message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
    end Test_Raise_With_Empty_Message_Names_The_Exception;
 
+   --  A validator that raises with a message that holds non-ASCII text and an ill-formed byte: the
+   --  diagnostic carries the text with U+FFFD for the byte (ADR-0045, A-U5e-15), and the sensitive
+   --  variant carries the marker alone, whatever the bytes of the message (llr_9_val.33, E5a).
+   Malformed_Message : constant String :=
+     "caf"
+     & Character'Val (16#C3#)
+     & Character'Val (16#A9#)
+     & " "
+     & Character'Val (16#E2#)
+     & Character'Val (16#9C#)
+     & Character'Val (16#93#)
+     & " "
+     & Character'Val (16#FF#)
+     & "end";
+
+   function Malformed_Message_Validator (Value : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Types.Validation_Result is
+   begin
+      if Value = "malformed" or else Value = "s3cr3t-value" then
+         raise Program_Error with Malformed_Message & Value;
+      end if;
+      return Aclida.CLI.Types.Validation_Success;
+   end Malformed_Message_Validator;
+
+   procedure Test_Raise_With_Malformed_Message_Is_Repaired (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.33
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Opt      : constant Args.Argument_Access := New_Output;
+      Code     : Root.Exit_Code;
+      Expected : constant String :=
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & " "
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#)
+        & " "
+        & Character'Val (16#EF#)
+        & Character'Val (16#BF#)
+        & Character'Val (16#BD#)
+        & "endmalformed";
+   begin
+      Handler_Calls := 0;
+      Occ.String_Args.Add_Validator (Opt, Malformed_Message_Validator'Access);
+      Root.Add_Option (App, Opt);
+      Root.Set_Handler (App, Counting_Handler'Access);
+      Code := Root.Run (App, Occ.Argv ("--output malformed"), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raise exits 3, got" & Code'Image);
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Has (Err_Text, Expected), "the message is repaired octet for octet; got: " & Err_Text);
+         Assert (not Has (Err_Text, "" & Character'Val (16#FF#)), "the ill-formed byte is gone; got: " & Err_Text);
+      end;
+   end Test_Raise_With_Malformed_Message_Is_Repaired;
+
+   procedure Test_Sensitive_Malformed_Raise_Shows_The_Marker_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.23 llr_9_val.33
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Env      : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Environment_Variable (Name => "CAPTURED_SECRET", Sensitive => True);
+      Code     : Root.Exit_Code;
+   begin
+      Handler_Calls := 0;
+      Ada.Environment_Variables.Set ("CAPTURED_SECRET", "s3cr3t-value");
+      Occ.String_Args.Add_Validator (Env, Malformed_Message_Validator'Access);
+      Root.Add_Environment_Variable (App, Env);
+      Root.Set_Handler (App, Counting_Handler'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Ada.Environment_Variables.Clear ("CAPTURED_SECRET");
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raise exits 3, got" & Code'Image);
+         Assert
+           (not Has (Err_Text, "s3cr3t") and then not Has (Err_Text, "caf"),
+            "neither the value nor the message is shown; got: " & Err_Text);
+         Assert (Has (Err_Text, "<redacted>"), "the marker is shown; got: " & Err_Text);
+      end;
+   end Test_Sensitive_Malformed_Raise_Shows_The_Marker_Only;
+
    --  First failure wins (exit code). A required option that is missing, declared
    --  before a raising option: the usage code. The reverse order: exit 3.
    procedure Test_Missing_Required_Then_Raise_Keeps_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -6050,6 +6137,14 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Raise_With_Empty_Message_Names_The_Exception'Access,
           AUnit.Format ("llr_9_val.33: a raise with an empty message still names the exception")));
+      Add_Routine
+        (T,
+         (Test_Raise_With_Malformed_Message_Is_Repaired'Access,
+          AUnit.Format ("llr_9_val.33: a raise with a malformed message is reported repaired, octet for octet")));
+      Add_Routine
+        (T,
+         (Test_Sensitive_Malformed_Raise_Shows_The_Marker_Only'Access,
+          AUnit.Format ("llr_17_env.23: a sensitive malformed raise shows the marker only")));
       Add_Routine
         (T,
          (Test_Missing_Required_Then_Raise_Keeps_Usage_Code'Access,
