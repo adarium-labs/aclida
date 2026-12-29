@@ -365,6 +365,16 @@ package Aclida.CLI.Commands.Root_Command is
    --  Value Provider Registration  @relation(FUNC-SHELL-003-B)
    ---------------------------------------------------------------------------
 
+   --  The number of value providers a root command accepts.
+   Max_Value_Providers : constant := 1024;
+
+   --  The number of value providers registered on Root, at most Max_Value_Providers.
+   function Value_Provider_Count (Root : Root_Command) return Natural
+   with Post => Value_Provider_Count'Result <= Max_Value_Providers;
+
+   function Value_Provider_Count (Root : Root_Command_Access) return Natural
+   with Pre => Root /= null, Post => Value_Provider_Count'Result <= Max_Value_Providers;
+
    --  Register a Value_Provider on the root command.
    --
    --  Registered providers populate the Configuration_Provider slot
@@ -397,7 +407,10 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Provider The provider to register.
    --  @relation(FUNC-SHELL-003-B)
    procedure Register_Value_Provider
-     (Root : in out Root_Command; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access);
+     (Root : in out Root_Command; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access)
+   with
+     Pre  => Value_Provider_Count (Root) < Max_Value_Providers,
+     Post => Value_Provider_Count (Root) = Value_Provider_Count (Root)'Old + 1;
 
    --  Access-based overload, consistent with the rest of the Root_Command API
    --  (most operations take a Root_Command_Access).  Behaves identically to the
@@ -407,13 +420,16 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  **Preconditions:**
    --    - Root /= null
+   --    - Value_Provider_Count (Root) < Max_Value_Providers
    --
    --  @param Root     Access to the root command receiving the provider.
    --  @param Provider The provider to register.
    --  @relation(FUNC-SHELL-003-B)
    procedure Register_Value_Provider
      (Root : Root_Command_Access; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access)
-   with Pre => Root /= null;
+   with
+     Pre  => Root /= null and then Value_Provider_Count (Root) < Max_Value_Providers,
+     Post => Value_Provider_Count (Root) = Value_Provider_Count (Root)'Old + 1;
 
    ---------------------------------------------------------------------------
    --  Shell Backend Registration (llr_20_shell.39 - .48)
@@ -481,6 +497,16 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Shortcut Provider Registration  @relation(FUNC-SHELL-011)
 
+   --  The number of shortcut providers a root command accepts.
+   Max_Shortcut_Providers : constant := 1024;
+
+   --  The number of shortcut providers registered on Root, at most Max_Shortcut_Providers.
+   function Shortcut_Provider_Count (Root : Root_Command) return Natural
+   with Post => Shortcut_Provider_Count'Result <= Max_Shortcut_Providers;
+
+   function Shortcut_Provider_Count (Root : Root_Command_Access) return Natural
+   with Pre => Root /= null, Post => Shortcut_Provider_Count'Result <= Max_Shortcut_Providers;
+
    --  Enable single-token argv shortcut expansion on this root command.
    --  Idempotent: repeat calls are no-ops.  Zero cost when disabled.
    --  @relation(FUNC-SHELL-011-A)
@@ -515,7 +541,12 @@ package Aclida.CLI.Commands.Root_Command is
      (Self     : in out Root_Command;
       Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
       Result   : out Aclida.CLI.Shortcuts.Result_Type;
-      Outcome  : out Aclida.CLI.Callback_Outcome.Outcome);
+      Outcome  : out Aclida.CLI.Callback_Outcome.Outcome)
+   with
+     Pre  => Shortcut_Provider_Count (Self) < Max_Shortcut_Providers,
+     Post =>
+       Shortcut_Provider_Count (Self)
+       = Shortcut_Provider_Count (Self)'Old + Boolean'Pos (Aclida.CLI.Shortcuts.Is_Success (Result));
 
    --  Access-based overload of Register_Shortcut_Provider.
    --  @relation(FUNC-SHELL-011-B)
@@ -524,7 +555,11 @@ package Aclida.CLI.Commands.Root_Command is
       Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
       Result   : out Aclida.CLI.Shortcuts.Result_Type;
       Outcome  : out Aclida.CLI.Callback_Outcome.Outcome)
-   with Pre => Root /= null;
+   with
+     Pre  => Root /= null and then Shortcut_Provider_Count (Root) < Max_Shortcut_Providers,
+     Post =>
+       Shortcut_Provider_Count (Root)
+       = Shortcut_Provider_Count (Root)'Old + Boolean'Pos (Aclida.CLI.Shortcuts.Is_Success (Result));
 
    --  Wire the built-in "shortcut" subcommand tree onto Root.
    --  Provider is the write destination for "shortcut add" and
@@ -878,6 +913,14 @@ package Aclida.CLI.Commands.Root_Command is
      (Root : Root_Command_Access; Var : Aclida.CLI.Arguments.Argument_Access; Inheritable : Boolean := True)
       return Boolean;
 
+   --  The number of standalone environment variable entities a root command accepts.
+   Max_Environment_Variables : constant := 4096;
+
+   --  Returns the number of registered standalone env entities, at most Max_Environment_Variables.
+   --  @relation(FUNC-ENV-013)
+   function Get_Env_Entity_Count (Root : Root_Command_Access) return Natural
+   with Pre => Root /= null, Post => Get_Env_Entity_Count'Result <= Max_Environment_Variables;
+
    --  Register a standalone typed environment variable entity on the root command.
    --
    --  Var must be of type Environment_Variable'Class (returned by a
@@ -895,12 +938,15 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Add_Environment_Variable
      (Root : Root_Command_Access; Var : Aclida.CLI.Arguments.Argument_Access; Inheritable : Boolean := True)
    with
-     Pre =>
-       (not Has_Conflicting_Environment_Variable (Root, Var, Inheritable)
-        or else raise Ada.Assertions.Assertion_Error
-                  with
-                    "Add_Environment_Variable: another standalone entity reads this variable in an overlapping"
-                    & " scope (give it another name, or declare the two on disjoint commands)");
+     Pre  =>
+       Root /= null
+       and then Get_Env_Entity_Count (Root) < Max_Environment_Variables
+       and then (not Has_Conflicting_Environment_Variable (Root, Var, Inheritable)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Add_Environment_Variable: another standalone entity reads this variable in an"
+                             & " overlapping scope (give it another name, or declare the two on disjoint commands)"),
+     Post => Get_Env_Entity_Count (Root) = Get_Env_Entity_Count (Root)'Old + 1;
 
    --  Register a standalone typed environment variable entity on the command
    --  Command_Id (the root or an Id returned by Add_Subcommand).  Its scope
@@ -919,20 +965,20 @@ package Aclida.CLI.Commands.Root_Command is
       Var         : Aclida.CLI.Arguments.Argument_Access;
       Inheritable : Boolean := True)
    with
-     Pre =>
-       (Is_Registered_Command (Root, Command_Id)
-        or else raise Ada.Assertions.Assertion_Error
-                  with
-                    "Add_Environment_Variable: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+     Pre  =>
+       Root /= null
+       and then Get_Env_Entity_Count (Root) < Max_Environment_Variables
+       and then (Is_Registered_Command (Root, Command_Id)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Add_Environment_Variable: unknown Command_Id (use the root or an Id returned by"
+                             & " Add_Subcommand)")
        and then (not Has_Conflicting_Environment_Variable (Root, Command_Id, Var, Inheritable)
                  or else raise Ada.Assertions.Assertion_Error
                            with
                              "Add_Environment_Variable: another standalone entity reads this variable in an"
-                             & " overlapping scope (give it another name, or declare the two on disjoint commands)");
-
-   --  Returns the number of registered standalone env entities.
-   --  @relation(FUNC-ENV-013)
-   function Get_Env_Entity_Count (Root : Root_Command_Access) return Natural;
+                             & " overlapping scope (give it another name, or declare the two on disjoint commands)"),
+     Post => Get_Env_Entity_Count (Root) = Get_Env_Entity_Count (Root)'Old + 1;
 
    --  Returns the Nth registered standalone env entity (1-based, declaration order).
    --  Caller must ensure Index <= Get_Env_Entity_Count.
@@ -1076,6 +1122,15 @@ package Aclida.CLI.Commands.Root_Command is
    --  Typed Constraint API (Fully-Typed, Zero Strings)
    ---------------------------------------------------------------------------
 
+   --  The number of constraint rules a root command accepts.
+   Max_Constraints : constant := 4096;
+
+   --  The number of rules registered with Add_Constraint (read-only
+   --  introspection for the IR emitter, ADR-0033 §9), at most Max_Constraints.
+   --  @relation(FUNC-VAL-014)
+   function Constraint_Count (Root : Root_Command_Access) return Natural
+   with Pre => Root /= null, Post => Constraint_Count'Result <= Max_Constraints;
+
    --  Add a typed constraint rule to the root command: the rule is global
    --  (evaluated whatever command is resolved).  The declaration is not
    --  checked, so a rule may name arguments of any command; a rule that
@@ -1093,7 +1148,10 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Rule The typed constraint rule to add
    --  @relation(FUNC-VAL-003) @relation(FUNC-VAL-017)
-   procedure Add_Constraint (Root : Root_Command_Access; Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule);
+   procedure Add_Constraint (Root : Root_Command_Access; Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule)
+   with
+     Pre  => Root /= null and then Constraint_Count (Root) < Max_Constraints,
+     Post => Constraint_Count (Root) = Constraint_Count (Root)'Old + 1;
 
    --  True when Rule names an argument that the command Command_Id cannot
    --  see: neither an argument (option, flag or positional) registered on
@@ -1130,20 +1188,18 @@ package Aclida.CLI.Commands.Root_Command is
       Rule        : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
       Inheritable : Boolean := True)
    with
-     Pre =>
-       (Is_Registered_Command (Root, Command_Id)
-        or else raise Ada.Assertions.Assertion_Error
-                  with "Add_Constraint: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+     Pre  =>
+       Root /= null
+       and then Constraint_Count (Root) < Max_Constraints
+       and then (Is_Registered_Command (Root, Command_Id)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Add_Constraint: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
        and then (not Has_Unreachable_Member (Root, Command_Id, Rule)
                  or else raise Ada.Assertions.Assertion_Error
                            with
                              "Add_Constraint: the rule names an argument the command cannot see (register its"
-                             & " arguments first, on this command or as inheritable options of an ancestor)");
-
-   --  The number of rules registered with Add_Constraint (read-only
-   --  introspection for the IR emitter, ADR-0033 §9).
-   --  @relation(FUNC-VAL-014)
-   function Constraint_Count (Root : Root_Command_Access) return Natural;
+                             & " arguments first, on this command or as inheritable options of an ancestor)"),
+     Post => Constraint_Count (Root) = Constraint_Count (Root)'Old + 1;
 
    --  The Index-th rule registered with Add_Constraint, in registration
    --  order (its Origin, Members, and Describe_Condition / Describe_Effect
@@ -1177,9 +1233,31 @@ package Aclida.CLI.Commands.Root_Command is
    --  Subcommand Management
    ---------------------------------------------------------------------------
 
+   --  Get number of subcommands of root
+   function Subcommand_Count (Root : Root_Command_Access) return Natural;
+
+   --  Get number of subcommands of a specific command
+   function Subcommand_Count (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Natural;
+
+   --  The number of handlers held by Root, at most Aclida.CLI.Execution.Max_Handlers.
+   function Handler_Count (Root : Root_Command_Access) return Natural
+   with Pre => Root /= null, Post => Handler_Count'Result <= Aclida.CLI.Execution.Max_Handlers;
+
+   --  1 when the command Command_Id has a handler, 0 otherwise.
+   function Handler_Count (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Natural
+   with Pre => Root /= null, Post => Handler_Count'Result <= 1;
+
    --  Add a subcommand to the root command.
    --  The subcommand will automatically receive a help flag.
-   procedure Add_Subcommand (Root : Root_Command_Access; Cmd : in out Aclida.CLI.Command.Command);
+   --  The registry must hold fewer than Aclida.CLI.Command.Max_Commands commands, and the root fewer than
+   --  Aclida.CLI.Command.Max_Subcommands subcommands.  The same capacity rule holds for every overload below,
+   --  on the parent of the new command; the overloads with a handler also need a free handler slot.
+   procedure Add_Subcommand (Root : Root_Command_Access; Cmd : in out Aclida.CLI.Command.Command)
+   with
+     Pre =>
+       Root /= null
+       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
+       and then Subcommand_Count (Root) < Aclida.CLI.Command.Max_Subcommands;
 
    --  Add a subcommand with an optional handler.
    --  This is the preferred way to add subcommands with handlers in one call.
@@ -1196,7 +1274,13 @@ package Aclida.CLI.Commands.Root_Command is
      (Root    : Root_Command_Access;
       Cmd     : in out Aclida.CLI.Command.Command;
       Handler : Aclida.CLI.Execution.Command_Handler)
-   with Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
+   with
+     Pre =>
+       Root /= null
+       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
+       and then Subcommand_Count (Root) < Aclida.CLI.Command.Max_Subcommands
+       and then (Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd))  --  @relation(REQ-TOPIC-003)
+       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers);
 
    --  Add a subcommand and return its Command_Id for advanced use.
    --  Use this when you need to register hooks or middleware for the subcommand.
@@ -1214,7 +1298,13 @@ package Aclida.CLI.Commands.Root_Command is
       Cmd      : in out Aclida.CLI.Command.Command;
       Child_Id : out Aclida.CLI.Command.Command_Id;
       Handler  : Aclida.CLI.Execution.Command_Handler := null)
-   with Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
+   with
+     Pre =>
+       Root /= null
+       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
+       and then Subcommand_Count (Root) < Aclida.CLI.Command.Max_Subcommands
+       and then (Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd))  --  @relation(REQ-TOPIC-003)
+       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers);
 
    ---------------------------------------------------------------------------
    --  Nested Subcommand Management
@@ -1238,7 +1328,14 @@ package Aclida.CLI.Commands.Root_Command is
       Parent_Id : Aclida.CLI.Command.Command_Id;
       Cmd       : in out Aclida.CLI.Command.Command;
       Handler   : Aclida.CLI.Execution.Command_Handler := null)
-   with Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
+   with
+     Pre =>
+       Root /= null
+       and then Is_Registered_Command (Root, Parent_Id)
+       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
+       and then Subcommand_Count (Root, Parent_Id) < Aclida.CLI.Command.Max_Subcommands
+       and then (Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd))  --  @relation(REQ-TOPIC-003)
+       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers);
 
    --  Add a subcommand to a specific parent and return its Command_Id.
    --  Use this when building deep hierarchies where you need the child's ID
@@ -1263,7 +1360,14 @@ package Aclida.CLI.Commands.Root_Command is
       Cmd       : in out Aclida.CLI.Command.Command;
       Child_Id  : out Aclida.CLI.Command.Command_Id;
       Handler   : Aclida.CLI.Execution.Command_Handler := null)
-   with Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
+   with
+     Pre =>
+       Root /= null
+       and then Is_Registered_Command (Root, Parent_Id)
+       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
+       and then Subcommand_Count (Root, Parent_Id) < Aclida.CLI.Command.Max_Subcommands
+       and then (Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd))  --  @relation(REQ-TOPIC-003)
+       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers);
 
    --  Find a subcommand of root by name (returns No_Command if not found)
    function Find_Subcommand
@@ -1280,30 +1384,43 @@ package Aclida.CLI.Commands.Root_Command is
      (Root : Root_Command_Access; Parent_Id : Aclida.CLI.Command.Command_Id; Name : Aclida.UTF_8.UTF_8_String)
       return Aclida.CLI.Command.Command_Id_Extended;
 
-   --  Get number of subcommands of root
-   function Subcommand_Count (Root : Root_Command_Access) return Natural;
-
-   --  Get number of subcommands of a specific command
-   function Subcommand_Count (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Natural;
-
    ---------------------------------------------------------------------------
    --  Handler Registration
    ---------------------------------------------------------------------------
 
-   --  Attach a handler to the root command itself
-   procedure Set_Handler (Root : Root_Command_Access; Handler : Aclida.CLI.Execution.Handler_Procedure);
+   --  Attach a handler to the root command itself (it replaces the one already attached).  A first handler
+   --  needs a free slot: Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers.
+   procedure Set_Handler (Root : Root_Command_Access; Handler : Aclida.CLI.Execution.Handler_Procedure)
+   with
+     Pre  =>
+       Root /= null
+       and then Handler /= null
+       and then (Handler_Count (Root, Get_Command_Id (Root)) = 1
+                 or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers),
+     Post =>
+       Handler_Count (Root) = Handler_Count (Root)'Old + (1 - Handler_Count (Root, Get_Command_Id (Root))'Old)
+       and then Handler_Count (Root, Get_Command_Id (Root)) = 1;
 
    --  Attach a handler to a subcommand by ID
    --
    --  A declared topic (Mode_Topic, REQ-TOPIC-002) must never receive a
    --  handler: the precondition below asserts REQ-TOPIC-003, covering the
    --  post-registration mutation path so no executable topic can exist
-   --  through any public API.
+   --  through any public API.  A handler already attached to Command_Id is replaced; a first handler needs a
+   --  free slot (Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers).
    procedure Set_Handler
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Handler    : Aclida.CLI.Execution.Handler_Procedure)
-   with Pre => not Is_Topic_Command (Root, Command_Id);  --  @relation(REQ-TOPIC-003)
+   with
+     Pre  =>
+       Root /= null
+       and then Handler /= null
+       and then (Handler_Count (Root, Command_Id) = 1 or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers)
+       and then not Is_Topic_Command (Root, Command_Id),  --  @relation(REQ-TOPIC-003)
+     Post =>
+       Handler_Count (Root) = Handler_Count (Root)'Old + (1 - Handler_Count (Root, Command_Id)'Old)
+       and then Handler_Count (Root, Command_Id) = 1;
 
    ---------------------------------------------------------------------------
    --  Command Category Management
@@ -1638,8 +1755,21 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Code The exit status value
    --  @param Description One-line documentation of the code's meaning
+   --  A new code needs a free entry: the call is accepted while the root holds fewer than
+   --  Aclida.CLI.Command.Max_Exit_Codes exit codes, or when Code is already declared on it.
    procedure Add_Exit_Code (Root : Root_Command_Access; Code : Exit_Code; Description : Aclida.UTF_8.UTF_8_String)
-   with Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
+   with
+     Pre  =>
+       Root /= null
+       and then (Aclida.CLI.Command.Has_Exit_Code (Get_Command (Root, Get_Command_Id (Root)), Code)
+                 or else Aclida.CLI.Command.Get_Exit_Code_Count (Get_Command (Root, Get_Command_Id (Root)))
+                         < Aclida.CLI.Command.Max_Exit_Codes)
+       and then not Aclida.Defaults.Is_Reserved_Exit_Code (Code),  --  @relation(REQ-EXIT-002)
+     Post =>
+       Aclida.CLI.Command.Get_Exit_Code_Count (Get_Command (Root, Get_Command_Id (Root)))
+       = Aclida.CLI.Command.Get_Exit_Code_Count (Get_Command (Root, Get_Command_Id (Root)))'Old
+         + Boolean'Pos (not Aclida.CLI.Command.Has_Exit_Code (Get_Command (Root, Get_Command_Id (Root)), Code)'Old)
+       and then Aclida.CLI.Command.Has_Exit_Code (Get_Command (Root, Get_Command_Id (Root)), Code);
 
    --  Never-failing declaration form (llr_7_exit_codes.16): a reserved
    --  framework-class code changes nothing and reports Rejected_Reserved; a
@@ -1660,7 +1790,19 @@ package Aclida.CLI.Commands.Root_Command is
       Id          : Aclida.CLI.Command.Command_Id;
       Code        : Exit_Code;
       Description : Aclida.UTF_8.UTF_8_String)
-   with Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
+   with
+     Pre  =>
+       Root /= null
+       and then Is_Registered_Command (Root, Id)
+       and then (Aclida.CLI.Command.Has_Exit_Code (Get_Command (Root, Id), Code)
+                 or else Aclida.CLI.Command.Get_Exit_Code_Count (Get_Command (Root, Id))
+                         < Aclida.CLI.Command.Max_Exit_Codes)
+       and then not Aclida.Defaults.Is_Reserved_Exit_Code (Code),  --  @relation(REQ-EXIT-002)
+     Post =>
+       Aclida.CLI.Command.Get_Exit_Code_Count (Get_Command (Root, Id))
+       = Aclida.CLI.Command.Get_Exit_Code_Count (Get_Command (Root, Id))'Old
+         + Boolean'Pos (not Aclida.CLI.Command.Has_Exit_Code (Get_Command (Root, Id), Code)'Old)
+       and then Aclida.CLI.Command.Has_Exit_Code (Get_Command (Root, Id), Code);
 
    --  Never-failing declaration form on a SUBCOMMAND (llr_7_exit_codes.16):
    --  same reports as the root overload (Declared, Rejected_Reserved,
@@ -2067,11 +2209,26 @@ package Aclida.CLI.Commands.Root_Command is
    --  Array type for specifying a section display order.
    type Section_Order_Array is array (Positive range <>) of Aclida.CLI.Help.Section_Kind;
 
+   --  The number of section kinds a custom section order holds at most (Aclida.CLI.Help.Max_Sections).
+   Max_Section_Order : constant := 16;
+
+   --  Return True if a custom section order has been set via Set_Section_Order.
+   --  @relation(FUNC-HELP-004)
+   function Has_Section_Order (Root : Root_Command_Access) return Boolean;
+
+   --  Return the custom section order as an array (only valid when Has_Section_Order).
+   --  Length of the returned slice matches the number of elements passed to Set_Section_Order.
+   --  @relation(FUNC-HELP-004)
+   function Get_Section_Order_Array (Root : Root_Command_Access) return Section_Order_Array;
+
    --  Override the default section display order.
    --  Preconditions: no duplicate kinds; every currently-visible (non-hidden)
-   --  section kind must appear in Order.
+   --  section kind must appear in Order; Order holds at most Max_Section_Order kinds.
    --  @relation(FUNC-HELP-004)
-   procedure Set_Section_Order (Root : Root_Command_Access; Order : Section_Order_Array);
+   procedure Set_Section_Order (Root : Root_Command_Access; Order : Section_Order_Array)
+   with
+     Pre  => Root /= null and then Order'Length <= Max_Section_Order,
+     Post => Has_Section_Order (Root) and then Get_Section_Order_Array (Root) = Order;
 
    --  Hide a section from help output.
    --  Section_Usage and (for the root command) Section_Header cannot be hidden.
@@ -2103,15 +2260,6 @@ package Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-HELP-004)
    function Get_Section_Renderer
      (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) return Aclida.CLI.Help.Renderer_Func;
-
-   --  Return True if a custom section order has been set via Set_Section_Order.
-   --  @relation(FUNC-HELP-004)
-   function Has_Section_Order (Root : Root_Command_Access) return Boolean;
-
-   --  Return the custom section order as an array (only valid when Has_Section_Order).
-   --  Length of the returned slice matches the number of elements passed to Set_Section_Order.
-   --  @relation(FUNC-HELP-004)
-   function Get_Section_Order_Array (Root : Root_Command_Access) return Section_Order_Array;
 
    --  Return True if the given section kind is hidden.
    --  @relation(FUNC-HELP-004)
@@ -2465,7 +2613,6 @@ private
    type Section_Renderer_Map is array (Aclida.CLI.Help.Section_Kind) of Aclida.CLI.Help.Renderer_Func;
 
    --  Optional ordered section list (stored as a fixed array + length).
-   Max_Section_Order : constant := 16;  --  equals Aclida.CLI.Help.Max_Sections
    type Section_Order_Storage is array (1 .. Max_Section_Order) of Aclida.CLI.Help.Section_Kind;
 
    type Section_Order_Holder is record

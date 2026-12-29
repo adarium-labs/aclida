@@ -160,12 +160,16 @@ is
    --  Handler Registration
    ---------------------------------------------------------------------------
 
+   function Has_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Boolean;
+
+   --  Attach Handler to Command_Id; a handler already attached to it is replaced.  A new command needs a free
+   --  slot: the call is accepted while Handler_Count (Engine) < Max_Handlers, or when Command_Id has a handler.
    procedure Attach_Handler (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Handler : Handler_Procedure)
    with
-     Pre  => Handler /= null and then Handler_Count (Engine) < Max_Handlers,
-     Post => Handler_Count (Engine) >= Handler_Count (Engine)'Old;
-
-   function Has_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Boolean;
+     Pre  => Handler /= null and then (Has_Handler (Engine, Command_Id) or else Handler_Count (Engine) < Max_Handlers),
+     Post =>
+       Handler_Count (Engine) = Handler_Count (Engine)'Old + Boolean'Pos (not Has_Handler (Engine, Command_Id)'Old)
+       and then Has_Handler (Engine, Command_Id);
    --  The opaque handle of the handler, or Handler_Handle.No_Handle.
    function Get_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Handler_Handle.Handle;
 

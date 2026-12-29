@@ -375,7 +375,9 @@ is
      Pre  =>
        (Get_Exit_Code_Count (Cmd) < Max_Exit_Codes or else Has_Exit_Code (Cmd, Code))
        and then not Aclida.Defaults.Is_Reserved_Exit_Code (Code),
-     Post => Has_Exit_Code (Cmd, Code);
+     Post =>
+       Get_Exit_Code_Count (Cmd) = Get_Exit_Code_Count (Cmd)'Old + Boolean'Pos (not Has_Exit_Code (Cmd, Code)'Old)
+       and then Has_Exit_Code (Cmd, Code);
 
    --  Never-failing declaration form (llr_7_exit_codes.16): a reserved
    --  framework-class code changes nothing and reports Rejected_Reserved; a
@@ -584,7 +586,12 @@ is
        and then Subcommand_Count (Get_Command (Registry, Parent_Id)) < Max_Subcommands
        and then Is_Tree (Registry),
      Post =>
-       Command_Count (Registry) = Command_Count (Registry)'Old + 1
+       --  Both counts grow by one (one relation: a use of 'Old after "and then" is not allowed).
+       Boolean'Pos (Command_Count (Registry) = Command_Count (Registry)'Old + 1)
+       + Boolean'Pos
+           (Subcommand_Count (Get_Command (Registry, Parent_Id))
+            = Subcommand_Count (Get_Command (Registry, Parent_Id))'Old + 1)
+       = 2
        and then Natural (Child_Id) = Command_Count (Registry)
        and then Is_Tree (Registry);
 

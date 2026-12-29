@@ -2063,6 +2063,12 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root : Root_Command_Access; Var : Args.Argument_Access; Inheritable : Boolean := True) return Boolean
    is (Has_Conflicting_Environment_Variable (Root, Root.Root_Id, Var, Inheritable));
 
+   function Value_Provider_Count (Root : Root_Command) return Natural
+   is (Natural (Value_Provider_Vectors.Length (Root.Value_Providers)));
+
+   function Value_Provider_Count (Root : Root_Command_Access) return Natural
+   is (Value_Provider_Count (Root.all));
+
    --  Value provider registration @relation(FUNC-SHELL-003-B)
    procedure Register_Value_Provider
      (Root : in out Root_Command; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access) is
@@ -2398,6 +2404,12 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
    --  Handler Registration
    ---------------------------------------------------------------------------
+
+   function Handler_Count (Root : Root_Command_Access) return Natural
+   is (Exec.Handler_Count (Root.Engine));
+
+   function Handler_Count (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) return Natural
+   is (Boolean'Pos (Exec.Has_Handler (Root.Engine, Command_Id)));
 
    procedure Set_Handler (Root : Root_Command_Access; Handler : Exec.Handler_Procedure) is
    begin
@@ -10669,6 +10681,12 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return Root.Shortcuts_Enabled;
    end Are_Shortcuts_Enabled;
+
+   function Shortcut_Provider_Count (Root : Root_Command) return Natural
+   is (Natural (Shortcut_Provider_Vectors.Length (Root.Shortcut_Providers)));
+
+   function Shortcut_Provider_Count (Root : Root_Command_Access) return Natural
+   is (Shortcut_Provider_Count (Root.all));
 
    procedure Register_Shortcut_Provider
      (Self     : in out Root_Command;
