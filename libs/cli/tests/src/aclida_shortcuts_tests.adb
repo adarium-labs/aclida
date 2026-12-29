@@ -992,14 +992,13 @@ package body Aclida_Shortcuts_Tests is
       end;
    end Test_Bind_Shortcuts_Failed_Provider_Continues;
 
-   --  Beyond the aggregate capacity a failing provider is cut (Mark_Truncated)
-   --  and the collection goes on: the winning provider is still retained
-   --  (A-U5b-40, A-U5b-45).
    --  The readers of a binding hand back the octets of a non ASCII token and provider name, and
    --  empty texts with an Ok outcome when nothing expanded.
    procedure Test_Bind_Shortcuts_Binding_Readers (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.58
+      --@covers none: no requirement states the readers of a successful expansion (llr_20_shell.58 covers only the
+      --  raising provider)
       pragma Unreferenced (T);
+      --  Two distinct non-ASCII texts: "café ✓" (the token) and "naïve ✓" (the provider name).
       Accented   : constant Aclida.UTF_8.UTF_8_String :=
         "caf"
         & Character'Val (16#C3#)
@@ -1008,8 +1007,16 @@ package body Aclida_Shortcuts_Tests is
         & Character'Val (16#E2#)
         & Character'Val (16#9C#)
         & Character'Val (16#93#);
+      Provider   : constant Aclida.UTF_8.UTF_8_String :=
+        "na"
+        & Character'Val (16#C3#)
+        & Character'Val (16#AF#)
+        & "ve "
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
       R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-      P          : aliased SC.Static_Shortcut_Provider := SC.Make (Accented);
+      P          : aliased SC.Static_Shortcut_Provider := SC.Make (Provider);
       Exp        : SC.Token_Vector := SC.Empty_Tokens;
       Add_R      : SC.Result_Type;
       Reg_Result : SC.Result_Type := SC.Make_Success;
@@ -1033,7 +1040,7 @@ package body Aclida_Shortcuts_Tests is
       begin
          Assert (Root.Expanded_Of (Binding), "the accented token expands");
          Assert (Root.Original_Token_Of (Binding) = Accented, "the original token keeps its octets");
-         Assert (Root.Provider_Name_Of (Binding) = Accented, "the provider name keeps its octets");
+         Assert (Root.Provider_Name_Of (Binding) = Provider, "the provider name keeps its octets");
          Assert (Natural (Vec.Length (Root.Arguments_Of (Binding))) = 2, "expansion(1) + trailing(1)");
       end;
 
@@ -1048,6 +1055,9 @@ package body Aclida_Shortcuts_Tests is
       end;
    end Test_Bind_Shortcuts_Binding_Readers;
 
+   --  Beyond the aggregate capacity a failing provider is cut (Mark_Truncated)
+   --  and the collection goes on: the winning provider is still retained
+   --  (A-U5b-40, A-U5b-45).
    procedure Test_Bind_Shortcuts_Truncated_Failure_Keeps_Winner (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.23
       pragma Unreferenced (T);
