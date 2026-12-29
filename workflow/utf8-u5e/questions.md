@@ -171,3 +171,7 @@ au rapport.
 ## Q-U5e-17 (orchestrateur, 2026-12-29) — capacité de Set_Metadata (et famille)
 A : Metadata_Count public + Pre (précédent U5b) dans U5e, famille → KI dédié ; B : toute la famille dans U5e ;
 C : exception AoRTE documentée. Accord Astra 9c07932b sur A. Envoyée.
+
+## Q-U5e-18 (orchestrateur, 2026-12-29) — forme de Bind_Shortcuts (sorties texte)
+A (Astra) Shortcut_Text privé + Value ; B (orchestrateur) record de résultat privé + lecteurs ; C String_Type jusqu'à U7.
+Divergence. Envoyée.

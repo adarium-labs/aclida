@@ -685,3 +685,29 @@ choisi par l'humain, appliqué à toute la famille R1 d'un coup ; question humai
 - R2 revue tests 8d3463c5 (archivé) : incomplète (26/44) ; P2 WCEM=8 non vérifié (help_encoding_tests:161), P2 Unbounded en test (help_topic_tests:891) → fix Haiku de7c4772 ; 18 paires restantes → Terra fabeaf6f.
 - R2 revue 18 paires fabeaf6f (archivé) : SHIPS 18/18 ; P2 covers none → llr_12_help.1/.10 et P2 sortie help_demo changée → ajoutés au fix Haiku de7c4772 ; P2 Unbounded PRÉEXISTANT dans 4 tests (help_configuration, facade, layout, pipeline) → backlog U5f (rapport). R2 : source SHIPS, tests SHIPS (après fix).
 - R2 fix (Haiku de7c4772, archivé) : 4be344e5 (WCEM=8 vérifié via Wide_Wide_Text_IO + relecture des octets), ce9f381d (sans Unbounded), cc7a2da4 (covers llr_12_help.1/.10, .8/.24), c41d2445 (help_demo inchangé) ; rc=0 02:45:28, e2e 0. Revue r2 rapide + R3 lancés.
+- Vivants : Terra r2 R2 fix d5ab097d + R3 Sonnet.
+- R2 fix r2 d5ab097d (archivé) : SHIPS 4/4 (WCEM rejette le double encodage ; help_demo conforme) ; P2 covers .8/.24 du test de priorités non pertinent → remis none, ajouté à la file de R3. R2 SHIPS (P2 en cours).
+- R3 (Sonnet 71d5bb22, archivé) : 91b464c0 (trace test priorités → none), 0903bbc3 (root_command zone R3 ;
+  Callback_Error_Diagnostic UTF-8), fb8cbad2, f923e9e3, a6ab44b3 (tests ; message mal formé réparé, masquage sensible
+  conservé). rc=0 03:17:48, cli 3416 ; e2e et autres RC NON relevés (à vérifier par runner). Bind_Shortcuts (procédure
+  publique ordinaire, out Original_Token / Provider_Name String_Type) NON migrée → question. Signalé : concaténations
+  non bornées de 3-7 textes appelant (> 2 Gio) dans *_Raised_Message, Register_Shortcut_Provider → représentabilité,
+  à joindre à Q-U5e-17 (famille capacité) ou au rapport.
+
+## Position Q-U5e-R3 (Bind_Shortcuts, écrite AVANT l'avis Astra)
+Préférence : (b) une fonction qui rend un record privé avec lecteurs (patron A-U5e-7.2 + nouvelle fonction et nouveau
+type) — ou, plus petit, réutiliser un porteur existant (Callback_Text de Shortcuts.Handle.Callbacks n'est pas à
+réutiliser : interdit inter-paquets). Question humaine dans tous les cas (entités publiques nouvelles).
+- Vivants : Astra 379f6c18 (Bind_Shortcuts) + Terra 6.1 R3 r1.
+- Avis Astra 379f6c18 (Q-U5e-R3, aveugle, lu APRÈS ma position) — archivé : Bind_Shortcuts doit rester PUBLIQUE
+  (exemple command-shortcuts:160, llr_20_shell.58 décision humaine) ; (a) Shortcut_Text privé + Value, seules les 2
+  sorties changent. DIVERGENCE avec ma position (b) record de résultat → Q-U5e-18 au parent.
+- R3 r1 67986d34 (archivé) : SHIPS 6/6 (Bind_Shortcuts exclue, Q-U5e-18). R4 Sonnet lancé (diagnostics + erreurs de parse ; e2e RC capturé = vaut aussi pour R3).
+- R4 (Sonnet a0e4190d, archivé) : 11d9b1ee c9409836 83e82c4f ; test rc=0 04:01:36 (cli 3419), e2e 0, check-client 0,
+  trace/validate/spark/truncation 0 (RC capturés). Aucune entité publique. `with Conversion_Boundary` retiré de
+  root_command (Conversion_Boundary sans consommateur → R7). Nouvelle occurrence du motif concaténation non bornée
+  (Names) signalée. Vivants : Terra R4 r1 + R5 Sonnet.
+- R4 r1 e15d96fc (archivé) : incomplète (root_command 2/3 non lisible) ; P2 Contains quadratique → remplacé par Ada.Strings.Fixed.Index (ajouté à la file de R5). r1b root_command seul, tranches de 80 lignes numérotées, en vol (f402bbee).
+- R4 r1b f402bbee (archivé) : SHIPS 19/19 tranches ; P2 Bind_Source_Elements Env_Value via Message_Text_Of (~6575, appelants 6992/7011) → zone R5, transmis. R4 SHIPS.
+- R5 (Sonnet 5f937314) : 0305b287 (Contains → Index), 72ac114d (zone R5 ; Reading.Value UTF-8 jusqu'à Env_Value_Error), 1094494d (3 tests) ; build 0 ; gmake test en ARRIÈRE-PLAN au moment du rapport → relancé au premier plan pour la gate (rc= à capturer). 0 String_Type entre 5300 et 7300 ; 262 restants.
+- R5 gate VÉRIFIÉE (rc=0 04:56:32 dans le log ; e2e/check-client/trace/validate/spark/truncation 0 rapportés ; cli 3422). Codeur archivé. Terra R5 r1 + R6 Sonnet en vol.
