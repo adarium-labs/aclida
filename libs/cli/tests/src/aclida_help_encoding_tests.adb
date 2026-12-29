@@ -11,6 +11,8 @@
 with Ada.Directories;
 with Ada.Streams.Stream_IO;
 with Ada.Strings.Fixed;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
+with Ada.Wide_Wide_Text_IO;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -142,25 +144,32 @@ package body Aclida_Help_Encoding_Tests is
       Assert_Ellipsis (Root.Generate_Help (App, Sub_Id, Width => 80), "<sources", "sub-command");
    end Test_Subcommand_Required_Variadic;
 
-   --  The help written to a file as it is keeps the ellipsis octets (KI-021:
-   --  the help is UTF-8 octets, never encoded a second time).
+   --  The help written through Ada.Wide_Wide_Text_IO opened with WCEM=8 (what
+   --  -gnatW8 on the main gives stdout) keeps the ellipsis bytes: KI-021.
+   --  The help is UTF-8 octets, so it is decoded to code points first; the
+   --  Wide_Wide_Text_IO layer then encodes each code point once. Writing the
+   --  octets through a Character layer would encode them a second time (c3 a2 c2 ...).
    --  @relation(FUNC-HELP-013) @relation(FUNC-HELP-014)
    procedure Test_Written_Help_Under_WCEM_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.12 llr_12_help.13
       pragma Unreferenced (T);
+      package Enc renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
       App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "ls_like");
       Path : constant String := "/tmp/aclida_help_wcem8.txt";
-      File : Ada.Streams.Stream_IO.File_Type;
+      File : Ada.Wide_Wide_Text_IO.File_Type;
    begin
       Root.Set_Direct_Mode (App);
       Root.Add_Argument
         (App,
          Strings.Create_Argument
            (Name => "directories", Description => "Directories", Arity_In => Aclida.CLI.Arity.Any_Count));
-      --  The help is UTF-8 octets: they are written as they are (Text_IO would encode each octet again).
-      Ada.Streams.Stream_IO.Create (File, Ada.Streams.Stream_IO.Out_File, Path);
-      String'Write (Ada.Streams.Stream_IO.Stream (File), Root.Generate_Help (App, Width => 80));
-      Ada.Streams.Stream_IO.Close (File);
+      declare
+         Help : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (App, Width => 80);
+      begin
+         Ada.Wide_Wide_Text_IO.Create (File, Ada.Wide_Wide_Text_IO.Out_File, Path, Form => "WCEM=8");
+         Ada.Wide_Wide_Text_IO.Put_Line (File, Enc.Decode (Help));
+         Ada.Wide_Wide_Text_IO.Close (File);
+      end;
       declare
          Input  : Ada.Streams.Stream_IO.File_Type;
          Size   : constant Natural := Natural (Ada.Directories.Size (Path));
