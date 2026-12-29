@@ -35,15 +35,12 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
    use type Aclida.CLI.Commands.Root_Command.Exit_Code;
    use type Aclida.CLI.Value_Source.Value_Source;
    use type Aclida.OS_Ingress.OS_Error_Code;
-   use type String_Types.String_Type;
 
    package Occ renames Aclida_Occurrence_Test_Support;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Reader renames Aclida.CLI.Env_Reader;
    package Decisions renames Aclida.CLI.Env_Decisions;
    package Names renames Aclida.CLI.Env_Read_Failures;
-
-   function "+" (S : String) return String_Types.String_Type renames String_Types.To_String_Type;
 
    --  A code above Integer'Last (2 ** 31 - 1), and the largest one: the code is unsigned.
    Big_Code : constant Aclida.OS_Ingress.OS_Error_Code := 3_000_000_000;
@@ -295,7 +292,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       --  An unset flag binds by presence only: the failure, which hides whether the variable exists,
       --  rejects that binding too. The name is the effective one, derived from the prefix and the long
       --  name (RFT_VERBOSE); the code is above Integer'Last, printed as the unsigned number it is.
-      Root.Set_Env_Prefix (App, +Names.Flag_Prefix);
+      Root.Set_Env_Prefix (App, Names.Flag_Prefix);
       Root.Add_Flag (App, Flag);
       Occ.Reset_Spies;
       Occ.Set_Env (Names.Flag_Name, "1");

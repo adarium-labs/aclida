@@ -79,7 +79,7 @@ begin
       Document   => Doc);
    Text := String_Types.To_String_Type (Help.Renderer.Render (Doc));
    Help.Free (Doc);
-   Text := Root.Generate_Help (App, Width => 80);
+   Text := String_Types.To_String_Type (Root.Generate_Help (App, Width => 80));
 
    Ada.Text_IO.Put_Line ("rendered_bytes= " & Natural'Image (Length (Text)));
 
