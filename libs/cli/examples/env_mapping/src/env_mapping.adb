@@ -66,7 +66,6 @@
 
 with Ada.Command_Line;
 
-with String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Env_Mapping_Handler;
@@ -76,7 +75,6 @@ procedure Env_Mapping is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Args renames Aclida.CLI.Arguments;
    package Handler renames Env_Mapping_Handler;
-   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command
@@ -113,7 +111,7 @@ begin
    --  @relation(FUNC-SHELL-002-B)
    ---------------------------------------------------------------------------
 
-   Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));
+   Root.Set_Env_Prefix (App, "MYAPP");
    Root.Set_Env_Section_In_Help (App, false);  --  @relation(FUNC-HELP-010)
 
    Handler.Register_Constraints;

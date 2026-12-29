@@ -35,8 +35,6 @@ with Ada.Command_Line;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Help;
@@ -164,7 +162,7 @@ begin
       IO.Put_Line ("  Help at width 60, rendered through the translation callback:");
       IO.New_Line;
 
-      IO.Put_Line (To_Latin_1 (Root.Generate_Help (App, Width => 60)));
+      IO.Put_Line (Root.Generate_Help (App, Width => 60));
    end;
 
    -------------------------------------------------------------------------

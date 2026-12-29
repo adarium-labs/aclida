@@ -207,7 +207,7 @@ begin
 
    --  Application-level env-var prefix — every option becomes auto-bound to
    --  SHOWCASE_<UPPER_LONG_NAME> unless Set_Env_Name was supplied explicitly.
-   Root.Set_Env_Prefix (App, To_String_Type ("SHOWCASE"));
+   Root.Set_Env_Prefix (App, "SHOWCASE");
 
    --  Render the "Environment variables:" section in help (FUNC-HELP-010).
    Root.Set_Env_Section_In_Help (App, True);

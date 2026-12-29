@@ -51,8 +51,6 @@ with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Validation.Typed_Relationships;
 
-with String_Types; use String_Types;
-
 with Doc_Producer_Demo_Args;
 with Doc_Producer_Demo_Handlers;
 with Doc_Producer_Demo_Provider;
@@ -190,7 +188,7 @@ begin
    --  Application-level env prefix — options without an explicit env name are
    --  auto-bound to DOCGEN_<UPPER_LONG_NAME> (help, dump, and runtime share
    --  one Resolve_Effective_Name, REQ-ENVPREF-002).
-   Root.Set_Env_Prefix (App, To_String_Type ("DOCGEN"));
+   Root.Set_Env_Prefix (App, "DOCGEN");
 
    --  Render the "Environment variables:" section in help (FUNC-HELP-010).
    Root.Set_Env_Section_In_Help (App, True);

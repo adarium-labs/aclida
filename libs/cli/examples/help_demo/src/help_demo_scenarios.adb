@@ -5,10 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Ada.Strings.Unbounded;
+with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
-with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
@@ -142,12 +141,10 @@ package body Help_Demo_Scenarios is
    end Build_Demo_App;
 
    procedure Scenario_1_Default_Rendering is
-      App       : constant Root.Root_Command_Access := Build_Demo_App;
-      Help_Text : String_Type;
+      App : constant Root.Root_Command_Access := Build_Demo_App;
    begin
       Print_Banner ("Scenario 1: Default Rendering (Width => 80)");
-      Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
+      IO.Put_Line (Root.Generate_Help (App, Width => 80));
    end Scenario_1_Default_Rendering;
 
    procedure Scenario_2_Custom_Section_Order is
@@ -170,31 +167,26 @@ package body Help_Demo_Scenarios is
          Section_Epilogue,
          Section_Custom];
 
-      Help_Text : String_Type;
    begin
       Print_Banner ("Scenario 2: Custom Section Order (Examples before Options)");
       Root.Set_Section_Order (App, Custom_Order);
-      Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
+      IO.Put_Line (Root.Generate_Help (App, Width => 80));
    end Scenario_2_Custom_Section_Order;
 
    procedure Scenario_3_Hide_Sections is
 
       use Hlp;
 
-      App       : constant Root.Root_Command_Access := Build_Demo_App;
-      Help_Text : String_Type;
+      App : constant Root.Root_Command_Access := Build_Demo_App;
    begin
       Print_Banner ("Scenario 3: Hide Sections (Options, Epilogue)");
       Root.Hide_Section (App, Section_Options);
       Root.Hide_Section (App, Section_Epilogue);
       IO.Put_Line ("--- Hidden rendering (Options, Epilogue) ---");
-      Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
+      IO.Put_Line (Root.Generate_Help (App, Width => 80));
       Root.Show_Section (App, Section_Epilogue);
       IO.Put_Line ("--- After Show_Section (Epilogue) ---");
-      Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
+      IO.Put_Line (Root.Generate_Help (App, Width => 80));
       IO.Put_Line ("(Epilogue section restored via Show_Section)");
    end Scenario_3_Hide_Sections;
 
@@ -255,35 +247,28 @@ package body Help_Demo_Scenarios is
 
       use Hlp;
 
-      App       : constant Root.Root_Command_Access := Build_Demo_App;
-      Help_Text : String_Type;
+      App : constant Root.Root_Command_Access := Build_Demo_App;
    begin
       Print_Banner ("Scenario 4: Custom Section Renderer (ASCII box for Description)");
       Root.Set_Section_Renderer (App, Section_Description, Ascii_Box_Description_Renderer'Access);
       IO.Put_Line ("--- Boxed rendering ---");
-      Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
+      IO.Put_Line (Root.Generate_Help (App, Width => 80));
       Root.Clear_Section_Renderer (App, Section_Description);
       IO.Put_Line ("--- After Clear_Section_Renderer (default rendering) ---");
-      Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
+      IO.Put_Line (Root.Generate_Help (App, Width => 80));
       IO.Put_Line ("(Renderer cleared -- default rendering restored)");
    end Scenario_4_Custom_Section_Renderer;
 
    procedure Scenario_5_Group_Display_Priority is
 
-      App       : constant Root.Root_Command_Access := Build_Demo_App;
-      Help_Text : String_Type;
+      App : constant Root.Root_Command_Access := Build_Demo_App;
    begin
       Print_Banner ("Scenario 5: Group Display Priority (Output before Connection)");
-      Root.Set_Option_Category_Display_Priority (App, To_String_Type ("Output"), -10);
-      Help_Text := Root.Generate_Help (App, Width => 80);
-      IO.Put_Line (Ada.Strings.Unbounded.To_String (Help_Text));
+      Root.Set_Option_Category_Display_Priority (App, "Output", -10);
+      IO.Put_Line (Root.Generate_Help (App, Width => 80));
       declare
-         Output_Priority     : constant Integer :=
-           Root.Get_Option_Category_Display_Priority (App, To_String_Type ("Output"));
-         Connection_Priority : constant Integer :=
-           Root.Get_Option_Category_Display_Priority (App, To_String_Type ("Connection"));
+         Output_Priority     : constant Integer := Root.Get_Option_Category_Display_Priority (App, "Output");
+         Connection_Priority : constant Integer := Root.Get_Option_Category_Display_Priority (App, "Connection");
       begin
          IO.Put_Line
            ("Output priority: "
@@ -294,30 +279,26 @@ package body Help_Demo_Scenarios is
    end Scenario_5_Group_Display_Priority;
 
    procedure Scenario_6_Width_Variation is
-      App         : constant Root.Root_Command_Access := Build_Demo_App;
-      Help_At_40  : String_Type;
-      Help_At_120 : String_Type;
+      App : constant Root.Root_Command_Access := Build_Demo_App;
    begin
       Print_Banner ("Scenario 6: Width Variation (40 vs 120 columns)");
-      Help_At_40 := Root.Generate_Help (App, Width => 40);
-      Help_At_120 := Root.Generate_Help (App, Width => 120);
       IO.Put_Line ("--- Width 40 ---");
-      IO.Put_Line (To_Latin_1 (Help_At_40));
+      IO.Put_Line (Root.Generate_Help (App, Width => 40));
       IO.New_Line;
       IO.Put_Line ("--- Width 120 ---");
-      IO.Put_Line (To_Latin_1 (Help_At_120));
+      IO.Put_Line (Root.Generate_Help (App, Width => 120));
    end Scenario_6_Width_Variation;
 
    procedure Scenario_7_String_Type_Output is
       App         : constant Root.Root_Command_Access := Build_Demo_App;
-      Help_String : constant String_Type := Root.Generate_Help (App);
+      Help_String : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (App);
    begin
-      Print_Banner ("Scenario 7: String_Type Generate_Help Output");
+      Print_Banner ("Scenario 7: UTF-8 Generate_Help Output");
       IO.Put_Line
-        ("(String_Type length: "
-         & Ada.Strings.Fixed.Trim (Natural'Image (Code_Point_Length (Help_String)), Ada.Strings.Left)
-         & " chars)");
-      IO.Put_Line (To_Latin_1 (Help_String));
+        ("(UTF_8_String length: "
+         & Ada.Strings.Fixed.Trim (Natural'Image (Help_String'Length), Ada.Strings.Left)
+         & " octets)");
+      IO.Put_Line (Help_String);
    end Scenario_7_String_Type_Output;
 
    procedure Run_All_Scenarios is

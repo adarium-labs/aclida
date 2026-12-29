@@ -33,7 +33,6 @@ with Aclida.CLI.Errors;
 with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Help;
 with Aclida.Style;
-with String_Types; use String_Types;
 with Termicap.Capabilities;
 with Termicap.Color;
 
@@ -151,7 +150,7 @@ begin
       IO.New_Line;
       IO.Put_Line ("Help rendered with the per-root palette:");
       IO.Put_Line ("--- begin styled help ---");
-      IO.Put_Line (To_Latin_1 (Root.Generate_Help (App, Width => 60)));
+      IO.Put_Line (Root.Generate_Help (App, Width => 60));
       IO.Put_Line ("--- end styled help ---");
    end;
 
@@ -178,7 +177,7 @@ begin
       IO.New_Line;
       IO.Put_Line ("Help rendered with the plain palette:");
       IO.Put_Line ("--- begin plain help ---");
-      IO.Put_Line (To_Latin_1 (Root.Generate_Help (App, Width => 60)));
+      IO.Put_Line (Root.Generate_Help (App, Width => 60));
       IO.Put_Line ("--- end plain help ---");
    end;
 
