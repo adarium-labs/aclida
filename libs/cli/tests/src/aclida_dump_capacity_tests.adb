@@ -478,16 +478,52 @@ package body Aclida_Dump_Capacity_Tests is
 
    procedure Test_Root_Dump_Marks_Builtins (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the capacity of the dump feeds has no requirement (proposed: llr_21_command_ir_json_dump
-      --  clause: "__dump-registry of a root with every built-in installed exits 0")
+      --  clause: "__dump-registry of a root with every built-in installed marks each built-in command with its role
+      --  and each shortcut sub-command as built-in")
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Aclida_Occurrence_Test_Support.New_App;
+
+      Install        : Cmd.Command := Cmd.Make_Command ("install", "Install");
+      Builtin_Marker : constant String := """x-aclida-builtin"": true";
+
+      function Count_Of (Text, Pattern : String) return Natural is
+         Result : Natural := 0;
+         From   : Positive := Text'First;
+         Found  : Natural;
+      begin
+         loop
+            Found := Ada.Strings.Fixed.Index (Text, Pattern, From);
+            exit when Found = 0;
+            Result := Result + 1;
+            From := Found + Pattern'Length;
+         end loop;
+         return Result;
+      end Count_Of;
    begin
+      Root.Add_Subcommand (App, Install);
       Root.Enable_Shortcuts (App);
+      Root.Register_Builtin_Shortcut_Command (App, Fixed'Access);
       declare
-         Run : constant Aclida_Integration_Support.Captured_Run :=
+         Run  : constant Aclida_Integration_Support.Captured_Run :=
            Aclida_Integration_Support.Run_Captured (App, "__dump-registry");
+         Text : String renames Run.Stdout;
+         Tail : constant String :=
+           (if Ada.Strings.Fixed.Index (Text, """name"": ""shortcut""") > 0
+            then Text (Ada.Strings.Fixed.Index (Text, """name"": ""shortcut""") .. Text'Last)
+            else "");
       begin
          Assert (Run.Code = Root.Exit_Success, "__dump-registry exits 0 with the shortcut built-ins: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Text, """x-aclida-builtin-role"": ""help""") > 0, "the help role: " & Text);
+         Assert (Ada.Strings.Fixed.Index (Text, """x-aclida-builtin-role"": ""version""") > 0, "the version role");
+         Assert
+           (Ada.Strings.Fixed.Index (Text, """x-aclida-builtin-role"": ""completion""") > 0, "the completion role");
+         Assert (Ada.Strings.Fixed.Index (Text, """x-aclida-builtin-role"": ""complete""") > 0, "the complete role");
+         Assert (Ada.Strings.Fixed.Index (Text, """x-aclida-builtin-role"": ""shortcut""") > 0, "the shortcut role");
+         Assert (Tail'Length > 0, "the shortcut command is in the document");
+         --  The shortcut command and its sub-commands add, remove and list carry the built-in marker.
+         Assert
+           (Count_Of (Tail, Builtin_Marker) >= Root.Shortcut_Tree_Command_Count,
+            "the shortcut command and its sub-commands are marked built-in");
       end;
    end Test_Root_Dump_Marks_Builtins;
 

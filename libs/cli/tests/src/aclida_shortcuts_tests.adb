@@ -1792,17 +1792,41 @@ package body Aclida_Shortcuts_Tests is
       --@covers none: the removal policy of the file provider has no requirement (proposed: llr_20_shell clause:
       --  after Remove (Token) succeeds, Shortcut_Count (Token) is 0, whatever Load supplied)
       pragma Unreferenced (T);
-      P      : SC.File_Shortcut_Provider :=
+      P        : SC.File_Shortcut_Provider :=
         SC.Create (Path => "config/shortcuts.toml", Load => Dup_Load_With_Other'Access, Save => Test_Save'Access);
-      Result : SC.Result_Type;
-      Before : Natural;
+      Result   : SC.Result_Type;
+      Before   : Natural;
+      Loaded   : SC.Entries;
+      Restored : SC.Entries;
    begin
+      Loaded := SC.Shortcut_Provider'Class (P).List;
       Save_Should_Fail := True;
       SC.Shortcut_Provider'Class (P).Remove ("dup", Result);
       Save_Should_Fail := False;
       Assert (SC.Is_Failure (Result), "A Save failure is propagated by Remove");
       Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 3, "The two duplicates and the other entry are restored");
       Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count ("dup") = 1, "The duplicated token is held again");
+      Restored := SC.Shortcut_Provider'Class (P).List;
+      Assert (SC.Length (Loaded) = 3 and then SC.Length (Restored) = 3, "The whole list is held before and after");
+      for I in 1 .. 3 loop
+         Assert (SC.Token (Restored, I) = SC.Token (Loaded, I), "The token at position" & I'Image & " is restored");
+         Assert
+           (SC.Length (SC.Expansion (Restored, I)) = SC.Length (SC.Expansion (Loaded, I)),
+            "The expansion length at position" & I'Image & " is restored");
+         for W in 1 .. SC.Length (SC.Expansion (Loaded, I)) loop
+            Assert
+              (SC.Element (SC.Expansion (Restored, I), W) = SC.Element (SC.Expansion (Loaded, I), W),
+               "The expansion word at position" & I'Image & " is restored");
+         end loop;
+      end loop;
+      Assert
+        (SC.Token (Restored, 1) = "dup"
+         and then SC.Token (Restored, 2) = "keep"
+         and then SC.Token (Restored, 3) = "dup"
+         and then SC.Element (SC.Expansion (Restored, 1), 1) = "older"
+         and then SC.Element (SC.Expansion (Restored, 2), 1) = "kept"
+         and then SC.Element (SC.Expansion (Restored, 3), 1) = "newer",
+         "The restored list is the loaded one, in order");
 
       Before := Save_Call_Count;
       SC.Shortcut_Provider'Class (P).Remove ("dup", Result);
