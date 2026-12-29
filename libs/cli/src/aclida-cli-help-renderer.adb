@@ -695,12 +695,10 @@ is
             if Text'Length > 0 then
                case Root_RC.Placement_Of (Spec) is
                   when Root_RC.Placement_Left     =>
-                     Append_With_Separator
-                       (Result.Left_Text, Root_RC.Separator_Of (Spec), Text);
+                     Append_With_Separator (Result.Left_Text, Root_RC.Separator_Of (Spec), Text);
 
                   when Root_RC.Placement_Right    =>
-                     Append_With_Separator
-                       (Result.Right_Text, Root_RC.Separator_Of (Spec), Text);
+                     Append_With_Separator (Result.Right_Text, Root_RC.Separator_Of (Spec), Text);
 
                   when Root_RC.Placement_New_Line =>
                      Result.New_Line_Count := Result.New_Line_Count + 1;

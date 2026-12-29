@@ -711,12 +711,10 @@ is
 
       --  Built-in flag descriptions (§4.6.C, ctxt "builtin-description"):
       --  msgid = the fixed published literal.
-      Builtin_Help_Long    : constant Aclida.UTF_8.UTF_8_String :=
-        Root.Builtin_Help_Long_Name (Root_Cmd);
+      Builtin_Help_Long    : constant Aclida.UTF_8.UTF_8_String := Root.Builtin_Help_Long_Name (Root_Cmd);
       Builtin_Help_Desc    : constant Aclida.UTF_8.UTF_8_String :=
         (I18n_Calls.Tr ("Display this help message and exit", "builtin-description"));
-      Builtin_Version_Long : constant Aclida.UTF_8.UTF_8_String :=
-        Root.Builtin_Version_Long_Name (Root_Cmd);
+      Builtin_Version_Long : constant Aclida.UTF_8.UTF_8_String := Root.Builtin_Version_Long_Name (Root_Cmd);
       Builtin_Version_Desc : constant Aclida.UTF_8.UTF_8_String :=
         (I18n_Calls.Tr ("Display version information and exit", "builtin-description"));
 
@@ -749,9 +747,7 @@ is
                      then (I18n_Calls.Tr (Aclida.CLI.Arguments.Description_Of (Cat_Ref.all), "app-text"))
                      else "");
                   Priority    : constant Integer :=
-                    (if Category'Length > 0
-                     then Root.Get_Option_Category_Display_Priority (Root_Cmd, Category)
-                     else 0);
+                    (if Category'Length > 0 then Root.Get_Option_Category_Display_Priority (Root_Cmd, Category) else 0);
                   E           : Definition_Entry;
                begin
                   Set_Left_Column (E, Build_Left_Column (A, Root.Get_Default_Occurrence_Policy (Root_Cmd)));
@@ -1007,8 +1003,7 @@ is
                --  Lines after the first are emitted only when their content is
                --  non-empty.  The long description, when present, is rendered
                --  by Section_Description above the usage line.
-               Name_S  : constant Aclida.UTF_8.UTF_8_String :=
-                 Root.Get_Name (Root_Cmd);
+               Name_S  : constant Aclida.UTF_8.UTF_8_String := Root.Get_Name (Root_Cmd);
                Ver_S   : constant Aclida.UTF_8.UTF_8_String := Root.Get_Version (Root_Cmd);
                --  §4.6.J: the short description is application-owned text
                --  (ctxt "app-text").
@@ -1066,8 +1061,7 @@ is
             declare
                Has_Sub          : constant Boolean := Cmd.Has_Subcommands (The_Cmd);
                Show_Positionals : constant Boolean := Command_Has_Registered_Positionals (Root_Cmd, Cmd_Id);
-               Name_Str         : constant Aclida.UTF_8.UTF_8_String :=
-                 Root.Get_Name (Root_Cmd);
+               Name_Str         : constant Aclida.UTF_8.UTF_8_String := Root.Get_Name (Root_Cmd);
                Caps             : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
                Path_Or_Name     : constant Aclida.UTF_8.UTF_8_String :=
                  (if Path_Str'Length > 0 then (Path_Str) else Name_Str);
@@ -1269,9 +1263,7 @@ is
                               else "");
                            Priority    : constant Integer :=
                              (if Category'Length > 0
-                              then
-                                Root.Get_Command_Category_Display_Priority
-                                  (Root_Cmd, Category)
+                              then Root.Get_Command_Category_Display_Priority (Root_Cmd, Category)
                               else 0);
                            E           : Definition_Entry;
                         begin
@@ -1335,8 +1327,7 @@ is
             declare
                N_Custom     : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
                N_Entities   : constant Natural := Root.Get_Env_Entity_Count (Root_Cmd);
-               Env_Prefix   : constant Aclida.UTF_8.UTF_8_String :=
-                 Root.Get_Env_Prefix (Root_Cmd);
+               Env_Prefix   : constant Aclida.UTF_8.UTF_8_String := Root.Get_Env_Prefix (Root_Cmd);
                --  Whether pass 1 created the reserved option-bound category:
                --  when it exists it is the first group and stays first
                --  (llr_17_env.22).
@@ -1650,8 +1641,7 @@ is
             Registry : Cmd.Command_Registry renames Copies.Registry;
             The_Cmd  : Cmd.Command renames Copies.Command;
             Is_Root  : constant Boolean := Cmd.Is_Root_Command (The_Cmd);
-            Path_Str : constant Aclida.UTF_8.UTF_8_String :=
-              Root.Get_Path_String (Root_Cmd, Path);
+            Path_Str : constant Aclida.UTF_8.UTF_8_String := Root.Get_Path_String (Root_Cmd, Path);
 
             Use_Custom_Order : constant Boolean := Root.Has_Section_Order (Root_Cmd);
          begin
@@ -1723,8 +1713,7 @@ is
             begin
                Section_Vectors.Clear (IR.Sections);
                IR.Width := Width;
-               IR.App_Name :=
-                 Stored_Text.To_Stored (Root.Get_Name (Root_Cmd));
+               IR.App_Name := Stored_Text.To_Stored (Root.Get_Name (Root_Cmd));
 
                if Use_Custom_Order then
                   declare

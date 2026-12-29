@@ -1082,7 +1082,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Index = 0 then
          Category_Priority_Vectors.Append
-            (Priorities, (Category => Aclida.UTF_8_Storage.To_Stored (Category), Priority => Priority));
+           (Priorities, (Category => Aclida.UTF_8_Storage.To_Stored (Category), Priority => Priority));
       else
          declare
             Updated : Category_Priority_Entry :=
@@ -3123,8 +3123,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Arg_Count = 0 then
          --  No arguments: show root help
-         Term.Emit
-           (Active_Stdout.all, Term.Plain (Generate_Help (Current_Root)));
+         Term.Emit (Active_Stdout.all, Term.Plain (Generate_Help (Current_Root)));
       else
          --  Resolve command path from positional arguments
          declare
@@ -3199,10 +3198,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
             if Found then
                --  Generate help for the resolved command with full path
-               Term.Emit
-                 (Active_Stdout.all,
-                  Term.Plain
-                    (Generate_Help (Current_Root, Current_Id, Path)));
+               Term.Emit (Active_Stdout.all, Term.Plain (Generate_Help (Current_Root, Current_Id, Path)));
             end if;
          end;
       end if;
@@ -3216,8 +3212,7 @@ package body Aclida.CLI.Commands.Root_Command is
          App_Name : constant Aclida.UTF_8.UTF_8_String := Get_Name (Current_Root);
       begin
          if Ver'Length > 0 then
-            Term.Emit_Line
-              (Active_Stdout.all, Term.Plain (App_Name & " " & Ver));
+            Term.Emit_Line (Active_Stdout.all, Term.Plain (App_Name & " " & Ver));
          else
             --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
             Term.Emit_Line
@@ -3227,8 +3222,7 @@ package body Aclida.CLI.Commands.Root_Command is
                     (Msgid   => "{0} (no version set)",
                      Ctxt    => "info",
                      Params  => [1 => I18n_Calls.To_Param (App_Name)],
-                     Default =>
-                       App_Name & " (no version set)")));
+                     Default => App_Name & " (no version set)")));
          end if;
       end;
    end Handle_Version;
@@ -3482,11 +3476,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
          procedure Example (Description : String; Arguments : String) is
          begin
-            Add_Example
-              (Root,
-               Child_Id,
-               Aclida.CLI.Help.Make_Example
-                 (Description, App & Arguments));
+            Add_Example (Root, Child_Id, Aclida.CLI.Help.Make_Example (Description, App & Arguments));
          end Example;
       begin
          Example ("Show the help of the program", " help");
@@ -3529,8 +3519,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Command Path Utilities
    ---------------------------------------------------------------------------
 
-   function Get_Path_String (Root_Cmd : Root_Command_Access; Path : Cmd.Command_Path) return
-     Aclida.UTF_8.UTF_8_String is
+   function Get_Path_String (Root_Cmd : Root_Command_Access; Path : Cmd.Command_Path) return Aclida.UTF_8.UTF_8_String
+   is
       Result   : Aclida.UTF_8_Storage.Stored_String;
       Path_Len : constant Natural := Cmd.Path_Length (Path);
    begin
@@ -4302,9 +4292,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      App_Name : constant Aclida.UTF_8.UTF_8_String := Get_Name (Root_Cmd);
                   begin
                      if Ver'Length > 0 then
-                        Term.Emit_Line
-                          (Active_Stdout.all,
-                           Term.Plain (App_Name & " " & Ver));
+                        Term.Emit_Line (Active_Stdout.all, Term.Plain (App_Name & " " & Ver));
                      else
                         --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
                         Term.Emit_Line
@@ -4313,19 +4301,15 @@ package body Aclida.CLI.Commands.Root_Command is
                              (I18n_Calls.Tr_Template
                                 (Msgid   => "{0} (no version set)",
                                  Ctxt    => "info",
-                                 Params  =>
-                                   [1 => I18n_Calls.To_Param (App_Name)],
-                                 Default =>
-                                   App_Name & " (no version set)")));
+                                 Params  => [1 => I18n_Calls.To_Param (App_Name)],
+                                 Default => App_Name & " (no version set)")));
                      end if;
                   end;
                   Should_Return := True;
                   Exit_Code_Out := Exit_Success;
 
                when Show_Help    =>
-                  Term.Emit
-                    (Active_Stdout.all,
-                     Term.Plain (Generate_Help (Root_Cmd)));
+                  Term.Emit (Active_Stdout.all, Term.Plain (Generate_Help (Root_Cmd)));
                   Should_Return := True;
                   Exit_Code_Out := Exit_Success;
 
@@ -6613,8 +6597,7 @@ package body Aclida.CLI.Commands.Root_Command is
       for J in reverse 1 .. Natural (Author_Vectors.Length (Segments)) loop
          Path :=
            VP.Append_Segment
-             (Path,
-              Aclida.UTF_8_Storage.Value (Author_Vectors.Element (Segments, Author_Vectors.Extended_Index (J))));
+             (Path, Aclida.UTF_8_Storage.Value (Author_Vectors.Element (Segments, Author_Vectors.Extended_Index (J))));
       end loop;
 
       return Path;
@@ -8610,12 +8593,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                           I18n_Calls.Tr_Text
                                             (Msgid   => "to list the commands, run '{0} --help'",
                                              Ctxt    => "help",
-                                             Params  =>
-                                               [1 =>
-                                                  I18n_Calls.To_Param
-                                                    (Path_Text)],
-                                             Default =>
-                                               "to list the commands, run '" & Path_Text & " --help'"));
+                                             Params  => [1 => I18n_Calls.To_Param (Path_Text)],
+                                             Default => "to list the commands, run '" & Path_Text & " --help'"));
                                     end if;
                                     Add_Shortcut_Note (D);
                                     Emit_Diagnostic (D);
@@ -8928,8 +8907,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         if Help_Wanted then
                            Term.Emit
                              (Active_Stdout.all,
-                              Term.Plain
-                                (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
+                              Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                            return
                              Builtin_Request_Exit
                                (Root_Cmd, Resolved_Cmd_Id, Diags, Pending_Failure, Hook_Raised, Exit_Success);
@@ -8939,9 +8917,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               App_Name : constant Aclida.UTF_8.UTF_8_String := Get_Name (Root_Cmd);
                            begin
                               if Ver'Length > 0 then
-                                 Term.Emit_Line
-                                   (Active_Stdout.all,
-                                    Term.Plain (App_Name & " " & Ver));
+                                 Term.Emit_Line (Active_Stdout.all, Term.Plain (App_Name & " " & Ver));
                               else
                                  --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
                                  Term.Emit_Line
@@ -8950,12 +8926,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                       (I18n_Calls.Tr_Template
                                          (Msgid   => "{0} (no version set)",
                                           Ctxt    => "info",
-                                          Params  =>
-                                            [1 =>
-                                               I18n_Calls.To_Param
-                                                 (App_Name)],
-                                          Default =>
-                                            App_Name & " (no version set)")));
+                                          Params  => [1 => I18n_Calls.To_Param (App_Name)],
+                                          Default => App_Name & " (no version set)")));
                               end if;
                            end;
                            return
@@ -9772,8 +9744,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               if Cmd.Subcommand_Count (Resolved_Cmd) > 0 then
                                  Term.Emit
                                    (Active_Stdout.all,
-                                    Term.Plain
-                                      (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
+                                    Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                                  return Exit_Success;
                               end if;
 
@@ -9791,12 +9762,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                       I18n_Calls.Tr_Text
                                         (Msgid   => "the command '{0}' has no handler",
                                          Ctxt    => "error",
-                                         Params  =>
-                                           [1 =>
-                                              I18n_Calls.To_Param
-                                                (Path_Text)],
-                                         Default =>
-                                           "the command '" & Path_Text & "' has no handler"));
+                                         Params  => [1 => I18n_Calls.To_Param (Path_Text)],
+                                         Default => "the command '" & Path_Text & "' has no handler"));
                               begin
                                  Diag.Add_Help
                                    (D,
@@ -10542,14 +10509,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Ada.Streams.Stream_IO.Close (File);
          end;
          Term.Emit_Line
-           (Active_Stdout.all,
-            Term.Plain
-              ("Installed "
-               & App_Name
-               & " completions for "
-               & Backend.Name
-               & ": "
-               & Path));
+           (Active_Stdout.all, Term.Plain ("Installed " & App_Name & " completions for " & Backend.Name & ": " & Path));
          Term.Emit_Line (Active_Stdout.all, Term.Plain (Backend.Reload_Hint));
       end Write_And_Report;
    begin
@@ -10680,11 +10640,7 @@ package body Aclida.CLI.Commands.Root_Command is
             end if;
 
             --  Detection succeeded: emit the script for the detected backend.
-            Term.Emit
-              (Active_Stdout.all,
-               Term.Plain
-                 (Shell_Detect.Backend_Of (Detection).Generate_Script
-                    (App_Name)));
+            Term.Emit (Active_Stdout.all, Term.Plain (Shell_Detect.Backend_Of (Detection).Generate_Script (App_Name)));
             return;
          end;
       else
@@ -10722,26 +10678,19 @@ package body Aclida.CLI.Commands.Root_Command is
 
             if not Install_Requested then
                --  Default mode: emit the backend's script to stdout.
-               Term.Emit
-                 (Active_Stdout.all,
-                  Term.Plain (Selected.Generate_Script (App_Name)));
+               Term.Emit (Active_Stdout.all, Term.Plain (Selected.Generate_Script (App_Name)));
                return;
             end if;
 
             --  FUNC-SHELL-016 / llr_20_shell.48: --install auto-install mode.
             if not Selected.Is_Install_Supported then
-               Builtin_Failure
-                 (Context,
-                  Diag.Error
-                    ("completion-error",
-                     Selected.Unsupported_Message (App_Name)));
+               Builtin_Failure (Context, Diag.Error ("completion-error", Selected.Unsupported_Message (App_Name)));
                return;
             end if;
 
             declare
                Resolved : constant Inst.Resolved_Install_Path :=
-                 Inst.Resolve_Install_Path_From_Environment
-                   (Selected.all, App_Name);
+                 Inst.Resolve_Install_Path_From_Environment (Selected.all, App_Name);
             begin
                if Resolved.Status = Shell_Backend.Undeterminable or else Shell_Backend.Raw_Path (Resolved.Path) = ""
                then

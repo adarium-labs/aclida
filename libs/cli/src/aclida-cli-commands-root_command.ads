@@ -2102,8 +2102,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  The specification of Field, Placement and Separator. Field_Of,
    --  Placement_Of and Separator_Of return them back.
    function Make_Option_Field_Spec
-     (Field : Option_Field; Placement : Field_Placement; Separator : Aclida.UTF_8.UTF_8_String)
-      return Option_Field_Spec
+     (Field : Option_Field; Placement : Field_Placement; Separator : Aclida.UTF_8.UTF_8_String) return Option_Field_Spec
    with
      Global => null,
      Post   =>
@@ -2287,8 +2286,7 @@ private
    is (Aclida.UTF_8_Storage.Value (Item.Separator));
 
    function Make_Option_Field_Spec
-     (Field : Option_Field; Placement : Field_Placement; Separator : Aclida.UTF_8.UTF_8_String)
-      return Option_Field_Spec
+     (Field : Option_Field; Placement : Field_Placement; Separator : Aclida.UTF_8.UTF_8_String) return Option_Field_Spec
    is ((Field => Field, Placement => Placement, Separator => Aclida.UTF_8_Storage.To_Stored (Separator)));
 
    ---------------------------------------------------------------------------
