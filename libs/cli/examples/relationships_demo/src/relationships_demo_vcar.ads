@@ -12,14 +12,14 @@
 --  Responsibilities:
 --    * Show Present/Absent condition construction with captured Argument_Access
 --    * Show Must_Have / Must_Not_Have effect construction with
---      Argument_Access_Array (not String_Type_Array)
+--      Argument_Access_Array (not an array of names)
 --    * Show manual Rule composition using the low-level condition/effect API
---    * Show that callbacks take Argument_Access, not String_Type names
+--    * Show that callbacks take Argument_Access, not text names
 --
 --  Design Notes:
 --    FUNC-VCAR-001 redesigns the callback contract so that
 --    Argument_Present_Function and Argument_Value_Function receive a captured
---    Argument_Access handle rather than a String_Type argument name.
+--    Argument_Access handle rather than a text argument name.
 --    FUNC-VCAR-003 ensures that Present/Absent conditions and Must_Have*
 --    effects store Argument_Access handles captured at construction time.
 --

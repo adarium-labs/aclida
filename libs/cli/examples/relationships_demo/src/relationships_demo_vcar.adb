@@ -9,7 +9,7 @@
 --  validation rules using the VCAR captured-handle API:
 --
 --    CC.Present (Handle)       -- stores Argument_Access, not String_Type name
---    CE.Must_Have ([H1, H2])   -- Argument_Access_Array, not String_Type_Array
+--    CE.Must_Have ([H1, H2])   -- Argument_Access_Array, not an array of names
 --    CE.Must_Not_Have ([H])    -- same: handle-based forbidden list
 --    TR.Rule (Cond => ..., Eff => ...)
 --
