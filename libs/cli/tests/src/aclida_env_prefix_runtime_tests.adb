@@ -199,6 +199,40 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       return VP.Make_Found (String_Types.To_UTF_8 (Self.Canned_Value));
    end Lookup;
 
+   --  A provider that supplies a fixed non-ASCII text under a non-ASCII name (ADR-0045, U5e R5).
+   Non_ASCII_Text : constant String :=
+     "caf"
+     & Character'Val (16#C3#)
+     & Character'Val (16#A9#)
+     & Character'Val (16#E2#)
+     & Character'Val (16#9C#)
+     & Character'Val (16#93#);
+
+   type Non_ASCII_Provider is new VP.Value_Provider with null record;
+
+   overriding
+   function Name (Self : Non_ASCII_Provider) return Aclida.UTF_8.UTF_8_String;
+
+   overriding
+   function Lookup
+     (Self : Non_ASCII_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result;
+
+   overriding
+   function Name (Self : Non_ASCII_Provider) return Aclida.UTF_8.UTF_8_String is
+      pragma Unreferenced (Self);
+   begin
+      return "pr" & Character'Val (16#C3#) & Character'Val (16#A9#);
+   end Name;
+
+   overriding
+   function Lookup
+     (Self : Non_ASCII_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
+   is
+      pragma Unreferenced (Self, Long_Name, Path);
+   begin
+      return VP.Make_Found (Non_ASCII_Text);
+   end Lookup;
+
    ---------------------------------------------------------------------------
    --  Suite 1: Runtime env binding — values and precedence (REQ-ENVPREF-001)
    ---------------------------------------------------------------------------
@@ -231,6 +265,12 @@ package body Aclida_Env_Prefix_Runtime_Tests is
 
    --  @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-C)
    procedure Test_Provider_Skipped_After_Env_Binding (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   procedure Test_Env_Binds_Non_ASCII_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   procedure Test_Env_Binds_Malformed_Value_Repaired (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   procedure Test_Provider_Binds_Non_ASCII_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Runtime_Value_Binding_Test) return AUnit.Message_String is
@@ -274,6 +314,18 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (T,
          (Test_Provider_Skipped_After_Env_Binding'Access,
           AUnit.Format ("Env-filled entity is not consulted by registered value providers")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Binds_Non_ASCII_Value'Access,
+          AUnit.Format ("A non-ASCII environment value is bound octet for octet")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Binds_Malformed_Value_Repaired'Access,
+          AUnit.Format ("A malformed environment value is bound repaired (U+FFFD)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Provider_Binds_Non_ASCII_Value'Access,
+          AUnit.Format ("A non-ASCII provider value is bound octet for octet")));
    --  @relation(REQ-ENVPREF-001)
    end Register_Tests;
 
@@ -505,6 +557,71 @@ package body Aclida_Env_Prefix_Runtime_Tests is
 
       Clear_Env_Var (Env_Var);
    end Test_Provider_Skipped_After_Env_Binding;
+
+   --  -------------------------------------------------------------------------
+
+   procedure Test_Env_Binds_Non_ASCII_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2
+      pragma Unreferenced (T);
+      Env_Var : constant String := "MYAPP_REPORT_ORIGIN";
+      App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
+      Opt     : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => "report-origin", Description => "Origin of the report");
+      Code    : Root.Exit_Code;
+   begin
+      Ensure_Env_Absent (Env_Var);
+      Ada.Environment_Variables.Set (Env_Var, Non_ASCII_Text);
+      Root.Set_Env_Prefix (App, App_Prefix);
+      Root.Add_Option (App, Opt);
+      Code := Root.Run (App, Make_Argv);
+      pragma Unreferenced (Code);
+      Assert (Args.Get_Value_Source (Opt) = VS.Environment, "the option is bound from the environment");
+      Assert (String_Args.Get_Value (Opt) = Non_ASCII_Text, "the non-ASCII value is bound octet for octet");
+      Clear_Env_Var (Env_Var);
+   end Test_Env_Binds_Non_ASCII_Value;
+
+   --  -------------------------------------------------------------------------
+
+   procedure Test_Env_Binds_Malformed_Value_Repaired (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the repair of a malformed environment value is not stated by a requirement
+      pragma Unreferenced (T);
+      Env_Var  : constant String := "MYAPP_REPORT_ORIGIN";
+      App      : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
+      Opt      : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => "report-origin", Description => "Origin of the report");
+      Repaired : constant String :=
+        "ab" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "c";
+      Code     : Root.Exit_Code;
+   begin
+      Ensure_Env_Absent (Env_Var);
+      Ada.Environment_Variables.Set (Env_Var, "ab" & Character'Val (16#FF#) & "c");
+      Root.Set_Env_Prefix (App, App_Prefix);
+      Root.Add_Option (App, Opt);
+      Code := Root.Run (App, Make_Argv);
+      pragma Unreferenced (Code);
+      Assert (Args.Get_Value_Source (Opt) = VS.Environment, "the option is bound from the environment");
+      Assert (String_Args.Get_Value (Opt) = Repaired, "the ill-formed byte is bound as U+FFFD");
+      Clear_Env_Var (Env_Var);
+   end Test_Env_Binds_Malformed_Value_Repaired;
+
+   --  -------------------------------------------------------------------------
+
+   procedure Test_Provider_Binds_Non_ASCII_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.3
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
+      Opt  : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => "provider-text", Description => "Provider text probe");
+      P    : aliased Non_ASCII_Provider;
+      Code : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Opt);
+      Root.Register_Value_Provider (App, P'Unchecked_Access);
+      Code := Root.Run (App, Make_Argv);
+      pragma Unreferenced (Code);
+      Assert (Args.Get_Value_Source (Opt) = VS.Configuration_Provider, "the option is bound from the provider");
+      Assert (String_Args.Get_Value (Opt) = Non_ASCII_Text, "the non-ASCII provider value is bound octet for octet");
+   end Test_Provider_Binds_Non_ASCII_Value;
 
    ---------------------------------------------------------------------------
    --  Suite 2: Runtime env binding — entity classes and value edges
