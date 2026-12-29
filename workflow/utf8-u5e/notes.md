@@ -874,3 +874,12 @@ du lecteur de présence), (b) String_Type_Array public (renommer ou garder) — 
 - O-U5e-14 : String_Type_Info (corps seul) garde son nom ; anystrings retiré des 5 sites (Character, Ada.Command_Line).
 - R-CAP-A lancé SANS les parties bloquées par Q-U5e-20 (priorités ; Pre de Set_Bugs/Set_History).
 - R-CAP-A codeur Sonnet e97b2dbd lancé (auteurs String_Vectors 64, métadonnées tableau borné, Doc_Fact_Count + Pre des 4 Add_*, 2 P2 Bind_Shortcuts ; priorités et Set_Bugs/Set_History en attente de Q-U5e-20). Vivants : 1.
+- R-CAP-A (Sonnet e97b2dbd) : 92cbcae8 (source), 59498d65 (tests), 8c033659 (P2 Bind_Shortcuts : retag none, « café ✓ » /
+  « naïve ✓ »). build 0, gmake test rc=0 12:27:56 (cli 3432), truncation 0 ; e2e/check-client/trace/validate/spark-mode
+  RC NON relevés → relance demandée au même codeur. Bornes : auteurs 64 (dump 64), MÉTADONNÉES 64 (test existant
+  Test_Metadata_Insertion_Orders stocke 61 clés ; feed dump non borné, serialization.ads:858), faits 1024, priorités
+  256/100 (main : non bornés, dump non borné ou absent) → info + question parent (borner un non-borné). Public :
+  5 constantes, compteurs Author_Count, Metadata_Count, Doc_Fact_Count ×2, Command_/Option_Category_Priority_Count ×2 ;
+  Doc_Fact_Count (…, Kind) expose Serialization.Doc_Fact_Kind (type existant, `with` public). Retirés : Author_Vectors,
+  Same_Text, Metadata_Vectors, Same_Entry. Tests capacité `none` ; clauses LLR proposées (llr_21 dump, llr_14_doc_facts,
+  llr_1_cmd) → consensus Codex en fin de R-CAP (règle 28).

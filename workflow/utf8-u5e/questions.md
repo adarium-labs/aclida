@@ -207,3 +207,14 @@ sans nouvelle question tant que c'est ce patron. Découper en lots supplémentai
 (a) Priorités de catégorie et Set_Bugs/Set_History : aucun lecteur public ne dit « déjà présent ». A surcharges
 `<Collection>_Count (Root, Clé)` (0 ou 1) ; B prédicats Has_… ; C Pre stricte sans remplacement. (b) String_Type_Array
 (public, sans anystrings) : A garder ; B renommer Text_Array. Envoyée au parent.
+
+**A-U5e-20 (HUMAIN via parent, 2026-12-29).**
+- (a) = A : compteurs à clé `Command_Category_Priority_Count (Root, Category)`, `Option_Category_Priority_Count (Root,
+  Category)`, `Doc_Fact_Count (Root, Command, Kind)` → 0 ou 1 ; Pre `…_Count (Root, Clé) = 1 or else …_Count (Root) <
+  Max_…` ; tests à plein (remplacement réussi, priorité 0 comprise) ; au rapport.
+- (b) : renommer String_Type_Array → Text_Array (spec, alias concrete_effects, 5 fichiers de tests) ; au rapport comme
+  renommage public (sous-lot AS).
+- (c) (soulevé par le parent) : borne des MÉTADONNÉES de Root_Command ≥ 50 (capacité de main, pas de régression) ; 16
+  refusé ; valeur cohérente avec la sérialisation/dump, test au maximum et au-delà refusé. Même vigilance pour toutes les
+  bornes : aucune inférieure à la capacité effective sur main (priorités, faits du man, auteurs vs dump) ; toute
+  réduction = question.
