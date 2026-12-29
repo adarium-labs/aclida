@@ -109,6 +109,7 @@ package Aclida_Root_Command_Tests is
    procedure Test_Run_At_Direct_Child_Capacity (T : in out Root_Command_Test);
 
    procedure Test_Run_At_Command_Capacity (T : in out Root_Command_Test);
+   procedure Test_Run_Then_Application_Child (T : in out Root_Command_Test);
 
    procedure Test_Add_Subcommand_Counts (T : in out Root_Command_Test);
 

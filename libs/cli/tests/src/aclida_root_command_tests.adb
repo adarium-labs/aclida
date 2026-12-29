@@ -736,9 +736,10 @@ package body Aclida_Root_Command_Tests is
    end Test_Subcommand_Handler_Capacity;
 
    --  Run on a root the application filled to the capacity its preconditions allow.
-   procedure Check_Run_Help_At_Capacity (R : Root.Root_Command_Access; Name : String) is
-      Reserve : constant := Root.Builtin_Command_Reserve;
-      Before  : constant Natural := Root.Command_Count (R);
+   procedure Check_Run_Help_At_Capacity
+     (R : Root.Root_Command_Access; Name : String; Reserve : Natural := Root.Builtin_Command_Reserve)
+   is
+      Before : constant Natural := Root.Command_Count (R);
    begin
       Assert (Root.Remaining_Builtin_Reserve (R) = Reserve, Name & ": Run has installed nothing yet");
       declare
@@ -815,6 +816,41 @@ package body Aclida_Root_Command_Tests is
       Check_Run_Help_At_Capacity (R, "commands");
       Assert (Root.Command_Count (R) = Cmd.Max_Commands, "Run filled the registry");
    end Test_Run_At_Command_Capacity;
+
+   procedure Test_Run_Then_Application_Child (T : in out Root_Command_Test) is
+      --@covers none: the reserve of the built-ins across Run has no requirement (proposed: llr_1_cmd clause on
+      --  Builtin_Command_Reserve: help and version keep their places on a root with no command of its own, and
+      --  install when an application command is added later)
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Before : Natural;
+   begin
+      --  A root with no command of its own installs completion, __complete and __dump-registry, not help or version.
+      declare
+         First : constant Integ.Captured_Run := Integ.Run_Captured (R, "--help");
+      begin
+         Assert (First.Code = Root.Exit_Success, "Run on the leafless root exits successfully: " & First.Stderr);
+      end;
+      Assert (Root.Command_Count (R) = 4, "Run installed completion, __complete and __dump-registry");
+      Assert
+        (Root.Remaining_Builtin_Reserve (R) = 2, "The places of help and version stay reserved on the leafless root");
+      Before := Root.Subcommand_Count (R);
+
+      --  The application fills the root up to the capacity its preconditions allow after that first Run.
+      for I in 1 .. Cmd.Max_Subcommands - Root.Remaining_Builtin_Reserve (R) - Before loop
+         declare
+            Extra : Cmd.Command := Cmd.Make_Command ("c" & Number_Text (I), "");
+         begin
+            Root.Add_Subcommand (R, Extra);
+         end;
+      end loop;
+      Assert
+        (Root.Subcommand_Count (R) = Cmd.Max_Subcommands - Root.Remaining_Builtin_Reserve (R),
+         "The root holds the direct children its preconditions allow after the first Run");
+      Check_Run_Help_At_Capacity (R, "after a Run", Reserve => 2);
+      Assert (Root.Subcommand_Count (R) = Cmd.Max_Subcommands, "The second Run installed help and version");
+      Assert (Root.Remaining_Builtin_Reserve (R) = 0, "Every built-in is installed");
+   end Test_Run_Then_Application_Child;
 
    procedure Test_Add_Subcommand_Counts (T : in out Root_Command_Test) is
       --@covers none: the exact variation of the counts by Add_Subcommand has no requirement (proposed: llr_1_cmd
@@ -2370,6 +2406,7 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Subcommand_Handler_Capacity", Test_Subcommand_Handler_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Run_At_Direct_Child_Capacity", Test_Run_At_Direct_Child_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Run_At_Command_Capacity", Test_Run_At_Command_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Run_Then_Application_Child", Test_Run_Then_Application_Child'Access));
       S.Add_Test (Caller.Create ("Test_Add_Subcommand_Counts", Test_Add_Subcommand_Counts'Access));
       S.Add_Test (Caller.Create ("Test_Exit_Code_Capacity", Test_Exit_Code_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Section_Order_Capacity", Test_Section_Order_Capacity'Access));

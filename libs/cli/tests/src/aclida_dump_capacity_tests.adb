@@ -361,6 +361,74 @@ package body Aclida_Dump_Capacity_Tests is
       end;
    end Test_Root_At_Metadata_Bound_Dumps;
 
+   procedure Test_Builtin_Feed_Refuses_At_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the capacity of the dump feeds has no requirement (proposed: llr_21_command_ir_json_dump
+      --  clause: "Add_Builtin_Command refuses a call at Max_Builtin_Commands, and a role past Max_Builtin_Roles")
+      pragma Unreferenced (T);
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_Id    : Cmd.Command_Id;
+      Input      : Ser.Dump_Input;
+   begin
+      Fill_Registry (Reg, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+
+      --  Roles full, commands below their bound
+      for I in 1 .. Ser.Max_Builtin_Roles loop
+         Ser.Add_Builtin_Command (Input, Root_Id, Ser.Role_Help);
+      end loop;
+      Assert (Ser.Builtin_Role_Count (Input) = Ser.Max_Builtin_Roles, "the role feed is full");
+      Assert (Ser.Builtin_Command_Count (Input) = Ser.Max_Builtin_Roles, "each role call added one command");
+      begin
+         Ser.Add_Builtin_Command (Input, Root_Id, Ser.Role_Version);
+         Assert (False, "a role past Max_Builtin_Roles must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert
+        (Ser.Builtin_Command_Count (Input) = Ser.Max_Builtin_Roles
+         and then Ser.Builtin_Role_Count (Input) = Ser.Max_Builtin_Roles,
+         "a refused role changes no count");
+      Ser.Add_Builtin_Command (Input, Root_Id);
+      Assert
+        (Ser.Builtin_Command_Count (Input) = Ser.Max_Builtin_Roles + 1
+         and then Ser.Builtin_Role_Count (Input) = Ser.Max_Builtin_Roles,
+         "a command without role adds a command and no role");
+
+      --  Commands full
+      for I in Ser.Builtin_Command_Count (Input) + 1 .. Ser.Max_Builtin_Commands loop
+         Ser.Add_Builtin_Command (Input, Root_Id);
+      end loop;
+      Assert (Ser.Builtin_Command_Count (Input) = Ser.Max_Builtin_Commands, "the built-in command feed is full");
+      begin
+         Ser.Add_Builtin_Command (Input, Root_Id);
+         Assert (False, "Add_Builtin_Command at the bound must fail its precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert
+        (Ser.Builtin_Command_Count (Input) = Ser.Max_Builtin_Commands
+         and then Ser.Builtin_Role_Count (Input) = Ser.Max_Builtin_Roles,
+         "a refused built-in command changes no count");
+   end Test_Builtin_Feed_Refuses_At_Capacity;
+
+   procedure Test_Root_Dump_Marks_Builtins (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the capacity of the dump feeds has no requirement (proposed: llr_21_command_ir_json_dump
+      --  clause: "__dump-registry of a root with every built-in installed exits 0")
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Aclida_Occurrence_Test_Support.New_App;
+   begin
+      Root.Enable_Shortcuts (App);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (App, "__dump-registry");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "__dump-registry exits 0 with the shortcut built-ins: " & Run.Stderr);
+      end;
+   end Test_Root_Dump_Marks_Builtins;
+
    ---------------------------------------------------------------------------
    --  Registration
    ---------------------------------------------------------------------------
@@ -377,6 +445,12 @@ package body Aclida_Dump_Capacity_Tests is
       Add_Routine (T, (Test_Full_Dump_Serializes'Access, AUnit.Format ("a dump with every feed full serializes")));
       Add_Routine
         (T, (Test_Root_At_Metadata_Bound_Dumps'Access, AUnit.Format ("__dump-registry at the metadata bound")));
+      Add_Routine
+        (T,
+         (Test_Builtin_Feed_Refuses_At_Capacity'Access,
+          AUnit.Format ("the built-in feed refuses a call at its bound")));
+      Add_Routine
+        (T, (Test_Root_Dump_Marks_Builtins'Access, AUnit.Format ("__dump-registry marks the shortcut built-ins")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

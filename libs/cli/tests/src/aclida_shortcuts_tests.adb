@@ -28,6 +28,7 @@ with Aclida.CLI.Shortcuts.Handle;
 with Aclida.CLI.Shortcuts.Handle.Callbacks;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Execution;
 with Aclida.CLI.Validation;
 with Aclida.Containers.String_Vectors;
 
@@ -1637,41 +1638,41 @@ package body Aclida_Shortcuts_Tests is
       Check_Full_Provider (P, "static");
    end Test_Static_Provider_Entries_Capacity;
 
+   function Number (N : Natural) return String
+   is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
+
+   --  A root whose registry holds Count commands, the root included.
+   function Filled_Root (Count : Positive) return Root.Root_Command_Access is
+      R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Parents : array (1 .. 8) of Cmd.Command_Id;
+      Created : Natural := 0;
+   begin
+      for I in Parents'Range loop
+         declare
+            Extra : Cmd.Command := Cmd.Make_Command ("p" & Number (I), "");
+         begin
+            Root.Add_Subcommand (R, Extra, Parents (I));
+         end;
+      end loop;
+      for Parent of Parents loop
+         while Root.Command_Count (R) < Count and then Root.Subcommand_Count (R, Parent) < Cmd.Max_Subcommands loop
+            declare
+               Extra : Cmd.Command := Cmd.Make_Command ("d" & Number (Created), "");
+               Id    : Cmd.Command_Id;
+            begin
+               Created := Created + 1;
+               Root.Add_Subcommand (R, Parent, Extra, Id);
+            end;
+         end loop;
+      end loop;
+      return R;
+   end Filled_Root;
+
    procedure Test_Register_Builtin_At_Capacity (T : in out Shortcuts_Test) is
       --@covers none: the room of the built-in shortcut tree has no requirement (proposed: llr_20_shell clause on
       --  Has_Shortcut_Command_Capacity, see the U5e BI report)
       pragma Unreferenced (T);
       Reserve : constant := Root.Builtin_Command_Reserve;
-
-      function Number (N : Natural) return String
-      is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
-
-      --  A root whose registry holds Count commands, the root included.
-      function Filled_Root (Count : Positive) return Root.Root_Command_Access is
-         R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-         Parents : array (1 .. 8) of Cmd.Command_Id;
-         Created : Natural := 0;
-      begin
-         for I in Parents'Range loop
-            declare
-               Extra : Cmd.Command := Cmd.Make_Command ("p" & Number (I), "");
-            begin
-               Root.Add_Subcommand (R, Extra, Parents (I));
-            end;
-         end loop;
-         for Parent of Parents loop
-            while Root.Command_Count (R) < Count and then Root.Subcommand_Count (R, Parent) < Cmd.Max_Subcommands loop
-               declare
-                  Extra : Cmd.Command := Cmd.Make_Command ("d" & Number (Created), "");
-                  Id    : Cmd.Command_Id;
-               begin
-                  Created := Created + 1;
-                  Root.Add_Subcommand (R, Parent, Extra, Id);
-               end;
-            end loop;
-         end loop;
-         return R;
-      end Filled_Root;
 
       Fits   : constant Root.Root_Command_Access :=
         Filled_Root (Cmd.Max_Commands - Reserve - Root.Shortcut_Tree_Command_Count);
@@ -1708,6 +1709,111 @@ package body Aclida_Shortcuts_Tests is
       end;
       Assert (Root.Command_Count (Full) = Before, "A refused registration changes nothing");
    end Test_Register_Builtin_At_Capacity;
+
+   procedure Test_Shortcut_Capacity_Per_Counter (T : in out Shortcuts_Test) is
+      --@covers none: the room of the built-in shortcut tree has no requirement (proposed: llr_20_shell clause on
+      --  Has_Shortcut_Command_Capacity: true when each of the registry, the direct children of the root and the
+      --  handlers holds the tree and the reserve of Run, false when one of them misses a place)
+      --  The handlers cannot be the only counter to miss a place: every handler belongs to a command, and
+      --  Max_Handlers equals Max_Commands, so the registry misses its place first.
+      pragma Unreferenced (T);
+      Reserve : constant := Root.Builtin_Command_Reserve;
+
+      function Root_With_Children (Count : Natural) return Root.Root_Command_Access is
+         R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      begin
+         for I in 1 .. Count loop
+            declare
+               Extra : Cmd.Command := Cmd.Make_Command ("c" & Number (I), "");
+            begin
+               Root.Add_Subcommand (R, Extra);
+            end;
+         end loop;
+         return R;
+      end Root_With_Children;
+
+      Children_Fit  : constant Root.Root_Command_Access :=
+        Root_With_Children (Cmd.Max_Subcommands - Root.Shortcut_Tree_Root_Children - Reserve);
+      Children_Miss : constant Root.Root_Command_Access :=
+        Root_With_Children (Cmd.Max_Subcommands - Root.Shortcut_Tree_Root_Children - Reserve + 1);
+      Commands_Fit  : constant Root.Root_Command_Access :=
+        Filled_Root (Cmd.Max_Commands - Reserve - Root.Shortcut_Tree_Command_Count);
+      Commands_Miss : constant Root.Root_Command_Access :=
+        Filled_Root (Cmd.Max_Commands - Reserve - Root.Shortcut_Tree_Command_Count + 1);
+   begin
+      --  Direct children: the commands and the handlers are far below their limits.
+      Assert
+        (Root.Command_Count (Children_Fit) + Root.Shortcut_Tree_Command_Count + Reserve <= Cmd.Max_Commands
+         and then Root.Handler_Count (Children_Fit) + Root.Shortcut_Tree_Handler_Count + Reserve
+                  <= Aclida.CLI.Execution.Max_Handlers,
+         "The other counters of the children case are below their limits");
+      Assert
+        (Root.Subcommand_Count (Children_Fit) + Root.Shortcut_Tree_Root_Children + Reserve = Cmd.Max_Subcommands,
+         "The children fit exactly");
+      Assert (Root.Has_Shortcut_Command_Capacity (Children_Fit), "The tree fits when the children fit exactly");
+      Assert
+        (Root.Subcommand_Count (Children_Miss) + Root.Shortcut_Tree_Root_Children + Reserve = Cmd.Max_Subcommands + 1,
+         "The children miss one place");
+      Assert
+        (not Root.Has_Shortcut_Command_Capacity (Children_Miss),
+         "The tree does not fit when the children miss a place");
+
+      --  Commands: the direct children and the handlers are below their limits.
+      Assert
+        (Root.Subcommand_Count (Commands_Fit) + Root.Shortcut_Tree_Root_Children + Reserve <= Cmd.Max_Subcommands
+         and then Root.Handler_Count (Commands_Fit) + Root.Shortcut_Tree_Handler_Count + Reserve
+                  <= Aclida.CLI.Execution.Max_Handlers
+         and then Root.Subcommand_Count (Commands_Miss) + Root.Shortcut_Tree_Root_Children + Reserve
+                  <= Cmd.Max_Subcommands,
+         "The other counters of the commands case are below their limits");
+      Assert
+        (Root.Command_Count (Commands_Fit) + Root.Shortcut_Tree_Command_Count + Reserve = Cmd.Max_Commands,
+         "The commands fit exactly");
+      Assert (Root.Has_Shortcut_Command_Capacity (Commands_Fit), "The tree fits when the commands fit exactly");
+      Assert
+        (Root.Command_Count (Commands_Miss) + Root.Shortcut_Tree_Command_Count + Reserve = Cmd.Max_Commands + 1,
+         "The commands miss one place");
+      Assert
+        (not Root.Has_Shortcut_Command_Capacity (Commands_Miss),
+         "The tree does not fit when the commands miss a place");
+   end Test_Shortcut_Capacity_Per_Counter;
+
+   function Dup_Load_With_Other (Path : Aclida.UTF_8.UTF_8_String; Result : out SC.Entries) return SC.Result_Type is
+      pragma Unreferenced (Path);
+   begin
+      Result := SC.Empty_Entries;
+      SC.Append (Result, "dup", One_Token_Expansion ("older"));
+      SC.Append (Result, "keep", One_Token_Expansion ("kept"));
+      SC.Append (Result, "dup", One_Token_Expansion ("newer"));
+      return SC.Make_Success;
+   end Dup_Load_With_Other;
+
+   procedure Test_File_Remove_Drops_Loaded_Duplicates (T : in out Shortcuts_Test) is
+      --@covers none: the removal policy of the file provider has no requirement (proposed: llr_20_shell clause:
+      --  after Remove (Token) succeeds, Shortcut_Count (Token) is 0, whatever Load supplied)
+      pragma Unreferenced (T);
+      P      : SC.File_Shortcut_Provider :=
+        SC.Create (Path => "config/shortcuts.toml", Load => Dup_Load_With_Other'Access, Save => Test_Save'Access);
+      Result : SC.Result_Type;
+      Before : Natural;
+   begin
+      Save_Should_Fail := True;
+      SC.Shortcut_Provider'Class (P).Remove ("dup", Result);
+      Save_Should_Fail := False;
+      Assert (SC.Is_Failure (Result), "A Save failure is propagated by Remove");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 3, "The two duplicates and the other entry are restored");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count ("dup") = 1, "The duplicated token is held again");
+
+      Before := Save_Call_Count;
+      SC.Shortcut_Provider'Class (P).Remove ("dup", Result);
+      Assert (SC.Is_Success (Result), "Remove of a token that Load supplied twice succeeds");
+      Assert (Save_Call_Count = Before + 1, "Remove saves once");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count ("dup") = 0, "No occurrence of the token survives");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 1, "Only the other entry is left");
+      Assert (First_Word (P, "keep") = "kept", "The other entry is untouched");
+      SC.Shortcut_Provider'Class (P).Remove ("dup", Result);
+      Assert (SC.Is_Failure (Result), "A second Remove finds the token unknown");
+   end Test_File_Remove_Drops_Loaded_Duplicates;
 
    procedure Test_File_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
       --@covers none: the capacity of the provider entries has no requirement (proposed: llr_20_shell clause, see
@@ -2087,6 +2193,9 @@ package body Aclida_Shortcuts_Tests is
       S.Add_Test
         (Caller.Create ("Test_Static_Provider_Entries_Capacity", Test_Static_Provider_Entries_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Register_Builtin_At_Capacity", Test_Register_Builtin_At_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Shortcut_Capacity_Per_Counter", Test_Shortcut_Capacity_Per_Counter'Access));
+      S.Add_Test
+        (Caller.Create ("Test_File_Remove_Drops_Loaded_Duplicates", Test_File_Remove_Drops_Loaded_Duplicates'Access));
       S.Add_Test (Caller.Create ("Test_File_Provider_Entries_Capacity", Test_File_Provider_Entries_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_File_Add_Rollback_At_Full", Test_File_Add_Rollback_At_Full'Access));
       S.Add_Test
