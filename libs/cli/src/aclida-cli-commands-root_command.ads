@@ -2342,7 +2342,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  The override pulls its section through the Aclida.CLI.Help query
    --  functions (handle + position), may reuse Help.Renderer.Render_Section,
    --  and returns an Aclida.Terminal.Terminal_Buffer (never ANSI in a
-   --  String_Type).  The handle is valid for the duration of the call only
+   --  plain String).  The handle is valid for the duration of the call only
    --  (ADR-0036).
    --  @relation(FUNC-HELP-004)
    procedure Set_Section_Renderer

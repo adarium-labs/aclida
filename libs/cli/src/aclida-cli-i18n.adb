@@ -551,8 +551,8 @@ package body Aclida.CLI.I18n is
 
    --  Environment detection, LC_ALL > LC_MESSAGES > LANG: the first
    --  variable that is set AND non-empty wins; none -> "".  Read through
-   --  the project-standard anystrings bridge (Aclida.CLI.Env_Text — the
-   --  Completion.Shells.Detect precedent; NEVER Ada.Environment_Variables);
+   --  the shared environment reader (Aclida.CLI.Env_Text, as
+   --  Completion.Shells.Detect does; NEVER Ada.Environment_Variables);
    --  the environment is never mutated.  The normalized value is computed
    --  once and cached (lazy detection, FUNC-I18N-002).
    --  @relation(FUNC-I18N-002)

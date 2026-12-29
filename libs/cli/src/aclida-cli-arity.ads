@@ -377,8 +377,8 @@ is
    --  Code-Point Field Splitting (FUNC-PARSE-015, FUNC-PARSE-030)
    ---------------------------------------------------------------------------
    --  Splits a raw value on EVERY character of a declared delimiter set.
-   --  Code-point based (correct on every anystrings backend, including
-   --  non-ASCII delimiters under standard), keeps empty fields, no cap.
+   --  Code-point based (a non-ASCII delimiter splits on its whole code
+   --  point, not on its UTF-8 octets), keeps empty fields, no cap.
    --  With an empty Delimiters set the count is 1 and the only field is Raw.
    --  "" gives one empty field.
 

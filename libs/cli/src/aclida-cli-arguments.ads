@@ -145,7 +145,7 @@ package Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    --  The texts an argument stores (allowed values, aliases): private, so the
-   --  storage holds Stored_String elements and no String_Types text is visible (A9).
+   --  storage holds Stored_String elements and no plain String text is visible (A9).
    --  Read with Length and Element (UTF-8 texts, lower bound 1), filled with
    --  Append, and handed out as a bounded Aclida.Containers.String_Vectors.Vector
    --  by To_Vector, whose capacity is the length at the time of the call.
@@ -360,7 +360,7 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-HELP-020)
    type Hint_Text is private with String_Literal => To_Hint_Text;
 
-   --  The hint holding the literal S (any backend, any code point)
+   --  The hint holding the literal S (any code point)
    function To_Hint_Text (S : Wide_Wide_String) return Hint_Text;
 
    --  The hint holding the runtime text S (UTF-8)

@@ -62,7 +62,7 @@
 --    - FUNC-SHELL-003-F: Raw UTF-8 values reuse the coercion pipeline @relation(FUNC-SHELL-003-F)
 --
 --  Architecture:
---    - ADR-0006: anystrings - interface, not implementation
+--    - ADR-0045: UTF-8 text type (supersedes ADR-0006, anystrings)
 --    - ADR-0017: Pluggable Value Providers Instead of Bundled Config Parsers
 --
 --  External Effects: None (modelling package; provider side effects are

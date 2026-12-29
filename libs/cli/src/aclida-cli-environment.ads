@@ -31,8 +31,8 @@
 --
 --    SPARK_Mode is On: the process environment is read through the SPARK seam
 --    (Aclida.OS_Ingress.Read_Environment, Global Input OS_State, and the pure
---    Aclida.OS_Ingress_Value functions), never through the anystrings env
---    operations.  The only code that is not SPARK is the POSIX body of
+--    Aclida.OS_Ingress_Value functions), never through a direct environment
+--    access.  The only code that is not SPARK is the POSIX body of
 --    Aclida.OS_Ingress itself (ADR-0045 §4.1).
 --
 --  Requirements Coverage:

@@ -56,9 +56,9 @@ is
    LF_CT : constant Character := Character'Val (10);
    CR_CT : constant Character := Character'Val (13);
 
-   --  Whitespace recognised by the lexer: SP / HT / LF / CR.  Deliberately
-   --  narrower than String_Types whitespace (which also accepts VT/FF and
-   --  Unicode space separators) so token boundaries stay stable.
+   --  Whitespace recognised by the lexer: SP / HT / LF / CR only.  Deliberately
+   --  narrower than the Unicode white space set (VT, FF and the Unicode space
+   --  separators are word characters) so token boundaries stay stable.
    function Is_Whitespace (C : Character) return Boolean
    is (C = ' ' or else C = HT_CT or else C = LF_CT or else C = CR_CT);
 

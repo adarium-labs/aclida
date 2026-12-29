@@ -208,8 +208,7 @@ package body Aclida.CLI.Validation is
          begin
             --  Whitespace recognised here: SP / HT / LF / CR. Construct the
             --  control characters from their Universal_Integer code points so
-            --  the comparison is portable across every anystrings backend
-            --  without an ASCII.HT/'Pos round-trip.
+            --  the comparison needs no ASCII.HT/'Pos round-trip.
             if C /= ' '
               and then C /= Character'Val (9)
               and then C /= Character'Val (10)

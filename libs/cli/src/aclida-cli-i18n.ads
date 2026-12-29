@@ -402,8 +402,8 @@ package Aclida.CLI.I18n is
    --  effects, no environment access.
    --
    --  SPARK Verification: pure function over its input; ASCII-bound index
-   --  arithmetic via Character_Type ('Val/'Pos) only; backend-portable by
-   --  construction.
+   --  arithmetic via Character ('Val/'Pos) only; independent of the text
+   --  representation by construction.
    --
    --  @param Raw Raw locale value (e.g. "fr_FR.UTF-8")
    --  @return The normalized primary language subtag (possibly empty)

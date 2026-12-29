@@ -288,7 +288,7 @@ private
 
    --  The word starting at Start_Pos, a boundary of Input (the octet before
    --  it ends a sequence): Word is its decoded text, held in the private
-   --  storage of the lexer (no String_Types text); Had_Word is True whenever a
+   --  storage of the lexer (no plain String text); Had_Word is True whenever a
    --  word was present, independently of its decoded length (an explicitly
    --  quoted empty word).  The word ends at a boundary of Input.
    procedure Extract_Word

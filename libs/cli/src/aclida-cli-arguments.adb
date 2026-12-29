@@ -633,10 +633,9 @@ package body Aclida.CLI.Arguments is
       Delimiters : constant Aclida.UTF_8.UTF_8_String := Get_Delimiters (Argument_Instance);
       Code_Point : constant Natural := Aclida.UTF_8.Case_Mapping.Decode (Delimiters, Delimiters'First).Code_Point;
    begin
-      --  The code point itself (not a UTF-8 byte): exact whenever the
-      --  backend's Character can hold it.  The test is static under
-      --  the backends whose Character covers every code point
-      --  (wide_wide_string, uxstring, vss), where GNAT flags it.
+      --  The code point itself (not a UTF-8 byte): exact whenever it fits
+      --  in Character (0 .. Character'Last).  Character is 8 bits, so a
+      --  larger code point takes no Character value.
       pragma Warnings (Off, "condition is always True");
       pragma Warnings (Off, "condition can only be False if invalid values present");
       if Code_Point <= Character'Pos (Character'Last) then

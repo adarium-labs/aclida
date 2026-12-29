@@ -669,8 +669,8 @@ is
    --  @return The stored group title
    --  @relation(FUNC-HELP-004)
    --  The empty title of a definition-list section is Empty_String itself.
-   --  Callers cannot derive Length = 0 from that until anystring gives
-   --  Empty_String a Length (Empty_String) = 0 contract (follow-up).
+   --  Callers cannot derive Length = 0 from that value: a Length contract
+   --  for the empty text is a follow-up.
    function Group_Title
      (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Aclida.UTF_8.UTF_8_String
    with
@@ -1095,8 +1095,8 @@ private
    ---------------------------------------------------------------------------
    --  Full IR (private)
    --
-   --  The actual document record.  Its size is 12-31 MB depending on the
-   --  anystrings backend, so it only ever lives on the heap; the handle is
+   --  The actual document record.  Its size is large (it holds every section
+   --  and every text), so it only ever lives on the heap; the handle is
    --  the only application-visible part.  Sections is aliased so the builder
    --  can fill a section in place through Section_Vectors.Reference (ADR-0036,
    --  decision P4/P5).
