@@ -309,6 +309,32 @@ package body Aclida_Constraint_Diagnostics_Tests is
       end;
    end Test_Argv_Option_Rejected_Value_Is_Diagnostic;
 
+   --  The options of an exclusion are named with their non-ASCII long names, octet for octet (ADR-0045, U5e R4).
+   procedure Test_Mutually_Exclusive_Non_ASCII_Names (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      Cafe   : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      The    : constant String := "th" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Cafe_F : constant Args.Flag_Access := Switch (Cafe);
+      The_F  : constant Args.Flag_Access := Switch (The);
+   begin
+      Root.Add_Flag (App, Cafe_F);
+      Root.Add_Flag (App, The_F);
+      Root.Add_Constraint
+        (App, Rel.Mutually_Exclusive ([Args.To_Argument_Access (Cafe_F), Args.To_Argument_Access (The_F)]));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--" & Cafe & " --" & The);
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "an exclusion exits 2, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index
+              (Run.Stderr, "error: options '--" & Cafe & "', '--" & The & "' cannot be used together")
+            > 0,
+            "the options are named octet for octet; stderr: " & Run.Stderr);
+      end;
+   end Test_Mutually_Exclusive_Non_ASCII_Names;
+
    procedure Test_Mutually_Exclusive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7 llr_9_val.3
       pragma Unreferenced (T);
@@ -3220,6 +3246,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Register_Routine (T, Test_Kleene_Mixed_Or_No_Stop'Access, "Unknown or else True is True and does not stop");
       Register_Routine (T, Test_Kleene_Mixed_And_Blocks'Access, "Unknown and then True is Unknown and stops");
       Register_Routine (T, Test_Mutually_Exclusive'Access, "Mutual exclusion (DIAG-007 AC1)");
+      Register_Routine
+        (T, Test_Mutually_Exclusive_Non_ASCII_Names'Access, "Mutual exclusion names non-ASCII options octet for octet");
       Register_Routine (T, Test_Requires'Access, "Requires, help for the missing option");
       Register_Routine (T, Test_Value_Condition'Access, "Condition on a value, With_Message (DIAG-007 AC2-3)");
       Register_Routine (T, Test_Default_Not_Present'Access, "A default is not present (VAL-003 AC1, KI-032)");
