@@ -105,6 +105,9 @@ package Aclida_Root_Command_Tests is
    --  Test the subcommands and the handlers: refused at the command or subcommand bound, handler replaced when full
    procedure Test_Subcommand_Handler_Capacity (T : in out Root_Command_Test);
 
+   --  Test the five Add_Subcommand overloads: the command count and the parent's subcommand count grow by one
+   procedure Test_Add_Subcommand_Counts (T : in out Root_Command_Test);
+
    --  Test the exit codes of a command: new code refused when full, existing code replaced
    procedure Test_Exit_Code_Capacity (T : in out Root_Command_Test);
 

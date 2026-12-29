@@ -840,6 +840,37 @@ package body Aclida_Shortcuts_Tests is
       Assert (Root.Shortcut_Provider_Count (R.all) = Root.Max_Shortcut_Providers, "The count is still unchanged");
    end Test_Shortcut_Provider_Capacity;
 
+   procedure Test_Token_Vector_Capacity (T : in out Shortcuts_Test) is
+      --@covers none: the capacity of an expansion has no requirement (proposed: llr_20_shell clause on
+      --  Max_Shortcut_Tokens, see the U5e R-CAP-C report)
+      pragma Unreferenced (T);
+      E_Acute : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Exp     : SC.Token_Vector := SC.Empty_Tokens;
+      Refused : Boolean := False;
+   begin
+      for I in 1 .. SC.Max_Shortcut_Tokens - 1 loop
+         SC.Append (Exp, "t");
+         Assert (SC.Length (Exp) = I, "Each append adds exactly one token");
+      end loop;
+      Assert (SC.Length (Exp) = SC.Max_Shortcut_Tokens - 1, "The vector is one below the bound");
+
+      --  The last append allowed, a non-ASCII token stored without double encoding.
+      SC.Append (Exp, E_Acute);
+      Assert (SC.Length (Exp) = SC.Max_Shortcut_Tokens, "The vector is full after the last allowed append");
+      Assert (SC.Element (Exp, SC.Max_Shortcut_Tokens) = E_Acute, "The UTF-8 token is stored byte for byte");
+      Assert (SC.Element (Exp, SC.Max_Shortcut_Tokens)'Length = 2, "The UTF-8 token keeps its two octets");
+
+      begin
+         SC.Append (Exp, "t");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Refused := True;
+      end;
+      Assert (Refused, "An append past Max_Shortcut_Tokens must fail the precondition");
+      Assert (SC.Length (Exp) = SC.Max_Shortcut_Tokens, "The length is unchanged after refusal");
+      Assert (SC.Element (Exp, SC.Max_Shortcut_Tokens) = E_Acute, "The last token is unchanged after refusal");
+   end Test_Token_Vector_Capacity;
+
    ---------------------------------------------------------------------------
    --  Static.Add / Static.Remove validation contract (FUNC-SHELL-011-D)
    ---------------------------------------------------------------------------
@@ -1593,6 +1624,7 @@ package body Aclida_Shortcuts_Tests is
       S.Add_Test
         (Caller.Create ("Test_Register_Shortcut_Provider_Success", Test_Register_Shortcut_Provider_Success'Access));
       S.Add_Test (Caller.Create ("Test_Shortcut_Provider_Capacity", Test_Shortcut_Provider_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Token_Vector_Capacity", Test_Token_Vector_Capacity'Access));
 
       --  Static.Add / Static.Remove validation contract (FUNC-SHELL-011-D)
       S.Add_Test (Caller.Create ("Test_Add_Empty_Token_Failure", Test_Add_Empty_Token_Failure'Access));

@@ -694,6 +694,55 @@ package body Aclida_Root_Command_Tests is
       Assert (Root.Handler_Count (R, Root_Id) = 1, "The root still holds one handler");
    end Test_Subcommand_Handler_Capacity;
 
+   procedure Test_Add_Subcommand_Counts (T : in out Root_Command_Test) is
+      --@covers none: the exact variation of the counts by Add_Subcommand has no requirement (proposed: llr_1_cmd
+      --  clause on Add_Subcommand, see the U5e R-CAP-C report)
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Parent   : Cmd.Command_Id;
+      Child    : Cmd.Command_Id;
+      Commands : Natural := Root.Command_Count (R);
+      Roots    : Natural := Root.Subcommand_Count (R);
+      Parents  : Natural := 0;
+      A1       : Cmd.Command := Cmd.Make_Command ("a1", "");
+      A2       : Cmd.Command := Cmd.Make_Command ("a2", "");
+      A3       : Cmd.Command := Cmd.Make_Command ("a3", "");
+      P        : Cmd.Command := Cmd.Make_Command ("p", "");
+      B1       : Cmd.Command := Cmd.Make_Command ("b1", "");
+      B2       : Cmd.Command := Cmd.Make_Command ("b2", "");
+
+      procedure Check_Root (Name : String) is
+      begin
+         Assert (Root.Command_Count (R) = Commands + 1, Name & ": one more command");
+         Assert (Root.Subcommand_Count (R) = Roots + 1, Name & ": one more subcommand of the root");
+         Commands := Root.Command_Count (R);
+         Roots := Root.Subcommand_Count (R);
+      end Check_Root;
+
+      procedure Check_Parent (Name : String) is
+      begin
+         Assert (Root.Command_Count (R) = Commands + 1, Name & ": one more command");
+         Assert (Root.Subcommand_Count (R, Parent) = Parents + 1, Name & ": one more subcommand of the parent");
+         Assert (Root.Subcommand_Count (R) = Roots, Name & ": the root keeps its subcommands");
+         Commands := Root.Command_Count (R);
+         Parents := Root.Subcommand_Count (R, Parent);
+      end Check_Parent;
+   begin
+      Root.Add_Subcommand (R, A1);
+      Check_Root ("Add_Subcommand (command)");
+      Root.Add_Subcommand (R, A2, Handler_Stub'Access);
+      Check_Root ("Add_Subcommand (command, handler)");
+      Root.Add_Subcommand (R, A3, Child, Handler_Stub'Access);
+      Check_Root ("Add_Subcommand (command, id, handler)");
+      Assert (Natural (Child) = Root.Command_Count (R), "The child is the last command");
+      Root.Add_Subcommand (R, P, Parent);
+      Check_Root ("Add_Subcommand (command, id)");
+      Root.Add_Subcommand (R, Parent, B1, Handler_Stub'Access);
+      Check_Parent ("Add_Subcommand (parent, command, handler)");
+      Root.Add_Subcommand (R, Parent, B2, Child, Handler_Stub'Access);
+      Check_Parent ("Add_Subcommand (parent, command, id, handler)");
+   end Test_Add_Subcommand_Counts;
+
    procedure Test_Exit_Code_Capacity (T : in out Root_Command_Test) is
       --@covers none: the capacity of the exit codes of a command has no requirement (proposed: llr_7_exit_codes
       --  clause on Max_Exit_Codes for the Add_Exit_Code procedure, see the U5e R-CAP-B report)
@@ -2183,6 +2232,7 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Environment_Variable_Capacity", Test_Environment_Variable_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Constraint_Capacity", Test_Constraint_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Subcommand_Handler_Capacity", Test_Subcommand_Handler_Capacity'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Subcommand_Counts", Test_Add_Subcommand_Counts'Access));
       S.Add_Test (Caller.Create ("Test_Exit_Code_Capacity", Test_Exit_Code_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Section_Order_Capacity", Test_Section_Order_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Get_Metadata", Test_Get_Metadata'Access));

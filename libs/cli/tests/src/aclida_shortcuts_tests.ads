@@ -77,6 +77,9 @@ package Aclida_Shortcuts_Tests is
    --  Max_Shortcut_Providers: a refused call changes nothing; a collision adds no provider
    procedure Test_Shortcut_Provider_Capacity (T : in out Shortcuts_Test);
 
+   --  Max_Shortcut_Tokens: the last append is allowed, the next is refused with the length unchanged; a UTF-8 token
+   procedure Test_Token_Vector_Capacity (T : in out Shortcuts_Test);
+
    --  EXPECTED-RED Phase-6 behaviours (FUNC-SHELL-011-D)
    procedure Test_Add_Empty_Token_Failure (T : in out Shortcuts_Test);
    procedure Test_Add_Empty_Expansion_Failure (T : in out Shortcuts_Test);
