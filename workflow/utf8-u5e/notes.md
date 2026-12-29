@@ -1084,3 +1084,10 @@ Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
   → libs/cli/src SANS dépendance de code à anystrings (VÉRIFIÉ par moi : grep hors commentaires vide). Commentaires
   devenus faux (backend/Character_Type : arguments.adb, arity.ads, lexer.adb:60 ; examples relationships_demo_vcar
   citent String_Type_Array) → fix Haiku avec P2 E1.
+- AS revue Terra 04f3923f (archivé) : SHIPS ; aucun usage de code d'anystrings ; pas de changement de comportement du lexer ; renommage complet. P3 docs/guide/reference/api-exit-codes.md:19 et api-command.md:73 (Exit_Code via String_Types.Command_Line) → ajouté au fix Haiku d49d4323. AS SHIPS → VPS au run complet.
+- Fix Haiku d49d4323 (archivé) : 478929da (commentaires src sans « backend anystrings »), abcb5939 (exemples),
+  10b4dcd5 (tests dump : chaque marqueur/rôle relié à son objet, chaque flux vérifié), becb3355 (guide reference
+  api-exit-codes/api-command alignés). format 21:35, build 0, test 0 21:48 (cli 3463) ; trace-check avant format → VPS.
+  RESTE (sous-lot G, docs) : 11 pages du guide avec du code exemple String_Types/To_String_Type (~60 lignes) :
+  how-to/{command-shortcuts,customize-help,declare-exit-codes,man-pages,markdown-docs,shell-completions,
+  translate-messages,validate-input}.md, reference/{api-help,api-i18n}.md, tutorials/01-getting-started.md.
