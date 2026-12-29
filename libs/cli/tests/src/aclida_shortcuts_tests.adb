@@ -62,19 +62,13 @@ package body Aclida_Shortcuts_Tests is
    end Register_Shortcut;
 
    function Bind_Expansion
-     (Root_Cmd          : Root.Root_Command_Access;
-      Argv              : Vec.Vector;
-      Validation_Errors : in out Val.Aggregate_Result;
-      Expanded          : out Boolean;
-      Original_Token    : out String_Type;
-      Provider_Name     : out String_Type) return Vec.Vector
+     (Root_Cmd : Root.Root_Command_Access; Argv : Vec.Vector; Validation_Errors : in out Val.Aggregate_Result)
+      return Root.Shortcut_Binding
    is
-      Outcome   : CO.Outcome;
-      Rewritten : constant Vec.Vector :=
-        Root.Bind_Shortcuts (Root_Cmd, Argv, Validation_Errors, Expanded, Original_Token, Provider_Name, Outcome);
+      Binding : constant Root.Shortcut_Binding := Root.Bind_Shortcuts (Root_Cmd, Argv, Validation_Errors);
    begin
-      Assert (CO.Is_Ok (Outcome), "the expansion reported a provider exception");
-      return Rewritten;
+      Assert (CO.Is_Ok (Root.Outcome_Of (Binding)), "the expansion reported a provider exception");
+      return Binding;
    end Bind_Expansion;
 
    use type SC.Lookup_Status;
@@ -840,9 +834,6 @@ package body Aclida_Shortcuts_Tests is
       Toks       : SC.Token_Vector := SC.Empty_Tokens;
       Argv       : Vec.Vector := Vec.Empty_Vector (4);
       Errs_Agg   : Val.Aggregate_Result := Val.Create_Aggregate;
-      Expanded   : Boolean := False;
-      Orig       : String_Type := Empty_String;
-      Prov       : String_Type := Empty_String;
    begin
       Fw_Provider_A_Consults := 0;
 
@@ -868,11 +859,12 @@ package body Aclida_Shortcuts_Tests is
          Assert (SC.Is_Success (Reg_Result), "provider must register");
 
          declare
-            Result : constant Vec.Vector := Bind_Expansion (R, Argv, Errs_Agg, Expanded, Orig, Prov);
+            Binding : constant Root.Shortcut_Binding := Bind_Expansion (R, Argv, Errs_Agg);
+            Result  : constant Vec.Vector := Root.Arguments_Of (Binding);
          begin
-            Assert (Expanded, "Expected expansion applied");
-            Assert (Orig = +"ci", "Original_Token must round-trip");
-            Assert (Prov = +"stub", "Provider_Name must round-trip");
+            Assert (Root.Expanded_Of (Binding), "Expected expansion applied");
+            Assert (Root.Original_Token_Of (Binding) = "ci", "Original_Token must round-trip");
+            Assert (Root.Provider_Name_Of (Binding) = "stub", "Provider_Name must round-trip");
             Assert (Natural (Vec.Length (Result)) = 4, "expansion(2) + trailing(2) must yield 4 tokens");
             Assert (Vec.Element (Result, 1) = "commit", "token 1 must be 'commit'");
             Assert (Vec.Element (Result, 2) = "-v", "token 2 must be '-v'");
@@ -892,9 +884,6 @@ package body Aclida_Shortcuts_Tests is
       Toks_B     : SC.Token_Vector := SC.Empty_Tokens;
       Argv       : Vec.Vector := Vec.Empty_Vector (2);
       Errs_Agg   : Val.Aggregate_Result := Val.Create_Aggregate;
-      Expanded   : Boolean := False;
-      Orig       : String_Type := Empty_String;
-      Prov       : String_Type := Empty_String;
    begin
       Fw_Provider_A_Consults := 0;
       Fw_Provider_B_Consults := 0;
@@ -931,10 +920,11 @@ package body Aclida_Shortcuts_Tests is
          Register_Shortcut (R, P_B'Unchecked_Access, Reg_Result);
 
          declare
-            Result : constant Vec.Vector := Bind_Expansion (R, Argv, Errs_Agg, Expanded, Orig, Prov);
+            Binding : constant Root.Shortcut_Binding := Bind_Expansion (R, Argv, Errs_Agg);
+            Result  : constant Vec.Vector := Root.Arguments_Of (Binding);
          begin
-            Assert (Expanded, "expansion applied via first-registered provider");
-            Assert (Prov = +"prov-A", "first-Found-wins: winning provider must be prov-A");
+            Assert (Root.Expanded_Of (Binding), "expansion applied via first-registered provider");
+            Assert (Root.Provider_Name_Of (Binding) = "prov-A", "first-Found-wins: winning provider must be prov-A");
             Assert (Vec.Element (Result, 1) = "A1", "expansion must come from prov-A, not prov-B");
             Assert (Vec.Element (Result, 2) = "A2", "expansion must come from prov-A, not prov-B");
             Assert (Vec.Element (Result, 3) = "extra", "trailing token preserved");
@@ -952,9 +942,6 @@ package body Aclida_Shortcuts_Tests is
       Toks_OK    : SC.Token_Vector := SC.Empty_Tokens;
       Argv       : Vec.Vector := Vec.Empty_Vector (2);
       Errs_Agg   : Val.Aggregate_Result := Val.Create_Aggregate;
-      Expanded   : Boolean := False;
-      Orig       : String_Type := Empty_String;
-      Prov       : String_Type := Empty_String;
    begin
       Fp_Failed_Provider_Consults := 0;
       Fp_Success_Provider_Consults := 0;
@@ -989,10 +976,12 @@ package body Aclida_Shortcuts_Tests is
          Register_Shortcut (R, P_OK'Unchecked_Access, Reg_Result);
 
          declare
-            Result : constant Vec.Vector := Bind_Expansion (R, Argv, Errs_Agg, Expanded, Orig, Prov);
+            Binding : constant Root.Shortcut_Binding := Bind_Expansion (R, Argv, Errs_Agg);
+            Result  : constant Vec.Vector := Root.Arguments_Of (Binding);
          begin
-            Assert (Expanded, "expansion applied via the surviving provider");
-            Assert (Prov = +"ok", "failed provider must NOT be recorded as the winning provider");
+            Assert (Root.Expanded_Of (Binding), "expansion applied via the surviving provider");
+            Assert
+              (Root.Provider_Name_Of (Binding) = "ok", "failed provider must NOT be recorded as the winning provider");
             Assert (Vec.Element (Result, 1) = "good", "expansion must come from the surviving provider");
             Assert (Vec.Element (Result, 2) = "tokens", "expansion must come from the surviving provider");
             Assert (Vec.Element (Result, 3) = "trailing", "trailing token preserved");
@@ -1006,6 +995,59 @@ package body Aclida_Shortcuts_Tests is
    --  Beyond the aggregate capacity a failing provider is cut (Mark_Truncated)
    --  and the collection goes on: the winning provider is still retained
    --  (A-U5b-40, A-U5b-45).
+   --  The readers of a binding hand back the octets of a non ASCII token and provider name, and
+   --  empty texts with an Ok outcome when nothing expanded.
+   procedure Test_Bind_Shortcuts_Binding_Readers (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.58
+      pragma Unreferenced (T);
+      Accented   : constant Aclida.UTF_8.UTF_8_String :=
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & " "
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      P          : aliased SC.Static_Shortcut_Provider := SC.Make (Accented);
+      Exp        : SC.Token_Vector := SC.Empty_Tokens;
+      Add_R      : SC.Result_Type;
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+      Argv       : Vec.Vector := Vec.Empty_Vector (2);
+      Plain      : Vec.Vector := Vec.Empty_Vector (1);
+      Errs_Agg   : Val.Aggregate_Result := Val.Create_Aggregate;
+   begin
+      Root.Enable_Shortcuts (R);
+      SC.Append (Exp, "status");
+      SC.Add (P, Accented, Exp, Add_R);
+      Assert (SC.Is_Success (Add_R), "the static entry is added");
+      Register_Shortcut (R, P'Unchecked_Access, Reg_Result);
+      Assert (SC.Is_Success (Reg_Result), "provider must register");
+
+      Vec.Append (Argv, Accented);
+      Vec.Append (Argv, "-x");
+      Vec.Append (Plain, "other");
+
+      declare
+         Binding : constant Root.Shortcut_Binding := Bind_Expansion (R, Argv, Errs_Agg);
+      begin
+         Assert (Root.Expanded_Of (Binding), "the accented token expands");
+         Assert (Root.Original_Token_Of (Binding) = Accented, "the original token keeps its octets");
+         Assert (Root.Provider_Name_Of (Binding) = Accented, "the provider name keeps its octets");
+         Assert (Natural (Vec.Length (Root.Arguments_Of (Binding))) = 2, "expansion(1) + trailing(1)");
+      end;
+
+      declare
+         Binding : constant Root.Shortcut_Binding := Bind_Expansion (R, Plain, Errs_Agg);
+      begin
+         Assert (not Root.Expanded_Of (Binding), "an unknown token does not expand");
+         Assert (Root.Original_Token_Of (Binding) = "", "no original token without expansion");
+         Assert (Root.Provider_Name_Of (Binding) = "", "no provider name without expansion");
+         Assert (CO.Is_Ok (Root.Outcome_Of (Binding)), "the outcome is Ok");
+         Assert (Vec.Element (Root.Arguments_Of (Binding), 1) = "other", "the argv is copied");
+      end;
+   end Test_Bind_Shortcuts_Binding_Readers;
+
    procedure Test_Bind_Shortcuts_Truncated_Failure_Keeps_Winner (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.23
       pragma Unreferenced (T);
@@ -1014,9 +1056,6 @@ package body Aclida_Shortcuts_Tests is
       Toks_OK    : SC.Token_Vector := SC.Empty_Tokens;
       Argv       : Vec.Vector := Vec.Empty_Vector (2);
       Errs_Agg   : Val.Aggregate_Result := Val.Create_Aggregate (Max_Errors => 1);
-      Expanded   : Boolean := False;
-      Orig       : String_Type := Empty_String;
-      Prov       : String_Type := Empty_String;
    begin
       Fp_Failed_Provider_Consults := 0;
       Fp_Success_Provider_Consults := 0;
@@ -1058,10 +1097,11 @@ package body Aclida_Shortcuts_Tests is
          Register_Shortcut (R, P_OK'Unchecked_Access, Reg_Result);
 
          declare
-            Result : constant Vec.Vector := Bind_Expansion (R, Argv, Errs_Agg, Expanded, Orig, Prov);
+            Binding : constant Root.Shortcut_Binding := Bind_Expansion (R, Argv, Errs_Agg);
+            Result  : constant Vec.Vector := Root.Arguments_Of (Binding);
          begin
-            Assert (Expanded, "expansion applied via the winning provider");
-            Assert (Prov = +"ok", "the winning provider is retained after the cut");
+            Assert (Root.Expanded_Of (Binding), "expansion applied via the winning provider");
+            Assert (Root.Provider_Name_Of (Binding) = "ok", "the winning provider is retained after the cut");
             Assert (Vec.Element (Result, 1) = "good", "expansion must come from the winning provider");
             Assert (Fp_Success_Provider_Consults = 1, "the winner is consulted after the failures");
             Assert (Val.Error_Count (Errs_Agg) = 1, "the first failure fills the single place");
@@ -1504,6 +1544,7 @@ package body Aclida_Shortcuts_Tests is
         (Caller.Create
            ("Test_Bind_Shortcuts_Truncated_Failure_Keeps_Winner",
             Test_Bind_Shortcuts_Truncated_Failure_Keeps_Winner'Access));
+      S.Add_Test (Caller.Create ("Test_Bind_Shortcuts_Binding_Readers", Test_Bind_Shortcuts_Binding_Readers'Access));
 
       --  Collision walk (FUNC-SHELL-011-C polish)
       S.Add_Test
