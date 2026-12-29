@@ -19,7 +19,7 @@ package body Aclida.CLI.Validation.Effect_Interface is
    --  Not used by the framework; the neutral default saves application effect
    --  types from implementing it.  The concrete effects still override it for
    --  source compatibility.
-   function Get_Referenced_Arguments (Self : Effect_Interface) return String_Type_Array is
+   function Get_Referenced_Arguments (Self : Effect_Interface) return Text_Array is
       pragma Unreferenced (Self);
    begin
       return Text_Vectors.Empty_Vector;

@@ -137,8 +137,8 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    end To_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : Must_Have_Effect) return String_Type_Array is
-      Result : String_Type_Array;
+   function Get_Referenced_Arguments (Self : Must_Have_Effect) return Text_Array is
+      Result : Text_Array;
    begin
       for I in 1 .. Self.Count loop
          Eff_If.Text_Vectors.Append (Result, Args.Get_Long_Name (Self.Arguments (I)));
@@ -198,8 +198,8 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    end To_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : Must_Have_One_Effect) return String_Type_Array is
-      Result : String_Type_Array;
+   function Get_Referenced_Arguments (Self : Must_Have_One_Effect) return Text_Array is
+      Result : Text_Array;
    begin
       for I in 1 .. Self.Count loop
          Eff_If.Text_Vectors.Append (Result, Args.Get_Long_Name (Self.Arguments (I)));
@@ -283,8 +283,8 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    end To_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : Must_Not_Have_Effect) return String_Type_Array is
-      Result : String_Type_Array;
+   function Get_Referenced_Arguments (Self : Must_Not_Have_Effect) return Text_Array is
+      Result : Text_Array;
    begin
       for I in 1 .. Self.Count loop
          Eff_If.Text_Vectors.Append (Result, Args.Get_Long_Name (Self.Arguments (I)));
@@ -336,9 +336,9 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    end To_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : Fail_Effect) return String_Type_Array is
+   function Get_Referenced_Arguments (Self : Fail_Effect) return Text_Array is
       pragma Unreferenced (Self);
-      Empty : String_Type_Array;
+      Empty : Text_Array;
    begin
       return Empty;
    end Get_Referenced_Arguments;
@@ -392,10 +392,10 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    end To_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : And_Effect) return String_Type_Array is
-      use type Eff_If.String_Type_Array;
-      Left_Args  : constant String_Type_Array := Self.Left.Get_Referenced_Arguments;
-      Right_Args : constant String_Type_Array := Self.Right.Get_Referenced_Arguments;
+   function Get_Referenced_Arguments (Self : And_Effect) return Text_Array is
+      use type Eff_If.Text_Array;
+      Left_Args  : constant Text_Array := Self.Left.Get_Referenced_Arguments;
+      Right_Args : constant Text_Array := Self.Right.Get_Referenced_Arguments;
    begin
       --  Combine both arrays
       return Left_Args & Right_Args;
@@ -490,10 +490,10 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    end To_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : Or_Effect) return String_Type_Array is
-      use type Eff_If.String_Type_Array;
-      Left_Args  : constant String_Type_Array := Self.Left.Get_Referenced_Arguments;
-      Right_Args : constant String_Type_Array := Self.Right.Get_Referenced_Arguments;
+   function Get_Referenced_Arguments (Self : Or_Effect) return Text_Array is
+      use type Eff_If.Text_Array;
+      Left_Args  : constant Text_Array := Self.Left.Get_Referenced_Arguments;
+      Right_Args : constant Text_Array := Self.Right.Get_Referenced_Arguments;
    begin
       --  Combine both arrays
       return Left_Args & Right_Args;
@@ -663,8 +663,8 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    end To_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : Must_Have_Exactly_One_Effect) return String_Type_Array is
-      Result : String_Type_Array;
+   function Get_Referenced_Arguments (Self : Must_Have_Exactly_One_Effect) return Text_Array is
+      Result : Text_Array;
    begin
       for I in 1 .. Self.Count loop
          Eff_If.Text_Vectors.Append (Result, Args.Get_Long_Name (Self.Arguments (I)));

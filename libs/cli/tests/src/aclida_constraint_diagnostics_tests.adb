@@ -1475,7 +1475,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Beta  : constant Args.Flag_Access := Switch ("beta");
       Eff   : constant Effects.Effect_Interface_Ref :=
         Effects.Must_Have_Exactly_One ([Args.To_Argument_Access (Alpha), Args.To_Argument_Access (Beta)]);
-      Refs  : constant Eff_If.String_Type_Array := Eff_If.Get_Referenced_Arguments (Eff.all);
+      Refs  : constant Eff_If.Text_Array := Eff_If.Get_Referenced_Arguments (Eff.all);
       Text  : constant String := Eff_If.To_String (Eff.all);
    begin
       Assert (Natural (Eff_If.Text_Vectors.Length (Refs)) = 2, "the effect references its two arguments");

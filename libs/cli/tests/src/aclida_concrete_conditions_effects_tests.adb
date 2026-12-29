@@ -632,10 +632,10 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Must_Have_One_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have_One (Required);
       Must_Not_Have_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Required);
       Fail_Eff          : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
-      Refs1             : constant Eff_If.String_Type_Array := Must_Have_Eff.Get_Referenced_Arguments;
-      Refs2             : constant Eff_If.String_Type_Array := Must_Have_One_Eff.Get_Referenced_Arguments;
-      Refs3             : constant Eff_If.String_Type_Array := Must_Not_Have_Eff.Get_Referenced_Arguments;
-      Refs4             : constant Eff_If.String_Type_Array := Fail_Eff.Get_Referenced_Arguments;
+      Refs1             : constant Eff_If.Text_Array := Must_Have_Eff.Get_Referenced_Arguments;
+      Refs2             : constant Eff_If.Text_Array := Must_Have_One_Eff.Get_Referenced_Arguments;
+      Refs3             : constant Eff_If.Text_Array := Must_Not_Have_Eff.Get_Referenced_Arguments;
+      Refs4             : constant Eff_If.Text_Array := Fail_Eff.Get_Referenced_Arguments;
    begin
       Assert (Eff_If.Text_Vectors.Length (Refs1) = 2, "Must have should reference 2 arguments");
       Assert (Eff_If.Text_Vectors.Length (Refs2) = 2, "Must have one should reference 2 arguments");
@@ -774,7 +774,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Left    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
       And_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Make_And_Effect (Left, Right);
-      Refs    : constant Eff_If.String_Type_Array := And_Eff.Get_Referenced_Arguments;
+      Refs    : constant Eff_If.Text_Array := And_Eff.Get_Referenced_Arguments;
    begin
       Assert (Eff_If.Text_Vectors.Length (Refs) = 2, "AND effect should reference both arguments");
    end Test_And_Effect_Get_Refs;
@@ -900,7 +900,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Left   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
       Or_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Make_Or_Effect (Left, Right);
-      Refs   : constant Eff_If.String_Type_Array := Or_Eff.Get_Referenced_Arguments;
+      Refs   : constant Eff_If.Text_Array := Or_Eff.Get_Referenced_Arguments;
    begin
       Assert (Eff_If.Text_Vectors.Length (Refs) = 2, "OR effect should reference both arguments");
    end Test_Or_Effect_Get_Refs;
@@ -1023,7 +1023,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Accent_Arg : constant Args.Argument_Access :=
         Args.Argument_Access (Args.New_Flag (Long_Name => "caf" & Accent, Description => "accent"));
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have ([Accent_Arg, Verbose_Arg]);
-      Refs       : constant Eff_If.String_Type_Array := Effect.Get_Referenced_Arguments;
+      Refs       : constant Eff_If.Text_Array := Effect.Get_Referenced_Arguments;
    begin
       Assert (Eff_If.Text_Vectors.Length (Refs) = 2, "two labels for two arguments");
       Assert (Eff_If.Text_Vectors.Element (Refs, 1) = "caf" & Accent, "the first label is the accented argument");

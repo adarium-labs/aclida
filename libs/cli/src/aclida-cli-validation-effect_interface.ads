@@ -56,7 +56,7 @@ package Aclida.CLI.Validation.Effect_Interface is
      Ada.Containers.Indefinite_Vectors (Index_Type => Positive, Element_Type => Aclida.UTF_8.UTF_8_String);
 
    --  The ordered UTF-8 texts, in order of appearance (no capacity).
-   subtype String_Type_Array is Text_Vectors.Vector;
+   subtype Text_Array is Text_Vectors.Vector;
 
    ---------------------------------------------------------------------------
    --  Evaluation Context Functions
@@ -156,7 +156,7 @@ package Aclida.CLI.Validation.Effect_Interface is
    --
    --  @param Self The effect instance
    --  @return Array of argument names, empty by default
-   function Get_Referenced_Arguments (Self : Effect_Interface) return String_Type_Array;
+   function Get_Referenced_Arguments (Self : Effect_Interface) return Text_Array;
 
    --  Add to Into the arguments that make this effect fail: the required
    --  arguments that are absent, the forbidden arguments that are present

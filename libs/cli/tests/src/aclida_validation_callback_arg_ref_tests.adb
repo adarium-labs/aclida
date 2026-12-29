@@ -385,9 +385,9 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       Must_Have_Ef : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Required);
       Must_One_Ef  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have_One (Required);
       Must_Not_Ef  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Required);
-      Refs1        : constant Eff_If.String_Type_Array := Must_Have_Ef.Get_Referenced_Arguments;
-      Refs2        : constant Eff_If.String_Type_Array := Must_One_Ef.Get_Referenced_Arguments;
-      Refs3        : constant Eff_If.String_Type_Array := Must_Not_Ef.Get_Referenced_Arguments;
+      Refs1        : constant Eff_If.Text_Array := Must_Have_Ef.Get_Referenced_Arguments;
+      Refs2        : constant Eff_If.Text_Array := Must_One_Ef.Get_Referenced_Arguments;
+      Refs3        : constant Eff_If.Text_Array := Must_Not_Ef.Get_Referenced_Arguments;
    begin
       Assert (Eff_If.Text_Vectors.Length (Refs1) = 2, "Must_Have Get_Referenced_Arguments should return 2 labels");
       Assert (Eff_If.Text_Vectors.Length (Refs2) = 2, "Must_Have_One Get_Referenced_Arguments should return 2 labels");
@@ -435,7 +435,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       --  Effect constructors accept Argument_Access_Array (field renamed from
-      --  `Arguments : String_Type_Array` to `Arguments : Argument_Access_Array`).
+      --  `Arguments : Text_Array` to `Arguments : Argument_Access_Array`).
       --  Observable: constructors compile and evaluate correctly.
       pragma Unreferenced (T);
       Arr    : constant Eff.Argument_Access_Array := [Present_Arg];

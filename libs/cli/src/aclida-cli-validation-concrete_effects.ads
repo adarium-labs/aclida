@@ -43,7 +43,7 @@ package Aclida.CLI.Validation.Concrete_Effects is
    --  Make access-type equality directly visible for the null guards below.
    use type Effect_Interface_Ref;
 
-   subtype String_Type_Array is Eff_If.String_Type_Array;
+   subtype Text_Array is Eff_If.Text_Array;
    subtype Validation_Result is Aclida.CLI.Validation.Validation_Result;
    subtype Argument_Access is Args.Argument_Access;
 
@@ -189,7 +189,7 @@ private
    function To_String (Self : Must_Have_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : Must_Have_Effect) return String_Type_Array;
+   function Get_Referenced_Arguments (Self : Must_Have_Effect) return Text_Array;
 
    overriding
    procedure Describe (Self : Must_Have_Effect; Into : in out Aclida.CLI.Validation.Effect_Interface.Description);
@@ -217,7 +217,7 @@ private
    function To_String (Self : Must_Have_One_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : Must_Have_One_Effect) return String_Type_Array;
+   function Get_Referenced_Arguments (Self : Must_Have_One_Effect) return Text_Array;
 
    overriding
    procedure Describe (Self : Must_Have_One_Effect; Into : in out Aclida.CLI.Validation.Effect_Interface.Description);
@@ -244,7 +244,7 @@ private
    function To_String (Self : Must_Have_Exactly_One_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : Must_Have_Exactly_One_Effect) return String_Type_Array;
+   function Get_Referenced_Arguments (Self : Must_Have_Exactly_One_Effect) return Text_Array;
 
    overriding
    procedure Describe
@@ -275,7 +275,7 @@ private
    function To_String (Self : Must_Not_Have_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : Must_Not_Have_Effect) return String_Type_Array;
+   function Get_Referenced_Arguments (Self : Must_Not_Have_Effect) return Text_Array;
 
    overriding
    procedure Describe (Self : Must_Not_Have_Effect; Into : in out Aclida.CLI.Validation.Effect_Interface.Description);
@@ -301,7 +301,7 @@ private
    function To_String (Self : Fail_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : Fail_Effect) return String_Type_Array;
+   function Get_Referenced_Arguments (Self : Fail_Effect) return Text_Array;
 
    overriding
    procedure Describe (Self : Fail_Effect; Into : in out Aclida.CLI.Validation.Effect_Interface.Description);
@@ -322,7 +322,7 @@ private
    function To_String (Self : And_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : And_Effect) return String_Type_Array;
+   function Get_Referenced_Arguments (Self : And_Effect) return Text_Array;
 
    overriding
    procedure Describe (Self : And_Effect; Into : in out Aclida.CLI.Validation.Effect_Interface.Description);
@@ -349,7 +349,7 @@ private
    function To_String (Self : Or_Effect) return Aclida.UTF_8.UTF_8_String;
 
    overriding
-   function Get_Referenced_Arguments (Self : Or_Effect) return String_Type_Array;
+   function Get_Referenced_Arguments (Self : Or_Effect) return Text_Array;
 
    overriding
    procedure Describe (Self : Or_Effect; Into : in out Aclida.CLI.Validation.Effect_Interface.Description);
