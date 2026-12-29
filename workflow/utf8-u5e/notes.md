@@ -807,3 +807,8 @@ Après R-CAP : run VPS complet ; puis Z (closing). Bind_Shortcuts (A-U5e-18) : c
   par Aclida.UTF_8 / libs/common → retiré. Renommage d'identifiants PUBLICS hérités (String_Type_Array…) = API →
   question humaine GROUPÉE via le parent. Irréductible avant U7 → justification au rapport. Inventaire ajouté à
   l'agent b599b236 (section ANYSTRINGS).
+- Bind_Shortcuts r1 Terra 6.1 high e447be43 (archivé) : SHIPS (4 commits lus un à un). P2 (non bloquants, règle 21,
+  à joindre au packet R-CAP-A) : U5E-01 aclida_shortcuts_tests.adb:1001 Test_Bind_Shortcuts_Binding_Readers taggé
+  llr_20_shell.58 (fournisseur qui lève) alors qu'il teste une expansion réussie → retag vers l'exigence des lecteurs
+  ou none ; U5E-02 :1010 jeton et nom de fournisseur avec la même constante Accented → deux textes non-ASCII distincts.
+  BS : SHIPS, VPS au run complet.
