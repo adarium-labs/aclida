@@ -1400,11 +1400,24 @@ package body Aclida.CLI.Commands.Root_Command is
    is (Root.Custom_Args.Count - Root.Custom_Args.User_Count)
    with Pre => Root.Custom_Args.Count >= Root.Custom_Args.User_Count;
 
+   --  The room the built-in installers rely on (KI-051, sub-lot BI).  The admission preconditions of the
+   --  application-facing operations keep Count + Remaining_Builtin_Reserve <= Max true: they admit an addition
+   --  only while Count + Reserve < Max.  Run_Core installs a built-in only while its flag is False, so each
+   --  installation uses one place of the count and one of the reserve.  Hence each installer's Add_Subcommand
+   --  and Attach_Handler find a free place.
+   function Has_Builtin_Room (Root : Root_Command_Access) return Boolean
+   is (Command_Count (Root) + Remaining_Builtin_Reserve (Root) <= Cmd.Max_Commands
+       and then Subcommand_Count (Root) + Remaining_Builtin_Reserve (Root) <= Cmd.Max_Subcommands
+       and then Handler_Count (Root) + Remaining_Builtin_Reserve (Root) <= Exec.Max_Handlers);
+
    --  Claims the three completion slots, once per root (llr_8_parse.43).
    --  Declared here, before Run, which calls it; the body is below.
    procedure Add_Builtin_Completion_Subcommand (Root : Root_Command_Access)
    with
-     Pre  => not Root.Builtins.Completion_Installed and then Built_In_Slots (Root) + 3 <= BUILTIN_DECLARATIONS,
+     Pre  =>
+       not Root.Builtins.Completion_Installed
+       and then Built_In_Slots (Root) + 3 <= BUILTIN_DECLARATIONS
+       and then Has_Builtin_Room (Root),
      Post => Root.Builtins.Completion_Installed;
 
    --  The built-in handlers run only inside Run, after Run_Core has set
@@ -1797,6 +1810,24 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return Cmd.Command_Count (Root.Registry);
    end Command_Count;
+
+   --  One place of each counter per built-in command, completion and __complete together (their installer
+   --  attaches both before it sets the flag).  A flag turns True after the installer ran, so a built-in is
+   --  counted until its last registration is done (KI-051, sub-lot BI).
+   function Remaining_Builtin_Reserve (Root : Root_Command_Access) return Natural
+   is (Boolean'Pos (not Root.Builtins.Help_Installed)
+       + Boolean'Pos (not Root.Builtins.Version_Installed)
+       + 2 * Boolean'Pos (not Root.Builtins.Completion_Installed)
+       + Boolean'Pos (not Root.Builtins.Dump_Installed));
+
+   function Has_Shortcut_Command_Capacity (Root : Root_Command_Access) return Boolean
+   is (Root.Builtins.Shortcut_Id /= Cmd.No_Command
+       or else (Command_Count (Root) + Shortcut_Tree_Command_Count + Remaining_Builtin_Reserve (Root)
+                <= Cmd.Max_Commands
+                and then Subcommand_Count (Root) + Shortcut_Tree_Root_Children + Remaining_Builtin_Reserve (Root)
+                         <= Cmd.Max_Subcommands
+                and then Handler_Count (Root) + Shortcut_Tree_Handler_Count + Remaining_Builtin_Reserve (Root)
+                         <= Exec.Max_Handlers));
 
    function Get_Command (Root : Root_Command_Access; Id : Cmd.Command_Id) return Cmd.Command is
    begin
@@ -3435,7 +3466,10 @@ package body Aclida.CLI.Commands.Root_Command is
    --  count within BUILTIN_DECLARATIONS (llr_8_parse.43, KI-048 P7e-15a).
    procedure Add_Builtin_Help_Subcommand (Root : Root_Command_Access)
    with
-     Pre  => not Root.Builtins.Help_Installed and then Built_In_Slots (Root) + 1 <= BUILTIN_DECLARATIONS,
+     Pre  =>
+       not Root.Builtins.Help_Installed
+       and then Built_In_Slots (Root) + 1 <= BUILTIN_DECLARATIONS
+       and then Has_Builtin_Room (Root),
      Post => Root.Builtins.Help_Installed
    is
       Help_Cmd : Cmd.Command := Cmd.Make_Direct_Command ("help", "Display help for a command");

@@ -287,6 +287,63 @@ package Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-CMD-011)
    function Command_Count (Root : Root_Command_Access) return Natural;
 
+   ---------------------------------------------------------------------------
+   --  Built-in reserve (KI-051, sub-lot BI)
+   ---------------------------------------------------------------------------
+
+   --  Run installs at most five built-in commands, every one a direct child of the root with its own handler: help
+   --  and version (only on a root that declares a command of its own), completion and __complete (when the
+   --  completion is enabled, the default), and the hidden __dump-registry.  Each of the three bounded counters
+   --  (commands of the registry, direct children of the root, handlers of the engine) thus grows by at most
+   --  this number during Run.  The application-facing admission preconditions leave these places free, so
+   --  Run always finds room for its built-ins: with the default configuration an application may declare
+   --  250 commands besides the root, 59 direct children of the root and 251 handlers.
+   Builtin_Command_Reserve : constant := 5;
+
+   --  What Register_Builtin_Shortcut_Command installs once per root: the "shortcut" command and its add, remove
+   --  and list subcommands (four commands), one direct child of the root ("shortcut"), and three handlers
+   --  (add, remove, list).
+   Shortcut_Tree_Command_Count : constant := 4;
+   Shortcut_Tree_Root_Children : constant := 1;
+   Shortcut_Tree_Handler_Count : constant := 3;
+
+   --  The places Run has still to take in each of the three counters: the number of built-in commands it has
+   --  not installed yet, at most Builtin_Command_Reserve.  The reserve is consumed as the built-ins are
+   --  installed (completion and __complete count together), so it frees up as Run installs them.  A built-in
+   --  Run never installs on this root (help and version on a root with no command of its own, completion when
+   --  disabled) keeps its place reserved.
+   function Remaining_Builtin_Reserve (Root : Root_Command_Access) return Natural
+   with Pre => Root /= null, Post => Remaining_Builtin_Reserve'Result <= Builtin_Command_Reserve;
+
+   --  True when Register_Builtin_Shortcut_Command can install its tree on Root, after the places reserved for
+   --  Run: the tree is already installed (a new call only replaces the provider), or the registry, the direct
+   --  children of the root and the handlers hold room for the four commands, the one child and the three
+   --  handlers on top of Remaining_Builtin_Reserve.
+   function Has_Shortcut_Command_Capacity (Root : Root_Command_Access) return Boolean
+   with Pre => Root /= null;
+
+   --  Compile-time check of the configuration: the built-ins need at least these minima (the help definition
+   --  and --install of completion take two option definitions of a command; completion declares five examples).
+   pragma
+     Compile_Time_Error
+       (Aclida.CLI.Command.Max_Commands < Builtin_Command_Reserve + Shortcut_Tree_Command_Count + 1,
+        "Max_Commands must be at least Builtin_Command_Reserve + Shortcut_Tree_Command_Count + 1");
+   pragma
+     Compile_Time_Error
+       (Aclida.CLI.Command.Max_Subcommands < Builtin_Command_Reserve + Shortcut_Tree_Root_Children + 1,
+        "Max_Subcommands must be at least Builtin_Command_Reserve + Shortcut_Tree_Root_Children + 1");
+   pragma
+     Compile_Time_Error
+       (Aclida.CLI.Execution.Max_Handlers < Builtin_Command_Reserve + Shortcut_Tree_Handler_Count + 1,
+        "Max_Handlers must be at least Builtin_Command_Reserve + Shortcut_Tree_Handler_Count + 1");
+   pragma
+     Compile_Time_Error
+       (Aclida.CLI.Help.Max_Examples < 5, "Max_Examples must be at least 5 (the completion built-in declares five)");
+   pragma
+     Compile_Time_Error
+       (Aclida.CLI.Parsing.Parser.Max_Options < 2,
+        "Max_Options must be at least 2 (the help definition and --install of completion)");
+
    --  Get one command of the root's registry by its Id.  Id must name a
    --  command of the registry (Natural (Id) <= Command_Count (Root)), the
    --  same precondition as Aclida.CLI.Command.Get_Command.  Only the one
@@ -567,13 +624,16 @@ package Aclida.CLI.Commands.Root_Command is
    --  Applications must call this explicitly — no auto-registration.
    --  @relation(FUNC-SHELL-011-F)
    procedure Register_Builtin_Shortcut_Command
-     (Self : in out Root_Command; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access);
+     (Self : in out Root_Command; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
+   with Pre => Has_Shortcut_Command_Capacity (Self'Unchecked_Access);
 
-   --  Access-based overload of Register_Builtin_Shortcut_Command.
+   --  Access-based overload of Register_Builtin_Shortcut_Command.  The tree needs room besides the places
+   --  reserved for Run (Has_Shortcut_Command_Capacity); a new call on a root that already holds the tree only
+   --  replaces the provider.
    --  @relation(FUNC-SHELL-011-F)
    procedure Register_Builtin_Shortcut_Command
      (Root : Root_Command_Access; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
-   with Pre => Root /= null;
+   with Pre => Root /= null and then Has_Shortcut_Command_Capacity (Root);
 
    --  What Bind_Shortcuts returns: the argv and what the expansion recorded.
    type Shortcut_Binding (Capacity : Aclida.Containers.String_Vectors.Capacity_Range) is private;
@@ -1249,15 +1309,18 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Add a subcommand to the root command.
    --  The subcommand will automatically receive a help flag.
-   --  The registry must hold fewer than Aclida.CLI.Command.Max_Commands commands, and the root fewer than
-   --  Aclida.CLI.Command.Max_Subcommands subcommands.  The same capacity rule holds for every overload below,
-   --  on the parent of the new command; the overloads with a handler also need a free handler slot.
+   --  The registry must hold fewer than Aclida.CLI.Command.Max_Commands - Remaining_Builtin_Reserve commands, and
+   --  the root fewer than Aclida.CLI.Command.Max_Subcommands - Remaining_Builtin_Reserve subcommands: the
+   --  places Run takes for its built-ins stay free.  The same capacity rule holds for every overload below, on
+   --  the parent of the new command (the reserve applies to the direct children of the root only); the
+   --  overloads with a handler also need a free handler slot beyond the reserve
+   --  (Handler_Count < Aclida.CLI.Execution.Max_Handlers - Remaining_Builtin_Reserve).
    procedure Add_Subcommand (Root : Root_Command_Access; Cmd : in out Aclida.CLI.Command.Command)
    with
      Pre  =>
        Root /= null
-       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
-       and then Subcommand_Count (Root) < Aclida.CLI.Command.Max_Subcommands,
+       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands - Remaining_Builtin_Reserve (Root)
+       and then Subcommand_Count (Root) < Aclida.CLI.Command.Max_Subcommands - Remaining_Builtin_Reserve (Root),
      Post =>
        --  Both counts grow by one (one relation: a use of 'Old after "and then" is not allowed).
        Boolean'Pos (Command_Count (Root) = Command_Count (Root)'Old + 1)
@@ -1282,10 +1345,11 @@ package Aclida.CLI.Commands.Root_Command is
    with
      Pre  =>
        Root /= null
-       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
-       and then Subcommand_Count (Root) < Aclida.CLI.Command.Max_Subcommands
+       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands - Remaining_Builtin_Reserve (Root)
+       and then Subcommand_Count (Root) < Aclida.CLI.Command.Max_Subcommands - Remaining_Builtin_Reserve (Root)
        and then (Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd))  --  @relation(REQ-TOPIC-003)
-       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers),
+       and then (Handler = null
+                 or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers - Remaining_Builtin_Reserve (Root)),
      Post =>
        Boolean'Pos (Command_Count (Root) = Command_Count (Root)'Old + 1)
        + Boolean'Pos (Subcommand_Count (Root) = Subcommand_Count (Root)'Old + 1)
@@ -1310,10 +1374,11 @@ package Aclida.CLI.Commands.Root_Command is
    with
      Pre  =>
        Root /= null
-       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
-       and then Subcommand_Count (Root) < Aclida.CLI.Command.Max_Subcommands
+       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands - Remaining_Builtin_Reserve (Root)
+       and then Subcommand_Count (Root) < Aclida.CLI.Command.Max_Subcommands - Remaining_Builtin_Reserve (Root)
        and then (Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd))  --  @relation(REQ-TOPIC-003)
-       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers),
+       and then (Handler = null
+                 or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers - Remaining_Builtin_Reserve (Root)),
      Post =>
        Boolean'Pos (Command_Count (Root) = Command_Count (Root)'Old + 1)
        + Boolean'Pos (Subcommand_Count (Root) = Subcommand_Count (Root)'Old + 1)
@@ -1345,10 +1410,13 @@ package Aclida.CLI.Commands.Root_Command is
      Pre  =>
        Root /= null
        and then Is_Registered_Command (Root, Parent_Id)
-       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
-       and then Subcommand_Count (Root, Parent_Id) < Aclida.CLI.Command.Max_Subcommands
+       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands - Remaining_Builtin_Reserve (Root)
+       and then Subcommand_Count (Root, Parent_Id)
+                < Aclida.CLI.Command.Max_Subcommands
+                  - (if Parent_Id = Get_Command_Id (Root) then Remaining_Builtin_Reserve (Root) else 0)
        and then (Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd))  --  @relation(REQ-TOPIC-003)
-       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers),
+       and then (Handler = null
+                 or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers - Remaining_Builtin_Reserve (Root)),
      Post =>
        Boolean'Pos (Command_Count (Root) = Command_Count (Root)'Old + 1)
        + Boolean'Pos (Subcommand_Count (Root, Parent_Id) = Subcommand_Count (Root, Parent_Id)'Old + 1)
@@ -1381,10 +1449,13 @@ package Aclida.CLI.Commands.Root_Command is
      Pre  =>
        Root /= null
        and then Is_Registered_Command (Root, Parent_Id)
-       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands
-       and then Subcommand_Count (Root, Parent_Id) < Aclida.CLI.Command.Max_Subcommands
+       and then Command_Count (Root) < Aclida.CLI.Command.Max_Commands - Remaining_Builtin_Reserve (Root)
+       and then Subcommand_Count (Root, Parent_Id)
+                < Aclida.CLI.Command.Max_Subcommands
+                  - (if Parent_Id = Get_Command_Id (Root) then Remaining_Builtin_Reserve (Root) else 0)
        and then (Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd))  --  @relation(REQ-TOPIC-003)
-       and then (Handler = null or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers),
+       and then (Handler = null
+                 or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers - Remaining_Builtin_Reserve (Root)),
      Post =>
        Boolean'Pos (Command_Count (Root) = Command_Count (Root)'Old + 1)
        + Boolean'Pos (Subcommand_Count (Root, Parent_Id) = Subcommand_Count (Root, Parent_Id)'Old + 1)
@@ -1410,14 +1481,15 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Attach a handler to the root command itself (it replaces the one already attached).  A first handler
-   --  needs a free slot: Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers.
+   --  needs a free slot beyond the reserve:
+   --  Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers - Remaining_Builtin_Reserve (Root).
    procedure Set_Handler (Root : Root_Command_Access; Handler : Aclida.CLI.Execution.Handler_Procedure)
    with
      Pre  =>
        Root /= null
        and then Handler /= null
        and then (Handler_Count (Root, Get_Command_Id (Root)) = 1
-                 or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers),
+                 or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers - Remaining_Builtin_Reserve (Root)),
      Post =>
        Handler_Count (Root) = Handler_Count (Root)'Old + (1 - Handler_Count (Root, Get_Command_Id (Root))'Old)
        and then Handler_Count (Root, Get_Command_Id (Root)) = 1;
@@ -1428,7 +1500,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  handler: the precondition below asserts REQ-TOPIC-003, covering the
    --  post-registration mutation path so no executable topic can exist
    --  through any public API.  A handler already attached to Command_Id is replaced; a first handler needs a
-   --  free slot (Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers).
+   --  free slot beyond the reserve
+   --  (Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers - Remaining_Builtin_Reserve (Root)).
    procedure Set_Handler
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
@@ -1437,7 +1510,8 @@ package Aclida.CLI.Commands.Root_Command is
      Pre  =>
        Root /= null
        and then Handler /= null
-       and then (Handler_Count (Root, Command_Id) = 1 or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers)
+       and then (Handler_Count (Root, Command_Id) = 1
+                 or else Handler_Count (Root) < Aclida.CLI.Execution.Max_Handlers - Remaining_Builtin_Reserve (Root))
        and then not Is_Topic_Command (Root, Command_Id),  --  @relation(REQ-TOPIC-003)
      Post =>
        Handler_Count (Root) = Handler_Count (Root)'Old + (1 - Handler_Count (Root, Command_Id)'Old)
@@ -2963,8 +3037,13 @@ private
    --  Built-in Handlers
    ---------------------------------------------------------------------------
 
+   --  The room the built-in installers rely on: each of the three counters still holds the places Run has not
+   --  taken yet (Count + Remaining_Builtin_Reserve <= Max).  See the body.
+   function Has_Builtin_Room (Root : Root_Command_Access) return Boolean;
+
    --  Add built-in version subcommand to root
-   procedure Add_Builtin_Version_Subcommand (Root : Root_Command_Access);
+   procedure Add_Builtin_Version_Subcommand (Root : Root_Command_Access)
+   with Pre => not Root.Builtins.Version_Installed and then Has_Builtin_Room (Root);
 
    --  Add built-in '__dump-registry' hidden subcommand to root.
    --  Registers a hidden dev surface that emits the complete Command IR as
@@ -2977,6 +3056,7 @@ private
    --  Run (not gated by Completion_Enabled).  The dispatch handler is
    --  body-internal, like Handle_Complete.
    --  @relation(REQ-IRJSON-008)
-   procedure Add_Builtin_Dump_Subcommand (Root : Root_Command_Access);
+   procedure Add_Builtin_Dump_Subcommand (Root : Root_Command_Access)
+   with Pre => not Root.Builtins.Dump_Installed and then Has_Builtin_Room (Root);
 
 end Aclida.CLI.Commands.Root_Command;
