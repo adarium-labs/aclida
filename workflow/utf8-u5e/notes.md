@@ -883,3 +883,8 @@ du lecteur de présence), (b) String_Type_Array public (renommer ou garder) — 
   Doc_Fact_Count (…, Kind) expose Serialization.Doc_Fact_Kind (type existant, `with` public). Retirés : Author_Vectors,
   Same_Text, Metadata_Vectors, Same_Entry. Tests capacité `none` ; clauses LLR proposées (llr_21 dump, llr_14_doc_facts,
   llr_1_cmd) → consensus Codex en fin de R-CAP (règle 28).
+- R-CAP-A r1 Terra 6.1 high a89acdc9 (archivé) : SHIPS (lecture partielle avouée ; tranches non lues = adb:31 `with`,
+  adb:1704 commentaire, vérifiées par moi : triviales). P2 → packet R-CAP-B : U5E-1 tests de refus (doc_facts_tests:369
+  et auteurs/métadonnées/priorités) n'établissent pas que l'Assertion_Error vient de la Pre → vérifier avant l'appel que
+  la condition de capacité est fausse et après le refus que le compte est inchangé ; U5E-2 (doc_facts_tests:407)
+  remplacement de Set_History à pleine capacité non testé.
