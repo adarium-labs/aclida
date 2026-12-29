@@ -1099,3 +1099,10 @@ Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
   de boucle sur Engine) ; execution.ads Post d'Attach_Handler Handler_Count = 'Old + Boolean'Pos (not Has_Handler'Old)),
   **coverage 0** (root_command.ads résolu), reqs 0, **pot 1** (drift : décalages de références + msgctxt error ; à
   régénérer en fin de lot). Disque VPS 60 %. → réparation de preuve Sonnet (règle 23).
+- Réparation preuve (Sonnet e9043f57, archivé) : NEW réels = command.ads:323:17 (Post Subcommand_Count <= Max, e35f5050)
+  et :380:08 (Post compte d'Add_Exit_Code), execution.adb:95 (Pre), execution.ads:171 (Post Attach_Handler).
+  9ca6801e (Predicate Length <= Max_Subcommands sur le sous-type privé Subcommand_Store), 7cf2563c (Add_Exit_Code : boucle
+  de recherche seule + invariant, mutation après), 2fcc9d62 (Attach_Handler idem ; Has_Handler PUBLIQUE devient fonction
+  expression — contrat visible plus précis, même sémantique), 6cf1c0eb (api-i18n.md boucle Param). --mode=check 0,
+  build 0, test 0 00:42 (cli 3463), spark-mode 0. Risques : prédicat → obligations dans Update_Command/Initialize_Root ;
+  commentaire du prédicat trompeur (à corriger). VPS prove + prove-diff ×3 + coverage lancé ; revue Terra en parallèle.
