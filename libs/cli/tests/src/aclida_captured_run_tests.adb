@@ -3215,6 +3215,106 @@ package body Aclida_Captured_Run_Tests is
       end loop;
    end Test_Env_Conversion_Failure_Malformed_Value;
 
+   --  An unknown option that holds non-ASCII text is named octet for octet; an ill-formed byte of the token
+   --  is shown as U+FFFD, never as the byte (ADR-0045, U5e R6).
+   procedure Test_Unknown_Option_Non_ASCII_And_Malformed_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.40
+      pragma Unreferenced (T);
+      Accent    : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Malformed : constant String := "a" & Character'Val (16#FF#) & "b";
+      Repaired  : constant String :=
+        "a" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "b";
+   begin
+      for Case_Index in 1 .. 2 loop
+         declare
+            App      : constant Root.Root_Command_Access := New_App;
+            Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+            Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+            Token    : constant String := (if Case_Index = 1 then Accent else Malformed);
+            Code     : Root.Exit_Code;
+         begin
+            Code := Root.Run (App, Occ.Argv ("--" & Token), Out_Sink, Err_Sink);
+            declare
+               Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+               Shown    : constant String := (if Case_Index = 1 then Accent else Repaired);
+            begin
+               Assert (Code = Root.Exit_Usage_Error, "an unknown option exits 2, got" & Code'Image);
+               Assert
+                 (Has (Err_Text, "unknown option '--" & Shown & "'"),
+                  "the unknown option is named, repaired when ill formed; got: " & Err_Text);
+               Assert
+                 (not Has (Err_Text, "" & Character'Val (16#FF#)), "the ill-formed byte is gone; got: " & Err_Text);
+            end;
+         end;
+      end loop;
+   end Test_Unknown_Option_Non_ASCII_And_Malformed_Named;
+
+   --  The did-you-mean line of an unknown command names a non-ASCII command octet for octet.
+   procedure Test_Suggestion_Non_ASCII_Command_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the spelling of a suggested non-ASCII name is not stated by a requirement
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Accent   : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, Accent, Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      pragma Unreferenced (Sub_Id);
+      Code := Root.Run (App, Occ.Argv ("cafe"), Out_Sink, Err_Sink);
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Code = Root.Exit_Usage_Error, "an unknown command exits 2, got" & Code'Image);
+         Assert
+           (Has (Err_Text, "a similar command exists: '" & Accent & "'"),
+            "the suggestion names the command octet for octet; got: " & Err_Text);
+      end;
+   end Test_Suggestion_Non_ASCII_Command_Named;
+
+   --  --version answers before parsing, with a non-ASCII version, octet for octet.
+   procedure Test_Early_Exit_Version_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the early answer of a non-ASCII version is not stated by a requirement
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Version  : constant String := "1." & Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Set_Version (App, Version);
+      Code := Root.Run (App, Occ.Argv ("--version"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+      begin
+         Assert (Code = Root.Exit_Success, "--version exits 0, got" & Code'Image);
+         Assert (Has (Out_Text, " " & Version), "the version is printed octet for octet; got: " & Out_Text);
+      end;
+   end Test_Early_Exit_Version_Non_ASCII;
+
+   --  The hidden __complete lists a non-ASCII command octet for octet.
+   procedure Test_Complete_Lists_Non_ASCII_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the candidates of a non-ASCII command are not stated by a requirement
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Accent   : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, Accent, Occ.Sub_Handler'Access);
+      Argv     : Occ.Native.Vector := Occ.Argv ("__complete --");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      pragma Unreferenced (Sub_Id);
+      Occ.Native.Append (Argv, "caf");
+      Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+      begin
+         Assert (Code = Root.Exit_Success, "__complete exits 0, got" & Code'Image);
+         Assert (Has (Out_Text, Accent), "the candidate is listed octet for octet; got: " & Out_Text);
+      end;
+   end Test_Complete_Lists_Non_ASCII_Command;
+
    --  A raising post-handler hook runs after the handler; the run exits with
    --  exit code 3 and the handler ran exactly once.
    procedure Test_Raising_Post_Hook_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -6017,6 +6117,22 @@ package body Aclida_Captured_Run_Tests is
           AUnit.Format ("FG-5: --help wins over the required and repeated-occurrence checks")));
       Add_Routine
         (T, (Test_Unknown_Option_Goes_To_Stderr'Access, AUnit.Format ("AC3: --bogus on stderr sink, exact text")));
+      Add_Routine
+        (T,
+         (Test_Unknown_Option_Non_ASCII_And_Malformed_Named'Access,
+          AUnit.Format ("An unknown non-ASCII or ill-formed option is named octet for octet or repaired")));
+      Add_Routine
+        (T,
+         (Test_Suggestion_Non_ASCII_Command_Named'Access,
+          AUnit.Format ("The suggestion of a non-ASCII command is named octet for octet")));
+      Add_Routine
+        (T,
+         (Test_Early_Exit_Version_Non_ASCII'Access,
+          AUnit.Format ("--version prints a non-ASCII version octet for octet")));
+      Add_Routine
+        (T,
+         (Test_Complete_Lists_Non_ASCII_Command'Access,
+          AUnit.Format ("__complete lists a non-ASCII command octet for octet")));
       Add_Routine
         (T,
          (Test_Injection_Scoped_To_One_Run'Access,
