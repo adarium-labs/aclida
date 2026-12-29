@@ -189,13 +189,13 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Get the root command name
-   function Get_Name (Root : Root_Command_Access) return String_Type;
+   function Get_Name (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String;
 
    --  Get the root command short description
-   function Get_Description (Root : Root_Command_Access) return String_Type;
+   function Get_Description (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String;
 
    --  Get the root command long description (empty if not set) @relation(FUNC-HELP-011)
-   function Get_Long_Description (Root : Root_Command_Access) return String_Type;
+   function Get_Long_Description (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String;
 
    --  Set the root command long description for detailed help output. @relation(FUNC-HELP-011)
    --  The long description is shown when the root command's own help is displayed.
@@ -638,7 +638,7 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  @param Root The root command
    --  @return The built-in help flag's long name
-   function Builtin_Help_Long_Name (Root : Root_Command_Access) return String_Type
+   function Builtin_Help_Long_Name (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String
    with Pre => Root /= null;
 
    --  Long name of the built-in version flag: same contract as
@@ -646,7 +646,7 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  @param Root The root command
    --  @return The built-in version flag's long name
-   function Builtin_Version_Long_Name (Root : Root_Command_Access) return String_Type
+   function Builtin_Version_Long_Name (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String
    with Pre => Root /= null;
 
    ---------------------------------------------------------------------------
@@ -1355,17 +1355,17 @@ package Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-SHELL-002-B)
    --  @relation(REQ-ENVPREF-001)
    --  @relation(REQ-ENVPREF-002)
-   procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : String_Type);
+   procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : Aclida.UTF_8.UTF_8_String);
 
    --  Return the current application-level environment variable prefix.
    --
-   --  Returns Empty_String when no prefix has been set (automatic name
+   --  Returns "" when no prefix has been set (automatic name
    --  derivation is disabled).
    --
    --  @param Root The root command.
-   --  @return The prefix string, or Empty_String if none.
+   --  @return The prefix string, or "" if none.
    --  @relation(FUNC-SHELL-002-B)
-   function Get_Env_Prefix (Root : Root_Command_Access) return String_Type;
+   function Get_Env_Prefix (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String;
 
    --  Set whether help output includes a generated environment-variable section.
    --  When enabled, root help renders an "Environment variables:" section
@@ -1935,7 +1935,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root_Cmd The root command (provides registry for name lookup)
    --  @param Path The command path to convert
    --  @return Space-separated command names
-   function Get_Path_String (Root_Cmd : Root_Command_Access; Path : Aclida.CLI.Command.Command_Path) return String_Type;
+   function Get_Path_String
+     (Root_Cmd : Root_Command_Access; Path : Aclida.CLI.Command.Command_Path) return Aclida.UTF_8.UTF_8_String;
 
    --  Get the full command path from a context as a string.
    --  Convenience wrapper around Get_Path_String.
@@ -1944,7 +1945,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Context The execution context containing the path
    --  @return Space-separated command names
    function Get_Path_String
-     (Root_Cmd : Root_Command_Access; Context : Aclida.CLI.Context.Execution_Context) return String_Type;
+     (Root_Cmd : Root_Command_Access; Context : Aclida.CLI.Context.Execution_Context) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Help Generation  @relation(FUNC-HELP-001)
@@ -1956,14 +1957,15 @@ package Aclida.CLI.Commands.Root_Command is
    --  the Auto/Forced configuration in Aclida.Defaults.Terminal_Width.
    --  @relation(FUNC-HELP-001)
    function Generate_Help
-     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type;
+     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width)
+      return Aclida.UTF_8.UTF_8_String;
 
    --  Generate help text for a specific command.
    --  @relation(FUNC-HELP-001)
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
-      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type;
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.UTF_8.UTF_8_String;
 
    --  Generate help text with full command path (for usage line).
    --  @relation(FUNC-HELP-001)
@@ -1971,7 +1973,7 @@ package Aclida.CLI.Commands.Root_Command is
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Path       : Aclida.CLI.Command.Command_Path;
-      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type;
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Section-Level Customization API (FUNC-HELP-004)
@@ -2040,20 +2042,22 @@ package Aclida.CLI.Commands.Root_Command is
    --  Lower values sort earlier; the uncategorised group is always first.
    --  @relation(FUNC-HELP-009)
    procedure Set_Command_Category_Display_Priority
-     (Root : Root_Command_Access; Category : String_Type; Priority : Integer);
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String; Priority : Integer);
 
    --  Set the display-priority hint for an option/flag category group.
    --  @relation(FUNC-HELP-009)
    procedure Set_Option_Category_Display_Priority
-     (Root : Root_Command_Access; Category : String_Type; Priority : Integer);
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String; Priority : Integer);
 
    --  Return the display-priority for a command category (0 if not set).
    --  @relation(FUNC-HELP-009)
-   function Get_Command_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer;
+   function Get_Command_Category_Display_Priority
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String) return Integer;
 
    --  Return the display-priority for an option/flag category (0 if not set).
    --  @relation(FUNC-HELP-009)
-   function Get_Option_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer;
+   function Get_Option_Category_Display_Priority
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String) return Integer;
 
    ---------------------------------------------------------------------------
    --  Options Formatter Configuration (Pass B — §4.7) @relation(FUNC-HELP-004)
@@ -2078,11 +2082,34 @@ package Aclida.CLI.Commands.Root_Command is
       Placement_New_Line); --  next line, indented to Left_Width
 
    --  One field specification: which field, where it goes, and its separator.
-   type Option_Field_Spec is record
-      Field     : Option_Field;
-      Placement : Field_Placement;
-      Separator : String_Type;   --  emitted before the field
-   end record;
+   --  The separator is text, kept as stored UTF-8 (ADR-0045): clients build a
+   --  specification with Make_Option_Field_Spec and read it with Field_Of,
+   --  Placement_Of and Separator_Of.
+   type Option_Field_Spec is private;
+
+   --  The field of Item.
+   function Field_Of (Item : Option_Field_Spec) return Option_Field
+   with Global => null;
+
+   --  The placement of Item.
+   function Placement_Of (Item : Option_Field_Spec) return Field_Placement
+   with Global => null;
+
+   --  The separator emitted before the field of Item, a copy of its octets.
+   function Separator_Of (Item : Option_Field_Spec) return Aclida.UTF_8.UTF_8_String
+   with Global => null;
+
+   --  The specification of Field, Placement and Separator. Field_Of,
+   --  Placement_Of and Separator_Of return them back.
+   function Make_Option_Field_Spec
+     (Field : Option_Field; Placement : Field_Placement; Separator : Aclida.UTF_8.UTF_8_String)
+      return Option_Field_Spec
+   with
+     Global => null,
+     Post   =>
+       Field_Of (Make_Option_Field_Spec'Result) = Field
+       and then Placement_Of (Make_Option_Field_Spec'Result) = Placement
+       and then Separator_Of (Make_Option_Field_Spec'Result) = Separator;
 
    Max_Option_Field_Specs : constant := 16;
 
@@ -2232,9 +2259,6 @@ private
    --  String Vector for Authors
    ---------------------------------------------------------------------------
 
-   package String_Type_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
-
    --  Equality of the stored texts (octets), for the formal vectors
    --  (as Aclida.CLI.Value_Providers does).
    function Same_Text (Left, Right : Aclida.UTF_8_Storage.Stored_String) return Boolean
@@ -2245,6 +2269,27 @@ private
        (Index_Type   => Positive,
         Element_Type => Aclida.UTF_8_Storage.Stored_String,
         "="          => Same_Text);
+
+   --  Full view of Option_Field_Spec: the separator is stored UTF-8 (ADR-0045).
+   type Option_Field_Spec is record
+      Field     : Option_Field := Option_Field'First;
+      Placement : Field_Placement := Field_Placement'First;
+      Separator : Aclida.UTF_8_Storage.Stored_String;
+   end record;
+
+   function Field_Of (Item : Option_Field_Spec) return Option_Field
+   is (Item.Field);
+
+   function Placement_Of (Item : Option_Field_Spec) return Field_Placement
+   is (Item.Placement);
+
+   function Separator_Of (Item : Option_Field_Spec) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Item.Separator));
+
+   function Make_Option_Field_Spec
+     (Field : Option_Field; Placement : Field_Placement; Separator : Aclida.UTF_8.UTF_8_String)
+      return Option_Field_Spec
+   is ((Field => Field, Placement => Placement, Separator => Aclida.UTF_8_Storage.To_Stored (Separator)));
 
    ---------------------------------------------------------------------------
    --  Typed Rule Vector
@@ -2289,7 +2334,7 @@ private
    --  Category-priority storage (FUNC-HELP-009).
    --  Priority is a lookup attribute on the category, not an ordering of keys.
    type Category_Priority_Entry is record
-      Category : String_Type;
+      Category : Aclida.UTF_8_Storage.Stored_String;
       Priority : Integer := 0;
    end record;
 
@@ -2528,7 +2573,7 @@ private
 
       --  Application-level environment variable prefix (FUNC-SHELL-002-B).
       --  Empty = automatic env name derivation disabled. @relation(FUNC-SHELL-002-B)
-      Env_Prefix : String_Type := Empty_String;
+      Env_Prefix : Aclida.UTF_8_Storage.Stored_String;
 
       --  Epilogue text displayed at bottom of help output
       Epilogue : Aclida.UTF_8_Storage.Stored_String;

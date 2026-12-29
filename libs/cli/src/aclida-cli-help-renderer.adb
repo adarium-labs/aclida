@@ -30,7 +30,6 @@ with Aclida.Style;
 with Aclida.UTF_8.Case_Mapping;
 with Aclida.UTF_8.Simple_Case;
 with Aclida.UTF_8_Storage;
-with Aclida.CLI.String_Type_Text;
 with Termicap.Capabilities;
 
 with Aclida.CLI.Terminal_Seam;
@@ -681,7 +680,7 @@ is
          declare
             Spec : constant Root_RC.Option_Field_Spec := Config.Fields (I);
             Text : constant Aclida.UTF_8.UTF_8_String :=
-              (case Spec.Field is
+              (case Root_RC.Field_Of (Spec) is
                  when Root_RC.Field_Short_Flag        => Aclida.UTF_8_Storage.Value (Left_Parts.Short_Flag),
                  when Root_RC.Field_Long_Flag         => Aclida.UTF_8_Storage.Value (Left_Parts.Long_Flag),
                  when Root_RC.Field_Value_Placeholder => Aclida.UTF_8_Storage.Value (Left_Parts.Value_Placeholder),
@@ -690,17 +689,18 @@ is
                     | Root_RC.Field_Default
                     | Root_RC.Field_Allowed
                     | Root_RC.Field_Env
-                    | Root_RC.Field_Deprecated        => Annotation_For_Field (Def_Entry, Spec.Field, Context));
+                    | Root_RC.Field_Deprecated        =>
+                   Annotation_For_Field (Def_Entry, Root_RC.Field_Of (Spec), Context));
          begin
             if Text'Length > 0 then
-               case Spec.Placement is
+               case Root_RC.Placement_Of (Spec) is
                   when Root_RC.Placement_Left     =>
                      Append_With_Separator
-                       (Result.Left_Text, Aclida.CLI.String_Type_Text.Message_Text_Of (Spec.Separator), Text);
+                       (Result.Left_Text, Root_RC.Separator_Of (Spec), Text);
 
                   when Root_RC.Placement_Right    =>
                      Append_With_Separator
-                       (Result.Right_Text, Aclida.CLI.String_Type_Text.Message_Text_Of (Spec.Separator), Text);
+                       (Result.Right_Text, Root_RC.Separator_Of (Spec), Text);
 
                   when Root_RC.Placement_New_Line =>
                      Result.New_Line_Count := Result.New_Line_Count + 1;

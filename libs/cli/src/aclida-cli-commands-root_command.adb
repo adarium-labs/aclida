@@ -1058,7 +1058,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Emit_Hook_Point_Warning;
 
    function Find_Category_Priority_Index
-     (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Natural
+     (Priorities : Category_Priority_Vectors.Vector; Category : Aclida.UTF_8.UTF_8_String) return Natural
    is
       Count : constant Natural := Natural (Category_Priority_Vectors.Length (Priorities));
    begin
@@ -1067,7 +1067,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Priority_Entry : constant Category_Priority_Entry :=
               Category_Priority_Vectors.Element (Priorities, Category_Priority_Vectors.Extended_Index (I));
          begin
-            if String_Types."=" (Priority_Entry.Category, Category) then
+            if Aclida.UTF_8_Storage.Value (Priority_Entry.Category) = Category then
                return I;
             end if;
          end;
@@ -1076,12 +1076,13 @@ package body Aclida.CLI.Commands.Root_Command is
    end Find_Category_Priority_Index;
 
    procedure Set_Category_Priority
-     (Priorities : in out Category_Priority_Vectors.Vector; Category : String_Type; Priority : Integer)
+     (Priorities : in out Category_Priority_Vectors.Vector; Category : Aclida.UTF_8.UTF_8_String; Priority : Integer)
    is
       Index : constant Natural := Find_Category_Priority_Index (Priorities, Category);
    begin
       if Index = 0 then
-         Category_Priority_Vectors.Append (Priorities, (Category => Category, Priority => Priority));
+         Category_Priority_Vectors.Append
+            (Priorities, (Category => Aclida.UTF_8_Storage.To_Stored (Category), Priority => Priority));
       else
          declare
             Updated : Category_Priority_Entry :=
@@ -1094,7 +1095,8 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Set_Category_Priority;
 
-   function Get_Category_Priority (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Integer
+   function Get_Category_Priority
+     (Priorities : Category_Priority_Vectors.Vector; Category : Aclida.UTF_8.UTF_8_String) return Integer
    is
       Index : constant Natural := Find_Category_Priority_Index (Priorities, Category);
    begin
@@ -1776,22 +1778,22 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Command Property Accessors
    ---------------------------------------------------------------------------
 
-   function Get_Name (Root : Root_Command_Access) return String_Type is
+   function Get_Name (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String is
       Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
-      return To_String_Type (Cmd.Get_Name (Root_Cmd));
+      return Cmd.Get_Name (Root_Cmd);
    end Get_Name;
 
-   function Get_Description (Root : Root_Command_Access) return String_Type is
+   function Get_Description (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String is
       Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
-      return To_String_Type (Cmd.Get_Description (Root_Cmd));
+      return Cmd.Get_Description (Root_Cmd);
    end Get_Description;
 
-   function Get_Long_Description (Root : Root_Command_Access) return String_Type is
+   function Get_Long_Description (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String is
       Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
-      return To_String_Type (Cmd.Get_Long_Description (Root_Cmd));
+      return Cmd.Get_Long_Description (Root_Cmd);
    end Get_Long_Description;
 
    procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : Aclida.UTF_8.UTF_8_String) is
@@ -1920,15 +1922,11 @@ package body Aclida.CLI.Commands.Root_Command is
    function Builtin_Version_Short_Name (Root : Root_Command_Access) return Aclida.CLI.Short_Names.Optional_Short_Name
    is (if Has_Visible_Short_Name (Root, Root.Root_Id, 'V') then Aclida.CLI.Short_Names.No_Short else 'V');
 
-   function Builtin_Help_Long_Name (Root : Root_Command_Access) return String_Type
-   is (if Get_Help_Flag (Root) /= null
-       then To_String_Type (Args.Get_Long_Name (Get_Help_Flag (Root)))
-       else To_String_Type (Builtin_Help_Long));
+   function Builtin_Help_Long_Name (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String
+   is (if Get_Help_Flag (Root) /= null then Args.Get_Long_Name (Get_Help_Flag (Root)) else Builtin_Help_Long);
 
-   function Builtin_Version_Long_Name (Root : Root_Command_Access) return String_Type
-   is (if Get_Version_Flag (Root) /= null
-       then To_String_Type (Args.Get_Long_Name (Get_Version_Flag (Root)))
-       else To_String_Type (Builtin_Version_Long));
+   function Builtin_Version_Long_Name (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String
+   is (if Get_Version_Flag (Root) /= null then Args.Get_Long_Name (Get_Version_Flag (Root)) else Builtin_Version_Long);
 
    ---------------------------------------------------------------------------
    --  Argument, Flag, and Option Management
@@ -3126,7 +3124,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Arg_Count = 0 then
          --  No arguments: show root help
          Term.Emit
-           (Active_Stdout.all, Term.Plain (Aclida.CLI.String_Type_Text.Message_Text_Of (Generate_Help (Current_Root))));
+           (Active_Stdout.all, Term.Plain (Generate_Help (Current_Root)));
       else
          --  Resolve command path from positional arguments
          declare
@@ -3204,7 +3202,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Term.Emit
                  (Active_Stdout.all,
                   Term.Plain
-                    (Aclida.CLI.String_Type_Text.Message_Text_Of (Generate_Help (Current_Root, Current_Id, Path))));
+                    (Generate_Help (Current_Root, Current_Id, Path)));
             end if;
          end;
       end if;
@@ -3215,11 +3213,11 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       declare
          Ver      : constant Aclida.UTF_8.UTF_8_String := Get_Version (Current_Root);
-         App_Name : constant String_Type := Get_Name (Current_Root);
+         App_Name : constant Aclida.UTF_8.UTF_8_String := Get_Name (Current_Root);
       begin
          if Ver'Length > 0 then
             Term.Emit_Line
-              (Active_Stdout.all, Term.Plain (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name) & " " & Ver));
+              (Active_Stdout.all, Term.Plain (App_Name & " " & Ver));
          else
             --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
             Term.Emit_Line
@@ -3228,9 +3226,9 @@ package body Aclida.CLI.Commands.Root_Command is
                  (I18n_Calls.Tr_Template
                     (Msgid   => "{0} (no version set)",
                      Ctxt    => "info",
-                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name))],
+                     Params  => [1 => I18n_Calls.To_Param (App_Name)],
                      Default =>
-                       Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name & To_String_Type (" (no version set)")))));
+                       App_Name & " (no version set)")));
          end if;
       end;
    end Handle_Version;
@@ -3480,7 +3478,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Usage examples, spelled with the program's name (FUNC-HELP-019).
       declare
-         App : constant String_Type := Get_Name (Root);
+         App : constant Aclida.UTF_8.UTF_8_String := Get_Name (Root);
 
          procedure Example (Description : String; Arguments : String) is
          begin
@@ -3488,7 +3486,7 @@ package body Aclida.CLI.Commands.Root_Command is
               (Root,
                Child_Id,
                Aclida.CLI.Help.Make_Example
-                 (Description, Aclida.CLI.String_Type_Text.Message_Text_Of (App) & Arguments));
+                 (Description, App & Arguments));
          end Example;
       begin
          Example ("Show the help of the program", " help");
@@ -3531,8 +3529,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Command Path Utilities
    ---------------------------------------------------------------------------
 
-   function Get_Path_String (Root_Cmd : Root_Command_Access; Path : Cmd.Command_Path) return String_Type is
-      Result   : String_Type := Empty_String;
+   function Get_Path_String (Root_Cmd : Root_Command_Access; Path : Cmd.Command_Path) return
+     Aclida.UTF_8.UTF_8_String is
+      Result   : Aclida.UTF_8_Storage.Stored_String;
       Path_Len : constant Natural := Cmd.Path_Length (Path);
    begin
       for I in 1 .. Path_Len loop
@@ -3541,16 +3540,17 @@ package body Aclida.CLI.Commands.Root_Command is
             The_Cmd : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Cmd_Id);
          begin
             if I > 1 then
-               Result := Result & To_String_Type (" ");
+               Aclida.UTF_8_Storage.Append (Result, " ");
             end if;
-            Result := Result & Cmd.Get_Name (The_Cmd);
+            Aclida.UTF_8_Storage.Append (Result, Cmd.Get_Name (The_Cmd));
          end;
       end loop;
 
-      return Result;
+      return Aclida.UTF_8_Storage.Value (Result);
    end Get_Path_String;
 
-   function Get_Path_String (Root_Cmd : Root_Command_Access; Context : Ctx.Execution_Context) return String_Type is
+   function Get_Path_String
+     (Root_Cmd : Root_Command_Access; Context : Ctx.Execution_Context) return Aclida.UTF_8.UTF_8_String is
    begin
       return Get_Path_String (Root_Cmd, Ctx.Get_Command_Path (Context));
    end Get_Path_String;
@@ -3574,10 +3574,10 @@ package body Aclida.CLI.Commands.Root_Command is
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean;
-      Width      : Positive) return String_Type
+      Width      : Positive) return Aclida.UTF_8.UTF_8_String
    is
       Document : Aclida.CLI.Help.Help_Document;
-      Result   : String_Type;
+      Result   : Aclida.UTF_8_Storage.Stored_String;
    begin
       --  Pipeline-entry seam activation (FUNC-I18N-003): the root's callback
       --  + effective locale become the process-wide active seam *before* the
@@ -3596,18 +3596,19 @@ package body Aclida.CLI.Commands.Root_Command is
             Use_Path   => Use_Path,
             Width      => Width,
             Document   => Document);
-         Result := String_Types.To_String_Type (Aclida.CLI.Help.Renderer.Render (Document, Root_Cmd));
+         Result := Aclida.UTF_8_Storage.To_Stored (Aclida.CLI.Help.Renderer.Render (Document, Root_Cmd));
       exception
          when others =>
             Aclida.CLI.Help.Free (Document);
             raise;
       end;
       Aclida.CLI.Help.Free (Document);
-      return Result;
+      return Aclida.UTF_8_Storage.Value (Result);
    end Generate_Help_Core;
 
    function Generate_Help
-     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type is
+     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width)
+      return Aclida.UTF_8.UTF_8_String is
    begin
       return
         Generate_Help_Core
@@ -3621,7 +3622,7 @@ package body Aclida.CLI.Commands.Root_Command is
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Cmd.Command_Id;
-      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type is
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.UTF_8.UTF_8_String is
    begin
       return
         Generate_Help_Core
@@ -3636,7 +3637,7 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
-      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type is
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.UTF_8.UTF_8_String is
    begin
       return
         Generate_Help_Core
@@ -3712,25 +3713,27 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    procedure Set_Command_Category_Display_Priority
-     (Root : Root_Command_Access; Category : String_Type; Priority : Integer) is
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String; Priority : Integer) is
    begin
       Set_Category_Priority (Root.Command_Category_Priorities, Category, Priority);
    end Set_Command_Category_Display_Priority;
 
    procedure Set_Option_Category_Display_Priority
-     (Root : Root_Command_Access; Category : String_Type; Priority : Integer) is
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String; Priority : Integer) is
    begin
       Set_Category_Priority (Root.Option_Category_Priorities, Category, Priority);
    end Set_Option_Category_Display_Priority;
 
    --  @relation(FUNC-HELP-007)
-   function Get_Command_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer is
+   function Get_Command_Category_Display_Priority
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String) return Integer is
    begin
       return Get_Category_Priority (Root.Command_Category_Priorities, Category);
    end Get_Command_Category_Display_Priority;
 
    --  @relation(FUNC-HELP-007)
-   function Get_Option_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer is
+   function Get_Option_Category_Display_Priority
+     (Root : Root_Command_Access; Category : Aclida.UTF_8.UTF_8_String) return Integer is
    begin
       return Get_Category_Priority (Root.Option_Category_Priorities, Category);
    end Get_Option_Category_Display_Priority;
@@ -3806,9 +3809,9 @@ package body Aclida.CLI.Commands.Root_Command is
          return False;
       end if;
       for I in 1 .. Left.Length loop
-         if Left.Fields (I).Field /= Right.Fields (I).Field
-           or else Left.Fields (I).Placement /= Right.Fields (I).Placement
-           or else not String_Types."=" (Left.Fields (I).Separator, Right.Fields (I).Separator)
+         if Field_Of (Left.Fields (I)) /= Field_Of (Right.Fields (I))
+           or else Placement_Of (Left.Fields (I)) /= Placement_Of (Right.Fields (I))
+           or else Separator_Of (Left.Fields (I)) /= Separator_Of (Right.Fields (I))
          then
             return False;
          end if;
@@ -3823,7 +3826,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       procedure Add (F : Option_Field; P : Field_Placement; Sep : String) is
       begin
-         Config.Fields (K) := (Field => F, Placement => P, Separator => To_String_Type (Sep));
+         Config.Fields (K) := Make_Option_Field_Spec (F, P, Sep);
          K := K + 1;
          Config.Length := Config.Length + 1;
       end Add;
@@ -4296,12 +4299,12 @@ package body Aclida.CLI.Commands.Root_Command is
                when Show_Version =>
                   declare
                      Ver      : constant Aclida.UTF_8.UTF_8_String := Get_Version (Root_Cmd);
-                     App_Name : constant String_Type := Get_Name (Root_Cmd);
+                     App_Name : constant Aclida.UTF_8.UTF_8_String := Get_Name (Root_Cmd);
                   begin
                      if Ver'Length > 0 then
                         Term.Emit_Line
                           (Active_Stdout.all,
-                           Term.Plain (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name) & " " & Ver));
+                           Term.Plain (App_Name & " " & Ver));
                      else
                         --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
                         Term.Emit_Line
@@ -4311,10 +4314,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                 (Msgid   => "{0} (no version set)",
                                  Ctxt    => "info",
                                  Params  =>
-                                   [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name))],
+                                   [1 => I18n_Calls.To_Param (App_Name)],
                                  Default =>
-                                   Aclida.CLI.String_Type_Text.Message_Text_Of
-                                     (App_Name & To_String_Type (" (no version set)")))));
+                                   App_Name & " (no version set)")));
                      end if;
                   end;
                   Should_Return := True;
@@ -4323,7 +4325,7 @@ package body Aclida.CLI.Commands.Root_Command is
                when Show_Help    =>
                   Term.Emit
                     (Active_Stdout.all,
-                     Term.Plain (Aclida.CLI.String_Type_Text.Message_Text_Of (Generate_Help (Root_Cmd))));
+                     Term.Plain (Generate_Help (Root_Cmd)));
                   Should_Return := True;
                   Exit_Code_Out := Exit_Success;
 
@@ -6592,27 +6594,27 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd : Root_Command_Access; Cmd_Id : Cmd.Command_Id_Extended) return VP.Command_Path
    is
       Path     : VP.Command_Path := VP.Empty_Path;
-      Segments : String_Type_Vectors.Vector;
+      Segments : Author_Vectors.Vector;
       Current  : Cmd.Command_Id_Extended := Cmd_Id;
    begin
       --  Walk from the declaring command up to (but excluding) the root,
       --  collecting names innermost-first.
       while Current /= Cmd.Command_Id_Extended (Root_Cmd.Root_Id) loop
          declare
-            Cmd_Name : constant String_Type :=
-              To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Current))));
+            Cmd_Name : constant Aclida.UTF_8.UTF_8_String :=
+              Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Current)));
          begin
-            String_Type_Vectors.Append (Segments, Cmd_Name);
+            Author_Vectors.Append (Segments, Aclida.UTF_8_Storage.To_Stored (Cmd_Name));
          end;
          Current := Cmd.Get_Parent_Command (Root_Cmd.Registry, Cmd.Command_Id (Current));
       end loop;
 
       --  Re-emit outermost-first to honour the documented segment order.
-      for J in reverse 1 .. Natural (String_Type_Vectors.Length (Segments)) loop
+      for J in reverse 1 .. Natural (Author_Vectors.Length (Segments)) loop
          Path :=
            VP.Append_Segment
              (Path,
-              String_Types.To_UTF_8 (String_Type_Vectors.Element (Segments, String_Type_Vectors.Extended_Index (J))));
+              Aclida.UTF_8_Storage.Value (Author_Vectors.Element (Segments, Author_Vectors.Extended_Index (J))));
       end loop;
 
       return Path;
@@ -7112,7 +7114,7 @@ package body Aclida.CLI.Commands.Root_Command is
                     String_Types.To_String_Type
                       (Env.Resolve_Effective_Name
                          (Long_Name       => Args.Get_Long_Name (Entity),
-                          Prefix          => String_Types.To_UTF_8 (Get_Env_Prefix (Root_Cmd)),
+                          Prefix          => Get_Env_Prefix (Root_Cmd),
                           Env_Name        => Args.Get_Env_Name (Entity),
                           Env_Is_Explicit => Args.Is_Env_Explicit (Entity)));
                begin
@@ -8131,12 +8133,12 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  What the diagnostics of this run show (ADR-0030)
       Current_Run.Argv.Clear;
-      Current_Run.Argv.Append (Aclida.CLI.String_Type_Text.Message_Text_Of (Get_Name (Root_Cmd)));
+      Current_Run.Argv.Append (Get_Name (Root_Cmd));
       for I in 1 .. Natural (Str_Vec.Length (Args_Vector)) loop
          Current_Run.Argv.Append (Aclida.Containers.String_Vectors.Element (Args_Vector, I));
       end loop;
       Current_Run.Path.Clear;
-      Current_Run.Path.Append (Aclida.CLI.String_Type_Text.Message_Text_Of (Get_Name (Root_Cmd)));
+      Current_Run.Path.Append (Get_Name (Root_Cmd));
       for J in Run_Locations'Range loop
          Run_Locations (J).Clear;
       end loop;
@@ -8589,7 +8591,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                             Default =>
                                               Aclida.CLI.String_Type_Text.Message_Text_Of
                                                 (To_String_Type ("unknown command ") & Quoted (First_Arg))));
-                                    Path_Text   : constant String_Type := Get_Path_String (Root_Cmd, Resolution.Path);
+                                    Path_Text   : constant Aclida.UTF_8.UTF_8_String :=
+                                      Get_Path_String (Root_Cmd, Resolution.Path);
                                  begin
                                     Fire_Error_Hooks
                                       (Hks.On_Command_Not_Found,
@@ -8610,12 +8613,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                              Params  =>
                                                [1 =>
                                                   I18n_Calls.To_Param
-                                                    (Aclida.CLI.String_Type_Text.Message_Text_Of (Path_Text))],
+                                                    (Path_Text)],
                                              Default =>
-                                               Aclida.CLI.String_Type_Text.Message_Text_Of
-                                                 (To_String_Type ("to list the commands, run '")
-                                                  & Path_Text
-                                                  & To_String_Type (" --help'"))));
+                                               "to list the commands, run '" & Path_Text & " --help'"));
                                     end if;
                                     Add_Shortcut_Note (D);
                                     Emit_Diagnostic (D);
@@ -8929,20 +8929,19 @@ package body Aclida.CLI.Commands.Root_Command is
                            Term.Emit
                              (Active_Stdout.all,
                               Term.Plain
-                                (Aclida.CLI.String_Type_Text.Message_Text_Of
-                                   (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path))));
+                                (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                            return
                              Builtin_Request_Exit
                                (Root_Cmd, Resolved_Cmd_Id, Diags, Pending_Failure, Hook_Raised, Exit_Success);
                         elsif Version_Wanted and then Resolved_Cmd_Id = Root_Cmd.Root_Id then
                            declare
                               Ver      : constant Aclida.UTF_8.UTF_8_String := Get_Version (Root_Cmd);
-                              App_Name : constant String_Type := Get_Name (Root_Cmd);
+                              App_Name : constant Aclida.UTF_8.UTF_8_String := Get_Name (Root_Cmd);
                            begin
                               if Ver'Length > 0 then
                                  Term.Emit_Line
                                    (Active_Stdout.all,
-                                    Term.Plain (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name) & " " & Ver));
+                                    Term.Plain (App_Name & " " & Ver));
                               else
                                  --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
                                  Term.Emit_Line
@@ -8954,10 +8953,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                           Params  =>
                                             [1 =>
                                                I18n_Calls.To_Param
-                                                 (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name))],
+                                                 (App_Name)],
                                           Default =>
-                                            Aclida.CLI.String_Type_Text.Message_Text_Of
-                                              (App_Name & To_String_Type (" (no version set)")))));
+                                            App_Name & " (no version set)")));
                               end if;
                            end;
                            return
@@ -9342,7 +9340,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                 String_Types.To_String_Type
                                   (Env.Resolve_Effective_Name
                                      (Long_Name       => Args.Get_Long_Name (Reg_Arg),
-                                      Prefix          => String_Types.To_UTF_8 (Get_Env_Prefix (Root_Cmd)),
+                                      Prefix          => Get_Env_Prefix (Root_Cmd),
                                       Env_Name        => Args.Get_Env_Name (Reg_Arg),
                                       Env_Is_Explicit => Args.Is_Env_Explicit (Reg_Arg)));
                            begin
@@ -9775,8 +9773,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Term.Emit
                                    (Active_Stdout.all,
                                     Term.Plain
-                                      (Aclida.CLI.String_Type_Text.Message_Text_Of
-                                         (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path))));
+                                      (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                                  return Exit_Success;
                               end if;
 
@@ -9786,7 +9783,8 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  error surfaced as a diagnostic, distinct
                               --  from "unknown command".
                               declare
-                                 Path_Text : constant String_Type := Get_Path_String (Root_Cmd, Resolution.Path);
+                                 Path_Text : constant Aclida.UTF_8.UTF_8_String :=
+                                   Get_Path_String (Root_Cmd, Resolution.Path);
                                  D         : Diag.Diagnostic :=
                                    Diag.Error
                                      ("no-handler",
@@ -9796,12 +9794,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                          Params  =>
                                            [1 =>
                                               I18n_Calls.To_Param
-                                                (Aclida.CLI.String_Type_Text.Message_Text_Of (Path_Text))],
+                                                (Path_Text)],
                                          Default =>
-                                           Aclida.CLI.String_Type_Text.Message_Text_Of
-                                             (To_String_Type ("the command ")
-                                              & Quoted (Path_Text)
-                                              & To_String_Type (" has no handler"))));
+                                           "the command '" & Path_Text & "' has no handler"));
                               begin
                                  Diag.Add_Help
                                    (D,
@@ -10397,7 +10392,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Usage examples, spelled with the program's name (FUNC-HELP-019).
       declare
-         App : constant String_Type := Get_Name (Root);
+         App : constant Aclida.UTF_8.UTF_8_String := Get_Name (Root);
 
          procedure Example (Description : String; Command : String_Type) is
          begin
@@ -10498,7 +10493,7 @@ package body Aclida.CLI.Commands.Root_Command is
       use type Aclida.CLI.Completion.Install.Install_Status;
 
       Shell_Set         : constant Boolean := Args.Is_Set (Running_Builtins.Completion_Shell_Arg);
-      App_Name          : constant String_Type := Get_Name (Current_Root);
+      App_Name          : constant Aclida.UTF_8.UTF_8_String := Get_Name (Current_Root);
       Install_Requested : constant Boolean := Args.Is_Set (Running_Builtins.Completion_Install_Flag);
       --  FUNC-SHELL-016: the shell backend is selected by the single positional
       --  argument; there is no redundant output-format selector.
@@ -10524,7 +10519,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  report the written location plus any follow-up action.
       procedure Write_And_Report (Path : String; Backend : Shell_Backend.Shell_Backend_Access) is
          use Ada.Directories;
-         Script : constant String := Backend.Generate_Script (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name));
+         Script : constant String := Backend.Generate_Script (App_Name);
       begin
          --  The path is raw octets (Raw_Install_Path): Ada.Directories and Stream_IO take them as they are.
          declare
@@ -10550,7 +10545,7 @@ package body Aclida.CLI.Commands.Root_Command is
            (Active_Stdout.all,
             Term.Plain
               ("Installed "
-               & Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name)
+               & App_Name
                & " completions for "
                & Backend.Name
                & ": "
@@ -10689,7 +10684,7 @@ package body Aclida.CLI.Commands.Root_Command is
               (Active_Stdout.all,
                Term.Plain
                  (Shell_Detect.Backend_Of (Detection).Generate_Script
-                    (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name))));
+                    (App_Name)));
             return;
          end;
       else
@@ -10729,7 +10724,7 @@ package body Aclida.CLI.Commands.Root_Command is
                --  Default mode: emit the backend's script to stdout.
                Term.Emit
                  (Active_Stdout.all,
-                  Term.Plain (Selected.Generate_Script (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name))));
+                  Term.Plain (Selected.Generate_Script (App_Name)));
                return;
             end if;
 
@@ -10739,14 +10734,14 @@ package body Aclida.CLI.Commands.Root_Command is
                  (Context,
                   Diag.Error
                     ("completion-error",
-                     Selected.Unsupported_Message (Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name))));
+                     Selected.Unsupported_Message (App_Name)));
                return;
             end if;
 
             declare
                Resolved : constant Inst.Resolved_Install_Path :=
                  Inst.Resolve_Install_Path_From_Environment
-                   (Selected.all, Aclida.CLI.String_Type_Text.Message_Text_Of (App_Name));
+                   (Selected.all, App_Name);
             begin
                if Resolved.Status = Shell_Backend.Undeterminable or else Shell_Backend.Raw_Path (Resolved.Path) = ""
                then
@@ -10881,7 +10876,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  its captured feed.  Every owner below comes from this root's
       --  registry, so it is in the walked tree by construction.
       Ser.Set_App_Version (Options, Aclida.UTF_8_Storage.Value (Current_Root.Version));
-      Ser.Set_Env_Prefix (Options, Aclida.CLI.String_Type_Text.To_UTF_8_Text (Current_Root.Env_Prefix));
+      Ser.Set_Env_Prefix (Options, Aclida.UTF_8_Storage.Value (Current_Root.Env_Prefix));
       Options.Default_Occurrences := Current_Root.Default_Occurrences;
 
       --  Captured-handle supplemental feed in registration order (D1).
@@ -11080,14 +11075,14 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Environment Variable Prefix — Stub bodies (FUNC-SHELL-002-B)
    ---------------------------------------------------------------------------
 
-   procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : String_Type) is
+   procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : Aclida.UTF_8.UTF_8_String) is
    begin
-      Root.Env_Prefix := Prefix;
+      Root.Env_Prefix := Aclida.UTF_8_Storage.To_Stored (Prefix);
    end Set_Env_Prefix;
 
-   function Get_Env_Prefix (Root : Root_Command_Access) return String_Type is
+   function Get_Env_Prefix (Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String is
    begin
-      return Root.Env_Prefix;
+      return Aclida.UTF_8_Storage.Value (Root.Env_Prefix);
    end Get_Env_Prefix;
 
    procedure Set_Env_Section_In_Help (Root : Root_Command_Access; Enabled : Boolean := True) is
