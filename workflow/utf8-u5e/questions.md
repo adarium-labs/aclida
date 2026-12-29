@@ -232,3 +232,20 @@ ni dépendance inversée gênante (sinon déplacer le type ou sous-type local) �
 A primitives abstraites nouvelles Shortcut_Count (Self) / (Self, Token) ; B mêmes primitives NON abstraites,
 implémentation par défaut sur List, redéfinies par Static/File (recommandée) ; C capacité côté framework seulement
 (Failure à plein, pas de Pre'Class ; écart à A-U5e-19). Envoyée au parent.
+
+## Q-U5e-23 (orchestrateur, 2026-12-29) — Completion_Result.Append vs llr_19_config.9 (fait qui dément A-U5e-19)
+A retirer Completion.Append de R-CAP (llr_19_config.9 intacte, KI Track 3, recommandée) ; B amender la LLR et
+borner en amont (Get_Completion_Values borné, moteur prouvé) ; C borner le résultat au moteur (troncature = changement
+de comportement). Envoyée au parent.
+
+**A-U5e-22 (HUMAIN via parent, 2026-12-29) : B.** Primitives NON abstraites Shortcut_Count (Self) et Shortcut_Count
+(Self, Token), implémentation par défaut calculée sur List dans le type parent ; Static/File les redéfinissent sur leur
+stockage ; Pre'Class `Shortcut_Count (P, Token) = 1 or else Shortcut_Count (P) < Max_Shortcut_Entries` + Post'Class
+exacte ; spec documentée : coût de la version par défaut (appel à List) et obligation de cohérence List/Shortcut_Count
+pour un utilisateur qui redéfinit l'un ou l'autre ; tests : fournisseur utilisateur minimal (défaut) + Static + File,
+remplacement à plein accepté, ajout à plein refusé. Au rapport (divergence moi/Astra tranchée par l'humain).
+
+**A-U5e-23 (HUMAIN via parent, 2026-12-29) : A.** Completion.Append RETIRÉ de R-CAP ; llr_19_config.9 inchangée, aucun
+changement d'API ni de comportement ; capacité de la complétion (moteur + vecteurs non bornés de l'appelant) au backlog
+Track 3, listée au rapport avec le fait démenti (A-U5e-19 vs llr_19_config.9, completion.ads:147-149) et les lignes
+completion-engine.adb:574/609/653/802/862.

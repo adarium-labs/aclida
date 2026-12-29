@@ -955,3 +955,32 @@ actuelle, 1024 pour les non-bornés (précédent A-U5e-21).
   couverture au VPS) ; 7 Post Add_Environment_Variable +1 inconditionnelle ; 8 PAS de Post côté root sur
   Add_Subcommand ×5 (mon packet l'omettait ; la décision exige une Post exacte) → fix. LLR : tous `none`, clauses
   proposées (llr_20_shell, llr_1_cmd, llr_9_val, llr_7_exit_codes, llr_12_help) → lot LLR en fin de R-CAP.
+- R-CAP-C (Sonnet 9897312c) : STOP avant edit (bon). Completion_Result.Append : llr_19_config.9 + commentaire
+  completion.ads:147-149 « no limit on the number of candidates » → borne 4096 contredit une LLR et réduit la capacité ;
+  appelants du moteur non bornables sans garde (completion-engine.adb:609 boucle sur Get_Completion_Values non borné ;
+  :411/:548 bornés par R-CAP-A/B ; concaténations directes :574/:653/:802-803/:862) → FAIT QUI DÉMENT A-U5e-19 →
+  Q-U5e-23 parent. Shortcuts Entries.Append : Static.Add adb:214, File.Add adb:315 ne peuvent établir la Pre sans
+  Pre'Class (Q-U5e-22) ; Create/Load (adb:243-257) : callback utilisateur via Append public (contrat utilisateur).
+  Config Max_Tokens = 1000 → Max_Shortcut_Tokens = 4096. Relancé sur points 1 (Token_Vector) + 4 (Post Add_Subcommand).
+- R-CAP-B r1 Terra 13abe2f6 (archivé) : DNS DE PROCÉDURE (revue incomplète, aucun P0/P1) → PAS un refus (refus R-CAP-B = 0). P3 : doc Set_Section_Order (ads ~2224) annonce doublons/sections comme Pre non imposées → à corriger (doc). Lu : handlers Command_Id borné 1..Max_Commands, Add_Environment_Variable +1 cohérent. r1b sources seules lancée (1c88b0c5) ; tests e5185355 en revue séparée ensuite.
+- R-CAP-B r1b 1c88b0c5 (archivé) : SHIPS partiel, 0 finding ; jugés : compteurs objet/accès cohérents (adb:2066, :10685), Post +1 env cohérente (adb:1958), Parent_Id présent (adb:1997) ; aucun null littéral (help-builder.adb:1329 indirect non retracé). NON lus à fond : Attach_Handler, Set_Handler/atteignabilité, Add_Exit_Code, Add_Constraint, Set_Section_Order → r1c 49c775b5 (4 sujets bornés, sur git show e4c2a20e). Leçon : Terra 6.1 ne finit pas un diff de 300 lignes de contrats → sujets ≤ 4 par relecteur.
+- R-CAP-B r1c 49c775b5 (archivé) : SHIPS, 0 finding, 4 sujets lus à fond (Attach_Handler, Set_Handler/Handler_Count, Add_Exit_Code, Add_Constraint, Set_Section_Order : corps inchangés, contrats vrais). Refus de capacité des handlers ATTEIGNABLE si config Max_Handlers < Max_Commands (configurables indépendamment) ; non constructible avec les défauts (256/256) → test de refus impossible en config par défaut ; à surveiller en couverture VPS (clause de Pre). SOURCES R-CAP-B SHIPS (r1b + r1c). Revue tests e5185355 lancée (32c24c8a).
+- R-CAP-B tests 32c24c8a (archivé) : SHIPS (7/7 tranches) ; P2 R1 handler remplacé par le même stub (tests:688), R2 description de code remplacé non vérifiée (:748), R3 fuites test env (:484) + P3 doc Set_Section_Order → file du codeur 9897312c. R-CAP-B SHIPS → VPS au run complet.
+- A-U5e-22 = B reçue → sous-lot C2 (Entries.Append + Shortcut_Count + Pre'Class/Post'Class) : codeur Sonnet NEUF après le retour de 9897312c (un écrivain).
+- A-U5e-23 = A : Completion.Append hors R-CAP → backlog Track 3 (rapport).
+- R-CAP-C partie 1 (Sonnet 9897312c, archivé) : 954bdb57 (Token_Vector.Append : Max_Shortcut_Tokens = max(4096,
+  Config.Max_Tokens=1000)), 35a43e4b (Post exacte des 5 Add_Subcommand), a0d0ca3a (tests), 75f68788 (doc
+  Set_Section_Order, P3), a95e13f1 (R1 handler distinct, R2 description relue ; R3 : aucune libération possible
+  — pas d'opération de libération de Root ni des handles avant KI-051 K8, commentaire). Gate 8 cibles rc=0 (test
+  14:44:00, cli 3441 ; incident : 2 gmake test concurrents sur le même log, 2e valide). NON REVU (Terra à lancer).
+- DÉFAUT AoRTE TROUVÉ (préexistant sur main) : Run sur un registre plein (Command_Count = Max_Commands, permis par la
+  Pre d'Add_Subcommand) échoue sur la Pre de Command.Add_Subcommand (command.ads:585) en ajoutant les built-ins
+  (Run_Core → Add_Builtin_Help_Subcommand ; root_command.adb:3430, 9955, 10047 : help, shortcut, dump-registry) →
+  erreur à l'exécution atteignable par du code ordinaire. Avis Astra + question humaine (réserve de places = réduction).
+
+## Position Q-U5e-BUILTIN (écrite AVANT l'avis Astra)
+Réserver les places des built-ins : constante publique `Builtin_Command_Reserve` (nombre maximal de commandes que Run
+ajoute) et Pre d'Add_Subcommand côté root `Command_Count (Root) < Command.Max_Commands - Builtin_Command_Reserve` (idem
+handlers si les built-ins attachent des handlers) ; capacité utilisateur réduite de k → question humaine. Alternative :
+Pre sur Run (`Command_Count (Root) <= Max - réserve`) — moins bonne (échec tardif). Garde « pas de help si plein » =
+comportement silencieux, refusé.
