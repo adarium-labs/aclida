@@ -793,3 +793,12 @@ Après R-CAP : run VPS complet ; puis Z (closing). Bind_Shortcuts (A-U5e-18) : c
   7c6f426c, branche supprimée du bare VPS), utf8-u5e-e3fix (fix/utf8-u5e-e3-review, 59a3b2e1), utf8-u5e-e5afix
   (fix/utf8-u5e-e5a-review, f9972023) ; branche locale backup/u5e-pre-rebase (sauvegarde du rebase). Aucun n'a de
   slug VPS hormis e1-proof (déjà supprimé par le parent). Suppression locale possible (accord demandé au parent).
+
+## ORCHESTRATEUR REMPLAÇANT DÉMARRÉ (2026-12-29 ~11:10, Opus 5.5)
+- Lectures faites (notes en entier, questions A-U5e-17..19, plan, skills). HEAD d90270d2, arbre propre.
+- Contrôle String_Type (mot entier) dans libs/cli/src hors completion-shells-* : 1 seul, commentaire
+  root_command.ads:2019. Restent hors décompte (backlog U7, rapport) : `with String_Types` dans arguments.ads:137,
+  arity.ads:55, parsing-lexer.adb:11, defaults.ads:44-45 (+ String_Types.Command_Line) ; identifiants hérités
+  `String_Type_Array` (validation-effect_interface/concrete_effects), `String_Type_Info` (constrained-strings.adb).
+- Lancés en parallèle (2 vivants) : revue Terra 6.1 high de Bind_Shortcuts (1430c874..3f9880c9) ; inventaire
+  R-CAP-A à HEAD (lecture seule) pour le packet A.
