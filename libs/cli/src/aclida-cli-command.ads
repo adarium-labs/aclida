@@ -774,7 +774,10 @@ private
    package Subcommand_Store_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Command_Id);
 
-   subtype Subcommand_Store is Subcommand_Store_Vectors.Vector;
+   --  The bound is part of the subtype: the length of the store never exceeds Max_Subcommands, so
+   --  Subcommand_Count proves its postcondition and the count Pre/Post of the registrations need no loop.
+   subtype Subcommand_Store is Subcommand_Store_Vectors.Vector
+   with Predicate => Subcommand_Store_Vectors.Length (Subcommand_Store) <= Max_Subcommands;
 
    --  Storage of the aliases of a command (KI-051, K1b): unbounded.  The bound
    --  is the Max_Aliases precondition of Add_Alias; the public Alias_Vector is
