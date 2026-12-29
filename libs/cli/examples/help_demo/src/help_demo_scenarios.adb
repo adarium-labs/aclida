@@ -293,11 +293,11 @@ package body Help_Demo_Scenarios is
       App         : constant Root.Root_Command_Access := Build_Demo_App;
       Help_String : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (App);
    begin
-      Print_Banner ("Scenario 7: UTF-8 Generate_Help Output");
+      Print_Banner ("Scenario 7: String_Type Generate_Help Output");
       IO.Put_Line
-        ("(UTF_8_String length: "
+        ("(String_Type length: "
          & Ada.Strings.Fixed.Trim (Natural'Image (Help_String'Length), Ada.Strings.Left)
-         & " octets)");
+         & " chars)");
       IO.Put_Line (Help_String);
    end Scenario_7_String_Type_Output;
 
