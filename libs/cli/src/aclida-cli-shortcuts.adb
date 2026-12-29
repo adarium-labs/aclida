@@ -388,25 +388,30 @@ package body Aclida.CLI.Shortcuts is
    procedure Remove (Self : in out File_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out Result_Type)
    is
       Snapshot : constant Entries := Self.Cache;
-      Count    : constant Natural := Length (Self.Cache);
+      Found    : Boolean := False;
    begin
-      for I in 1 .. Count loop
+      --  Load may have supplied the token more than once: every occurrence goes, so that
+      --  Shortcut_Count (Self, Token) is 0 afterwards, as Lookup finds none.
+      for I in reverse 1 .. Length (Self.Cache) loop
          if Aclida.CLI.Shortcuts.Token (Self.Cache, I) = Token then
             Entry_Pair_Vectors.Delete (Self.Cache.Pairs, I);
-            declare
-               Save_Result : Result_Type;
-            begin
-               Self.Save.all (Aclida.UTF_8_Storage.Value (Self.File_Path), Self.Cache, Save_Result);
-               if Is_Failure (Save_Result) then
-                  Self.Cache := Snapshot;
-                  Result := Save_Result;
-               else
-                  Result := Make_Success;
-               end if;
-            end;
-            return;
+            Found := True;
          end if;
       end loop;
+      if Found then
+         declare
+            Save_Result : Result_Type;
+         begin
+            Self.Save.all (Aclida.UTF_8_Storage.Value (Self.File_Path), Self.Cache, Save_Result);
+            if Is_Failure (Save_Result) then
+               Self.Cache := Snapshot;
+               Result := Save_Result;
+            else
+               Result := Make_Success;
+            end if;
+         end;
+         return;
+      end if;
       Result :=
         Make_Failure
           (Aclida.CLI.Text_Seam.Make_Error (I18n_Calls.Tr ("the shortcut token is not registered", "error")));
