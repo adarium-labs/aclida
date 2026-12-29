@@ -366,13 +366,28 @@ package body Aclida_Doc_Facts_Tests is
         Aclida.CLI.Command.Serialization.Fact_History;
       Before  : Natural;
 
-      procedure Refused (Name : String; Add : not null access procedure) is
+      --  A call refused at full budget: the capacity condition is false before the call (the budget is full and,
+      --  for a single-valued setter, the command holds no fact of the kind), and nothing changed after it.
+      procedure Refused
+        (Name  : String;
+         Add   : not null access procedure;
+         Id    : Cmd.Command_Id;
+         Kind  : Aclida.CLI.Command.Serialization.Doc_Fact_Kind;
+         Keyed : Boolean)
+      is
+         Key_Before : constant Natural := Root.Doc_Fact_Count (App, Id, Kind);
       begin
-         Add.all;
-         Assert (False, Name & " past Max_Doc_Facts must fail the precondition");
-      exception
-         when Ada.Assertions.Assertion_Error =>
-            null;
+         Assert (Root.Doc_Fact_Count (App) = Root.Max_Doc_Facts, Name & ": the budget is full before the call");
+         Assert (not Keyed or else Key_Before = 0, Name & ": no replaceable fact before the call");
+         begin
+            Add.all;
+            Assert (False, Name & " past Max_Doc_Facts must fail the precondition");
+         exception
+            when Ada.Assertions.Assertion_Error =>
+               null;
+         end;
+         Assert (Root.Doc_Fact_Count (App) = Root.Max_Doc_Facts, Name & ": the total is unchanged after the refusal");
+         Assert (Root.Doc_Fact_Count (App, Id, Kind) = Key_Before, Name & ": the keyed count is unchanged");
       end Refused;
 
       procedure See_Also is
@@ -407,6 +422,8 @@ package body Aclida_Doc_Facts_Tests is
    begin
       Root.Set_Bugs (App, Root_Id, "report it");
       Assert (Root.Doc_Fact_Count (App, Root_Id, Bugs) = 1, "A first Set_Bugs adds one fact");
+      Root.Set_History (App, Root_Id, "first history");
+      Assert (Root.Doc_Fact_Count (App, Root_Id, History) = 1, "A first Set_History adds one fact");
       Before := Root.Doc_Fact_Count (App);
       Root.Set_Bugs (App, Root_Id, "report it again");
       Assert (Root.Doc_Fact_Count (App) = Before, "A second Set_Bugs replaces: the total is unchanged");
@@ -418,13 +435,22 @@ package body Aclida_Doc_Facts_Tests is
       Root.Set_Bugs (App, Root_Id, "replaced at full budget");
       Assert (Root.Doc_Fact_Count (App) = Root.Max_Doc_Facts, "Replacing the bugs text at full budget keeps the count");
       Assert (Root.Doc_Fact_Count (App, Root_Id, Bugs) = 1, "Still one bugs fact");
-      Assert (Root.Doc_Fact_Count (App, Sub_Id, History) = 0, "No history fact on the subcommand");
-      Refused ("Set_Bugs (new command)", Sub_Bugs'Access);
-      Refused ("Set_History (new command)", Sub_History'Access);
-      Refused ("Add_See_Also", See_Also'Access);
-      Refused ("Add_File", File'Access);
-      Refused ("Add_Standard", Standard_Text'Access);
-      Refused ("Add_Custom_Section", Section'Access);
+      Root.Set_History (App, Root_Id, "replaced history");
+      Assert (Root.Doc_Fact_Count (App) = Root.Max_Doc_Facts, "Replacing the history at full budget keeps the count");
+      Assert (Root.Doc_Fact_Count (App, Root_Id, History) = 1, "Still one history fact");
+      declare
+         Text : constant String := Dump_Of (App);
+      begin
+         Assert (Has (Text, "replaced history"), "The replaced history text is emitted");
+         Assert (not Has (Text, "first history"), "The first history text is gone");
+      end;
+      Refused ("Set_Bugs (new command)", Sub_Bugs'Access, Sub_Id, Bugs, True);
+      Refused ("Set_History (new command)", Sub_History'Access, Sub_Id, History, True);
+      Refused ("Add_See_Also", See_Also'Access, Root_Id, Aclida.CLI.Command.Serialization.Fact_See_Also, False);
+      Refused ("Add_File", File'Access, Root_Id, Aclida.CLI.Command.Serialization.Fact_File, False);
+      Refused ("Add_Standard", Standard_Text'Access, Root_Id, Aclida.CLI.Command.Serialization.Fact_Standard, False);
+      Refused
+        ("Add_Custom_Section", Section'Access, Root_Id, Aclida.CLI.Command.Serialization.Fact_Custom_Section, False);
    end Test_Doc_Fact_Capacity;
 
    --  The --help output does not show the documentation facts.

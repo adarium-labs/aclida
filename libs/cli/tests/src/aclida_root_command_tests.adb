@@ -391,6 +391,7 @@ package body Aclida_Root_Command_Tests is
          Root.Add_Author (R, "author " & Number_Text (I));
          Assert (Root.Author_Count (R) = I, "Each Add_Author adds exactly one author");
       end loop;
+      Assert (Root.Author_Count (R) = Root.Max_Authors, "The list is full before the refused call");
       begin
          Root.Add_Author (R, "one too many");
          Assert (False, "The author after Max_Authors must fail the precondition");
@@ -412,8 +413,13 @@ package body Aclida_Root_Command_Tests is
            (Aclida.Containers.String_Vectors.Element (Authors, Root.Max_Authors) = Accented,
             "A non-ASCII author keeps its exact octets");
       end;
+      declare
+         Too_Many : constant Aclida.Containers.String_Vectors.Vector := Authors_Of (Root.Max_Authors + 1);
       begin
-         Root.Set_Authors (R, Authors_Of (Root.Max_Authors + 1));
+         Assert
+           (Natural (Aclida.Containers.String_Vectors.Length (Too_Many)) > Root.Max_Authors,
+            "The incoming list is past the bound before the refused call");
+         Root.Set_Authors (R, Too_Many);
          Assert (False, "Set_Authors past Max_Authors must fail the precondition");
       exception
          when Ada.Assertions.Assertion_Error =>
@@ -436,6 +442,7 @@ package body Aclida_Root_Command_Tests is
       end loop;
       Assert (Root.Metadata_Count (R) = Root.Max_Metadata, "The store holds Max_Metadata entries");
 
+      Assert (not Root.Has_Metadata (R, "one too many"), "The refused key is absent before the call");
       begin
          Root.Set_Metadata (R, "one too many", "value");
          Assert (False, "A new key at Max_Metadata must fail the precondition");
@@ -443,6 +450,9 @@ package body Aclida_Root_Command_Tests is
          when Ada.Assertions.Assertion_Error =>
             null;
       end;
+      Assert (Root.Metadata_Count (R) = Root.Max_Metadata, "The count is unchanged after the refusal");
+      Assert (not Root.Has_Metadata (R, "one too many"), "The refused key is still absent");
+      Assert (not Root.Has_Metadata (R, "KEY 2"), "Another case of an existing key is absent before the call");
       begin
          Root.Set_Metadata (R, "KEY 2", "other case");
          Assert (False, "Keys are case-sensitive: another case is a new key and must fail the precondition");
@@ -450,6 +460,7 @@ package body Aclida_Root_Command_Tests is
          when Ada.Assertions.Assertion_Error =>
             null;
       end;
+      Assert (not Root.Has_Metadata (R, "KEY 2"), "The other-case key is still absent");
       Assert (Root.Metadata_Count (R) = Root.Max_Metadata, "Refused calls leave the store unchanged");
 
       Root.Set_Metadata (R, "key 2", "replaced");
@@ -469,20 +480,40 @@ package body Aclida_Root_Command_Tests is
 
       procedure Refuse_Command is
       begin
-         Root.Set_Command_Category_Display_Priority (R, "one too many", 1);
-         Assert (False, "A new command category at the maximum must fail the precondition");
-      exception
-         when Ada.Assertions.Assertion_Error =>
-            null;
+         Assert
+           (Root.Command_Category_Priority_Count (R) = Root.Max_Command_Category_Priorities
+            and then Root.Command_Category_Priority_Count (R, "one too many") = 0,
+            "The command categories are full and the category absent before the call");
+         begin
+            Root.Set_Command_Category_Display_Priority (R, "one too many", 1);
+            Assert (False, "A new command category at the maximum must fail the precondition");
+         exception
+            when Ada.Assertions.Assertion_Error =>
+               null;
+         end;
+         Assert
+           (Root.Command_Category_Priority_Count (R) = Root.Max_Command_Category_Priorities
+            and then Root.Command_Category_Priority_Count (R, "one too many") = 0,
+            "The command categories are unchanged after the refusal");
       end Refuse_Command;
 
       procedure Refuse_Option is
       begin
-         Root.Set_Option_Category_Display_Priority (R, "one too many", 1);
-         Assert (False, "A new option category at the maximum must fail the precondition");
-      exception
-         when Ada.Assertions.Assertion_Error =>
-            null;
+         Assert
+           (Root.Option_Category_Priority_Count (R) = Root.Max_Option_Category_Priorities
+            and then Root.Option_Category_Priority_Count (R, "one too many") = 0,
+            "The option categories are full and the category absent before the call");
+         begin
+            Root.Set_Option_Category_Display_Priority (R, "one too many", 1);
+            Assert (False, "A new option category at the maximum must fail the precondition");
+         exception
+            when Ada.Assertions.Assertion_Error =>
+               null;
+         end;
+         Assert
+           (Root.Option_Category_Priority_Count (R) = Root.Max_Option_Category_Priorities
+            and then Root.Option_Category_Priority_Count (R, "one too many") = 0,
+            "The option categories are unchanged after the refusal");
       end Refuse_Option;
    begin
       Root.Set_Command_Category_Display_Priority (R, Accented, 5);
