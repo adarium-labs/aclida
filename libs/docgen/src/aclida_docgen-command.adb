@@ -328,7 +328,7 @@ is
       if Current.App = null then
          New_Run;
       end if;
-      return Root.Generate_Help (Current.App);
+      return String_Types.To_String_Type (Root.Generate_Help (Current.App));
    end Generate_Help;
 
 begin
