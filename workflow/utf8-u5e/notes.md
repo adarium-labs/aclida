@@ -891,3 +891,34 @@ du lecteur de présence), (b) String_Type_Array public (renommer ou garder) — 
 - A-U5e-21 = B reçue (1024/4096/1024/1024, auteurs 64). Faits (moi) : la spec root avait déjà `with ...Serialization.Doc_Fact_Feed_Vectors` public (ads:88) et `private with ...Serialization` (ads:116) passé en public ; Serialization ne dépend jamais de Root_Command par conception (serialization.ads:22,42,76). Stored_String = Unbounded en privé (utf_8_storage.ads:65) → tableau de 1024 entrées ≈ dizaines de Ko dans le record alloué. Avis Astra demandé (élaboration).
 - Position (avant avis Astra d4850beb) : acceptable tel quel — dépendance déjà publique via l'enfant (ads:88), aucun cycle (Serialization découplée du root par conception) ; pas de déplacement de type.
 - R-CAP-A gate relancée VÉRIFIÉE (rapport rc) : e2e 0 12:32, check-client 0, trace-check 0, validate-reqs 0, check-spark-mode 0 PASS. Fix R-CAP-A confié au même codeur e97b2dbd : bornes A-U5e-21 + P2 U5E-1/U5E-2 (retirés du packet R-CAP-B).
+- Avis Astra d4850beb (archivé) : aucun cycle (Serialization ne remonte jamais au root, corps compris ; enfant =
+  instanciation sans corps) ; sens Root → Serialization voulu (serialization.ads:184, ADR-0024:86, ADR-0025:82) ; garder
+  Doc_Fact_Kind en place. ACCORD avec ma position → O-U5e-15 (with public de Serialization dans la spec root accepté,
+  au rapport).
+
+## Position Q-U5e-RCAP-B (écrite AVANT l'avis Astra)
+Registres du root : Register_Value_Provider ×2, Register_Shortcut_Provider ×2, Add_Environment_Variable ×2,
+Add_Constraint ×2, Add_Subcommand ×5, Set_Handler ×2, Add_Exit_Code (sans Status), Set_Section_Order.
+- Compteurs `<Collection>_Count` (+ surcharge à clé là où un remplacement existe, patron A-U5e-20.a) ; Pre
+  `…_Count (Root, Clé) = 1 or else …_Count (Root) < Max_…` ; Post exacte.
+- Add_Subcommand et Add_Exit_Code : RÉUTILISER les compteurs/Pre existants du Command (Subcommand_Count ?,
+  Get_Exit_Code_Count < Max_Exit_Codes or else Has_Exit_Code) — aucun compteur nouveau si l'existant l'exprime.
+- Set_Handler : remplacement à capacité (Attach_Handler a Pre Handler_Count < Max_Handlers même en remplacement →
+  corriger la Pre d'Attach_Handler ou celle du root ; compteur à clé par commande).
+- Set_Section_Order : Pre de longueur d'entrée ≤ 16 (tableau fixe), pas de compteur.
+- Bornes : constante existante si la collection est déjà bornée en aval (config, Execution, Command) ; sinon 1024
+  (précédent A-U5e-21), jamais inférieure à la capacité effective de main → info parent.
+- Avis Astra d0c9865c (R-CAP-B, aveugle, lu APRÈS ma position ; archivé) — ACCORD sur tous les points → O-U5e-16 :
+  Register_Value_Provider ads:399/414 → Value_Provider_Count (nouveau), Max_Value_Providers 1024 ;
+  Register_Shortcut_Provider :514/:522 → Shortcut_Provider_Count, Max 1024, Post +Boolean'Pos(Is_Success(Result))
+  (collision → rien ajouté) ; Add_Environment_Variable :895/:916 → RÉUTILISER Get_Env_Entity_Count (:935), Max 4096 ;
+  Add_Constraint :1096/:1127 → RÉUTILISER Constraint_Count (:1146), Max 4096 ; Add_Subcommand ×5 (:1182-1260) →
+  Command_Count < Command.Max_Commands (256) et Subcommand_Count (Root, P) < Command.Max_Subcommands (64), + handler non
+  nul → Handler_Count < Execution.Max_Handlers ; Set_Handler :1294/:1302 → Handler_Count (Root) et (Root, K) délégués à
+  Execution, Pre `Handler /= null and then (B = 1 or else C < Max_Handlers)`, ET assouplir Execution.Attach_Handler
+  (execution.ads:163) pour le remplacement (couvert A-U5e-19 point 1) ; Add_Exit_Code sans Status :1640/:1657 →
+  réutiliser Get_Exit_Code_Count/Has_Exit_Code du Command (24), même Post en aval (command.ads:373) ; Set_Section_Order
+  :2073 → Max_Section_Order 16 publique, Pre Order'Length <= 16, Post égalité. Valeurs : écart mineur (moi 1024 pour
+  les non-bornés, Astra 4096 env/contraintes) → je prends Astra (≥, aucune réduction). Flux dump adb:10502-10561.
+- R-CAP-B : codeur Sonnet à lancer APRÈS le retour du fix R-CAP-A (un seul écrivain par worktree).
+- R-CAP-A fix (e97b2dbd, archivé) : 3217b4d8 (bornes 1024/4096/1024/1024, auteurs 64), 7bb3f59b (U5E-1/U5E-2) ; gate 8 cibles rc=0 (test 12:57:39, cli 3432) ; bornes aval vérifiées non bornées (serialization.ads:858/906, docgen model:495). Lancés : Terra delta r2 + codeur R-CAP-B Sonnet.
