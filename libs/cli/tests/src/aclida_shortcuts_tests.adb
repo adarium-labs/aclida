@@ -1740,6 +1740,32 @@ package body Aclida_Shortcuts_Tests is
       Assert (First_Word (P, Fill_Token (1)) = "first", "The replaced expansion is restored");
    end Test_File_Add_Rollback_At_Full;
 
+   function Duplicate_Load (Path : Aclida.UTF_8.UTF_8_String; Result : out SC.Entries) return SC.Result_Type is
+      pragma Unreferenced (Path);
+   begin
+      Result := SC.Empty_Entries;
+      SC.Append (Result, "dup", One_Token_Expansion ("older"));
+      SC.Append (Result, "dup", One_Token_Expansion ("newer"));
+      return SC.Make_Success;
+   end Duplicate_Load;
+
+   procedure Test_File_Add_Wins_Over_Loaded_Duplicates (T : in out Shortcuts_Test) is
+      --@covers none: the last-expansion-wins policy of the file provider has no requirement (proposed: llr_20_shell
+      --  clause: "after Add (Token, Expansion) succeeds, Lookup (Token) returns Expansion, whatever Load supplied")
+      pragma Unreferenced (T);
+      P      : SC.File_Shortcut_Provider :=
+        SC.Create (Path => "config/shortcuts.toml", Load => Duplicate_Load'Access, Save => Test_Save'Access);
+      Result : SC.Result_Type;
+   begin
+      Save_Should_Fail := False;
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 2, "Load supplied the token twice");
+      Assert (First_Word (P, "dup") = "newer", "The last loaded entry of a token wins");
+      SC.Shortcut_Provider'Class (P).Add ("dup", One_Token_Expansion ("added"), Result);
+      Assert (SC.Is_Success (Result), "Add of a held token succeeds");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 2, "One entry replaced by one: the count is unchanged");
+      Assert (First_Word (P, "dup") = "added", "The new expansion is the one Lookup returns");
+   end Test_File_Add_Wins_Over_Loaded_Duplicates;
+
    procedure Test_Entries_Append_Capacity (T : in out Shortcuts_Test) is
       --@covers none: the capacity of the provider entries has no requirement (proposed: llr_20_shell clause, see
       --  Test_Minimal_Provider_Entries_Capacity)
@@ -2063,6 +2089,8 @@ package body Aclida_Shortcuts_Tests is
       S.Add_Test (Caller.Create ("Test_Register_Builtin_At_Capacity", Test_Register_Builtin_At_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_File_Provider_Entries_Capacity", Test_File_Provider_Entries_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_File_Add_Rollback_At_Full", Test_File_Add_Rollback_At_Full'Access));
+      S.Add_Test
+        (Caller.Create ("Test_File_Add_Wins_Over_Loaded_Duplicates", Test_File_Add_Wins_Over_Loaded_Duplicates'Access));
       S.Add_Test (Caller.Create ("Test_Builtin_Add_At_Full_Provider", Test_Builtin_Add_At_Full_Provider'Access));
 
       return S;

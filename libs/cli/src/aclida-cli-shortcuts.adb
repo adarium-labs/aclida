@@ -301,7 +301,9 @@ package body Aclida.CLI.Shortcuts is
    function Lookup (Self : File_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return Lookup_Result is
       Count : constant Natural := Length (Self.Cache);
    begin
-      for I in 1 .. Count loop
+      --  The last entry of a token wins: Add appends the new expansion, and a
+      --  duplicate that Load supplied stays before it (the documented policy).
+      for I in reverse 1 .. Count loop
          if Aclida.CLI.Shortcuts.Token (Self.Cache, I) = Token then
             return Make_Found (Expansion (Self.Cache, I));
          end if;
