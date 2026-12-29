@@ -52,7 +52,6 @@
 with Aclida.CLI.Validation;
 with Aclida.UTF_8;
 with SPARK.Containers.Formal.Unbounded_Vectors;
-with String_Types; use String_Types;
 
 private with Aclida.UTF_8_Storage;
 
@@ -68,7 +67,7 @@ is
    Max_Values : constant := 256;
 
    --  Default delimiter character
-   Default_Delimiter : constant Character_Type := ',';
+   Default_Delimiter : constant Character := ',';
 
    ---------------------------------------------------------------------------
    --  Arity Kind Enumeration
@@ -305,7 +304,7 @@ is
    type Delimiter_Spec (Kind : Delimiter_Kind := No_Delimiter) is record
       case Kind is
          when Custom =>
-            Char : Character_Type;
+            Char : Character;
 
          when others =>
             null;
@@ -320,12 +319,12 @@ is
    Pipe_Delimiter  : constant Delimiter_Spec := (Kind => Pipe);
 
    --  Creates a custom delimiter specification
-   function Custom_Delimiter (Char : Character_Type) return Delimiter_Spec
+   function Custom_Delimiter (Char : Character) return Delimiter_Spec
    with Post => Custom_Delimiter'Result.Kind = Custom and then Custom_Delimiter'Result.Char = Char;
 
    --  Returns the actual delimiter character for a specification
    --  Returns ASCII.NUL for No_Delimiter
-   function Get_Delimiter_Char (Spec : Delimiter_Spec) return Character_Type;
+   function Get_Delimiter_Char (Spec : Delimiter_Spec) return Character;
 
    ---------------------------------------------------------------------------
    --  Value List Type
@@ -363,7 +362,7 @@ is
    --  with one U+FFFD per ill-formed subpart, as on the other back ends; the
    --  bytes are not kept.  Argv and environment values are replaced at ingress
    --  (decisions Q11 and Q12), so the command line does not reach this function
-   --  ill-formed.  A delimiter is a Character_Type value: on standard it is
+   --  ill-formed.  A delimiter is a Character value: on standard it is
    --  Latin-1 only (Character'Last is U+00FF), on wide_string it is in the BMP,
    --  and on wide_wide_string, vss and uxstring it is any code point.
    function Split_By_Delimiter (Input : Aclida.UTF_8.UTF_8_String; Spec : Delimiter_Spec) return Value_List;
@@ -372,7 +371,7 @@ is
    --  An empty Input yields exactly one empty value (FUNC-PARSE-030 /
    --  llr_8_parse.49).  More than Max_Values fields keep the first Max_Values
    --  and set Value_List.Truncated (llr_8_parse.54).
-   function Split_By_Char (Input : Aclida.UTF_8.UTF_8_String; Delimiter : Character_Type) return Value_List;
+   function Split_By_Char (Input : Aclida.UTF_8.UTF_8_String; Delimiter : Character) return Value_List;
 
    ---------------------------------------------------------------------------
    --  Code-Point Field Splitting (FUNC-PARSE-015, FUNC-PARSE-030)

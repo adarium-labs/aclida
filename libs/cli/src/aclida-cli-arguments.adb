@@ -629,18 +629,18 @@ package body Aclida.CLI.Arguments is
    end Has_Delimiters;
 
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-023)
-   function Canonical_Delimiter (Argument_Instance : Argument_Access) return Character_Type is
+   function Canonical_Delimiter (Argument_Instance : Argument_Access) return Character is
       Delimiters : constant Aclida.UTF_8.UTF_8_String := Get_Delimiters (Argument_Instance);
       Code_Point : constant Natural := Aclida.UTF_8.Case_Mapping.Decode (Delimiters, Delimiters'First).Code_Point;
    begin
       --  The code point itself (not a UTF-8 byte): exact whenever the
-      --  backend's Character_Type can hold it.  The test is static under
-      --  the backends whose Character_Type covers every code point
+      --  backend's Character can hold it.  The test is static under
+      --  the backends whose Character covers every code point
       --  (wide_wide_string, uxstring, vss), where GNAT flags it.
       pragma Warnings (Off, "condition is always True");
       pragma Warnings (Off, "condition can only be False if invalid values present");
-      if Code_Point <= Character_Type'Pos (Character_Type'Last) then
-         return Character_Type'Val (Code_Point);
+      if Code_Point <= Character'Pos (Character'Last) then
+         return Character'Val (Code_Point);
       end if;
       pragma Warnings (On, "condition is always True");
       pragma Warnings (On, "condition can only be False if invalid values present");

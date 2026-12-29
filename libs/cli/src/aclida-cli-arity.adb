@@ -386,16 +386,16 @@ is
    --  Delimiter Functions
    ---------------------------------------------------------------------------
 
-   function Custom_Delimiter (Char : Character_Type) return Delimiter_Spec is
+   function Custom_Delimiter (Char : Character) return Delimiter_Spec is
    begin
       return (Kind => Custom, Char => Char);
    end Custom_Delimiter;
 
-   function Get_Delimiter_Char (Spec : Delimiter_Spec) return Character_Type is
+   function Get_Delimiter_Char (Spec : Delimiter_Spec) return Character is
    begin
       case Spec.Kind is
          when No_Delimiter =>
-            return Character_Type'Val (0);
+            return Character'Val (0);
 
          when Comma        =>
             return ',';
@@ -518,8 +518,8 @@ is
    end Delimited_Fields;
 
    --  The UTF-8 octets of the delimiter character (Latin-1: one or two octets).
-   function Encode_Delimiter (Delimiter : Character_Type) return Aclida.UTF_8.UTF_8_String is
-      Code : constant Natural := Character_Type'Pos (Delimiter);
+   function Encode_Delimiter (Delimiter : Character) return Aclida.UTF_8.UTF_8_String is
+      Code : constant Natural := Character'Pos (Delimiter);
    begin
       if Code < 16#80# then
          return [1 => Character'Val (Code)];
@@ -528,7 +528,7 @@ is
       end if;
    end Encode_Delimiter;
 
-   function Split_By_Char (Input : Aclida.UTF_8.UTF_8_String; Delimiter : Character_Type) return Value_List
+   function Split_By_Char (Input : Aclida.UTF_8.UTF_8_String; Delimiter : Character) return Value_List
    with SPARK_Mode => Off
    is
    begin

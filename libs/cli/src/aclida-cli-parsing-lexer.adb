@@ -8,7 +8,6 @@
 with Aclida.CLI.Diagnostic_Token_Cuts;
 with Aclida.UTF_8.Case_Mapping;
 with Aclida.UTF_8_Lemmas;
-with String_Types; use String_Types;
 
 package body Aclida.CLI.Parsing.Lexer
   with SPARK_Mode
@@ -50,12 +49,12 @@ is
       return Count;
    end Code_Point_Count;
 
-   --  Character_Type counterparts of common ASCII control characters, used
+   --  Character counterparts of common ASCII control characters, used
    --  whenever Extract_Word builds a word octet by octet.  Constructed from
    --  Universal_Integer code points (HT=9, LF=10, CR=13).
-   HT_CT : constant Character_Type := Character_Type'Val (9);
-   LF_CT : constant Character_Type := Character_Type'Val (10);
-   CR_CT : constant Character_Type := Character_Type'Val (13);
+   HT_CT : constant Character := Character'Val (9);
+   LF_CT : constant Character := Character'Val (10);
+   CR_CT : constant Character := Character'Val (13);
 
    --  Whitespace recognised by the lexer: SP / HT / LF / CR.  Deliberately
    --  narrower than String_Types whitespace (which also accepts VT/FF and
@@ -103,7 +102,7 @@ is
    --  Find position of character in string, returns 0 if not found (1-indexed).
    --  No loop invariant: -gnata evaluates it at run time, and the scan is a
    --  plain octet loop (llr_8_parse.55).
-   function Find_Char (S : Aclida.UTF_8.UTF_8_String; C : Character_Type) return Natural
+   function Find_Char (S : Aclida.UTF_8.UTF_8_String; C : Character) return Natural
    with Post => Find_Char'Result <= S'Length and then (if Find_Char'Result > 0 then Byte (S, Find_Char'Result) = C)
    is
       S_Len : constant Natural := S'Length;
@@ -278,7 +277,7 @@ is
       end Add_Text;
 
       --  One ASCII octet appended.
-      procedure Add_Octet (Octet : Character_Type)
+      procedure Add_Octet (Octet : Character)
       with
         Pre  =>
           Character'Pos (Octet) < 128
@@ -293,9 +292,9 @@ is
       end Add_Octet;
 
       In_Quote : Boolean := False;
-      Quote_Ch : Character_Type := ' ';
+      Quote_Ch : Character := ' ';
       Escaped  : Boolean := False;
-      C        : Character_Type;
+      C        : Character;
    begin
       End_Pos := 0;
       Word := Aclida.UTF_8_Storage.To_Stored ("");

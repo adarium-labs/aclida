@@ -134,7 +134,6 @@ with Aclida.CLI.Types;
 with Aclida.CLI.User_Code;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_State;
-with String_Types; use String_Types;
 with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 
 package Aclida.CLI.Arguments is
@@ -1362,7 +1361,7 @@ package Aclida.CLI.Arguments is
    --  Returns the canonical delimiter: the first code point of the declared
    --  set.  Used to join values (surplus hint, x-aclida-implicit-value).
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-023)
-   function Canonical_Delimiter (Argument_Instance : Argument_Access) return Character_Type
+   function Canonical_Delimiter (Argument_Instance : Argument_Access) return Character
    with Pre => Has_Delimiters (Argument_Instance);
 
    --  Sets how many words one occurrence of a delimited option takes
