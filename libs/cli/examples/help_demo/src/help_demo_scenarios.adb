@@ -7,6 +7,7 @@
 
 with Aclida.UTF_8;
 with Ada.Strings.Fixed;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with Ada.Text_IO;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
@@ -290,13 +291,15 @@ package body Help_Demo_Scenarios is
    end Scenario_6_Width_Variation;
 
    procedure Scenario_7_String_Type_Output is
+      package Enc renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
       App         : constant Root.Root_Command_Access := Build_Demo_App;
       Help_String : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (App);
    begin
       Print_Banner ("Scenario 7: String_Type Generate_Help Output");
+      --  Length in code points, as before the UTF-8 migration.
       IO.Put_Line
         ("(String_Type length: "
-         & Ada.Strings.Fixed.Trim (Natural'Image (Help_String'Length), Ada.Strings.Left)
+         & Ada.Strings.Fixed.Trim (Natural'Image (Enc.Decode (Help_String)'Length), Ada.Strings.Left)
          & " chars)");
       IO.Put_Line (Help_String);
    end Scenario_7_String_Type_Output;
