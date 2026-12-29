@@ -582,17 +582,26 @@ package body Aclida.CLI.Commands.Root_Command is
    --  exception leaves the function (ADR-0042 layer 7, llr_20_shell.55 and
    --  llr_20_shell.58).
    function Bind_Shortcuts
-     (Root_Cmd          : Root_Command_Access;
-      Argv              : Str_Vec.Vector;
-      Validation_Errors : in out Val.Aggregate_Result;
-      Expanded          : out Boolean;
-      Original_Token    : out String_Type;
-      Provider_Name     : out String_Type;
-      Outcome           : out CO.Outcome) return Str_Vec.Vector
+     (Root_Cmd : Root_Command_Access; Argv : Str_Vec.Vector; Validation_Errors : in out Val.Aggregate_Result)
+      return Shortcut_Binding
    is
       package Shr renames Aclida.CLI.Shortcuts;
 
+      Outcome      : CO.Outcome := CO.Success;
       Input_Length : constant Natural := Natural (Str_Vec.Length (Argv));
+
+      --  The binding of Arguments with the outcome reached so far.
+      function Binding_Of
+        (Arguments      : Str_Vec.Vector;
+         Expanded       : Boolean := False;
+         Original_Token : Aclida.UTF_8.UTF_8_String := "";
+         Provider_Name  : Aclida.UTF_8.UTF_8_String := "") return Shortcut_Binding
+      is (Capacity       => Str_Vec.Capacity (Arguments),
+          Arguments      => Arguments,
+          Expanded       => Expanded,
+          Original_Token => Aclida.UTF_8_Storage.To_Stored (Original_Token),
+          Provider_Name  => Aclida.UTF_8_Storage.To_Stored (Provider_Name),
+          Outcome        => Outcome);
 
       function Clone_Argv return Str_Vec.Vector is
          Cap : constant Str_Vec.Capacity_Range := Str_Vec.Capacity_Range (Natural'Max (1, Input_Length));
@@ -619,20 +628,15 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
       end Name_Of;
    begin
-      Expanded := False;
-      Original_Token := Empty_String;
-      Provider_Name := Empty_String;
-      Outcome := CO.Success;
-
       if not Root_Cmd.Shortcuts_Enabled or else Input_Length = 0 then
-         return Clone_Argv;
+         return Binding_Of (Clone_Argv);
       end if;
 
       declare
          First_Token : constant Aclida.UTF_8.UTF_8_String := Aclida.Containers.String_Vectors.Element (Argv, 1);
       begin
          if First_Token = "--" then
-            return Clone_Argv;
+            return Binding_Of (Clone_Argv);
          end if;
 
          declare
@@ -656,7 +660,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   SPC.Try_Lookup (Handle.Ptr, First_Token, Lookup, Lookup_Raised, Exc_Name, Exc_Message);
                   if Lookup_Raised then
                      Outcome := CO.Raised_Outcome (SPC.Value (Exc_Name), SPC.Value (Exc_Message));
-                     return Clone_Argv;
+                     return Binding_Of (Clone_Argv);
                   end if;
 
                   case Shr.Status (Lookup) is
@@ -664,7 +668,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         Winner_Tokens := Shr.Tokens (Lookup);
                         Name_Of (Handle, Winner_Name);
                         if not CO.Is_Ok (Outcome) then
-                           return Clone_Argv;
+                           return Binding_Of (Clone_Argv);
                         end if;
                         Found_Provider := True;
 
@@ -674,7 +678,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  @relation(FUNC-SHELL-011-G)
                         Name_Of (Handle, Failing_Name);
                         if not CO.Is_Ok (Outcome) then
-                           return Clone_Argv;
+                           return Binding_Of (Clone_Argv);
                         end if;
                         --  Collection rule shared by Validate_All and
                         --  Root_Command.Bind_Shortcuts (A-U5b-45): add the error while a
@@ -700,7 +704,7 @@ package body Aclida.CLI.Commands.Root_Command is
             end loop;
 
             if not Found_Provider then
-               return Clone_Argv;
+               return Binding_Of (Clone_Argv);
             end if;
 
             declare
@@ -715,14 +719,26 @@ package body Aclida.CLI.Commands.Root_Command is
                for K in 2 .. Input_Length loop
                   Str_Vec.Append (Rewritten, Str_Vec.Element (Argv, K));
                end loop;
-               Expanded := True;
-               Original_Token := To_String_Type (First_Token);
-               Provider_Name := To_String_Type (Aclida.UTF_8_Storage.Value (Winner_Name));
-               return Rewritten;
+               return Binding_Of (Rewritten, True, First_Token, Aclida.UTF_8_Storage.Value (Winner_Name));
             end;
          end;
       end;
    end Bind_Shortcuts;
+
+   function Arguments_Of (Binding : Shortcut_Binding) return Str_Vec.Vector
+   is (Binding.Arguments);
+
+   function Expanded_Of (Binding : Shortcut_Binding) return Boolean
+   is (Binding.Expanded);
+
+   function Original_Token_Of (Binding : Shortcut_Binding) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Binding.Original_Token));
+
+   function Provider_Name_Of (Binding : Shortcut_Binding) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8_Storage.Value (Binding.Provider_Name));
+
+   function Outcome_Of (Binding : Shortcut_Binding) return CO.Outcome
+   is (Binding.Outcome);
 
    --  The native octets of the rewritten argv of a shortcut expansion (ADR-0045 section 4): an argument
    --  that the expansion passes through from the source argv keeps its octets (argument K of Raw_Argv,
@@ -7558,39 +7574,30 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-SHELL-011-C) @relation(FUNC-SHELL-011-G)
       Shortcut_Errors : Val.Aggregate_Result := Val.Create_Aggregate;
 
-      Shortcut_Expanded : Boolean := False;
-      Original_Shortcut : String_Type := Empty_String;
-      Winning_Provider  : String_Type := Empty_String;
+      Shortcut_Binding_Result : constant Shortcut_Binding := Bind_Shortcuts (Root_Cmd, Raw_Argv, Shortcut_Errors);
+      Shortcut_Expanded       : constant Boolean := Expanded_Of (Shortcut_Binding_Result);
       --  A shortcut provider that raised (llr_20_shell.55): the run ends at the
       --  first statement that reads the argv (see Step 1-6).
-      Shortcut_Outcome  : CO.Outcome := CO.Success;
+      Shortcut_Outcome        : constant CO.Outcome := Outcome_Of (Shortcut_Binding_Result);
       --  A value provider that raised while the arguments were bound (llr_20_shell.54).
-      Provider_Raised   : Boolean := False;
-      Provider_Rejected : Boolean := False;
-      Provider_Message  : Aclida.UTF_8_Storage.Stored_String;
+      Provider_Raised         : Boolean := False;
+      Provider_Rejected       : Boolean := False;
+      Provider_Message        : Aclida.UTF_8_Storage.Stored_String;
       --  An oversized environment value bound to an entity (Q-U3-3, A3): the run stops after the
       --  usage diagnostic, with no provider or default substitution and no handler.
-      Env_Rejected      : Boolean := False;
+      Env_Rejected            : Boolean := False;
       --  The failure that ends the run once the help or version dispatch (Step 7.5)
       --  had its say: a provider or an On_Post_Parse hook that raised, or a hook
       --  that rejected.
-      Pending_Failure   : Run_Failure;
-      Args_Vector       : constant Str_Vec.Vector :=
-        Bind_Shortcuts
-          (Root_Cmd,
-           Raw_Argv,
-           Shortcut_Errors,
-           Shortcut_Expanded,
-           Original_Shortcut,
-           Winning_Provider,
-           Shortcut_Outcome);
+      Pending_Failure         : Run_Failure;
+      Args_Vector             : constant Str_Vec.Vector := Arguments_Of (Shortcut_Binding_Result);
       --  The native octets of the argv the parser reads: those of the rewritten argv after a
       --  shortcut expansion (ADR-0045 section 4), else the argv as received.
-      Parse_Native_Argv : constant Native_Vectors.Vector :=
+      Parse_Native_Argv       : constant Native_Vectors.Vector :=
         (if Shortcut_Expanded then Expanded_Native (Args_Vector, Raw_Argv, Native_Argv) else Native_Argv);
       --  The lexed argv the parser reads as text, parallel to Parse_Native_Argv (the text of a bound value
       --  is cut from its element, see Lexed_Text).
-      Parse_Lexed_Argv  : constant Str_Vec.Vector := (if Shortcut_Expanded then Args_Vector else Raw_Argv);
+      Parse_Lexed_Argv        : constant Str_Vec.Vector := (if Shortcut_Expanded then Args_Vector else Raw_Argv);
 
       --  The hooks of an error point (On_Parse_Error, On_Command_Not_Found),
       --  fired before the diagnostic is printed.  Their context carries what
@@ -7645,11 +7652,10 @@ package body Aclida.CLI.Commands.Root_Command is
       begin
          if Shortcut_Expanded then
             declare
-               --  Bind_Shortcuts still hands its two texts back as String_Type (decision pending).
                Shortcut_Text : constant Aclida.UTF_8.UTF_8_String :=
-                 Aclida.CLI.Text_Seam.Message_Text_Of (String_Types.To_UTF_8 (Original_Shortcut));
+                 Aclida.CLI.Text_Seam.Message_Text_Of (Original_Token_Of (Shortcut_Binding_Result));
                Provider_Text : constant Aclida.UTF_8.UTF_8_String :=
-                 Aclida.CLI.Text_Seam.Message_Text_Of (String_Types.To_UTF_8 (Winning_Provider));
+                 Aclida.CLI.Text_Seam.Message_Text_Of (Provider_Name_Of (Shortcut_Binding_Result));
             begin
                Diag.Add_Note
                  (D,

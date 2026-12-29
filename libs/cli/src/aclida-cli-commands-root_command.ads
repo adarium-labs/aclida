@@ -83,7 +83,6 @@ with Ada.Assertions;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Ada.Containers.Indefinite_Vectors;
 with Aclida.Defaults;
-with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Command.Serialization.Doc_Fact_Feed_Vectors;
@@ -541,6 +540,9 @@ package Aclida.CLI.Commands.Root_Command is
      (Root : Root_Command_Access; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
    with Pre => Root /= null;
 
+   --  What Bind_Shortcuts returns: the argv and what the expansion recorded.
+   type Shortcut_Binding (Capacity : Aclida.Containers.String_Vectors.Capacity_Range) is private;
+
    --  Expand Argv (1) through the registered shortcut providers.
    --
    --  When shortcut expansion is disabled (Are_Shortcuts_Enabled is False),
@@ -553,8 +555,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  (matching the Bind_Config_Providers precedent).  Single-pass --
    --  expanded tokens are NOT re-expanded, matching git-alias semantics.
    --
-   --  On a successful expansion, Expanded is set True, Original_Token
-   --  records the pre-expansion Argv (1), and Provider_Name records the
+   --  On a successful expansion, Expanded_Of is True, Original_Token_Of
+   --  records the pre-expansion Argv (1), and Provider_Name_Of records the
    --  winning provider's Name.  Downstream error paths thread these
    --  through to build the FUNC-SHELL-011-G expansion trace ("expanded
    --  from shortcut X provided by Y").
@@ -562,12 +564,10 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root_Cmd          Root command carrying the provider vector.
    --  @param Argv              Input argv; index 1 is the first user token.
    --  @param Validation_Errors Aggregate for provider failures.
-   --  @param Expanded          True iff an expansion was applied.
-   --  @param Original_Token    Pre-expansion Argv (1); Empty otherwise.
-   --  @param Provider_Name     Winning provider's diagnostic Name; Empty otherwise.
-   --  @return                  Rewritten (or copied) argv vector.
+   --  @return                  The binding: rewritten (or copied) argv and what the
+   --                           expansion recorded, read through the *_Of functions.
    --
-   --  Outcome (human decision 2026-11-06, errors as values): Ok, or
+   --  Outcome_Of (human decision 2026-11-06, errors as values): Ok, or
    --  Callback_Raised when a provider raised while its Lookup or Name was
    --  called. The argv is then returned unexpanded, and no exception leaves
    --  the function (ADR-0042 layer 7, llr_20_shell.58).
@@ -576,12 +576,23 @@ package Aclida.CLI.Commands.Root_Command is
    function Bind_Shortcuts
      (Root_Cmd          : Root_Command_Access;
       Argv              : Aclida.Containers.String_Vectors.Vector;
-      Validation_Errors : in out Aclida.CLI.Validation.Aggregate_Result;
-      Expanded          : out Boolean;
-      Original_Token    : out String_Type;
-      Provider_Name     : out String_Type;
-      Outcome           : out Aclida.CLI.Callback_Outcome.Outcome) return Aclida.Containers.String_Vectors.Vector
+      Validation_Errors : in out Aclida.CLI.Validation.Aggregate_Result) return Shortcut_Binding
    with Pre => Root_Cmd /= null;
+
+   --  The rewritten (or copied) argv of a binding.
+   function Arguments_Of (Binding : Shortcut_Binding) return Aclida.Containers.String_Vectors.Vector;
+
+   --  True iff an expansion was applied.
+   function Expanded_Of (Binding : Shortcut_Binding) return Boolean;
+
+   --  The pre-expansion Argv (1); empty when no expansion was applied.
+   function Original_Token_Of (Binding : Shortcut_Binding) return Aclida.UTF_8.UTF_8_String;
+
+   --  The winning provider's diagnostic Name; empty when no expansion was applied.
+   function Provider_Name_Of (Binding : Shortcut_Binding) return Aclida.UTF_8.UTF_8_String;
+
+   --  Ok, or Callback_Raised when a provider raised.
+   function Outcome_Of (Binding : Shortcut_Binding) return Aclida.CLI.Callback_Outcome.Outcome;
 
    --  True when Command_Id names a command of Root's registry (the root or
    --  an Id returned by Add_Subcommand).  Declared here because the
@@ -2242,6 +2253,14 @@ package Aclida.CLI.Commands.Root_Command is
       Version_Short : Aclida.CLI.Short_Names.Optional_Short_Name) return Early_Exit_Kind;
 
 private
+
+   type Shortcut_Binding (Capacity : Aclida.Containers.String_Vectors.Capacity_Range) is record
+      Arguments      : Aclida.Containers.String_Vectors.Vector (Capacity);
+      Expanded       : Boolean := False;
+      Original_Token : Aclida.UTF_8_Storage.Stored_String;
+      Provider_Name  : Aclida.UTF_8_Storage.Stored_String;
+      Outcome        : Aclida.CLI.Callback_Outcome.Outcome;
+   end record;
 
    --  The injected-sink Run with the ingress length limit as a parameter (the public
    --  overloads pass Aclida.CLI.Ingress.Argv_Limit). Reached by the framework-internal
