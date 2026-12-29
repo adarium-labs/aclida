@@ -230,21 +230,39 @@ is
 
    procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : Aclida.UTF_8.UTF_8_String) is
       Last : constant Natural := Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
+      --  The slot of the entry already declared for Code, 0 when there is none.  The scan alone does not change
+      --  Cmd, so the loop invariant states only what it found.
+      Slot : Natural := 0;
    begin
       for Idx in 1 .. Last loop
+         pragma
+           Loop_Invariant
+             (Slot = 0
+                and then (for all J in 1 .. Idx - 1 =>
+                            Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, J).Code /= Code));
          if Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx).Code = Code then
-            --  Redeclaration: replace the description (last-write-wins) and
-            --  clear the bundle flag (explicit declaration takes over).
-            declare
-               Existing : Exit_Code_Entry := Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx);
-            begin
-               Existing := Make_Exit_Code_Entry (Code, Description, False);
-               Exit_Code_Store_Vectors.Replace_Element (Cmd.Exit_Codes.Entries, Idx, Existing);
-            end;
-            return;
+            Slot := Idx;
+            exit;
          end if;
       end loop;
-      Exit_Code_Store_Vectors.Append (Cmd.Exit_Codes.Entries, Make_Exit_Code_Entry (Code, Description, False));
+
+      if Slot /= 0 then
+         --  Redeclaration: replace the description (last-write-wins) and
+         --  clear the bundle flag (explicit declaration takes over).
+         pragma Assert (Has_Exit_Code (Cmd, Code));
+         Exit_Code_Store_Vectors.Replace_Element
+           (Cmd.Exit_Codes.Entries, Slot, Make_Exit_Code_Entry (Code, Description, False));
+         pragma Assert (Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Slot).Code = Code);
+      else
+         pragma Assert (not Has_Exit_Code (Cmd, Code));
+         Exit_Code_Store_Vectors.Append (Cmd.Exit_Codes.Entries, Make_Exit_Code_Entry (Code, Description, False));
+         pragma
+           Assert
+             (Exit_Code_Store_Vectors.Element
+                (Cmd.Exit_Codes.Entries, Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries)))
+                .Code
+                = Code);
+      end if;
    end Add_Exit_Code;
 
    procedure Add_Exit_Code
