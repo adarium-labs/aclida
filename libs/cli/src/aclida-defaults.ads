@@ -41,8 +41,7 @@
 --    @relation(FUNC-CONF-003) @relation(FUNC-CONF-010)
 --    @relation(FUNC-CONF-021) @relation(FUNC-CONF-052)
 
-with String_Types; use String_Types;
-with String_Types.Command_Line;
+with Ada.Command_Line;
 with Termicap.Dimensions;
 
 package Aclida.Defaults
@@ -111,11 +110,11 @@ is
    --  Exit Codes  @relation(FUNC-CONF-052)
    ---------------------------------------------------------------------------
 
-   subtype Exit_Code is String_Types.Command_Line.Exit_Status;
+   subtype Exit_Code is Ada.Command_Line.Exit_Status;
    use type Exit_Code;
 
-   Exit_Success       : constant Exit_Code := String_Types.Command_Line.Success;
-   Exit_Failure       : constant Exit_Code := String_Types.Command_Line.Failure;
+   Exit_Success       : constant Exit_Code := Ada.Command_Line.Success;
+   Exit_Failure       : constant Exit_Code := Ada.Command_Line.Failure;
    Exit_Usage_Error   : constant Exit_Code := 2;
    Exit_Internal      : constant Exit_Code := 3;
    --  A hook rejection ends the run with its own declared status, distinct
