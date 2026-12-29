@@ -9,6 +9,8 @@
 
 with Aclida.UTF_8;
 with Aclida.CLI.Native_Vectors;
+with Aclida.Errors;
+with Aclida_Integration_Support;
 with Aclida_Registry_Test_Support;
 with Ada.Environment_Variables;
 with Ada.Strings.Fixed;
@@ -233,6 +235,24 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       return VP.Make_Found (Non_ASCII_Text);
    end Lookup;
 
+   --  The same non-ASCII-named provider, whose lookup fails: the failure diagnostic names it.
+   type Failing_Non_ASCII_Provider is new Non_ASCII_Provider with null record;
+
+   overriding
+   function Lookup
+     (Self : Failing_Non_ASCII_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result;
+
+   overriding
+   function Lookup
+     (Self : Failing_Non_ASCII_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path)
+      return VP.Lookup_Result
+   is
+      pragma Unreferenced (Self, Long_Name, Path);
+   begin
+      return VP.Make_Failed (Aclida.Errors.Make_Error ("backend unreachable"));
+   end Lookup;
+
    ---------------------------------------------------------------------------
    --  Suite 1: Runtime env binding — values and precedence (REQ-ENVPREF-001)
    ---------------------------------------------------------------------------
@@ -271,6 +291,8 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    procedure Test_Env_Binds_Malformed_Value_Repaired (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    procedure Test_Provider_Binds_Non_ASCII_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   procedure Test_Provider_Non_ASCII_Name_In_Failure_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Runtime_Value_Binding_Test) return AUnit.Message_String is
@@ -326,6 +348,10 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (T,
          (Test_Provider_Binds_Non_ASCII_Value'Access,
           AUnit.Format ("A non-ASCII provider value is bound octet for octet")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Provider_Non_ASCII_Name_In_Failure_Diagnostic'Access,
+          AUnit.Format ("A non-ASCII provider name is rendered octet for octet in its failure diagnostic")));
    --  @relation(REQ-ENVPREF-001)
    end Register_Tests;
 
@@ -622,6 +648,33 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Assert (Args.Get_Value_Source (Opt) = VS.Configuration_Provider, "the option is bound from the provider");
       Assert (String_Args.Get_Value (Opt) = Non_ASCII_Text, "the non-ASCII provider value is bound octet for octet");
    end Test_Provider_Binds_Non_ASCII_Value;
+
+   --  -------------------------------------------------------------------------
+
+   procedure Test_Provider_Non_ASCII_Name_In_Failure_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.15
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => "provider-text", Description => "Provider text probe");
+      P   : aliased Failing_Non_ASCII_Provider;
+   begin
+      Root.Add_Option (App, Opt);
+      Root.Register_Value_Provider (App, P'Unchecked_Access);
+      declare
+         Run      : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (App, "");
+         Expected : constant String :=
+           "the configuration provider 'pr"
+           & Character'Val (16#C3#)
+           & Character'Val (16#A9#)
+           & "' failed for '--provider-text'";
+      begin
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, Expected) > 0,
+            "the failure diagnostic names the provider octet for octet: " & Run.Stderr);
+      end;
+   end Test_Provider_Non_ASCII_Name_In_Failure_Diagnostic;
 
    ---------------------------------------------------------------------------
    --  Suite 2: Runtime env binding — entity classes and value edges
