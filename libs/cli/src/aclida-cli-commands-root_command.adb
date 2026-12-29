@@ -3225,18 +3225,45 @@ package body Aclida.CLI.Commands.Root_Command is
          return;
       end if;
       declare
-         Tok : constant Aclida.UTF_8.UTF_8_String := Aclida.Containers.String_Vectors.Element (Values, 1);
-         Exp : Shr.Token_Vector := Shr.Empty_Tokens;
-         R   : Shr.Result_Type;
+         Tok      : constant Aclida.UTF_8.UTF_8_String := Aclida.Containers.String_Vectors.Element (Values, 1);
+         Provider : constant Shr.Nullable_Shortcut_Provider_Access := Running_Builtins.Shortcut_Provider;
       begin
-         for I in 2 .. Count loop
-            Shr.Append
-              (Exp, Aclida.CLI.Text_Seam.Message_Text_Of (Aclida.Containers.String_Vectors.Element (Values, I)));
-         end loop;
-         Running_Builtins.Shortcut_Provider.all.Add (Tok, Exp, R);
-         if Shr.Is_Failure (R) then
-            --  The provider's (already seam-translated) message travels
-            --  AS-IS as the parameter (single consultation per layer).
+         --  A provider holding Max_Shortcut_Entries pairs accepts only a token it already
+         --  holds (Pre'Class of Add): any other token is an ordinary refusal, Add is not called.
+         if Provider.all.Shortcut_Count (Tok) = 1 or else Provider.all.Shortcut_Count < Shr.Max_Shortcut_Entries then
+            declare
+               Exp : Shr.Token_Vector := Shr.Empty_Tokens;
+               R   : Shr.Result_Type;
+            begin
+               for I in 2 .. Count loop
+                  Shr.Append
+                    (Exp, Aclida.CLI.Text_Seam.Message_Text_Of (Aclida.Containers.String_Vectors.Element (Values, I)));
+               end loop;
+               Provider.all.Add (Tok, Exp, R);
+               if Shr.Is_Failure (R) then
+                  --  The provider's (already seam-translated) message travels
+                  --  AS-IS as the parameter (single consultation per layer).
+                  Builtin_Failure
+                    (Context,
+                     Shortcut_Failure
+                       (I18n_Calls.Tr_Text
+                          (Msgid   => "cannot add the shortcut '{0}'",
+                           Ctxt    => "error",
+                           Params  => [1 => I18n_Calls.To_Param (Tok)],
+                           Default => "cannot add the shortcut " & Quoted (Tok)),
+                        Aclida.Errors.Get_Message (Shr.Get_Error (R))));
+               else
+                  Term.Emit_Line
+                    (Active_Stdout.all,
+                     Term.Plain
+                       (I18n_Calls.Tr_Template
+                          (Msgid   => "Shortcut '{0}' registered.",
+                           Ctxt    => "info",
+                           Params  => [1 => I18n_Calls.To_Param (Tok)],
+                           Default => "Shortcut '" & Tok & "' registered.")));
+               end if;
+            end;
+         else
             Builtin_Failure
               (Context,
                Shortcut_Failure
@@ -3245,16 +3272,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      Ctxt    => "error",
                      Params  => [1 => I18n_Calls.To_Param (Tok)],
                      Default => "cannot add the shortcut " & Quoted (Tok)),
-                  Aclida.Errors.Get_Message (Shr.Get_Error (R))));
-         else
-            Term.Emit_Line
-              (Active_Stdout.all,
-               Term.Plain
-                 (I18n_Calls.Tr_Template
-                    (Msgid   => "Shortcut '{0}' registered.",
-                     Ctxt    => "info",
-                     Params  => [1 => I18n_Calls.To_Param (Tok)],
-                     Default => "Shortcut '" & Tok & "' registered.")));
+                  I18n_Calls.Tr ("the shortcut provider is full", "note")));
          end if;
       end;
    end Handle_Shortcut_Add;
