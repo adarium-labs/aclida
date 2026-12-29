@@ -293,7 +293,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ensure_Env_Absent (Env_Var);
       Ada.Environment_Variables.Set (Env_Var, "env-value-wins");
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
 
       Code := Root.Run (App, Argv);
@@ -325,7 +325,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ensure_Env_Absent (Env_Var);
       Ada.Environment_Variables.Set (Env_Var, "env-should-lose");
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
 
       Code := Root.Run (App, Argv);
@@ -358,7 +358,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ensure_Env_Absent (Env_Var);
       Ada.Environment_Variables.Set (Env_Var, "env-beats-default");
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
 
       Code := Root.Run (App, Argv);
@@ -388,7 +388,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    begin
       Ensure_Env_Absent (Env_Var);
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
 
       Code := Root.Run (App, Argv);
@@ -456,7 +456,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    begin
       Ensure_Env_Absent (Env_Var);
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
 
       Code := Root.Run (App, Argv);
@@ -485,7 +485,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ensure_Env_Absent (Env_Var);
       Ada.Environment_Variables.Set (Env_Var, "from-environment");
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
       Root.Register_Value_Provider (App, P'Unchecked_Access);
 
@@ -650,7 +650,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ada.Environment_Variables.Set (Env_Var_Derived, "derived-should-lose");
 
       Args.Set_Env_Name (Opt.all, Env_Var_Explicit);
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
 
       Code := Root.Run (App, Argv);
@@ -684,7 +684,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ensure_Env_Absent (Env_Var);
       Ada.Environment_Variables.Set (Env_Var, "");   --  set, but to the empty string
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
 
       Code := Root.Run (App, Argv);
@@ -719,7 +719,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ada.Environment_Variables.Set (Env_Var, "");
 
       Args.Set_Allow_Empty_Env (Opt.all, True);
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
 
       Code := Root.Run (App, Argv);
@@ -752,7 +752,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ensure_Env_Absent (Env_Var);
       Ada.Environment_Variables.Set (Env_Var, "abc");
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
 
       Code := Root.Run (App, Argv);
@@ -790,7 +790,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ada.Environment_Variables.Set (Env_Var, Raw_Bad);
 
       Args.Set_Sensitive (Opt.all, True);
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
 
       Code := Root.Run (App, Argv);
@@ -846,7 +846,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ensure_Env_Absent (Env_Var);
       Ada.Environment_Variables.Set (Env_Var, "alpha:beta:gamma");
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
 
       Code := Root.Run (App, Argv);
@@ -901,7 +901,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ensure_Env_Absent (Env_Var);
       Ada.Environment_Variables.Set (Env_Var, "a,b:c");
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
 
       Code := Root.Run (App, Make_Argv);
@@ -935,7 +935,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
          Code : Root.Exit_Code;
       begin
          Reset_Handler_Counter;
-         Root.Set_Env_Prefix (App, +App_Prefix);
+         Root.Set_Env_Prefix (App, App_Prefix);
          Root.Add_Option (App, Opt);
          Code := Root.Run (App, Make_Argv);
          Assert (Code = Root.Exit_Success, "002-H AC5 a;b: the run succeeds");
@@ -951,7 +951,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
          Code : Root.Exit_Code;
       begin
          Reset_Handler_Counter;
-         Root.Set_Env_Prefix (App, +App_Prefix);
+         Root.Set_Env_Prefix (App, App_Prefix);
          Root.Add_Option (App, Opt);
          Code := Root.Run (App, Make_Argv);
          Assert (Code = Root.Exit_Success, "002-H AC5 a,,b: the run succeeds");
@@ -985,7 +985,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ensure_Env_Absent (Env_Var);
       Ada.Environment_Variables.Set (Env_Var, "a,b:c");
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Opt);
 
       Code := Root.Run (App, Make_Argv);
@@ -1011,7 +1011,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ensure_Env_Absent (Env_Var);
       Ada.Environment_Variables.Set (Env_Var, "true");
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Flag (App, Flag_Hdl);
 
       Code := Root.Run (App, Argv);
@@ -1040,7 +1040,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    begin
       Ensure_Env_Absent (Env_Var);
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Flag (App, Flag_Hdl);
 
       Code := Root.Run (App, Argv);
@@ -1070,7 +1070,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ensure_Env_Absent (Env_Var);
       Ada.Environment_Variables.Set (Env_Var, "/var/log/aclida");
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Argument (App, Pos);
 
       Code := Root.Run (App, Argv);
@@ -1119,7 +1119,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Ada.Environment_Variables.Set (Env_Var_Standalone, "standalone-value");
       Ada.Environment_Variables.Set (Env_Var_Shared, "shared-value");
 
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Webhook_Opt);
       Root.Add_Environment_Variable (App, Standalone_Simple);
       Root.Add_Environment_Variable (App, Standalone_Collision);
@@ -1197,6 +1197,8 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  @relation(REQ-ENVPREF-002) @relation(FUNC-SHELL-002-E)
    procedure Test_Env_Section_Matches_Resolve_Effective_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   procedure Test_Non_ASCII_Prefix_Derives_Variable_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    --  @relation(REQ-ENVPREF-002) @relation(REQ-IRJSON-006)
    procedure Test_IR_Dump_Env_Facet_Matches_Resolve_Effective_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -1231,6 +1233,11 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (T,
          (Test_Env_Section_Matches_Resolve_Effective_Name'Access,
           AUnit.Format ("Environment Variables section lists the effective names for explicit + derived mappings")));
+      --  @relation(REQ-ENVPREF-002)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Non_ASCII_Prefix_Derives_Variable_Name'Access,
+          AUnit.Format ("A non-ASCII prefix round-trips and derives the displayed variable name")));
       --  @relation(REQ-ENVPREF-002)
       AUnit.Test_Cases.Add_Routine
         (T,
@@ -1277,12 +1284,12 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Effective_Derived : constant String_Type :=
         Resolve_Name (Long_Name => "output-dir", Prefix => App_Prefix, Env_Name => "", Env_Is_Explicit => False);
    begin
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Derived_Opt);
       Root.Add_Option (App, Explicit_Opt);
 
       declare
-         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (App));
+         Help_Text : constant String := Root.Generate_Help (App);
       begin
          --  Pin the derivation shape once, then require the annotation to
          --  show exactly the function's result.
@@ -1320,14 +1327,14 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         Resolve_Name
           (Long_Name => "aclida-token", Prefix => App_Prefix, Env_Name => "APP_TOKEN", Env_Is_Explicit => True);
    begin
-      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Set_Env_Prefix (App, App_Prefix);
       Root.Add_Option (App, Derived_Opt);
       Root.Add_Option (App, Explicit_Opt);
       Root.Set_Env_Section_In_Help (App, True);
       Root.Set_Show_Option_Env_In_Env_Section (App, True);
 
       declare
-         Help_Text   : constant String := To_Latin_1 (Root.Generate_Help (App));
+         Help_Text   : constant String := Root.Generate_Help (App);
          Section_Pos : constant Natural := Position_In (Help_Text, "Environment variables:");
       begin
          Assert (Section_Pos > 0, "The Environment variables section must be rendered when enabled");
@@ -1349,6 +1356,36 @@ package body Aclida_Env_Prefix_Runtime_Tests is
          end;
       end;
    end Test_Env_Section_Matches_Resolve_Effective_Name;
+
+   --  -------------------------------------------------------------------------
+
+   procedure Test_Non_ASCII_Prefix_Derives_Variable_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_18_env_prefix_binding.6
+      pragma Unreferenced (T);
+      --  "café ✓", as the octets of its UTF-8 encoding.
+      Prefix : constant String :=
+        "caf"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & " "
+        & Character'Val (16#E2#)
+        & Character'Val (16#9C#)
+        & Character'Val (16#93#);
+      App    : constant Root.Root_Command_Access := Make_Plain_Root ("myapp");
+      Opt    : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => "output-dir", Description => "Output directory");
+   begin
+      Root.Set_Env_Prefix (App, Prefix);
+      Root.Add_Option (App, Opt);
+      Assert (Root.Get_Env_Prefix (App) = Prefix, "The prefix octets must round-trip");
+      declare
+         Help_Text : constant String := Root.Generate_Help (App);
+      begin
+         Assert
+           (Position_In (Help_Text, "[env: " & Prefix & "_OUTPUT_DIR]") > 0,
+            "The help annotation must show the variable derived from the non-ASCII prefix");
+      end;
+   end Test_Non_ASCII_Prefix_Derives_Variable_Name;
 
    --  -------------------------------------------------------------------------
 

@@ -1520,7 +1520,7 @@ package body Aclida_Optional_Value_Tests is
          App : constant Root.Root_Command_Access := New_App;
          Opt : constant Args.Argument_Access := New_Color;
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, Opt);
          Assert_Ok (Root.Run (App, Argv ("")), "029-AC8 APP_COLOR=never");
          Assert
@@ -1535,7 +1535,7 @@ package body Aclida_Optional_Value_Tests is
          App : constant Root.Root_Command_Access := New_App;
          Opt : constant Args.Argument_Access := New_Color;
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, Opt);
          Assert_Ok (Root.Run (App, Argv ("")), "029-AC8 APP_COLOR=''");
          Assert
@@ -1551,7 +1551,7 @@ package body Aclida_Optional_Value_Tests is
          App : constant Root.Root_Command_Access := New_App;
          Opt : constant Args.Argument_Access := New_Color (Allow_Empty => True);
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, Opt);
          Assert_Usage_Error (Root.Run (App, Argv ("")), "029-AC8 APP_COLOR='' with Allow_Empty_Env");
          Assert

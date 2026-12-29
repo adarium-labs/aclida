@@ -273,6 +273,15 @@ package Aclida_Root_Command_Tests is
 
    procedure Test_Metadata_Non_ASCII_Round_Trip (T : in out Root_Command_Test);
 
+   --  Test the command texts (name, descriptions, path) round-trip non-ASCII octets
+   procedure Test_Names_Non_ASCII_Round_Trip (T : in out Root_Command_Test);
+
+   --  Test the category display priorities are keyed by the octets of a non-ASCII category
+   procedure Test_Category_Priority_Non_ASCII_Round_Trip (T : in out Root_Command_Test);
+
+   --  Test an options format separator round-trips non-ASCII octets
+   procedure Test_Option_Field_Spec_Non_ASCII_Round_Trip (T : in out Root_Command_Test);
+
    procedure Test_Metadata_Insertion_Orders (T : in out Root_Command_Test);
 
    --  Test single-line epilogue appears in help

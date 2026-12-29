@@ -192,8 +192,7 @@ package body Aclida_Help_Facade_Tests is
          Inside_Before := Doc_Seam.Live_Document_Count;
          Ignored :=
            new Aclida.UTF_8.UTF_8_String'
-             (String_Types.To_Latin_1
-                (Root.Generate_Help (Root_Cmd => Saved_Root, Command_Id => Nested_Sub_Id, Width => 80)));
+             (Root.Generate_Help (Root_Cmd => Saved_Root, Command_Id => Nested_Sub_Id, Width => 80));
          Nested_Non_Empty := Ignored.all'Length > 0;
          Inside_After := Doc_Seam.Live_Document_Count;
          Nested_Depth := 0;
@@ -273,8 +272,7 @@ package body Aclida_Help_Facade_Tests is
       Root.Add_Option (R, Output);
       Args.Set_Category (Host.all, Connection_Cat'Access);
       Args.Set_Category (Quiet.all, Output_Cat'Access);
-      Root.Set_Option_Category_Display_Priority
-        (Root => R, Category => (String_Types.To_String_Type ("Output:")), Priority => -1);
+      Root.Set_Option_Category_Display_Priority (Root => R, Category => "Output:", Priority => -1);
       Root.Add_Option (R, Host);
       Root.Add_Option (R, Quiet);
       Root.Add_Flag (R, Verbose);
@@ -346,9 +344,7 @@ package body Aclida_Help_Facade_Tests is
       Assert (Help.Section_Count (Doc) > 0, "a built document has sections");
       Assert (Help.Section_Count (Doc) <= Help.Max_Sections, "Section_Count is bounded by Max_Sections");
       Assert (Help.Document_Width (Doc) = 100, "Document_Width returns the build width");
-      Assert
-        (Help.Application_Name (Doc) = Ada.Strings.Unbounded.To_String (Root.Get_Name (R)),
-         "Application_Name returns the root name");
+      Assert (Help.Application_Name (Doc) = Root.Get_Name (R), "Application_Name returns the root name");
       Assert (Help.Kind_Of (Doc, 1) = Help.Section_Header, "the root document starts with the header");
       Help.Free (Doc);
 
@@ -843,7 +839,7 @@ package body Aclida_Help_Facade_Tests is
       Output : Text_Access;
    begin
       Root.Set_Section_Renderer (R, Help.Section_Description, Record_Desc_Renderer'Access);
-      Output := new Aclida.UTF_8.UTF_8_String'(Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 77)));
+      Output := new Aclida.UTF_8.UTF_8_String'(Root.Generate_Help (R, Width => 77));
       Assert (Contains ((Output.all), "CUSTOM-DESC"), "the custom renderer's output is emitted");
       Assert
         (not Contains ((Output.all), "Extended description for the facade fixture."),
@@ -866,7 +862,7 @@ package body Aclida_Help_Facade_Tests is
       Output   : Text_Access;
    begin
       Root.Set_Section_Renderer (R, Help.Section_Description, Styled_Header_Renderer'Access);
-      Output := new Aclida.UTF_8.UTF_8_String'(Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
+      Output := new Aclida.UTF_8.UTF_8_String'(Root.Generate_Help (R, Width => 80));
       Assert
         (Contains ((Output.all), (Expected)), "the styled buffer is materialised against the terminal capabilities");
       if Caps.Color = Termicap.Color.None then
@@ -886,8 +882,7 @@ package body Aclida_Help_Facade_Tests is
       Root.Set_Section_Renderer (R1, Help.Section_Description, Empty_Desc_Renderer'Access);
       Root.Hide_Section (R2, Help.Section_Description);
       Assert
-        ((Ada.Strings.Unbounded.To_String (Root.Generate_Help (R1, Width => 80)))
-         = (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R2, Width => 80))),
+        ((Root.Generate_Help (R1, Width => 80)) = (Root.Generate_Help (R2, Width => 80)),
          "an empty buffer renders nothing, like a hidden section");
    end Test_Renderer_Empty_Buffer_Renders_Nothing;
 
@@ -900,8 +895,7 @@ package body Aclida_Help_Facade_Tests is
       Root.Set_Section_Renderer (R, Help.Section_Examples, Counting_Examples_Renderer'Access);
       Root.Hide_Section (R, Help.Section_Examples);
       declare
-         Output : constant Aclida.UTF_8.UTF_8_String :=
-           Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80));
+         Output : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (R, Width => 80);
          pragma Unreferenced (Output);
       begin
          null;
@@ -978,7 +972,7 @@ package body Aclida_Help_Facade_Tests is
       Output : Text_Access;
    begin
       Root.Set_Section_Renderer (R, Help.Section_Options, Decoration_Renderer'Access);
-      Output := new Aclida.UTF_8.UTF_8_String'(Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
+      Output := new Aclida.UTF_8.UTF_8_String'(Root.Generate_Help (R, Width => 80));
       Assert (Contains ((Output.all), "[["), "the decoration opener is emitted");
       Assert (Contains ((Output.all), "--host"), "the decorated section's default content is emitted");
       Assert (Contains ((Output.all), "]]"), "the decoration closer is emitted");
@@ -1003,10 +997,7 @@ package body Aclida_Help_Facade_Tests is
       --  Options block loses the short flag and every description, so it is
       --  observably different from the default two-column format.
       Config.Length := 1;
-      Config.Fields (1) :=
-        (Field     => Root.Field_Long_Flag,
-         Placement => Root.Placement_Left,
-         Separator => (String_Types.To_String_Type (" ")));
+      Config.Fields (1) := Root.Make_Option_Field_Spec (Root.Field_Long_Flag, Root.Placement_Left, " ");
       Assert
         (Aclida.CLI.Types.Validation_Results.Is_Ok (Root.Set_Options_Format_Config (R, Config)),
          "Set_Options_Format_Config must store a valid configuration");
@@ -1030,8 +1021,7 @@ package body Aclida_Help_Facade_Tests is
       --  long flags survive, so the default slice is absent and the
       --  description column is gone.
       Configured_Output :=
-        new Aclida.UTF_8.UTF_8_String'
-          (Aclida.Style.Strip_Ansi (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80))));
+        new Aclida.UTF_8.UTF_8_String'(Aclida.Style.Strip_Ansi (Root.Generate_Help (R, Width => 80)));
       Assert
         (not Contains ((Configured_Output.all), (Section_Text.all)),
          "the configured root does not render the default Options block");
@@ -1055,7 +1045,7 @@ package body Aclida_Help_Facade_Tests is
       Nested_Sub_Id := Last_Sub_Id;
       Nested_Depth := 0;
       Root.Set_Section_Renderer (R, Help.Section_Options, Nested_Desc_Renderer'Access);
-      Output := new Aclida.UTF_8.UTF_8_String'(Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80)));
+      Output := new Aclida.UTF_8.UTF_8_String'(Root.Generate_Help (R, Width => 80));
       Assert (Output.all'Length > 0, "the outer rendering produced output");
       Assert (Nested_Non_Empty, "the nested help generated inside the renderer is non-empty");
       Assert
@@ -1134,8 +1124,7 @@ package body Aclida_Help_Facade_Tests is
       end loop;
       for Iter in 1 .. 5 loop
          declare
-            Output : constant Aclida.UTF_8.UTF_8_String :=
-              Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80));
+            Output : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (R, Width => 80);
             pragma Unreferenced (Output);
          begin
             null;
@@ -1153,8 +1142,7 @@ package body Aclida_Help_Facade_Tests is
       Observed_Allocs := Natural'Last;
       Root.Set_Section_Renderer (R, Help.Section_Options, Record_Alloc_Renderer'Access);
       declare
-         Output : constant Aclida.UTF_8.UTF_8_String :=
-           Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80));
+         Output : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (R, Width => 80);
          pragma Unreferenced (Output);
       begin
          null;
@@ -1174,8 +1162,7 @@ package body Aclida_Help_Facade_Tests is
       Root.Set_Section_Renderer (R, Help.Section_Options, Raising_Facade_Renderer'Access);
       begin
          declare
-            Output : constant Aclida.UTF_8.UTF_8_String :=
-              Ada.Strings.Unbounded.To_String (Root.Generate_Help (R, Width => 80));
+            Output : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (R, Width => 80);
             pragma Unreferenced (Output);
          begin
             null;

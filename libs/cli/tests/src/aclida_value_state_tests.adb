@@ -10,8 +10,6 @@ with Aclida.CLI.Native_Vectors;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Arity;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
@@ -36,8 +34,6 @@ package body Aclida_Value_State_Tests is
    use type Root.Exit_Code;
    use type VS.Value_Source;
    use type VST.Value_State;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    ENV_OPT   : constant String := "APP_OPT";
    ENV_LEVEL : constant String := "APP_LEVEL";
@@ -317,7 +313,7 @@ package body Aclida_Value_State_Tests is
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := Plain;
    begin
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, Opt);
       Set_Env (ENV_OPT, "e");
       Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "row 1: the run must succeed");
@@ -401,7 +397,7 @@ package body Aclida_Value_State_Tests is
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := With_Implicit;
    begin
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, Opt);
       Set_Env (ENV_OPT, "e");
       Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "row 5: the run must succeed");
@@ -456,7 +452,7 @@ package body Aclida_Value_State_Tests is
       App : constant Root.Root_Command_Access := New_Context_App;
       Opt : constant Args.Argument_Access := Without_Implicit;
    begin
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, Opt);
       Set_Env (ENV_OPT, "e");
       Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "row 7: the run must succeed");
@@ -503,7 +499,7 @@ package body Aclida_Value_State_Tests is
       App : constant Root.Root_Command_Access := New_Context_App;
       Opt : constant Args.Argument_Access := Without_Implicit_Last_Wins;
    begin
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, Opt);
       Set_Env (ENV_OPT, "e");
       Assert (Root.Run (App, Argv ("--opt=a --opt")) = Root.Exit_Success, "row 11d: the run must succeed");
@@ -575,7 +571,7 @@ package body Aclida_Value_State_Tests is
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := Plain;
    begin
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, Opt);
       Set_Env (ENV_OPT, "e");
       Assert (Root.Run (App, Argv ("--opt=")) = Root.Exit_Success, "row 9: the run must succeed");
@@ -594,7 +590,7 @@ package body Aclida_Value_State_Tests is
       App_Def : constant Root.Root_Command_Access := New_App;
       Opt_Def : constant Args.Argument_Access := With_Default;
    begin
-      Root.Set_Env_Prefix (App_Env, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App_Env, ENV_PREFIX);
       Root.Add_Option (App_Env, Opt_Env);
       Set_Env (ENV_OPT, "e");
       Assert (Root.Run (App_Env, Argv ("--opt v")) = Root.Exit_Success, "row 10: the run must succeed");
@@ -620,7 +616,7 @@ package body Aclida_Value_State_Tests is
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := With_Implicit_Last_Wins;
    begin
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, Opt);
       Set_Env (ENV_OPT, "e");
 
@@ -701,7 +697,7 @@ package body Aclida_Value_State_Tests is
            Arity_In    => Ari.One_Plus,
            Delimiters  => Args.To_Delimiter_Set (","));
    begin
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, Lvl);
       Set_Env (ENV_LEVEL, "3,abc");
       Assert (Root.Run (App, Argv ("")) /= Root.Exit_Success, "row 13b: the failing second field fails the run");
@@ -747,7 +743,7 @@ package body Aclida_Value_State_Tests is
       Assert_Option (Handle, VST.Absent, VS.Default, "row 14f: an absent flag takes the default source");
       Assert (not Handle.Is_Set, "row 14f: the default binds no value");
 
-      Root.Set_Env_Prefix (App_Env, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App_Env, ENV_PREFIX);
       Root.Add_Flag (App_Env, Env_Fl);
       Set_Env (ENV_FLAG, "1");
       Assert (Root.Run (App_Env, Argv ("")) = Root.Exit_Success, "row 14c: the run must succeed");

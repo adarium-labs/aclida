@@ -9,7 +9,6 @@ with AUnit.Test_Caller;
 
 with Ada.Command_Line;
 with Ada.Strings.Fixed;
-with String_Types; use String_Types;
 with Aclida.Defaults;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
@@ -142,30 +141,37 @@ package body Aclida_Unified_Defaults_Tests is
    procedure Test_Terminal_Width_Reaches_Help (T : in out Defaults_Test) is
       --@covers llr_19_config.4
       pragma Unreferenced (T);
-      App          : constant Root.Root_Command_Access :=
+      App   : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => "app", Description => "Terminal width");
-      Opt          : constant Arg.Argument_Access :=
+      Opt   : constant Arg.Argument_Access :=
         String_Args.Create_Option
           (Long_Name   => "verbose",
            Description =>
              ("A deliberately long option description that wraps at different column widths so the"
               & " rendered help text is not byte-identical between the narrow and the wide render"));
-      Saved        : constant Aclida.Defaults.Terminal_Width_Config := Aclida.Defaults.Terminal_Width;
-      Default_Help : String_Type;
-   begin
-      Root.Add_Option (App, Opt);
+      Saved : constant Aclida.Defaults.Terminal_Width_Config := Aclida.Defaults.Terminal_Width;
+
+      --  The help rendered while the forced width is 45, the configuration restored on every path.
+      function Default_Help_At_Forced_45 return Aclida.UTF_8.UTF_8_String is
       begin
          Aclida.Defaults.Terminal_Width := (Mode => Aclida.Defaults.Forced, Value => 45);
-         Default_Help := Root.Generate_Help (App);
+         declare
+            Help : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (App);
+         begin
+            Aclida.Defaults.Terminal_Width := Saved;
+            return Help;
+         end;
       exception
          when others =>
             Aclida.Defaults.Terminal_Width := Saved;
             raise;
-      end;
-      Aclida.Defaults.Terminal_Width := Saved;
+      end Default_Help_At_Forced_45;
+   begin
+      Root.Add_Option (App, Opt);
       declare
-         Explicit_45 : constant String_Type := Root.Generate_Help (App, Width => 45);
-         Wide_Help   : constant String_Type := Root.Generate_Help (App, Width => 120);
+         Default_Help : constant Aclida.UTF_8.UTF_8_String := Default_Help_At_Forced_45;
+         Explicit_45  : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (App, Width => 45);
+         Wide_Help    : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (App, Width => 120);
       begin
          Assert (Default_Help = Explicit_45, "Generate_Help must derive its default width from Terminal_Width");
          Assert (Default_Help /= Wide_Help, "The Terminal_Width-driven render must be the 45-column render");

@@ -823,7 +823,7 @@ package body Aclida_Captured_Run_Tests is
       R   : constant Captured_Run := Run_Captured (App, "--help");
    begin
       Assert (R.Code = Root.Exit_Success, "exit code must be Exit_Success");
-      Assert_Text (R.Stdout, To_UTF_8 (Root.Generate_Help (App)), "stdout is the root help");
+      Assert_Text (R.Stdout, Root.Generate_Help (App), "stdout is the root help");
       Assert_Text (R.Stderr, "", "stderr");
    end Test_Help_Goes_To_Stdout;
 
@@ -841,7 +841,7 @@ package body Aclida_Captured_Run_Tests is
       begin
          Assert (Plain.Code = Root.Exit_Usage_Error, Label & ": fails without --help");
          Assert (Helped.Code = Root.Exit_Success, Label & ": --help must succeed; stderr: " & Helped.Stderr);
-         Assert_Text (Helped.Stdout, To_UTF_8 (Root.Generate_Help (App)), Label & ": stdout is the root help");
+         Assert_Text (Helped.Stdout, Root.Generate_Help (App), Label & ": stdout is the root help");
          Assert_Text (Helped.Stderr, "", Label & ": no required / repeat diagnostic");
          Assert (Occ.No_Handler_Ran, Label & ": no handler may run");
       end Check;
@@ -4141,7 +4141,7 @@ package body Aclida_Captured_Run_Tests is
       Spy_Reset (Fail_At => 1);
       begin
          declare
-            Ignored : constant String_Type := Root.Generate_Help (App);
+            Ignored : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (App);
             pragma Unreferenced (Ignored);
          begin
             null;
@@ -4160,7 +4160,7 @@ package body Aclida_Captured_Run_Tests is
       Spy_Reset;
       Calls_Before := Spy_Calls;
       declare
-         Text : constant String_Type := Root.Generate_Help (App);
+         Text : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (App);
          pragma Unreferenced (Text);
       begin
          null;

@@ -15,8 +15,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.I18n;
 
 with Aclida_Integration_Support;
@@ -365,7 +363,7 @@ package body Aclida_Doc_Facts_Tests is
       Root.Add_File (Declared, Root.Get_Command_Id (Declared), "/etc/app.conf");
       Root.Set_Bugs (Declared, Root.Get_Command_Id (Declared), "None known.");
       Assert
-        (To_UTF_8 (Root.Generate_Help (Declared, Width => 120)) = To_UTF_8 (Root.Generate_Help (Plain, Width => 120)),
+        (Root.Generate_Help (Declared, Width => 120) = Root.Generate_Help (Plain, Width => 120),
          "the help is unchanged by the documentation facts");
    end Test_Help_Unchanged;
 

@@ -14,8 +14,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.I18n;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -384,8 +382,8 @@ package body Aclida_Scoped_Constraints_Tests is
          Assert (S.Stderr = G.Stderr, "same diagnostic as the root-level rule:" & ASCII.LF & S.Stderr & G.Stderr);
       end;
       Assert
-        (To_UTF_8 (Root.Generate_Help (Scoped.App, Scoped.Config_Id, Width => 120))
-         = To_UTF_8 (Root.Generate_Help (Global.App, Global.Config_Id, Width => 120)),
+        (Root.Generate_Help (Scoped.App, Scoped.Config_Id, Width => 120)
+         = Root.Generate_Help (Global.App, Global.Config_Id, Width => 120),
          "the help of config is unchanged");
    end Test_Diagnostic_And_Help_Unchanged;
 

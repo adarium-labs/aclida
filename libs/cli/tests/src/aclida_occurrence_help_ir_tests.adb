@@ -10,7 +10,6 @@
 --    @relation(FUNC-HELP-005) @relation(FUNC-HELP-015) @relation(REQ-IRJSON-014)
 --    @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-024)
 
-with Ada.Strings.Unbounded;
 with String_Types;
 with Aclida_Registry_Test_Support;
 with Ada.Strings.Fixed;
@@ -77,7 +76,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
 
    --  Rendered help of App as UTF-8 bytes (backend independent).
    function Help_Text (App : Root.Root_Command_Access) return String
-   is ((Ada.Strings.Unbounded.To_String (Root.Generate_Help (App, Width => 120))));
+   is ((Root.Generate_Help (App, Width => 120)));
 
    --  The options-table entry that starts with Spelling (e.g. "--see-also"):
    --  its first line plus any continuation line (indented, not starting with

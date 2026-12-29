@@ -10,8 +10,6 @@ with Aclida.UTF_8;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Callback_Outcome;
@@ -50,13 +48,11 @@ package body Aclida_Root_Command_Branch_Tests is
 
    LF : constant String := Integ.LF;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    --  Counters and captured values, library level (access-to-subprogram values).
-   Handler_Calls     : Natural := 0;
-   Path_App          : Root.Root_Command_Access := null;
-   Context_Path      : String_Type := +"";
-   Command_Path_Text : String_Type := +"";
+   Handler_Calls : Natural := 0;
+   Path_App      : Root.Root_Command_Access := null;
+   Path_Captured : Boolean := False;
+   Paths_Equal   : Boolean := False;
 
    procedure Count_Handler (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
@@ -68,8 +64,9 @@ package body Aclida_Root_Command_Branch_Tests is
    --  Get_Path_String and through the command-path overload.
    procedure Capture_Path (Context : in out Ctx.Execution_Context) is
    begin
-      Context_Path := Root.Get_Path_String (Path_App, Context);
-      Command_Path_Text := Root.Get_Path_String (Path_App, Ctx.Get_Command_Path (Context));
+      Paths_Equal :=
+        Root.Get_Path_String (Path_App, Context) = Root.Get_Path_String (Path_App, Ctx.Get_Command_Path (Context));
+      Path_Captured := True;
    end Capture_Path;
 
    --  A shortcut provider whose Lookup answers every token with Failed.
@@ -171,8 +168,8 @@ package body Aclida_Root_Command_Branch_Tests is
       Integ.Use_No_Color;
       Handler_Calls := 0;
       Path_App := null;
-      Context_Path := +"";
-      Command_Path_Text := +"";
+      Path_Captured := False;
+      Paths_Equal := False;
    end Set_Up;
 
    overriding
@@ -305,18 +302,17 @@ package body Aclida_Root_Command_Branch_Tests is
       Sub : Cmd.Command := Cmd.Make_Command ("sub", "A sub-command");
    begin
       Path_App := App;
-      --  Distinct sentinels: if the capturing handler never fills both values,
-      --  the equality below fails; no handler invocation is claimed by the LLR.
-      Context_Path := +"context path not captured";
-      Command_Path_Text := +"command path not captured";
+      --  If the capturing handler never runs, the capture flag stays False and the
+      --  check below fails; no handler invocation is claimed by the LLR.
+      Path_Captured := False;
+      Paths_Equal := False;
       Root.Add_Subcommand (App, Sub, Capture_Path'Access);
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub");
          pragma Unreferenced (Run);
       begin
          Assert
-           (String_Types."=" (Context_Path, Command_Path_Text),
-            "the context overload gives the text of the command-path overload");
+           (Path_Captured and then Paths_Equal, "the context overload gives the text of the command-path overload");
       end;
       Path_App := null;
    end Test_Get_Path_String_Context_Overload;
@@ -340,19 +336,23 @@ package body Aclida_Root_Command_Branch_Tests is
       Assert (not Root."=" (A, Shorter), "configurations of different length are not equal");
       --  Each of the next three differs from A in exactly one component of
       --  one position: the field only, the placement only, the separator only.
-      Other_Field.Fields (1).Field := Root.Field_Long_Flag;
+      Other_Field.Fields (1) :=
+        Root.Make_Option_Field_Spec
+          (Root.Field_Long_Flag, Root.Placement_Of (A.Fields (1)), Root.Separator_Of (A.Fields (1)));
       Assert
-        (Other_Field.Fields (1).Placement = A.Fields (1).Placement
-         and then String_Types."=" (Other_Field.Fields (1).Separator, A.Fields (1).Separator),
+        (Root.Placement_Of (Other_Field.Fields (1)) = Root.Placement_Of (A.Fields (1))
+         and then Root.Separator_Of (Other_Field.Fields (1)) = Root.Separator_Of (A.Fields (1)),
          "the field-only variant keeps the placement and the separator");
       Assert (not Root."=" (A, Other_Field), "a position with another field only is not equal");
-      Moved.Fields (3).Placement := Root.Placement_Right;
+      Moved.Fields (3) :=
+        Root.Make_Option_Field_Spec
+          (Root.Field_Of (A.Fields (3)), Root.Placement_Right, Root.Separator_Of (A.Fields (3)));
       Assert (not Root."=" (A, Moved), "a position with another placement only is not equal");
-      Other_Separator.Fields (2).Separator := To_String_Type (";");
+      Other_Separator.Fields (2) :=
+        Root.Make_Option_Field_Spec (Root.Field_Of (A.Fields (2)), Root.Placement_Of (A.Fields (2)), ";");
       Assert (not Root."=" (A, Other_Separator), "a position with another separator only is not equal");
       --  Only the positions within the length count.
-      Beyond_Length.Fields (A.Length + 1) :=
-        (Field => Root.Field_Env, Placement => Root.Placement_New_Line, Separator => To_String_Type ("!"));
+      Beyond_Length.Fields (A.Length + 1) := Root.Make_Option_Field_Spec (Root.Field_Env, Root.Placement_New_Line, "!");
       Assert (Root."=" (A, Beyond_Length), "a difference beyond the length does not make configurations unequal");
    end Test_Options_Format_Equality;
 
@@ -374,33 +374,28 @@ package body Aclida_Root_Command_Branch_Tests is
       Assert (not Root.Is_Valid_Options_Format_Config (Config), "a length above the maximum is invalid");
 
       Config.Length := 2;
-      Config.Fields (1) :=
-        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => To_String_Type (""));
-      Config.Fields (2) :=
-        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => To_String_Type (", "));
+      Config.Fields (1) := Root.Make_Option_Field_Spec (Root.Field_Long_Flag, Root.Placement_Left, "");
+      Config.Fields (2) := Root.Make_Option_Field_Spec (Root.Field_Long_Flag, Root.Placement_Left, ", ");
       Assert (not Root.Is_Valid_Options_Format_Config (Config), "a field that appears twice is invalid");
 
-      Config.Fields (2) :=
-        (Field => Root.Field_Description, Placement => Root.Placement_Left, Separator => To_String_Type (""));
+      Config.Fields (2) := Root.Make_Option_Field_Spec (Root.Field_Description, Root.Placement_Left, "");
       Assert (not Root.Is_Valid_Options_Format_Config (Config), "a description on the left is invalid");
 
       for Candidate in Root.Field_Arity .. Root.Field_Deprecated loop
-         Config.Fields (2) := (Field => Candidate, Placement => Root.Placement_Left, Separator => To_String_Type (""));
+         Config.Fields (2) := Root.Make_Option_Field_Spec (Candidate, Root.Placement_Left, "");
          Assert
            (not Root.Is_Valid_Options_Format_Config (Config),
             "a field other than the short flag, the long flag and the value placeholder on the left is invalid:"
             & Candidate'Image);
       end loop;
 
-      Config.Fields (2) :=
-        (Field => Root.Field_Description, Placement => Root.Placement_New_Line, Separator => To_String_Type (""));
+      Config.Fields (2) := Root.Make_Option_Field_Spec (Root.Field_Description, Root.Placement_New_Line, "");
       Assert
         (Root.Is_Valid_Options_Format_Config (Config),
          "a description on a new line, after an identifier on the left, is valid");
 
       Config.Length := 1;
-      Config.Fields (1) :=
-        (Field => Root.Field_Description, Placement => Root.Placement_Right, Separator => To_String_Type (""));
+      Config.Fields (1) := Root.Make_Option_Field_Spec (Root.Field_Description, Root.Placement_Right, "");
       Assert
         (not Root.Is_Valid_Options_Format_Config (Config),
          "a configuration without an identifier on the left is invalid");

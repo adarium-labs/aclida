@@ -18,7 +18,6 @@
 with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Errors;
@@ -34,8 +33,6 @@ package body Aclida_Env_Mapping_Tests is
    package RC renames Aclida.CLI.Commands.Root_Command;
    use type VS.Value_Source;
    use type Errs.Error_Category;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    --  Helper: check if a plain string contains a substring
    function Contains (Source, Pattern : String) return Boolean is
@@ -549,7 +546,7 @@ package body Aclida_Env_Mapping_Tests is
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "myapp", Description => "test app");
    begin
-      Assert (Length (RC.Get_Env_Prefix (Root)) = 0, "Env_Prefix must default to empty string on a new Root_Command");
+      Assert (RC.Get_Env_Prefix (Root)'Length = 0, "Env_Prefix must default to empty string on a new Root_Command");
    end Test_Default_Env_Prefix_Is_Empty;
 
    --  -------------------------------------------------------------------------
@@ -559,9 +556,8 @@ package body Aclida_Env_Mapping_Tests is
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "myapp", Description => "test app");
    begin
-      RC.Set_Env_Prefix (Root, +"MYAPP");
-      Assert
-        (To_Latin_1 (RC.Get_Env_Prefix (Root)) = "MYAPP", "Get_Env_Prefix should return 'MYAPP' after Set_Env_Prefix");
+      RC.Set_Env_Prefix (Root, "MYAPP");
+      Assert (RC.Get_Env_Prefix (Root) = "MYAPP", "Get_Env_Prefix should return 'MYAPP' after Set_Env_Prefix");
    end Test_Set_Env_Prefix_Is_Retrievable;
 
    --  -------------------------------------------------------------------------
@@ -572,10 +568,10 @@ package body Aclida_Env_Mapping_Tests is
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => "myapp", Description => "test app");
    begin
-      RC.Set_Env_Prefix (Root, +"MYAPP");
-      RC.Set_Env_Prefix (Root, +"");
+      RC.Set_Env_Prefix (Root, "MYAPP");
+      RC.Set_Env_Prefix (Root, "");
       Assert
-        (Length (RC.Get_Env_Prefix (Root)) = 0, "Setting prefix to empty string must return empty from Get_Env_Prefix");
+        (RC.Get_Env_Prefix (Root)'Length = 0, "Setting prefix to empty string must return empty from Get_Env_Prefix");
    end Test_Set_Env_Prefix_Empty_Disables_Auto_Naming;
 
    ---------------------------------------------------------------------------

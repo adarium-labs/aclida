@@ -10,7 +10,6 @@
 --    @relation(FUNC-HELP-001)
 
 with Ada.Exceptions;
-with Ada.Strings.Unbounded;
 with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -112,9 +111,7 @@ package body Aclida_Help_Stack_Probe_Tests is
       if Depth = 0 and then Probe_Root /= null then
          Depth := 1;
          --  Read-only: the length of the nested help, no copy kept.
-         Consumed_Bytes :=
-           Consumed_Bytes
-           + Ada.Strings.Unbounded.Length (Root.Generate_Help (Root_Cmd => Probe_Root, Command_Id => Sub_Id));
+         Consumed_Bytes := Consumed_Bytes + Root.Generate_Help (Root_Cmd => Probe_Root, Command_Id => Sub_Id)'Length;
          Depth := 0;
       end if;
       return Help.Renderer.Render_Section (Document, Section);
@@ -267,7 +264,7 @@ package body Aclida_Help_Stack_Probe_Tests is
          task body Probe is
          begin
             --  Read-only: the length of the help, no copy kept.
-            Non_Empty := Ada.Strings.Unbounded.Length (Root.Generate_Help (App, Width => 80)) > 0;
+            Non_Empty := Root.Generate_Help (App, Width => 80)'Length > 0;
             Ok := True;
          exception
             when E : others =>

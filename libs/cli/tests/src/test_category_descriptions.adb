@@ -12,7 +12,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
@@ -83,7 +82,7 @@ package body Test_Category_Descriptions is
       Root.Set_Category (R, Remove_Id, Package_Commands_No_Desc_Cat'Access);
 
       declare
-         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
+         Help_Text : constant String := Root.Generate_Help (R);
       begin
          Assert (Contains (Help_Text, "Package Commands:"), "Help should contain category header");
          Assert (Contains (Help_Text, "install"), "Help should list install command");
@@ -116,7 +115,7 @@ package body Test_Category_Descriptions is
 
       --  Verify it appears in help output on the same line as the header.
       declare
-         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
+         Help_Text : constant String := Root.Generate_Help (R);
       begin
          Assert (Contains (Help_Text, "Package Commands:"), "Help should contain category header");
          Assert (Contains (Help_Text, "Manage your packages"), "Help should contain category description");
@@ -143,7 +142,7 @@ package body Test_Category_Descriptions is
          "Long description should be stored in full on the record");
 
       declare
-         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
+         Help_Text : constant String := Root.Generate_Help (R);
       begin
          Assert (Contains (Help_Text, "Package Commands:"), "Help should contain category header");
          Assert
@@ -173,7 +172,7 @@ package body Test_Category_Descriptions is
          "Multi-line description should preserve LF on the record");
 
       declare
-         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
+         Help_Text : constant String := Root.Generate_Help (R);
       begin
          Assert (Contains (Help_Text, "Build Commands:"), "Help should contain category header");
          Assert
@@ -205,7 +204,7 @@ package body Test_Category_Descriptions is
          "Option category description should be carried by the Category_Description record");
 
       declare
-         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
+         Help_Text : constant String := Root.Generate_Help (R);
       begin
          Assert (Contains (Help_Text, "Network Options:"), "Help should contain option category header");
          Assert (Contains (Help_Text, "Configure network settings"), "Help should contain option category description");
@@ -257,7 +256,7 @@ package body Test_Category_Descriptions is
          "Description should be carried by the record");
 
       declare
-         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
+         Help_Text : constant String := Root.Generate_Help (R);
       begin
          Assert (Contains (Help_Text, "Package Commands:"), "Help should contain category header");
          Assert

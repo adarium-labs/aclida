@@ -12,7 +12,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Enumerations;
@@ -81,7 +80,7 @@ package body Aclida_Enum_Description_Help_Tests is
       --@covers llr_11_constrained_enumerations.7
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Described_Root;
-      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+      Output : constant String := Root.Generate_Help (R, Width => 80);
    begin
       Assert (Contains (Output, Debug_Desc), "Pipeline --help must contain the 'debug' value description");
       Assert (Contains (Output, Warn_Desc), "Pipeline --help must contain the 'warning' value description");
@@ -96,7 +95,7 @@ package body Aclida_Enum_Description_Help_Tests is
       --@covers llr_11_constrained_enumerations.7
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Described_Root;
-      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+      Output : constant String := Root.Generate_Help (R, Width => 80);
    begin
       Assert (Contains (Output, "debug"), "Detailed block must list the 'debug' label");
       Assert (Contains (Output, "info"), "Detailed block must list the 'info' label (no description)");
@@ -108,7 +107,7 @@ package body Aclida_Enum_Description_Help_Tests is
       --@covers llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Plain_Root;
-      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+      Output : constant String := Root.Generate_Help (R, Width => 80);
    begin
       --  Without descriptions the pipeline keeps the single-line form, i.e.
       --  the values appear on the same line after "Allowed: ".

@@ -144,7 +144,7 @@ package body Aclida_Run_Reset_Tests is
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := New_Name;
    begin
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, Opt);
 
       Set_Env (ENV_NAME, "e");

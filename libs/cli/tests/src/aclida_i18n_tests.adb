@@ -2006,7 +2006,7 @@ package body Aclida_I18n_Tests is
       Delim_Count := 0;
       Root.Set_Translation_Function (App, Delim_Spy'Access);
       declare
-         Text : constant String := To_UTF_8 (Root.Generate_Help (App, Width => 120));
+         Text : constant String := Root.Generate_Help (App, Width => 120);
       begin
          I18n.Deactivate;
          return Text;

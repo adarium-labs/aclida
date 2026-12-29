@@ -179,14 +179,14 @@ package body Aclida_Compose_Identity_Tests is
       Root.Add_Option (App, Opt);
       Root.Set_Translation_Function (App, Raw_Msgid'Access);
       declare
-         Out_Text : constant String := To_Latin_1 (Root.Generate_Help (App, Width => 80));
+         Out_Text : constant String := Root.Generate_Help (App, Width => 80);
       begin
          Assert
            (Has (Out_Text, "[default: {0}]"), "a callback that does not call Compose_Identity sees the raw template");
       end;
       Root.Set_Translation_Function (App, Composing'Access);
       declare
-         Out_Text : constant String := To_Latin_1 (Root.Generate_Help (App, Width => 80));
+         Out_Text : constant String := Root.Generate_Help (App, Width => 80);
       begin
          Assert (Has (Out_Text, "[default: 8080]"), "a callback delegating to Compose_Identity sees the substitution");
       end;

@@ -15,7 +15,6 @@ with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Types;
@@ -45,8 +44,6 @@ package body Aclida_Typed_Env_Vars_Tests is
    package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
    package TR renames Aclida.CLI.Validation.Typed_Relationships;
    package Str_Args renames Aclida_Occurrence_Test_Support.String_Args;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    use type VS.Value_Source;
    use type Args.Argument_Access;
@@ -1611,7 +1608,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Assert (not Args.Is_Argument (Entity), "llr_17_env.1: a standalone entity SHALL NOT be a positional");
 
       declare
-         Help_Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Help_Text : constant String := RC.Generate_Help (App, Width => 120);
       begin
          Assert (Has (Help_Text, "Environment variables:"), "llr_17_env.1: the dedicated section SHALL render");
          Assert (Has (Help_Text, ENV_ONE), "llr_17_env.1: the entity SHALL be listed in that section");
@@ -2101,7 +2098,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Add_Environment_Variable (App, Opt);
       RC.Set_Env_Section_In_Help (App, True);
       declare
-         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Text : constant String := RC.Generate_Help (App, Width => 120);
       begin
          Assert
            (Has (Text, ENV_REQ & " <" & ENV_REQ & ">"),
@@ -2129,7 +2126,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Add_Environment_Variable (App, Standalone);
       RC.Set_Env_Section_In_Help (App, True);
       declare
-         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Text    : constant String := RC.Generate_Help (App, Width => 120);
          Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
          Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
       begin
@@ -2140,7 +2137,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
       RC.Set_Show_Option_Env_In_Env_Section (App, True);
       declare
-         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Text    : constant String := RC.Generate_Help (App, Width => 120);
          Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
          Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
          Tok_At  : constant Natural := Ada.Strings.Fixed.Index (Section, ENV_TOK);
@@ -2177,7 +2174,7 @@ package body Aclida_Typed_Env_Vars_Tests is
          Assert (Run.Code = RC.Exit_Success, "llr_17_env.24: the fixture run SHALL succeed: " & Run.Stderr);
       end;
       declare
-         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Text : constant String := RC.Generate_Help (App, Width => 120);
       begin
          Assert (Has (Text, ENV_SENS_HELP), "llr_17_env.24: the sensitive name SHALL be shown");
          Assert (Has (Text, "Secret help var"), "llr_17_env.24: the description SHALL be shown");
@@ -2341,7 +2338,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Set_Env_Section_In_Help (App, True);
       RC.Set_Show_Option_Env_In_Env_Section (App, True);
       declare
-         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Text : constant String := RC.Generate_Help (App, Width => 120);
       begin
          Assert (Has (Text, ENV_SENS_ANN), "llr_17_env.24: the sensitive name SHALL be shown");
          Assert
@@ -2467,7 +2464,7 @@ package body Aclida_Typed_Env_Vars_Tests is
         (not RC.Is_Option_Env_Category_Hidden (App),
          "llr_17_env.22: the reserved category SHALL NOT be hidden by default");
       declare
-         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Text    : constant String := RC.Generate_Help (App, Width => 120);
          Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
          Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
          Tok_At  : constant Natural := Ada.Strings.Fixed.Index (Section, ENV_TOK);
@@ -2499,13 +2496,13 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Set_Show_Option_Env_In_Env_Section (App, True);
       RC.Set_Option_Env_Category_Pinned_First (App, False);
       RC.Set_Option_Env_Category_Display_Priority (App, 10);
-      RC.Set_Option_Category_Display_Priority (App, +"Aardvark", 1);
+      RC.Set_Option_Category_Display_Priority (App, "Aardvark", 1);
       Assert (not RC.Is_Option_Env_Category_Pinned_First (App), "llr_17_env.22: clearing the pin SHALL be observable");
       Assert
         (RC.Get_Option_Env_Category_Display_Priority (App) = 10,
          "llr_17_env.22: the configured priority SHALL be observable");
       declare
-         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Text    : constant String := RC.Generate_Help (App, Width => 120);
          Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
          Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
          Aa_At   : constant Natural := Ada.Strings.Fixed.Index (Section, "Aardvark");
@@ -2534,7 +2531,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Set_Show_Option_Env_In_Env_Section (App, True);
       RC.Set_Option_Env_Category_Hidden (App, True);
       declare
-         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Text    : constant String := RC.Generate_Help (App, Width => 120);
          Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
          Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
       begin
@@ -2606,7 +2603,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Add_Option (App, Secret);
       RC.Add_Option (App, Rotate);
       declare
-         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Text : constant String := RC.Generate_Help (App, Width => 120);
       begin
          Assert (Has (Text, "--secret"), "llr_17_env.24: the sensitive option name SHALL be shown");
          Assert (Has (Text, "Secret value"), "llr_17_env.24: the description SHALL be shown");
@@ -2668,7 +2665,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Add_Option (App, Plain);
       RC.Add_Option (App, Plain_Rotate);
       declare
-         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Text : constant String := RC.Generate_Help (App, Width => 120);
       begin
          Assert (Has (Text, "Allowed"), "llr_17_env.24: a non-sensitive option SHALL keep its allowed values: " & Text);
          Assert
@@ -2708,7 +2705,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Str_Args.Allow_Values (Solo, Allowed);
       RC.Add_Option (App, Solo);
       declare
-         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Text : constant String := RC.Generate_Help (App, Width => 120);
       begin
          Assert
            (Has (Text, "Allowed"),
@@ -2748,7 +2745,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Add_Flag (App, Force);
       RC.Add_Flag (App, Rotate);
       declare
-         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Text : constant String := RC.Generate_Help (App, Width => 120);
       begin
          --  A flag renders no <PLACEHOLDER> and, in this renderer, no explicit
          --  required/optional annotation: it is an optional --[no-] switch.

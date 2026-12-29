@@ -219,7 +219,7 @@ package body Aclida_Radix_Literal_Tests is
          App : constant Root.Root_Command_Access := New_App;
          Opt : constant Args.Argument_Access := New_Checksum;
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, Opt);
          Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "AC8: APP_CHECKSUM=0xCAFEBABE must be accepted");
          Assert (Checksum_Args.Get_Value (Opt) = 3_405_691_582, "AC8: the environment value binds 3405691582");
@@ -267,7 +267,7 @@ package body Aclida_Radix_Literal_Tests is
    begin
       Root.Add_Option (App, Opt);
       declare
-         Help : constant String := To_UTF_8 (Root.Generate_Help (App, Width => 200));
+         Help : constant String := Root.Generate_Help (App, Width => 200);
       begin
          Assert (Help_Has (Help, "default: 255"), "AC10: the default is shown in decimal, help was:" & ASCII.LF & Help);
          Assert (not Help_Has (Help, "16#") and then not Help_Has (Help, "0x"), "AC10: no radix literal in help");

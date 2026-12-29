@@ -2883,7 +2883,7 @@ package body Aclida_Command_Serialization_Tests is
       App : constant Root.Root_Command_Access := Root.New_Root_Command ("verapp", "Version fixture");
    begin
       Root.Set_Version (App, "1.2.3");
-      Root.Set_Env_Prefix (App, +"VER");
+      Root.Set_Env_Prefix (App, "VER");
       declare
          Text    : constant String := Run_Dump (App);
          Help_O  : constant String := Option_Object (Text, "--help");

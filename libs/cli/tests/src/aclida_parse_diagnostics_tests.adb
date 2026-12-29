@@ -16,8 +16,6 @@ with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Aclida_Candidate_Words;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
@@ -40,8 +38,6 @@ package body Aclida_Parse_Diagnostics_Tests is
    use type Root.Exit_Code;
 
    LF : constant String := Integ.LF;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
@@ -560,7 +556,7 @@ package body Aclida_Parse_Diagnostics_Tests is
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
       Integ.Set_Env ("APP_WORKERS", "bogus");
-      Root.Set_Env_Prefix (App, +"APP");
+      Root.Set_Env_Prefix (App, "APP");
       Root.Add_Option (App, New_Workers);
       Assert_Usage_Error
         (Integ.Run_Captured (App, ""),

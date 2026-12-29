@@ -14,8 +14,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.I18n;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Value_Source;
@@ -285,7 +283,7 @@ package body Aclida_Scoped_Env_Tests is
    ---------------------------------------------------------------------------
 
    function Help_Of (F : Fixture; Id : Cmd.Command_Id) return String
-   is (To_UTF_8 (Root.Generate_Help (F.App, Id, Width => 120)));
+   is (Root.Generate_Help (F.App, Id, Width => 120));
 
    --  @relation(FUNC-ENV-014) @relation(FUNC-ENV-010)
    procedure Test_Help_Lists_Entities_In_Scope (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -303,7 +301,7 @@ package body Aclida_Scoped_Env_Tests is
          Get_Help    : constant String := Help_Of (F, F.Get_Id);
          Config_Help : constant String := Help_Of (F, F.Config_Id);
          Other_Help  : constant String := Help_Of (F, F.Other_Id);
-         Root_Help   : constant String := To_UTF_8 (Root.Generate_Help (F.App, Width => 120));
+         Root_Help   : constant String := Root.Generate_Help (F.App, Width => 120);
       begin
          Assert (Has (Get_Help, ENV_GLOBAL), "config get help lists the global entity: " & Get_Help);
          Assert (Has (Get_Help, ENV_PROFILE), "config get help lists the inherited config entity");

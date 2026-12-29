@@ -562,7 +562,7 @@ package body Aclida_Occurrence_Policy_Tests is
          App : constant Root.Root_Command_Access := New_App;
          Opt : constant Args.Argument_Access := New_Name (Occ.Single);
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, Opt);
          Assert_Success (Root.Run (App, Argv ("--name a")), "AC9 Single --name a with APP_NAME=e");
          Assert (Values_Image (Opt) = "a", "AC9: the CLI value replaces env, got '" & Values_Image (Opt) & "'");
@@ -572,7 +572,7 @@ package body Aclida_Occurrence_Policy_Tests is
          App : constant Root.Root_Command_Access := New_App;
          Opt : constant Args.Argument_Access := New_Name (Occ.Single);
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, Opt);
          Assert_Success (Root.Run (App, Argv ("")), "AC9 Single app alone with APP_NAME=e");
          Assert (Values_Image (Opt) = "e", "AC9: app alone binds the env value, got '" & Values_Image (Opt) & "'");
@@ -582,7 +582,7 @@ package body Aclida_Occurrence_Policy_Tests is
          App : constant Root.Root_Command_Access := New_App;
          Opt : constant Args.Argument_Access := New_Name (Occ.Repeatable);
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, Opt);
          Assert_Success (Root.Run (App, Argv ("--name a")), "AC9 Repeatable --name a with APP_NAME=e");
          Assert

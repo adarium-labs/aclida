@@ -892,7 +892,7 @@ package body Aclida_Option_Arity_Tests is
       declare
          App : constant Root.Root_Command_Access := New_App;
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, New_Opt ("pair", Arity_In => Ari.Exactly (2), Policy => Occ.Single));
          Assert_Arity_Usage_Error (Root.Run (App, Argv ("")), "024-AC10 APP_PAIR=a");
       end;
@@ -902,7 +902,7 @@ package body Aclida_Option_Arity_Tests is
          App  : constant Root.Root_Command_Access := New_App;
          Pair : constant Args.Argument_Access := New_Opt ("pair", Arity_In => Ari.Exactly (2), Policy => Occ.Single);
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, Pair);
          Assert_Ok (Root.Run (App, Argv ("")), "024-AC10 APP_PAIR=a:b");
          Assert (Values_Image (Pair) = "a, b", "024-AC10: the handler sees 'a, b', got '" & Values_Image (Pair) & "'");
@@ -948,7 +948,7 @@ package body Aclida_Option_Arity_Tests is
          App : constant Root.Root_Command_Access := New_App;
          Tag : constant Args.Argument_Access := New_Opt ("tag", Policy => Occ.Repeatable);
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, Tag);
          Assert_Ok (Root.Run (App, Argv ("")), "024-AC11 APP_TAG=a:b:c");
          Assert
@@ -983,7 +983,7 @@ package body Aclida_Option_Arity_Tests is
       Name : constant Args.Argument_Access := New_Opt ("name", Policy => Occ.Single);
    begin
       Set_Env ("APP_NAME", "a:b");
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, Name);
       Assert_Ok (Root.Run (App, Argv ("")), "002-H AC3");
       Assert (String_Args.Value_Count (Name) = 1, "002-H AC3: one value");
@@ -1003,7 +1003,7 @@ package body Aclida_Option_Arity_Tests is
       App    : constant Root.Root_Command_Access := New_App;
       Output : constant Args.Argument_Access := New_Output;
    begin
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, Output);
       Assert_Ok (Root.Run (App, Argv ("--output x")), "026-AC1");
       Assert (Root_Ran and then Values_Image (Output) = "x", "026-AC1: the handler runs with 'x'");
@@ -1018,7 +1018,7 @@ package body Aclida_Option_Arity_Tests is
       Output : constant Args.Argument_Access := New_Output;
    begin
       Set_Env ("APP_OUTPUT", "y");
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, Output);
       Assert_Ok (Root.Run (App, Argv ("")), "026-AC2");
       Assert (Root_Ran and then Values_Image (Output) = "y", "026-AC2: the handler runs with 'y'");
@@ -1036,7 +1036,7 @@ package body Aclida_Option_Arity_Tests is
    begin
       P.Match_Name := +"output";
       VP.Append (P.Values, "z");
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, Output);
       Root.Register_Value_Provider (App, P'Unchecked_Access);
       Assert_Ok (Root.Run (App, Argv ("")), "026-AC3");
@@ -1051,7 +1051,7 @@ package body Aclida_Option_Arity_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, New_Output (With_Default => True));
       Assert_Required_Missing (Root.Run (App, Argv ("")), "026-AC4");
    end Test_Req_AC4_Default_Does_Not_Satisfy;
@@ -1077,7 +1077,7 @@ package body Aclida_Option_Arity_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
-      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, New_Output (With_Default => False));
       Assert_Required_Missing (Root.Run (App, Argv ("")), "026-AC6");
    end Test_Req_AC6_No_Default;
@@ -1210,7 +1210,7 @@ package body Aclida_Option_Arity_Tests is
          App  : constant Root.Root_Command_Access := New_App;
          Tags : constant Args.Argument_Access := New_Delimited ("tags", Policy => Occ.Repeatable);
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, Tags);
          Assert_Ok (Root.Run (App, Argv ("")), "024-AC14 Repeatable");
          Assert
@@ -1221,7 +1221,7 @@ package body Aclida_Option_Arity_Tests is
       declare
          App : constant Root.Root_Command_Access := New_App;
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, New_Delimited ("tags", Arity_In => Ari.In_Range (1, 2), Policy => Occ.Single));
          Assert_Arity_Usage_Error (Root.Run (App, Argv ("")), "024-AC14 Single In_Range (1, 2)");
          Assert (Arity_Param_2 = +"3", "024-AC14: three values in the one occurrence");
@@ -1379,7 +1379,7 @@ package body Aclida_Option_Arity_Tests is
          App  : constant Root.Root_Command_Access := New_App;
          Name : constant Args.Argument_Access := New_Opt ("name");
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, Name);
          Assert_Ok (Root.Run (App, Argv ("")), "030-AC7 default");
          Assert (not String_Args.Has_Value (Name), "030-AC7: an empty variable is treated as unset");
@@ -1390,7 +1390,7 @@ package body Aclida_Option_Arity_Tests is
          Name : constant Args.Argument_Access :=
            String_Args.Create_Option (Long_Name => "name", Description => "name", Allow_Empty_Env => True);
       begin
-         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, Name);
          Assert_Ok (Root.Run (App, Argv ("")), "030-AC7 Allow_Empty_Env");
          Assert

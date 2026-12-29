@@ -15,9 +15,6 @@ with Ada.Text_IO;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-with String_Types.Text_IO;
-
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
@@ -114,8 +111,8 @@ package body Aclida_Help_Encoding_Tests is
            (Name        => "directories",
             Description => "Directories to list (default: the current directory)",
             Arity_In    => Aclida.CLI.Arity.Any_Count));
-      Assert_Ellipsis (To_UTF_8 (Root.Generate_Help (App, Width => 80)), "[directories", "width 80");
-      Assert_Ellipsis (To_UTF_8 (Root.Generate_Help (App, Width => 200)), "[directories", "width 200");
+      Assert_Ellipsis (Root.Generate_Help (App, Width => 80), "[directories", "width 80");
+      Assert_Ellipsis (Root.Generate_Help (App, Width => 200), "[directories", "width 200");
 
       --  With a sub-command, as after Run installed the built-ins
       --  (`[COMMAND]` in the usage line, a Commands section).
@@ -124,7 +121,7 @@ package body Aclida_Help_Encoding_Tests is
          Sub_Id : Cmd.Command_Id;
       begin
          Root.Add_Subcommand (App, Sub, Sub_Id);
-         Assert_Ellipsis (To_UTF_8 (Root.Generate_Help (App, Width => 80)), "[directories", "with a sub-command");
+         Assert_Ellipsis (Root.Generate_Help (App, Width => 80), "[directories", "with a sub-command");
       end;
    end Test_Direct_Root_Optional_Variadic;
 
@@ -143,7 +140,7 @@ package body Aclida_Help_Encoding_Tests is
          Sub_Id,
          Strings.Create_Argument
            (Name => "sources", Description => "Files to archive", Arity_In => Aclida.CLI.Arity.One_Plus));
-      Assert_Ellipsis (To_UTF_8 (Root.Generate_Help (App, Sub_Id, Width => 80)), "<sources", "sub-command");
+      Assert_Ellipsis (Root.Generate_Help (App, Sub_Id, Width => 80), "<sources", "sub-command");
    end Test_Subcommand_Required_Variadic;
 
    --  The help written through the text I/O layer keeps the ellipsis bytes
@@ -163,7 +160,7 @@ package body Aclida_Help_Encoding_Tests is
          Strings.Create_Argument
            (Name => "directories", Description => "Directories", Arity_In => Aclida.CLI.Arity.Any_Count));
       Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, Path, Form => "WCEM=8");
-      String_Types.Text_IO.Put_Line (File, Root.Generate_Help (App, Width => 80));
+      Ada.Text_IO.Put_Line (File, Root.Generate_Help (App, Width => 80));
       Ada.Text_IO.Close (File);
       declare
          Input  : Ada.Streams.Stream_IO.File_Type;
@@ -186,7 +183,7 @@ package body Aclida_Help_Encoding_Tests is
       pragma Unreferenced (T);
 
       procedure Assert_Annotation (Set : String; Expected : String; Label : String) is
-         Help : constant String := To_UTF_8 (Root.Generate_Help (Delimited_App (Set), Width => 200));
+         Help : constant String := Root.Generate_Help (Delimited_App (Set), Width => 200);
       begin
          Assert (Has (Help, Expected), Label & ": expected [" & Expected & "] in help:" & ASCII.LF & Help);
       end Assert_Annotation;
@@ -210,7 +207,7 @@ package body Aclida_Help_Encoding_Tests is
          Delimiter_Template_Calls := 0;
          Root.Set_Translation_Function (App, Counting_Translation'Access);
          declare
-            Help : constant String := To_UTF_8 (Root.Generate_Help (App, Width => 200));
+            Help : constant String := Root.Generate_Help (App, Width => 200);
          begin
             Assert
               (Delimiter_Template_Calls = Expected,

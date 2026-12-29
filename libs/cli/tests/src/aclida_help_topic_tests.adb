@@ -888,7 +888,7 @@ package body Aclida_Help_Topic_Tests is
       R    : constant Root.Root_Command_Access := Make_Topic_App;
       Text : Ada.Strings.Unbounded.Unbounded_String;
    begin
-      Text := Ada.Strings.Unbounded.To_Unbounded_String ((Ada.Strings.Unbounded.To_String (Root.Generate_Help (R))));
+      Text := Ada.Strings.Unbounded.To_Unbounded_String ((Root.Generate_Help (R)));
       Assert
         (Contains (Ada.Strings.Unbounded.To_String (Text), "Topics:"),
          "Rendered help must contain the 'Topics:' section heading when topics exist");
@@ -898,7 +898,7 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.6
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Topic_App;
-      Text  : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R)));
+      Text  : constant String := (Root.Generate_Help (R));
       Pos_C : Natural;
       Pos_T : Natural;
       Pos_N : Natural;
@@ -924,7 +924,7 @@ package body Aclida_Help_Topic_Tests is
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => "plain_app", Description => "No topics");
-      Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R)));
+      Text : constant String := (Root.Generate_Help (R));
    begin
       Assert
         (not Contains (Text, "Topics:"),
@@ -935,7 +935,7 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.6
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Topic_App;
-      Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R)));
+      Text : constant String := (Root.Generate_Help (R));
    begin
       Assert (Contains (Text, "Topics:"), "Guard: the Topics section must be rendered before decoration checks");
       Assert (not Contains (Text, "[topic]"), "The terminal renderer must NOT add '(topic)'/'[topic]' markers");
@@ -945,7 +945,7 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.6
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Topic_App;
-      Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (R)));
+      Text : constant String := (Root.Generate_Help (R));
    begin
       Assert (Contains (Text, "Topics:"), "the rendered help of a root with one topic contains the 'Topics:' heading");
    end Test_Topics_Title_Default;

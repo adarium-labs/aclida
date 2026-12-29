@@ -209,7 +209,7 @@ package body Aclida_Help_Layout_Tests is
    end Section;
 
    function Help_Of (App : Root.Root_Command_Access; Width : Positive) return String
-   is ((Ada.Strings.Unbounded.To_String (Root.Generate_Help (App, Width => Width))));
+   is ((Root.Generate_Help (App, Width => Width)));
 
    function New_App return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
@@ -905,10 +905,7 @@ package body Aclida_Help_Layout_Tests is
       --  A non-default config routes Options rendering through the configured
       --  path (Measure_Configured_Left_Width), the renderer's C5 site.
       Config.Length := 1;
-      Config.Fields (1) :=
-        (Field     => Root.Field_Long_Flag,
-         Placement => Root.Placement_Left,
-         Separator => String_Types.To_String_Type (" "));
+      Config.Fields (1) := Root.Make_Option_Field_Spec (Root.Field_Long_Flag, Root.Placement_Left, " ");
       Assert
         (Aclida.CLI.Types.Validation_Results.Is_Ok (Root.Set_Options_Format_Config (App, Config)),
          "Set_Options_Format_Config must store a valid configuration");

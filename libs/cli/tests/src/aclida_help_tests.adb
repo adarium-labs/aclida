@@ -33,9 +33,7 @@
 --  FUNC-HELP-001 .. FUNC-HELP-013).
 --  -------------------------------------------------------------------------
 
-with Ada.Strings.Unbounded;
 with Aclida.UTF_8;
-with String_Types;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Strings.Fixed;
@@ -348,7 +346,7 @@ package body Aclida_Help_Tests is
       Root.Add_Option (App, Token_Opt);
 
       declare
-         Help_Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (App)));
+         Help_Text : constant String := (Root.Generate_Help (App));
       begin
          Assert
            (Contains (Help_Text, "[env:"), "Help for option with explicit env name must contain '[env:' annotation");
@@ -367,11 +365,11 @@ package body Aclida_Help_Tests is
       Output_Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => "output-dir", Description => "Output directory");
    begin
-      Root.Set_Env_Prefix (App, (String_Types.To_String_Type ("MYAPP")));
+      Root.Set_Env_Prefix (App, "MYAPP");
       Root.Add_Option (App, Output_Opt);
 
       declare
-         Help_Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (App)));
+         Help_Text : constant String := (Root.Generate_Help (App));
       begin
          Assert
            (Contains (Help_Text, "[env:"), "Help for option with derived env name must contain '[env:' annotation");
@@ -399,7 +397,7 @@ package body Aclida_Help_Tests is
       Ada.Environment_Variables.Set (Env_Var_Name, Env_Var_Value);
 
       declare
-         Formatted : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (App)));
+         Formatted : constant String := (Root.Generate_Help (App));
       begin
          Assert (Contains (Formatted, "[env:"), "Help for sensitive option must still show '[env:' annotation");
          Assert
@@ -427,7 +425,7 @@ package body Aclida_Help_Tests is
       Root.Add_Option (App, Token_Opt);
 
       declare
-         Help_Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (App)));
+         Help_Text : constant String := (Root.Generate_Help (App));
       begin
          Assert
            (not Contains (Help_Text, "Environment variables:"),
@@ -450,7 +448,7 @@ package body Aclida_Help_Tests is
       Root.Set_Show_Option_Env_In_Env_Section (App, True);
 
       declare
-         Help_Text : constant String := (Ada.Strings.Unbounded.To_String (Root.Generate_Help (App)));
+         Help_Text : constant String := (Root.Generate_Help (App));
       begin
          Assert
            (Contains (Help_Text, "Environment variables:"),
@@ -542,8 +540,7 @@ package body Aclida_Help_Tests is
             App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "demo", Description => Desc);
          begin
             declare
-               Help : constant Aclida.UTF_8.UTF_8_String :=
-                 Ada.Strings.Unbounded.To_String (Root.Generate_Help (App, Width => 40));
+               Help : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (App, Width => 40);
             begin
                --  Search the rendered Aclida.UTF_8.UTF_8_String DIRECTLY -- never via
                --  To_Latin_1. The lossy round-trip through Latin-1 is
@@ -592,8 +589,7 @@ package body Aclida_Help_Tests is
       begin
          Root.Add_Option (App, Opt);
          declare
-            Help_With_Opt : constant Aclida.UTF_8.UTF_8_String :=
-              Ada.Strings.Unbounded.To_String (Root.Generate_Help (App, Width => 80));
+            Help_With_Opt : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (App, Width => 80);
          begin
             Assert
               (Ada.Strings.Fixed.Index (Help_With_Opt, Ellipsis) > 0,
