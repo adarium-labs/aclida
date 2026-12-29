@@ -46,7 +46,6 @@ with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_State;
 with Aclida.CLI.Ingress;
 with Aclida.CLI.Ingress_Rejection;
-with Aclida.CLI.String_Type_Text;
 with Aclida.CLI.Text_Seam;
 with Aclida.Errors;
 with Aclida.CLI.Value_Slices;
@@ -850,9 +849,6 @@ package body Aclida.CLI.Commands.Root_Command is
    end Field_Origin;
 
    --  "'--x'" from "--x".
-   function Quoted (S : String_Type) return String_Type
-   is (To_String_Type ("'") & S & To_String_Type ("'"));
-
    function Quoted (S : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is ("'" & S & "'");
 
@@ -1162,19 +1158,19 @@ package body Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-DIAG-008)
    procedure Add_Suggestions (D : in out Diag.Diagnostic; Suggestions : Sug.Suggestion_Array; Kind : Suggestion_Kind) is
       Count  : constant Natural := Suggestions'Length;
-      First  : constant String_Type :=
-        (if Count > 0 then To_String_Type (Sug.Name_Of (Suggestions (Suggestions'First))) else Empty_String);
-      Joined : String_Type := Empty_String;
+      First  : constant Aclida.UTF_8.UTF_8_String :=
+        (if Count > 0 then Sug.Name_Of (Suggestions (Suggestions'First)) else "");
+      Joined : Aclida.UTF_8_Storage.Stored_String;
    begin
       if Count = 0 then
          return;
       end if;
       for I in Suggestions'Range loop
          Diag.Add_Highlight (D, Sug.Name_Of (Suggestions (I)), Diag.Highlight_Valid);
-         if Length (Joined) > 0 then
-            Joined := Joined & To_String_Type (", ");
+         if Aclida.UTF_8_Storage.Length (Joined) > 0 then
+            Aclida.UTF_8_Storage.Append (Joined, ", ");
          end if;
-         Joined := Joined & Quoted (To_String_Type (Sug.Name_Of (Suggestions (I))));
+         Aclida.UTF_8_Storage.Append (Joined, Quoted (Sug.Name_Of (Suggestions (I))));
       end loop;
 
       if Count = 1 then
@@ -1185,10 +1181,8 @@ package body Aclida.CLI.Commands.Root_Command is
                   I18n_Calls.Tr_Text
                     (Msgid   => "a similar option exists: '{0}'",
                      Ctxt    => "help",
-                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (First))],
-                     Default =>
-                       Aclida.CLI.String_Type_Text.Message_Text_Of
-                         (To_String_Type ("a similar option exists: ") & Quoted (First))));
+                     Params  => [1 => I18n_Calls.To_Param (First)],
+                     Default => "a similar option exists: " & Quoted (First)));
 
             when Command_Suggestion =>
                Diag.Add_Help
@@ -1196,10 +1190,8 @@ package body Aclida.CLI.Commands.Root_Command is
                   I18n_Calls.Tr_Text
                     (Msgid   => "a similar command exists: '{0}'",
                      Ctxt    => "help",
-                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (First))],
-                     Default =>
-                       Aclida.CLI.String_Type_Text.Message_Text_Of
-                         (To_String_Type ("a similar command exists: ") & Quoted (First))));
+                     Params  => [1 => I18n_Calls.To_Param (First)],
+                     Default => "a similar command exists: " & Quoted (First)));
 
             when Value_Suggestion   =>
                Diag.Add_Help
@@ -1207,10 +1199,8 @@ package body Aclida.CLI.Commands.Root_Command is
                   I18n_Calls.Tr_Text
                     (Msgid   => "a similar value exists: '{0}'",
                      Ctxt    => "help",
-                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (First))],
-                     Default =>
-                       Aclida.CLI.String_Type_Text.Message_Text_Of
-                         (To_String_Type ("a similar value exists: ") & Quoted (First))));
+                     Params  => [1 => I18n_Calls.To_Param (First)],
+                     Default => "a similar value exists: " & Quoted (First)));
          end case;
       else
          case Kind is
@@ -1220,10 +1210,8 @@ package body Aclida.CLI.Commands.Root_Command is
                   I18n_Calls.Tr_Text
                     (Msgid   => "similar options exist: {0}",
                      Ctxt    => "help",
-                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Joined))],
-                     Default =>
-                       Aclida.CLI.String_Type_Text.Message_Text_Of
-                         (To_String_Type ("similar options exist: ") & Joined)));
+                     Params  => [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Joined))],
+                     Default => "similar options exist: " & Aclida.UTF_8_Storage.Value (Joined)));
 
             when Command_Suggestion =>
                Diag.Add_Help
@@ -1231,10 +1219,8 @@ package body Aclida.CLI.Commands.Root_Command is
                   I18n_Calls.Tr_Text
                     (Msgid   => "similar commands exist: {0}",
                      Ctxt    => "help",
-                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Joined))],
-                     Default =>
-                       Aclida.CLI.String_Type_Text.Message_Text_Of
-                         (To_String_Type ("similar commands exist: ") & Joined)));
+                     Params  => [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Joined))],
+                     Default => "similar commands exist: " & Aclida.UTF_8_Storage.Value (Joined)));
 
             when Value_Suggestion   =>
                Diag.Add_Help
@@ -1242,10 +1228,8 @@ package body Aclida.CLI.Commands.Root_Command is
                   I18n_Calls.Tr_Text
                     (Msgid   => "similar values exist: {0}",
                      Ctxt    => "help",
-                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Joined))],
-                     Default =>
-                       Aclida.CLI.String_Type_Text.Message_Text_Of
-                         (To_String_Type ("similar values exist: ") & Joined)));
+                     Params  => [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Joined))],
+                     Default => "similar values exist: " & Aclida.UTF_8_Storage.Value (Joined)));
          end case;
       end if;
    end Add_Suggestions;
@@ -1511,15 +1495,14 @@ package body Aclida.CLI.Commands.Root_Command is
 
    ---------------------------------------------------------------------------
    --  The text of a short name: its UTF-8 bytes, never a Character'Val of the code point.
-   function Short_Text (Short : Aclida.CLI.Short_Names.Optional_Short_Name) return String_Type
-   is (To_String_Type (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Short))));
 
    function Short_UTF_8 (Short : Aclida.CLI.Short_Names.Optional_Short_Name) return Aclida.UTF_8.UTF_8_String
    is (Aclida.UTF_8.Simple_Case.UTF_8_Of (Wide_Wide_Character'Pos (Short)));
 
    --  The argv spelling of a short name: "-" followed by its text.
-   function Short_Argv (Short : Aclida.CLI.Short_Names.Optional_Short_Name) return String_Type
-   is (String_Types."&" (To_String_Type ("-"), Short_Text (Short)));
+
+   function Short_Argv (Short : Aclida.CLI.Short_Names.Optional_Short_Name) return Aclida.UTF_8.UTF_8_String
+   is ("-" & Short_UTF_8 (Short));
 
    --  Should_Early_Exit — Pure helper for Run early-exit detection
    ---------------------------------------------------------------------------
@@ -1531,34 +1514,29 @@ package body Aclida.CLI.Commands.Root_Command is
    is
       Count : constant Natural := Natural (Aclida.Containers.String_Vectors.Length (Arguments));
 
-      --  The argument at Index, as String_Type: the argv layer is String_Type (ADR-0045).
-      function Arg_At (Index : Positive) return String_Type
-      is (To_String_Type (Aclida.Containers.String_Vectors.Element (Arguments, Index)))
+      --  The argument at Index.
+      function Arg_At (Index : Positive) return Aclida.UTF_8.UTF_8_String
+      is (Aclida.Containers.String_Vectors.Element (Arguments, Index))
       with Pre => Index <= Count;
 
-      function Matches_Short_Char (Arg : String_Type; Short : Aclida.CLI.Short_Names.Optional_Short_Name) return Boolean
-      is
+      function Matches_Short_Char
+        (Arg : Aclida.UTF_8.UTF_8_String; Short : Aclida.CLI.Short_Names.Optional_Short_Name) return Boolean is
       begin
-         return Short /= Aclida.CLI.Short_Names.No_Short and then String_Types."=" (Arg, Short_Argv (Short));
+         return Short /= Aclida.CLI.Short_Names.No_Short and then Arg = Short_Argv (Short);
       end Matches_Short_Char;
    begin
       --  If first argument is __complete or __dump-registry, bypass early
       --  exit entirely (hidden built-in dev surfaces, REQ-IRJSON-008)
-      if Count > 0
-        and then (String_Types."=" (Arg_At (1), To_String_Type ("__complete"))
-                  or else String_Types."=" (Arg_At (1), To_String_Type ("__dump-registry")))
-      then
+      if Count > 0 and then (Arg_At (1) = "__complete" or else Arg_At (1) = "__dump-registry") then
          return Continue;
       end if;
 
       --  Check for --version (scans args up to the first "--" delimiter:
       --  anything after it is an operand) @relation(FUNC-PARSE-006)
       for I in 1 .. Count loop
-         exit when String_Types."=" (Arg_At (I), To_String_Type ("--"));
+         exit when Arg_At (I) = "--";
 
-         if String_Types."=" (Arg_At (I), To_String_Type ("--version"))
-           or else Matches_Short_Char (Arg_At (I), Version_Short)
-         then
+         if Arg_At (I) = "--version" or else Matches_Short_Char (Arg_At (I), Version_Short) then
             return Show_Version;
          end if;
       end loop;
@@ -1566,16 +1544,16 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Check for --help (stops at first non-option or at "--", like Run does)
       for I in 1 .. Count loop
          declare
-            Arg : constant String_Type := Arg_At (I);
+            Arg : constant Aclida.UTF_8.UTF_8_String := Arg_At (I);
          begin
-            exit when String_Types."=" (Arg, To_String_Type ("--"));
+            exit when Arg = "--";
 
-            if String_Types."=" (Arg, To_String_Type ("--help")) or else Matches_Short_Char (Arg, Help_Short) then
+            if Arg = "--help" or else Matches_Short_Char (Arg, Help_Short) then
                return Show_Help;
             end if;
 
             --  Stop at first non-option argument (may be subcommand)
-            if String_Types.Length (Arg) > 0 and then String_Types.Element (Arg, 1) /= '-' then
+            if Arg'Length > 0 and then Arg (Arg'First) /= '-' then
                exit;
             end if;
          end;
@@ -2044,7 +2022,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Var         : Args.Argument_Access;
       Inheritable : Boolean := True) return Boolean
    is
-      Name : constant String_Type := To_String_Type (Args.Get_Env_Name (Var));
+      Name : constant Aclida.UTF_8.UTF_8_String := Args.Get_Env_Name (Var);
    begin
       if not Is_Registered_Command (Root, Command_Id) then
          return False;
@@ -2053,7 +2031,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Other_Owner : constant Cmd.Command_Id := Get_Env_Entity_Owner (Root, I);
          begin
-            if String_Types."=" (To_String_Type (Args.Get_Env_Name (Get_Env_Entity (Root, I))), Name)
+            if Args.Get_Env_Name (Get_Env_Entity (Root, I)) = Name
               and then (In_Scope (Root, Other_Owner, Is_Env_Entity_Inheritable (Root, I), Command_Id)
                         or else In_Scope (Root, Command_Id, Inheritable, Other_Owner))
             then
@@ -2093,8 +2071,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Root.Shell_Backends_Sealed then
          Result :=
            Shell_Registry_Results.Failure
-             (Aclida.CLI.String_Type_Text.Make_Error
-                (To_String_Type ("the shell backend registry is sealed; register before the first Run")));
+             (Aclida.CLI.Text_Seam.Make_Error ("the shell backend registry is sealed; register before the first Run"));
          return;
       end if;
 
@@ -3060,10 +3037,10 @@ package body Aclida.CLI.Commands.Root_Command is
    end Shortcut_Usage_Error;
 
    --  A provider failure: the provider's (already translated) message is a note.
-   function Shortcut_Failure (Message : Translated_Text; Reason : String_Type) return Diag.Diagnostic is
+   function Shortcut_Failure (Message : Translated_Text; Reason : Aclida.UTF_8.UTF_8_String) return Diag.Diagnostic is
       D : Diag.Diagnostic := Diag.Error ("shortcut-error", Message);
    begin
-      Diag.Add_Note (D, Aclida.CLI.String_Type_Text.Message_Text_Of (Reason));
+      Diag.Add_Note (D, Reason);
       return D;
    end Shortcut_Failure;
 
@@ -3089,15 +3066,14 @@ package body Aclida.CLI.Commands.Root_Command is
             --  Walk through arguments to resolve command path
             for I in 1 .. Arg_Count loop
                declare
-                  Arg_Value : constant String_Type :=
-                    To_String_Type (Aclida.Containers.String_Vectors.Element (Path_Values, I));
+                  Arg_Value : constant Aclida.UTF_8.UTF_8_String :=
+                    Aclida.Containers.String_Vectors.Element (Path_Values, I);
                   Sub_Id    : Cmd.Command_Id_Extended;
                begin
-                  if Length (Arg_Value) > 0 then
+                  if Arg_Value'Length > 0 then
                      --  Look for subcommand with this name
                      Sub_Id :=
-                       Aclida.CLI.Command_Lookup.Find_Subcommand_Text
-                         (Current_Root.Registry, Current_Id, Aclida.CLI.String_Type_Text.Message_Text_Of (Arg_Value));
+                       Aclida.CLI.Command_Lookup.Find_Subcommand_Text (Current_Root.Registry, Current_Id, Arg_Value);
 
                      if Sub_Id = Cmd.No_Command then
                         --  Unknown command: the same diagnostic as the run's,
@@ -3107,22 +3083,15 @@ package body Aclida.CLI.Commands.Root_Command is
                            Available   : constant Aclida.Containers.String_Vectors.Vector :=
                              Collect_Subcommand_Names (Current_Root.Registry, Current_Id);
                            Suggestions : constant Sug.Suggestion_Array :=
-                             Sug.Suggest_Command
-                               (Aclida.CLI.String_Type_Text.To_UTF_8_Text (Arg_Value),
-                                Available,
-                                Get_Suggestion_Policy (Current_Root));
+                             Sug.Suggest_Command (Arg_Value, Available, Get_Suggestion_Policy (Current_Root));
                            D           : Diag.Diagnostic :=
                              Diag.Error
                                ("unknown-command",
                                 I18n_Calls.Tr_Text
                                   (Msgid   => "unknown command '{0}'",
                                    Ctxt    => "error",
-                                   Params  =>
-                                     [1 =>
-                                        I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Arg_Value))],
-                                   Default =>
-                                     Aclida.CLI.String_Type_Text.Message_Text_Of
-                                       (To_String_Type ("unknown command ") & Quoted (Arg_Value))));
+                                   Params  => [1 => I18n_Calls.To_Param (Arg_Value)],
+                                   Default => "unknown command " & Quoted (Arg_Value)));
                         begin
                            Diag.Add_Span (D, Span_Of (Help_Word_Loc (I)));
                            Add_Suggestions (D, Suggestions, Command_Suggestion);
@@ -3202,16 +3171,15 @@ package body Aclida.CLI.Commands.Root_Command is
          return;
       end if;
       declare
-         Tok : constant String_Type := To_String_Type (Aclida.Containers.String_Vectors.Element (Values, 1));
+         Tok : constant Aclida.UTF_8.UTF_8_String := Aclida.Containers.String_Vectors.Element (Values, 1);
          Exp : Shr.Token_Vector := Shr.Empty_Tokens;
          R   : Shr.Result_Type;
       begin
          for I in 2 .. Count loop
-            --  frontière U5c: String_Type to UTF-8 (ADR-0045 A9).
             Shr.Append
               (Exp, Aclida.CLI.Text_Seam.Message_Text_Of (Aclida.Containers.String_Vectors.Element (Values, I)));
          end loop;
-         Running_Builtins.Shortcut_Provider.all.Add (Aclida.CLI.String_Type_Text.Message_Text_Of (Tok), Exp, R);
+         Running_Builtins.Shortcut_Provider.all.Add (Tok, Exp, R);
          if Shr.Is_Failure (R) then
             --  The provider's (already seam-translated) message travels
             --  AS-IS as the parameter (single consultation per layer).
@@ -3221,11 +3189,9 @@ package body Aclida.CLI.Commands.Root_Command is
                  (I18n_Calls.Tr_Text
                     (Msgid   => "cannot add the shortcut '{0}'",
                      Ctxt    => "error",
-                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Tok))],
-                     Default =>
-                       Aclida.CLI.String_Type_Text.Message_Text_Of
-                         (To_String_Type ("cannot add the shortcut ") & Quoted (Tok))),
-                  To_String_Type (Aclida.Errors.Get_Message (Shr.Get_Error (R)))));
+                     Params  => [1 => I18n_Calls.To_Param (Tok)],
+                     Default => "cannot add the shortcut " & Quoted (Tok)),
+                  Aclida.Errors.Get_Message (Shr.Get_Error (R))));
          else
             Term.Emit_Line
               (Active_Stdout.all,
@@ -3233,10 +3199,8 @@ package body Aclida.CLI.Commands.Root_Command is
                  (I18n_Calls.Tr_Template
                     (Msgid   => "Shortcut '{0}' registered.",
                      Ctxt    => "info",
-                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Tok))],
-                     Default =>
-                       Aclida.CLI.String_Type_Text.Message_Text_Of
-                         (To_String_Type ("Shortcut '") & Tok & To_String_Type ("' registered.")))));
+                     Params  => [1 => I18n_Calls.To_Param (Tok)],
+                     Default => "Shortcut '" & Tok & "' registered.")));
          end if;
       end;
    end Handle_Shortcut_Add;
@@ -3258,10 +3222,10 @@ package body Aclida.CLI.Commands.Root_Command is
          return;
       end if;
       declare
-         Tok : constant String_Type := To_String_Type (Aclida.Containers.String_Vectors.Element (Values, 1));
+         Tok : constant Aclida.UTF_8.UTF_8_String := Aclida.Containers.String_Vectors.Element (Values, 1);
          R   : Shr.Result_Type;
       begin
-         Running_Builtins.Shortcut_Provider.all.Remove (Aclida.CLI.String_Type_Text.Message_Text_Of (Tok), R);
+         Running_Builtins.Shortcut_Provider.all.Remove (Tok, R);
          if Shr.Is_Failure (R) then
             Builtin_Failure
               (Context,
@@ -3269,11 +3233,9 @@ package body Aclida.CLI.Commands.Root_Command is
                  (I18n_Calls.Tr_Text
                     (Msgid   => "cannot remove the shortcut '{0}'",
                      Ctxt    => "error",
-                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Tok))],
-                     Default =>
-                       Aclida.CLI.String_Type_Text.Message_Text_Of
-                         (To_String_Type ("cannot remove the shortcut ") & Quoted (Tok))),
-                  To_String_Type (Aclida.Errors.Get_Message (Shr.Get_Error (R)))));
+                     Params  => [1 => I18n_Calls.To_Param (Tok)],
+                     Default => "cannot remove the shortcut " & Quoted (Tok)),
+                  Aclida.Errors.Get_Message (Shr.Get_Error (R))));
          else
             Term.Emit_Line
               (Active_Stdout.all,
@@ -3281,10 +3243,8 @@ package body Aclida.CLI.Commands.Root_Command is
                  (I18n_Calls.Tr_Template
                     (Msgid   => "Shortcut '{0}' removed.",
                      Ctxt    => "info",
-                     Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Tok))],
-                     Default =>
-                       Aclida.CLI.String_Type_Text.Message_Text_Of
-                         (To_String_Type ("Shortcut '") & Tok & To_String_Type ("' removed.")))));
+                     Params  => [1 => I18n_Calls.To_Param (Tok)],
+                     Default => "Shortcut '" & Tok & "' removed.")));
          end if;
       end;
    end Handle_Shortcut_Remove;
@@ -3296,9 +3256,9 @@ package body Aclida.CLI.Commands.Root_Command is
          Prov_Count : constant Natural := Natural (Shortcut_Provider_Vectors.Length (Current_Root.Shortcut_Providers));
 
          type List_Row is record
-            Row_Token         : String_Type := Empty_String;
+            Row_Token         : Aclida.UTF_8_Storage.Stored_String;
             Row_Expansion     : Shr.Token_Vector := Shr.Empty_Tokens;
-            Row_Provider_Name : String_Type := Empty_String;
+            Row_Provider_Name : Aclida.UTF_8_Storage.Stored_String;
          end record;
 
          Max_Rows  : constant Positive := 1024;
@@ -3312,7 +3272,7 @@ package body Aclida.CLI.Commands.Root_Command is
                H           : constant Shortcut_Provider_Handle :=
                  Shortcut_Provider_Vectors.Element (Current_Root.Shortcut_Providers, P);
                E           : Shr.Entries := Shr.Empty_Entries;
-               Pn          : String_Type := Empty_String;
+               Pn          : Aclida.UTF_8_Storage.Stored_String;
                Pn_Text     : SPC.Callback_Text;
                Raised      : Boolean := False;
                Exc_Name    : SPC.Callback_Text;
@@ -3336,12 +3296,12 @@ package body Aclida.CLI.Commands.Root_Command is
                      Integer (Exit_Internal));
                   return;
                end if;
-               Pn := To_String_Type (SPC.Value (Pn_Text));
+               Pn := Aclida.UTF_8_Storage.To_Stored (SPC.Value (Pn_Text));
                for I in 1 .. Shr.Length (E) loop
                   exit when Row_Count >= Max_Rows;
                   Row_Count := Row_Count + 1;
                   Rows (Row_Count) :=
-                    (Row_Token         => To_String_Type (Shr.Token (E, I)),
+                    (Row_Token         => Aclida.UTF_8_Storage.To_Stored (Shr.Token (E, I)),
                      Row_Expansion     => Shr.Expansion (E, I),
                      Row_Provider_Name => Pn);
                end loop;
@@ -3354,7 +3314,9 @@ package body Aclida.CLI.Commands.Root_Command is
                Key : constant List_Row := Rows (I);
                J   : Integer := I - 1;
             begin
-               while J >= 1 and then Rows (J).Row_Token > Key.Row_Token loop
+               while J >= 1
+                 and then Aclida.UTF_8_Storage.Value (Rows (J).Row_Token) > Aclida.UTF_8_Storage.Value (Key.Row_Token)
+               loop
                   Rows (J + 1) := Rows (J);
                   J := J - 1;
                end loop;
@@ -3364,34 +3326,30 @@ package body Aclida.CLI.Commands.Root_Command is
 
          for I in 1 .. Row_Count loop
             declare
-               Line : String_Type := Rows (I).Row_Token & To_String_Type ("  ");
+               Line : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored ("");
                Exp  : constant Shr.Token_Vector := Rows (I).Row_Expansion;
             begin
+               Aclida.UTF_8_Storage.Append (Line, Aclida.UTF_8_Storage.Value (Rows (I).Row_Token) & "  ");
                for M in 1 .. Shr.Length (Exp) loop
                   if M > 1 then
-                     Line := Line & To_String_Type (" ");
+                     Aclida.UTF_8_Storage.Append (Line, " ");
                   end if;
-                  Line := Line & To_String_Type (Shr.Element (Exp, M));
+                  Aclida.UTF_8_Storage.Append (Line, Shr.Element (Exp, M));
                end loop;
                if Show_Suffix then
                   --  §4.6.I sweep: the provider-name suffix is routed; the
                   --  two-space column separator stays structural.
-                  Line :=
-                    Line
-                    & To_String_Type ("  ")
-                    & String_Types.To_String_Type
-                        (I18n_Calls.Tr_Template
-                           (Msgid   => "(from {0})",
-                            Ctxt    => "info",
-                            Params  =>
-                              [1 =>
-                                 I18n_Calls.To_Param
-                                   (Aclida.CLI.String_Type_Text.Message_Text_Of (Rows (I).Row_Provider_Name))],
-                            Default =>
-                              Aclida.CLI.String_Type_Text.Message_Text_Of
-                                (To_String_Type ("(from ") & Rows (I).Row_Provider_Name & To_String_Type (")"))));
+                  Aclida.UTF_8_Storage.Append
+                    (Line,
+                     "  "
+                     & I18n_Calls.Tr_Template
+                         (Msgid   => "(from {0})",
+                          Ctxt    => "info",
+                          Params  =>
+                            [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Rows (I).Row_Provider_Name))],
+                          Default => "(from " & Aclida.UTF_8_Storage.Value (Rows (I).Row_Provider_Name) & ")"));
                end if;
-               Term.Emit_Line (Active_Stdout.all, Term.Plain (Aclida.CLI.String_Type_Text.Message_Text_Of (Line)));
+               Term.Emit_Line (Active_Stdout.all, Term.Plain (Aclida.UTF_8_Storage.Value (Line)));
             end;
          end loop;
       end;
@@ -3498,8 +3456,6 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Generate_Help_Internal was deleted as part of HELP-PIPELINE-REDESIGN.
    --  Public overloads are thin wrappers over Help.Builder + Help.Renderer.
    ---------------------------------------------------------------------------
-
-   --  String_Type overloads (new pipeline — thin wrappers)
 
    --  One factored pipeline for every Generate_Help overload: build into an
    --  owning handle, activate the I18n seam, render, and release the heap IR
@@ -3909,8 +3865,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  True when A shares its long name with B.
    function Same_Long_Name (A, B : Args.Argument_Access) return Boolean
-   is (Length (To_String_Type (Args.Get_Name (A))) > 0
-       and then String_Types."=" (To_String_Type (Args.Get_Name (A)), To_String_Type (Args.Get_Name (B))));
+   is (Args.Get_Name (A)'Length > 0 and then Args.Get_Name (A) = Args.Get_Name (B));
 
    --  @relation(FUNC-PARSE-028)
    function Has_Declaration_Capacity (Root : Root_Command_Access) return Boolean
@@ -4191,19 +4146,17 @@ package body Aclida.CLI.Commands.Root_Command is
                  Loop_Invariant
                    (Aclida.Containers.String_Vectors.Length (Cmd_Args) = Ada.Containers.Count_Type (I - 1));
                declare
-                  Arg : constant String_Type := To_String_Type (Aclida.Containers.String_Vectors.Element (Argv, I));
+                  Arg : constant Aclida.UTF_8.UTF_8_String := Aclida.Containers.String_Vectors.Element (Argv, I);
                begin
                   if Levels (I) > 0
-                    and then (String_Types."=" (Arg, To_String_Type ("--version"))
+                    and then (Arg = "--version"
                               or else (Version_Short /= Aclida.CLI.Short_Names.No_Short
-                                       and then String_Types."=" (Arg, Short_Argv (Version_Short))))
+                                       and then Arg = Short_Argv (Version_Short)))
                   then
                      Aclida.Containers.String_Vectors.Append (Cmd_Args, "");
                   else
                      Aclida.Containers.String_Vectors.Append
-                       (Cmd_Args,
-                        Aclida.CLI.Text_Seam.Message_Text
-                          (String_Types.To_UTF_8 (Arg), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
+                       (Cmd_Args, Aclida.CLI.Text_Seam.Message_Text (Arg, Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH));
                   end if;
                end;
             end loop;
@@ -4216,10 +4169,7 @@ package body Aclida.CLI.Commands.Root_Command is
             --  hidden-child dispatch path; this branch covers only the
             --  shapes that cannot reach it.  Emission contract unchanged:
             --  stdout, exit 0, self-excluded.
-            if String_Types."="
-                 (To_String_Type (Aclida.Containers.String_Vectors.Element (Raw_Argv, 1)),
-                  To_String_Type (Ser.Dump_Command_Name))
-            then
+            if Aclida.Containers.String_Vectors.Element (Raw_Argv, 1) = Ser.Dump_Command_Name then
                Handle_Dump_Registry (Dump_Context);
                Should_Return := True;
                if Ctx.Has_Error (Dump_Context) then
@@ -7694,29 +7644,32 @@ package body Aclida.CLI.Commands.Root_Command is
       procedure Add_Shortcut_Note (D : in out Diag.Diagnostic) is
       begin
          if Shortcut_Expanded then
-            Diag.Add_Note
-              (D,
-               I18n_Calls.Tr_Text
-                 (Msgid   => "the command line comes from the shortcut '{0}' provided by {1}",
-                  Ctxt    => "note",
-                  Params  =>
-                    [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Original_Shortcut)),
-                     2 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Winning_Provider))],
-                  Default =>
-                    Aclida.CLI.String_Type_Text.Message_Text_Of
-                      (To_String_Type ("the command line comes from the shortcut ")
-                       & Quoted (Original_Shortcut)
-                       & To_String_Type (" provided by ")
-                       & Winning_Provider)));
+            declare
+               --  Bind_Shortcuts still hands its two texts back as String_Type (decision pending).
+               Shortcut_Text : constant Aclida.UTF_8.UTF_8_String :=
+                 Aclida.CLI.Text_Seam.Message_Text_Of (String_Types.To_UTF_8 (Original_Shortcut));
+               Provider_Text : constant Aclida.UTF_8.UTF_8_String :=
+                 Aclida.CLI.Text_Seam.Message_Text_Of (String_Types.To_UTF_8 (Winning_Provider));
+            begin
+               Diag.Add_Note
+                 (D,
+                  I18n_Calls.Tr_Text
+                    (Msgid   => "the command line comes from the shortcut '{0}' provided by {1}",
+                     Ctxt    => "note",
+                     Params  => [1 => I18n_Calls.To_Param (Shortcut_Text), 2 => I18n_Calls.To_Param (Provider_Text)],
+                     Default =>
+                       "the command line comes from the shortcut "
+                       & Quoted (Shortcut_Text)
+                       & " provided by "
+                       & Provider_Text));
+            end;
          end if;
       end Add_Shortcut_Note;
 
       --  True when Prefix is the leading bytes of Whole: a short name's UTF-8 text
       --  against a bare token holds exactly when the token starts with that code point.
-      function Is_Prefix (Prefix : String_Type; Whole : String_Type) return Boolean
-      is (String_Types.Length (Prefix) <= String_Types.Length (Whole)
-          and then (for all K in 1 .. String_Types.Length (Prefix) =>
-                      String_Types.Element (Prefix, K) = String_Types.Element (Whole, K)));
+      function Is_Prefix (Prefix : Aclida.UTF_8.UTF_8_String; Whole : Aclida.UTF_8.UTF_8_String) return Boolean
+      is (Prefix'Length <= Whole'Length and then Whole (Whole'First .. Whole'First - 1 + Prefix'Length) = Prefix);
 
       --  Unknown option, shared by a spelling declared nowhere (Step 6) and
       --  an out-of-scope occurrence (Step 6.1): Name is the bare token text
@@ -7726,20 +7679,21 @@ package body Aclida.CLI.Commands.Root_Command is
       --  suggestions.  @relation(FUNC-PARSE-007) @relation(FUNC-PARSE-027)
       --  @relation(FUNC-DIAG-008) @relation(FUNC-DIAG-010)
       procedure Emit_Unknown_Option
-        (Name : String_Type; Is_Long : Boolean; Loc : Source_Loc; Path : Cmd.Command_Path; Level : Natural)
+        (Name    : Aclida.UTF_8.UTF_8_String;
+         Is_Long : Boolean;
+         Loc     : Source_Loc;
+         Path    : Cmd.Command_Path;
+         Level   : Natural)
       is
-         Spelling : constant String_Type :=
-           (if Is_Long then To_String_Type ("--") & Name else To_String_Type ("-") & Name);
+         Spelling : constant Aclida.UTF_8.UTF_8_String := (if Is_Long then "--" & Name else "-" & Name);
          D        : Diag.Diagnostic :=
            Diag.Error
              ("unknown-option",
               I18n_Calls.Tr_Text
                 (Msgid   => "unknown option '{0}'",
                  Ctxt    => "error",
-                 Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Spelling))],
-                 Default =>
-                   Aclida.CLI.String_Type_Text.Message_Text_Of
-                     (To_String_Type ("unknown option ") & Quoted (Spelling))));
+                 Params  => [1 => I18n_Calls.To_Param (Spelling)],
+                 Default => "unknown option " & Quoted (Spelling)));
          Owner    : Cmd.Command_Id_Extended := Cmd.No_Command;
       begin
          Fire_Error_Hooks (Hks.On_Parse_Error, Rendered (Diag.Message (D)));
@@ -7751,8 +7705,8 @@ package body Aclida.CLI.Commands.Root_Command is
             begin
                if not Args.Is_Argument (Reg_Arg)
                  and then (if Is_Long
-                           then String_Types."=" (To_String_Type (Args.Get_Name (Reg_Arg)), Name)
-                           else Is_Prefix (Short_Text (Args.Get_Short_Name (Reg_Arg)), Name))
+                           then Args.Get_Name (Reg_Arg) = Name
+                           else Is_Prefix (Short_UTF_8 (Args.Get_Short_Name (Reg_Arg)), Name))
                then
                   Owner := Root_Cmd.Custom_Args.Args (I).Command_Id;
                   exit;
@@ -7762,8 +7716,8 @@ package body Aclida.CLI.Commands.Root_Command is
 
          if Owner /= Cmd.No_Command then
             declare
-               Owner_Name : constant String_Type :=
-                 To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Owner))));
+               Owner_Name : constant Aclida.UTF_8.UTF_8_String :=
+                 Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Owner)));
                Depth      : constant Natural := Path_Depth (Path, Owner);
             begin
                if Depth /= NOT_ON_PATH and then Depth > Level then
@@ -7772,15 +7726,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      I18n_Calls.Tr_Text
                        (Msgid   => "write '{0}' after the command '{1}'",
                         Ctxt    => "help",
-                        Params  =>
-                          [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Spelling)),
-                           2 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Owner_Name))],
-                        Default =>
-                          Aclida.CLI.String_Type_Text.Message_Text_Of
-                            (To_String_Type ("write ")
-                             & Quoted (Spelling)
-                             & To_String_Type (" after the command ")
-                             & Quoted (Owner_Name))));
+                        Params  => [1 => I18n_Calls.To_Param (Spelling), 2 => I18n_Calls.To_Param (Owner_Name)],
+                        Default => "write " & Quoted (Spelling) & " after the command " & Quoted (Owner_Name)));
                else
                   Diag.Add_Note
                     (D,
@@ -7788,23 +7735,16 @@ package body Aclida.CLI.Commands.Root_Command is
                        (Msgid   => "option {0} belongs to the command '{1}'",
                         Ctxt    => "note",
                         Params  =>
-                          [1 =>
-                             I18n_Calls.To_Param (Typed_Name (Aclida.CLI.String_Type_Text.Message_Text_Of (Spelling))),
-                           2 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Owner_Name))],
+                          [1 => I18n_Calls.To_Param (Typed_Name (Spelling)), 2 => I18n_Calls.To_Param (Owner_Name)],
                         Default =>
-                          "option "
-                          & Typed_Name (Aclida.CLI.String_Type_Text.Message_Text_Of (Spelling))
-                          & " belongs to the command "
-                          & Quoted (Aclida.CLI.String_Type_Text.Message_Text_Of (Owner_Name))));
+                          "option " & Typed_Name (Spelling) & " belongs to the command " & Quoted (Owner_Name)));
                end if;
             end;
          elsif Is_Long then
             Add_Suggestions
               (D,
                Sug.Suggest_Option
-                 (Aclida.CLI.String_Type_Text.To_UTF_8_Text (Spelling),
-                  Visible_Option_Names (Root_Cmd, Path, Level),
-                  Get_Suggestion_Policy (Root_Cmd)),
+                 (Spelling, Visible_Option_Names (Root_Cmd, Path, Level), Get_Suggestion_Policy (Root_Cmd)),
                Option_Suggestion);
          end if;
 
@@ -8049,7 +7989,7 @@ package body Aclida.CLI.Commands.Root_Command is
                begin
                   if Diagnostic.Kind = Parsing.Error_Unknown_Option then
                      Emit_Unknown_Option
-                       (To_String_Type (Parsing.Get_Token (Diagnostic)),
+                       (Parsing.Get_Token (Diagnostic),
                         Diagnostic.Is_Long,
                         Diagnostic.Loc,
                         Classified_Path,
@@ -8059,24 +7999,18 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  A value-taking option without its value: point after
                      --  the option token (FUNC-DIAG-005).  @relation(FUNC-DIAG-005)
                      declare
-                        Spelling : constant String_Type :=
+                        Spelling : constant Aclida.UTF_8.UTF_8_String :=
                           (if Diagnostic.Is_Long
-                           then To_String_Type ("--") & To_String_Type (Parsing.Get_Token (Diagnostic))
-                           else To_String_Type ("-") & To_String_Type (Parsing.Get_Token (Diagnostic)));
+                           then "--" & Parsing.Get_Token (Diagnostic)
+                           else "-" & Parsing.Get_Token (Diagnostic));
                         D        : Diag.Diagnostic :=
                           Diag.Error
                             ("missing-value",
                              I18n_Calls.Tr_Text
                                (Msgid   => "option {0} requires a value",
                                 Ctxt    => "error",
-                                Params  =>
-                                  [1 =>
-                                     I18n_Calls.To_Param
-                                       (Typed_Name (Aclida.CLI.String_Type_Text.Message_Text_Of (Spelling)))],
-                                Default =>
-                                  "option "
-                                  & Typed_Name (Aclida.CLI.String_Type_Text.Message_Text_Of (Spelling))
-                                  & " requires a value"));
+                                Params  => [1 => I18n_Calls.To_Param (Typed_Name (Spelling))],
+                                Default => "option " & Typed_Name (Spelling) & " requires a value"));
                      begin
                         Fire_Error_Hooks (Hks.On_Parse_Error, Rendered (Diag.Message (D)));
                         Diag.Add_Span (D, Diag.Insertion_Span (Diagnostic.Loc.Arg));
@@ -8085,11 +8019,8 @@ package body Aclida.CLI.Commands.Root_Command is
                            I18n_Calls.Tr_Text
                              (Msgid   => "write a value after '{0}'",
                               Ctxt    => "help",
-                              Params  =>
-                                [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Spelling))],
-                              Default =>
-                                Aclida.CLI.String_Type_Text.Message_Text_Of
-                                  (To_String_Type ("write a value after ") & Quoted (Spelling))));
+                              Params  => [1 => I18n_Calls.To_Param (Spelling)],
+                              Default => "write a value after " & Quoted (Spelling)));
                         Add_Shortcut_Note (D);
                         Emit_Diagnostic (D);
                      end;
@@ -8164,7 +8095,7 @@ package body Aclida.CLI.Commands.Root_Command is
                           (if Node.Kind = AST.Node_Option then Node.Option_Data.Name_Loc else Node.Flag_Data.Loc);
                      begin
                         Emit_Unknown_Option
-                          (To_String_Type (Node_Bare_Name (Node)),
+                          (Node_Bare_Name (Node),
                            (if Node.Kind = AST.Node_Option then Node.Option_Data.Is_Long else Node.Flag_Data.Is_Long),
                            Loc,
                            Resolution.Path,
@@ -8252,32 +8183,24 @@ package body Aclida.CLI.Commands.Root_Command is
                           and then Resolution.Remaining_Args in 1 .. AST.Command_Word_Limit (Parse_Result.Tree)
                         then
                            declare
-                              First_Arg : constant String_Type :=
-                                To_String_Type (AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args));
+                              First_Arg : constant Aclida.UTF_8.UTF_8_String :=
+                                AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args);
                            begin
                               --  A word that does not look like an option, or the empty word
                               --  (llr_8_parse.56: an empty word is never an option)
-                              if Is_Empty (First_Arg) or else String_Types.Element (First_Arg, 1) /= '-' then
+                              if First_Arg'Length = 0 or else First_Arg (First_Arg'First) /= '-' then
                                  Decide (Aclida.CLI.Recording.Take_Sequence);
                                  declare
                                     Suggestions : constant Sug.Suggestion_Array :=
-                                      Sug.Suggest_Command
-                                        (Aclida.CLI.String_Type_Text.To_UTF_8_Text (First_Arg),
-                                         Available,
-                                         Get_Suggestion_Policy (Root_Cmd));
+                                      Sug.Suggest_Command (First_Arg, Available, Get_Suggestion_Policy (Root_Cmd));
                                     D           : Diag.Diagnostic :=
                                       Diag.Error
                                         ("unknown-command",
                                          I18n_Calls.Tr_Text
                                            (Msgid   => "unknown command '{0}'",
                                             Ctxt    => "error",
-                                            Params  =>
-                                              [1 =>
-                                                 I18n_Calls.To_Param
-                                                   (Aclida.CLI.String_Type_Text.Message_Text_Of (First_Arg))],
-                                            Default =>
-                                              Aclida.CLI.String_Type_Text.Message_Text_Of
-                                                (To_String_Type ("unknown command ") & Quoted (First_Arg))));
+                                            Params  => [1 => I18n_Calls.To_Param (First_Arg)],
+                                            Default => "unknown command " & Quoted (First_Arg)));
                                     Path_Text   : constant Aclida.UTF_8.UTF_8_String :=
                                       Get_Path_String (Root_Cmd, Resolution.Path);
                                  begin
@@ -8578,35 +8501,30 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  invocation, help wins regardless of position (GNU
                      --  coreutils convention).
                      declare
-                        Help_Long_Str           : constant String_Type := To_String_Type ("help");
-                        Version_Long_Str        : constant String_Type := To_String_Type ("version");
+                        Help_Long_Str           : constant Aclida.UTF_8.UTF_8_String := "help";
+                        Version_Long_Str        : constant Aclida.UTF_8.UTF_8_String := "version";
                         --  The short spelling resolved for the RESOLVED command's
                         --  level (follow-up D review): an application -h must
                         --  not be mistaken for the built-in help of a command
                         --  whose own help is long-only.
-                        Resolved_Help_Short_Str : constant String_Type :=
+                        Resolved_Help_Short_Str : constant Aclida.UTF_8.UTF_8_String :=
                           (if Builtin_Help_Short_Name (Root_Cmd, Resolved_Cmd_Id) /= Aclida.CLI.Short_Names.No_Short
-                           then Short_Text (Builtin_Help_Short_Name (Root_Cmd, Resolved_Cmd_Id))
-                           else Empty_String);
-                        Version_Short_Str       : constant String_Type :=
+                           then Short_UTF_8 (Builtin_Help_Short_Name (Root_Cmd, Resolved_Cmd_Id))
+                           else "");
+                        Version_Short_Str       : constant Aclida.UTF_8.UTF_8_String :=
                           (if Version_Short /= Aclida.CLI.Short_Names.No_Short
-                           then Short_Text (Version_Short)
-                           else Empty_String);
+                           then Short_UTF_8 (Version_Short)
+                           else "");
 
                         Help_Wanted : constant Boolean :=
-                          AST.Has_Flag (Parse_Result.Tree, Aclida.CLI.String_Type_Text.Message_Text_Of (Help_Long_Str))
-                          or else (String_Types.Length (Resolved_Help_Short_Str) > 0
-                                   and then AST.Has_Flag
-                                              (Parse_Result.Tree,
-                                               Aclida.CLI.String_Type_Text.Message_Text_Of (Resolved_Help_Short_Str)));
+                          AST.Has_Flag (Parse_Result.Tree, Help_Long_Str)
+                          or else (Resolved_Help_Short_Str'Length > 0
+                                   and then AST.Has_Flag (Parse_Result.Tree, Resolved_Help_Short_Str));
 
                         Version_Wanted : constant Boolean :=
-                          AST.Has_Flag
-                            (Parse_Result.Tree, Aclida.CLI.String_Type_Text.Message_Text_Of (Version_Long_Str))
-                          or else (String_Types.Length (Version_Short_Str) > 0
-                                   and then AST.Has_Flag
-                                              (Parse_Result.Tree,
-                                               Aclida.CLI.String_Type_Text.Message_Text_Of (Version_Short_Str)));
+                          AST.Has_Flag (Parse_Result.Tree, Version_Long_Str)
+                          or else (Version_Short_Str'Length > 0
+                                   and then AST.Has_Flag (Parse_Result.Tree, Version_Short_Str));
                      begin
                         if Help_Wanted then
                            Term.Emit
@@ -8764,12 +8682,11 @@ package body Aclida.CLI.Commands.Root_Command is
                                      [1 => I18n_Calls.To_Param (Aclida.UTF_8_Storage.Value (Context_Overflow)),
                                       2 => I18n_Calls.To_Param (Image (Ctx.Max_Options))],
                                    Default =>
-                                     Aclida.CLI.String_Type_Text.Message_Text_Of
-                                       (To_String_Type ("too many options and values at ")
-                                        & Quoted (Aclida.UTF_8_Storage.Value (Context_Overflow))
-                                        & To_String_Type (" (limit ")
-                                        & Image (Ctx.Max_Options)
-                                        & To_String_Type (")"))));
+                                     "too many options and values at "
+                                     & Quoted (Aclida.UTF_8_Storage.Value (Context_Overflow))
+                                     & " (limit "
+                                     & Image (Ctx.Max_Options)
+                                     & ")"));
                         begin
                            Fire_Error_Hooks
                              (Hks.On_Parse_Error, Rendered (Diag.Message (D)), Resolved_Cmd_Id, Resolution.Path);
@@ -8811,14 +8728,14 @@ package body Aclida.CLI.Commands.Root_Command is
                         declare
                            Last  : constant Natural := Parse_Result.Tree.Argument_Count;
                            Count : constant Positive := Last - First_Surplus_Index + 1;
-                           Names : String_Type := Empty_String;
+                           Names : Aclida.UTF_8_Storage.Stored_String;
                            D     : Diag.Diagnostic;
                         begin
                            for P in First_Surplus_Index .. Last loop
-                              if Length (Names) > 0 then
-                                 Names := Names & To_String_Type (", ");
+                              if Aclida.UTF_8_Storage.Length (Names) > 0 then
+                                 Aclida.UTF_8_Storage.Append (Names, ", ");
                               end if;
-                              Names := Names & Quoted (To_String_Type (AST.Get_Argument (Parse_Result.Tree, P)));
+                              Aclida.UTF_8_Storage.Append (Names, Quoted (AST.Get_Argument (Parse_Result.Tree, P)));
                            end loop;
                            D :=
                              Diag.Warning
@@ -8830,13 +8747,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                    N            => Count,
                                    Params       =>
                                      [1 =>
-                                        I18n_Calls.To_Param
-                                          (I18n_Calls.Opaque (Aclida.CLI.String_Type_Text.Message_Text_Of (Names)))],
+                                        I18n_Calls.To_Param (I18n_Calls.Opaque (Aclida.UTF_8_Storage.Value (Names)))],
                                    Default      =>
-                                     Aclida.CLI.String_Type_Text.Message_Text_Of
-                                       (To_String_Type
-                                          (if Count = 1 then "unexpected argument " else "unexpected arguments ")
-                                        & Names)));
+                                     (if Count = 1 then "unexpected argument " else "unexpected arguments ")
+                                     & Aclida.UTF_8_Storage.Value (Names)));
                            for P in First_Surplus_Index .. Last loop
                               Diag.Add_Span (D, Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, P)));
                            end loop;
@@ -8884,15 +8798,12 @@ package body Aclida.CLI.Commands.Root_Command is
                         Warnings : Diag.Diagnostic_List;
 
                         --  The text of the token at Loc, as typed
-                        function Token_Text (Loc : Source_Loc) return String_Type is
-                           Whole : constant String_Type :=
-                             To_String_Type (Aclida.Containers.String_Vectors.Element (Args_Vector, Loc.Arg));
+                        function Token_Text (Loc : Source_Loc) return Aclida.UTF_8.UTF_8_String is
+                           Whole : constant Aclida.UTF_8.UTF_8_String :=
+                             Aclida.Containers.String_Vectors.Element (Args_Vector, Loc.Arg);
                         begin
                            --  The code-point slice (KI-046 L6; see Loc_Text).
-                           return
-                             To_String_Type
-                               (Aclida.CLI.Code_Point_Slice.Slice
-                                  (Aclida.CLI.String_Type_Text.To_UTF_8_Text (Whole), Loc.First, Loc.Last));
+                           return Aclida.CLI.Code_Point_Slice.Slice (Whole, Loc.First, Loc.Last);
                         end Token_Text;
                      begin
                         for K in 2 .. Cmd.Path_Length (Resolution.Path) loop
@@ -8903,26 +8814,19 @@ package body Aclida.CLI.Commands.Root_Command is
                               if Cmd.Is_Deprecated (Path_Cmd) then
                                  declare
                                     Loc  : constant Source_Loc := AST.Get_Argument_Loc (Parse_Result.Tree, K - 1);
-                                    Word : constant String_Type :=
-                                      To_String_Type (AST.Get_Argument (Parse_Result.Tree, K - 1));
+                                    Word : constant Aclida.UTF_8.UTF_8_String :=
+                                      AST.Get_Argument (Parse_Result.Tree, K - 1);
                                     D    : Diag.Diagnostic :=
                                       Diag.Warning
                                         ("deprecated-command",
                                          I18n_Calls.Tr_Text
                                            (Msgid   => "command '{0}' is deprecated",
                                             Ctxt    => "warning",
-                                            Params  =>
-                                              [1 =>
-                                                 I18n_Calls.To_Param
-                                                   (Aclida.CLI.String_Type_Text.Message_Text_Of (Word))],
-                                            Default =>
-                                              Aclida.CLI.String_Type_Text.Message_Text_Of
-                                                (To_String_Type ("command ")
-                                                 & Quoted (Word)
-                                                 & To_String_Type (" is deprecated"))));
+                                            Params  => [1 => I18n_Calls.To_Param (Word)],
+                                            Default => "command " & Quoted (Word) & " is deprecated"));
                                  begin
                                     Diag.Add_Span (D, Span_Of (Loc, Diag.Secondary));
-                                    if Length (To_String_Type (Cmd.Get_Deprecation_Message (Path_Cmd))) > 0 then
+                                    if Cmd.Get_Deprecation_Message (Path_Cmd)'Length > 0 then
                                        Diag.Add_Note (D, Cmd.Get_Deprecation_Message (Path_Cmd));
                                     end if;
                                     Diag.Append_New (Warnings, D);
@@ -8940,7 +8844,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                     First : constant Arg_Location := Run_Locations (J).First_Element;
                                     Loc   : constant Source_Loc :=
                                       (if First.Word.Arg > 0 then First.Word else First.Value);
-                                    Text  : constant String_Type := Token_Text (Loc);
+                                    Text  : constant Aclida.UTF_8.UTF_8_String := Token_Text (Loc);
                                     --  A positional names the argument (click:
                                     --  "The argument 'file' is deprecated"); the
                                     --  word token of an option is typed as written.
@@ -8952,36 +8856,20 @@ package body Aclida.CLI.Commands.Root_Command is
                                             I18n_Calls.Tr_Text
                                               (Msgid   => "argument {0} is deprecated",
                                                Ctxt    => "warning",
-                                               Params  =>
-                                                 [1 =>
-                                                    I18n_Calls.To_Param
-                                                      (Aclida.CLI.String_Type_Text.Message_Text_Of
-                                                         (Quoted (To_String_Type (Args.Get_Name (Reg_Arg)))))],
+                                               Params  => [1 => I18n_Calls.To_Param (Quoted (Args.Get_Name (Reg_Arg)))],
                                                Default =>
-                                                 Aclida.CLI.String_Type_Text.Message_Text_Of
-                                                   (To_String_Type ("argument ")
-                                                    & Quoted (To_String_Type (Args.Get_Name (Reg_Arg)))
-                                                    & To_String_Type (" is deprecated"))))
+                                                 "argument " & Quoted (Args.Get_Name (Reg_Arg)) & " is deprecated"))
                                        else
                                          Diag.Warning
                                            ("deprecated-option",
                                             I18n_Calls.Tr_Text
                                               (Msgid   => "option {0} is deprecated",
                                                Ctxt    => "warning",
-                                               Params  =>
-                                                 [1 =>
-                                                    I18n_Calls.To_Param
-                                                      (Typed_Name
-                                                         (Aclida.CLI.String_Type_Text.Message_Text_Of (Text),
-                                                          Reg_Arg))],
-                                               Default =>
-                                                 "option "
-                                                 & Typed_Name
-                                                     (Aclida.CLI.String_Type_Text.Message_Text_Of (Text), Reg_Arg)
-                                                 & " is deprecated")));
+                                               Params  => [1 => I18n_Calls.To_Param (Typed_Name (Text, Reg_Arg))],
+                                               Default => "option " & Typed_Name (Text, Reg_Arg) & " is deprecated")));
                                  begin
                                     Diag.Add_Span (D, Span_Of (Loc, Diag.Secondary));
-                                    if Length (To_String_Type (Args.Get_Deprecation_Message (Reg_Arg))) > 0 then
+                                    if Args.Get_Deprecation_Message (Reg_Arg)'Length > 0 then
                                        Diag.Add_Note (D, Args.Get_Deprecation_Message (Reg_Arg));
                                     end if;
                                     Diag.Append_New (Warnings, D);
@@ -9011,13 +8899,12 @@ package body Aclida.CLI.Commands.Root_Command is
                            declare
                               Reg_Arg      : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                               Given_On_CLI : Boolean := False;
-                              Env_Name     : constant String_Type :=
-                                String_Types.To_String_Type
-                                  (Env.Resolve_Effective_Name
-                                     (Long_Name       => Args.Get_Long_Name (Reg_Arg),
-                                      Prefix          => Get_Env_Prefix (Root_Cmd),
-                                      Env_Name        => Args.Get_Env_Name (Reg_Arg),
-                                      Env_Is_Explicit => Args.Is_Env_Explicit (Reg_Arg)));
+                              Env_Name     : constant Aclida.UTF_8.UTF_8_String :=
+                                Env.Resolve_Effective_Name
+                                  (Long_Name       => Args.Get_Long_Name (Reg_Arg),
+                                   Prefix          => Get_Env_Prefix (Root_Cmd),
+                                   Env_Name        => Args.Get_Env_Name (Reg_Arg),
+                                   Env_Is_Explicit => Args.Is_Env_Explicit (Reg_Arg));
                            begin
                               --  (a) Positional arity.  A conversion error on
                               --  the argument is enough (KI-023).
@@ -9041,10 +8928,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                                   Ctxt    => "error",
                                                   Params  => [1 => I18n_Calls.To_Param (Display_Name (Reg_Arg))],
                                                   Default =>
-                                                    Aclida.CLI.String_Type_Text.Message_Text_Of
-                                                      (To_String_Type ("the argument ")
-                                                       & Quoted (Display_Name (Reg_Arg))
-                                                       & To_String_Type (" is required"))));
+                                                    "the argument "
+                                                    & Quoted (Display_Name (Reg_Arg))
+                                                    & " is required"));
                                        begin
                                           Diag.Add_Span (D, Diag.Insertion_Span (Last_Token));
                                           Append_Reserved (Diags, D, Reserve);
@@ -9054,11 +8940,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                           D : Diag.Diagnostic :=
                                             Arity_Error (Reg_Arg, Ari.Error_Message_Of (Arity_Result));
                                        begin
-                                          Point_At_Argument
-                                            (Root_Cmd,
-                                             D,
-                                             J,
-                                             Env_Name => Aclida.CLI.String_Type_Text.Message_Text_Of (Env_Name));
+                                          Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
                                           Append_Reserved (Diags, D, Reserve);
                                        end;
                                     end if;
@@ -9134,22 +9016,15 @@ package body Aclida.CLI.Commands.Root_Command is
                               then
                                  declare
                                     Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
-                                    Name    : constant String_Type := To_String_Type (Display_Name (Reg_Arg));
+                                    Name    : constant Aclida.UTF_8.UTF_8_String := Display_Name (Reg_Arg);
                                     D       : Diag.Diagnostic :=
                                       Diag.Error
                                         ("missing-required-option",
                                          I18n_Calls.Tr_Text
                                            (Msgid   => "the option '{0}' is required",
                                             Ctxt    => "error",
-                                            Params  =>
-                                              [1 =>
-                                                 I18n_Calls.To_Param
-                                                   (Aclida.CLI.String_Type_Text.Message_Text_Of (Name))],
-                                            Default =>
-                                              Aclida.CLI.String_Type_Text.Message_Text_Of
-                                                (To_String_Type ("the option ")
-                                                 & Quoted (Name)
-                                                 & To_String_Type (" is required"))));
+                                            Params  => [1 => I18n_Calls.To_Param (Name)],
+                                            Default => "the option " & Quoted (Name) & " is required"));
                                  begin
                                     Diag.Add_Span
                                       (D,
@@ -9159,29 +9034,17 @@ package body Aclida.CLI.Commands.Root_Command is
                                           I18n_Calls.Tr_Text
                                             (Msgid   => "add '{0}' here",
                                              Ctxt    => "label",
-                                             Params  =>
-                                               [1 =>
-                                                  I18n_Calls.To_Param
-                                                    (Aclida.CLI.String_Type_Text.Message_Text_Of (Name))],
-                                             Default =>
-                                               Aclida.CLI.String_Type_Text.Message_Text_Of
-                                                 (To_String_Type ("add ")
-                                                  & Quoted (Name)
-                                                  & To_String_Type (" here")))));
-                                    if Length (Env_Name) > 0 then
+                                             Params  => [1 => I18n_Calls.To_Param (Name)],
+                                             Default => "add " & Quoted (Name) & " here")));
+                                    if Env_Name'Length > 0 then
                                        Diag.Add_Help
                                          (D,
                                           I18n_Calls.Tr_Text
                                             (Msgid   => "to give the value from the environment, set '{0}'",
                                              Ctxt    => "help",
-                                             Params  =>
-                                               [1 =>
-                                                  I18n_Calls.To_Param
-                                                    (Aclida.CLI.String_Type_Text.Message_Text_Of (Env_Name))],
+                                             Params  => [1 => I18n_Calls.To_Param (Env_Name)],
                                              Default =>
-                                               Aclida.CLI.String_Type_Text.Message_Text_Of
-                                                 (To_String_Type ("to give the value from the environment, set ")
-                                                  & Quoted (Env_Name))));
+                                               "to give the value from the environment, set " & Quoted (Env_Name)));
                                     end if;
                                     Append_Reserved (Diags, D, Reserve);
                                  end;
@@ -9211,12 +9074,11 @@ package body Aclida.CLI.Commands.Root_Command is
                                           --  (option name, variable, provider name).
                                           if Args.Is_Sensitive (Reg_Arg) then
                                              declare
-                                                Source_Label : constant String_Type :=
-                                                  To_String_Type
-                                                    (Sensitive_Source_Label
-                                                       (Reg_Arg,
-                                                        Aclida.CLI.String_Type_Text.Message_Text_Of (Env_Name),
-                                                        Aclida.UTF_8_Storage.Value (Run_Provider_Name (J))));
+                                                Source_Label : constant Aclida.UTF_8.UTF_8_String :=
+                                                  Sensitive_Source_Label
+                                                    (Reg_Arg,
+                                                     Env_Name,
+                                                     Aclida.UTF_8_Storage.Value (Run_Provider_Name (J)));
                                              begin
                                                 D :=
                                                   Diag.Error
@@ -9224,16 +9086,11 @@ package body Aclida.CLI.Commands.Root_Command is
                                                      I18n_Calls.Tr_Text
                                                        (Msgid   => "the value of '{0}' does not pass validation",
                                                         Ctxt    => "error",
-                                                        Params  =>
-                                                          [1 =>
-                                                             I18n_Calls.To_Param
-                                                               (Aclida.CLI.String_Type_Text.Message_Text_Of
-                                                                  (Source_Label))],
+                                                        Params  => [1 => I18n_Calls.To_Param (Source_Label)],
                                                         Default =>
-                                                          Aclida.CLI.String_Type_Text.Message_Text_Of
-                                                            (To_String_Type ("the value of '")
-                                                             & Source_Label
-                                                             & To_String_Type ("' does not pass validation"))));
+                                                          "the value of '"
+                                                          & Source_Label
+                                                          & "' does not pass validation"));
                                              end;
                                           else
                                              D :=
@@ -9242,11 +9099,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                   Aclida.Errors.Get_Message
                                                     (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
                                           end if;
-                                          Point_At_Argument
-                                            (Root_Cmd,
-                                             D,
-                                             J,
-                                             Env_Name => Aclida.CLI.String_Type_Text.Message_Text_Of (Env_Name));
+                                          Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
                                           Append_Reserved (Diags, D, Reserve);
                                        end;
                                     end if;
@@ -9761,10 +9614,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Ctxt    => "error",
                            Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Stream))],
                            Default =>
-                             Aclida.CLI.String_Type_Text.Message_Text_Of
-                               (To_String_Type ("buffered output on '")
-                                & To_String_Type (Stream)
-                                & To_String_Type ("' is lost")))));
+                             Aclida.CLI.Text_Seam.Message_Text_Of ("buffered output on '" & Stream & "' is lost"))));
                end;
                if Integer (Code) = Integer (Exit_Success) then
                   Code := Exit_Failure;
@@ -9776,9 +9626,12 @@ package body Aclida.CLI.Commands.Root_Command is
                --  framework's failure status whatever the run reported,
                --  because a run that produced no output did not succeed.
                declare
-                  Stream : constant String := (if Out_Failed then "standard output" else "standard error");
-                  Detail : constant String := Term.Write_Failure_Message (Failed_Sink.all);
-                  Number : constant Integer := Term.Write_Failure_Number (Failed_Sink.all);
+                  Stream      : constant String := (if Out_Failed then "standard output" else "standard error");
+                  Detail      : constant String := Term.Write_Failure_Message (Failed_Sink.all);
+                  Number      : constant Integer := Term.Write_Failure_Number (Failed_Sink.all);
+                  Detail_Text : constant Aclida.UTF_8.UTF_8_String :=
+                    Aclida.CLI.Text_Seam.Message_Text_Of
+                      (if Detail'Length > 0 then Detail else "OS error " & Integer'Image (Number));
                begin
                   Emit_Diagnostic
                     (Diag.Error
@@ -9788,20 +9641,10 @@ package body Aclida.CLI.Commands.Root_Command is
                            Ctxt    => "error",
                            Params  =>
                              [1 => I18n_Calls.To_Param (Aclida.CLI.Text_Seam.Message_Text_Of (Stream)),
-                              2 =>
-                                I18n_Calls.To_Param
-                                  (Aclida.CLI.String_Type_Text.Message_Text_Of
-                                     ((if Detail'Length > 0
-                                       then To_String_Type (Detail)
-                                       else To_String_Type ("OS error ") & Integer'Image (Number))))],
+                              2 => I18n_Calls.To_Param (Detail_Text)],
                            Default =>
-                             Aclida.CLI.String_Type_Text.Message_Text_Of
-                               (To_String_Type ("cannot write to '")
-                                & To_String_Type (Stream)
-                                & String'("': ")
-                                & (if Detail'Length > 0
-                                   then To_String_Type (Detail)
-                                   else To_String_Type ("OS error ") & Integer'Image (Number))))));
+                             Aclida.CLI.Text_Seam.Message_Text_Of ("cannot write to '" & Stream & "': ")
+                             & Detail_Text)));
                end;
                --  A run that already failed keeps its own (more precise)
                --  status: the diagnostic tells where the output went.
@@ -9877,8 +9720,7 @@ package body Aclida.CLI.Commands.Root_Command is
          return Oversized_Argv_Exit (Root_Cmd);
       end if;
       for I in 1 .. Arg_Count loop
-         Str_Vec.Append
-           (Raw_Argv, Aclida.CLI.String_Type_Text.To_UTF_8_Text (To_String_Type (Native_Vectors.Element (Native, I))));
+         Str_Vec.Append (Raw_Argv, Aclida.UTF_8.Substitution.To_Well_Formed (Native_Vectors.Element (Native, I)));
       end loop;
       return Run_With_Argv (Root_Cmd, Raw_Argv, Native, Limit);
    end Run_Ingress;
@@ -10063,21 +9905,16 @@ package body Aclida.CLI.Commands.Root_Command is
       declare
          App : constant Aclida.UTF_8.UTF_8_String := Get_Name (Root);
 
-         procedure Example (Description : String; Command : String_Type) is
+         procedure Example (Description : String; Command : Aclida.UTF_8.UTF_8_String) is
          begin
-            Add_Example
-              (Root,
-               Child_Id,
-               Aclida.CLI.Help.Make_Example (Description, Aclida.CLI.String_Type_Text.Message_Text_Of (Command)));
+            Add_Example (Root, Child_Id, Aclida.CLI.Help.Make_Example (Description, Command));
          end Example;
       begin
-         Example ("Emit the script for the current shell", App & To_String_Type (" completion"));
-         Example ("Output the Bash completion script", App & To_String_Type (" completion bash"));
-         Example ("Output the Zsh completion script", App & To_String_Type (" completion zsh"));
-         Example ("Install the script for the current shell", App & To_String_Type (" completion --install"));
-         Example
-           ("Enable completions in the current Bash session",
-            To_String_Type ("eval ""$(") & App & To_String_Type (" completion bash)"""));
+         Example ("Emit the script for the current shell", App & " completion");
+         Example ("Output the Bash completion script", App & " completion bash");
+         Example ("Output the Zsh completion script", App & " completion zsh");
+         Example ("Install the script for the current shell", App & " completion --install");
+         Example ("Enable completions in the current Bash session", "eval ""$(" & App & " completion bash)""");
       end;
 
       --  FUNC-SHELL-009 / llr_20_shell.46: the shell selector is registry-
@@ -10171,16 +10008,16 @@ package body Aclida.CLI.Commands.Root_Command is
       --  shell" help (llr_20_shell.45): built-ins first, then registered
       --  backends, in registration order.  With only the four built-ins it
       --  is byte-identical to the catalog listing (llr_20_shell.41).
-      function Registered_Shell_Selectors return String_Type is
-         Result : String_Type := Empty_String;
+      function Registered_Shell_Selectors return Aclida.UTF_8.UTF_8_String is
+         Result : Aclida.UTF_8_Storage.Stored_String;
       begin
          for I in 1 .. Shell_Registry.Length (Current_Root.Shell_Backends) loop
             if I > 1 then
-               Result := Result & To_String_Type ("|");
+               Aclida.UTF_8_Storage.Append (Result, "|");
             end if;
-            Result := Result & Shell_Registry.Element (Current_Root.Shell_Backends, I).Name;
+            Aclida.UTF_8_Storage.Append (Result, Shell_Registry.Element (Current_Root.Shell_Backends, I).Name);
          end loop;
-         return Result;
+         return Aclida.UTF_8_Storage.Value (Result);
       end Registered_Shell_Selectors;
 
       --  Write the generated script to an install target path (FUNC-SHELL-016):
@@ -10219,7 +10056,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Install_Requested and then not Shell_Set then
          --  --install requires a shell selector (FUNC-SHELL-016).
          declare
-            Example : constant String_Type := App_Name & To_String_Type (" completion --install bash");
+            Example : constant Aclida.UTF_8.UTF_8_String := App_Name & " completion --install bash";
             D       : Diag.Diagnostic :=
               Diag.Error
                 ("missing-argument",
@@ -10234,10 +10071,8 @@ package body Aclida.CLI.Commands.Root_Command is
                I18n_Calls.Tr_Text
                  (Msgid   => "write the name of the shell: '{0}'",
                   Ctxt    => "help",
-                  Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Example))],
-                  Default =>
-                    Aclida.CLI.String_Type_Text.Message_Text_Of
-                      (To_String_Type ("write the name of the shell: ") & Quoted (Example))));
+                  Params  => [1 => I18n_Calls.To_Param (Example)],
+                  Default => "write the name of the shell: " & Quoted (Example)));
             Builtin_Failure (Context, D);
          end;
          return;
@@ -10251,13 +10086,13 @@ package body Aclida.CLI.Commands.Root_Command is
             Detection     : constant Shell_Detect.Shell_Detection :=
               Shell_Detect.Detect_Shell (Root_Command (Current_Root.all).Shell_Backends'Access);
             --  The detected texts, the octets as received
-            Detected_Name : constant String_Type := To_String_Type (Shell_Detect.Shell_Name_Of (Detection));
-            Detected_Ver  : constant String_Type := To_String_Type (Shell_Detect.Version_Of (Detection));
+            Detected_Name : constant Aclida.UTF_8.UTF_8_String := Shell_Detect.Shell_Name_Of (Detection);
+            Detected_Ver  : constant Aclida.UTF_8.UTF_8_String := Shell_Detect.Version_Of (Detection);
          begin
             if Shell_Detect.Status_Of (Detection) = Shell_Detect.Not_Detected then
                declare
-                  Form : constant String_Type :=
-                    App_Name & To_String_Type (" completion <") & Registered_Shell_Selectors & To_String_Type (">");
+                  Form : constant Aclida.UTF_8.UTF_8_String :=
+                    App_Name & " completion <" & Registered_Shell_Selectors & ">";
                   D    : Diag.Diagnostic :=
                     Diag.Error
                       ("completion-error",
@@ -10272,10 +10107,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      I18n_Calls.Tr_Text
                        (Msgid   => "write the name of the shell: '{0}'",
                         Ctxt    => "help",
-                        Params  => [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Form))],
-                        Default =>
-                          Aclida.CLI.String_Type_Text.Message_Text_Of
-                            (To_String_Type ("write the name of the shell: ") & Quoted (Form))));
+                        Params  => [1 => I18n_Calls.To_Param (Form)],
+                        Default => "write the name of the shell: " & Quoted (Form)));
                   Builtin_Failure (Context, D);
                end;
                return;
@@ -10287,13 +10120,8 @@ package body Aclida.CLI.Commands.Root_Command is
                        I18n_Calls.Tr_Text
                          (Msgid   => "the current shell '{0}' is not supported",
                           Ctxt    => "error",
-                          Params  =>
-                            [1 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Detected_Name))],
-                          Default =>
-                            Aclida.CLI.String_Type_Text.Message_Text_Of
-                              (To_String_Type ("the current shell ")
-                               & Quoted (Detected_Name)
-                               & To_String_Type (" is not supported"))));
+                          Params  => [1 => I18n_Calls.To_Param (Detected_Name)],
+                          Default => "the current shell " & Quoted (Detected_Name) & " is not supported"));
                begin
                   Diag.Add_Note
                     (D,
@@ -10315,10 +10143,10 @@ package body Aclida.CLI.Commands.Root_Command is
                           Ctxt    => "error",
                           Params  =>
                             [1 => I18n_Calls.To_Param (Shell_Detect.Backend_Of (Detection).Name),
-                             2 => I18n_Calls.To_Param (Aclida.CLI.String_Type_Text.Message_Text_Of (Detected_Ver))],
+                             2 => I18n_Calls.To_Param (Detected_Ver)],
                           Default =>
                             "version "
-                            & Aclida.CLI.String_Type_Text.Message_Text_Of (Detected_Ver)
+                            & Detected_Ver
                             & " of "
                             & Shell_Detect.Backend_Of (Detection).Name
                             & " is not supported"));
@@ -10371,10 +10199,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                (Aclida.CLI.Text_Seam.Message_Text_Of
                                   (Args.Get_Value (Running_Builtins.Completion_Shell_Arg)))],
                         Default =>
-                          Aclida.CLI.String_Type_Text.Message_Text_Of
-                            (To_String_Type ("the current shell ")
-                             & Quoted (To_String_Type (Args.Get_Value (Running_Builtins.Completion_Shell_Arg)))
-                             & To_String_Type (" is not supported")))));
+                          "the current shell "
+                          & Quoted (Args.Get_Value (Running_Builtins.Completion_Shell_Arg))
+                          & " is not supported")));
                return;
             end if;
 

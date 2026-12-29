@@ -113,7 +113,7 @@ with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Value_Providers.Handle;
 with Aclida.CLI.Validation;
 with Aclida.Terminal;
-with String_Types.Command_Line;
+with Ada.Command_Line;
 private with Aclida.CLI.Command.Serialization;
 private with Aclida.UTF_8_Storage;
 
@@ -136,7 +136,7 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Exit code returned by Run function
-   subtype Exit_Code is String_Types.Command_Line.Exit_Status;
+   subtype Exit_Code is Ada.Command_Line.Exit_Status;
 
    --  Standard exit codes
    Exit_Success       : constant Exit_Code := Aclida.Defaults.Exit_Success;
