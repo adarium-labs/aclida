@@ -733,3 +733,14 @@ réutiliser : interdit inter-paquets). Question humaine dans tous les cas (entit
   à l'humain : retrait des 2 FIXED du ratchet SPARK_Mode (commit dédié), prêt à merger → parent.
 - Règles clés : 1-46 ci-dessus ; relecteur = codex/gpt-6.1-terra high, revue par (commit, fichier) en tranches de 80
   lignes numérotées ; codeurs Sonnet (Haiku pour les petits) ; au plus 2 vivants ; git push interdit ; -j2.
+- R6 r1 337e5453 (archivé) : DNS de procédure seulement (1 ligne masquée par l'outil, faux positif « Token ») ; ligne vérifiée par moi (root_command.adb:3259 Row_Token : Stored_String) → R6 SHIPS ; P2 covers (llr_15_diagnostics.8, llr_1_cmd.56, llr_20_shell.24) → R7. R7 Sonnet lancé (retrait String_Type_Text + Conversion_Boundary).
+- R7 (Sonnet 9f593e1d, archivé) : a43973bc (covers llr_15_diagnostics.8, llr_1_cmd.56 ; complétion none : llr_20_shell.24 = revue), b5094f9c (Conversion_Boundary + String_Type_Text supprimés ; shortcuts → Text_Seam.Make_Error ; boundaries.md B-ARITY-1/B-SLICE-1 retirés) ; gates rc=0 (06:22) ; check-spark-mode PASS. String_Type actif restant : Bind_Shortcuts seul (+ commentaires ; docgen = U6). Vivants : Terra R7 + runner VPS complet.
+- R7 r1 c7916f17 (archivé) : SHIPS ; P2 docs/proof/boundaries.md:194 : phrase encore au présent sur la conversion via la frontière retirée → à corriger avec les réponses Q17/Q18 (ou au rapport final). Références restantes aux paquets : documentation historique seulement.
+- VPS run 867cd84c sur b5094f9c (E1-R7) : build-style ×2, prove, prove-diff common 8=8 / style 8=8 / cli 66=66 RC 0 → PREUVE R1-R7 ACQUISE ; coverage RC 2 : root_command.ads 0 → 2 (Same_Text :2264 et son usage :2324 jamais exécutés). Sonnet couverture lancé (+ P2 boundaries.md:194). Disque 60 %.
+- Couverture root_command.ads (Sonnet 8a99df46, archivé) : Same_Text (:2263-2264) et Same_Entry (:2323-2324) = "="
+  d'instanciation d'Author_Vectors / Metadata_Vectors ; AUCUN chemin réel (pas de "=", Contains, Find ; Post du
+  conteneur par Element_Logic_Equal) → code mort à retirer. Options : Authors → Stored_String_Vectors ; Metadata →
+  2 vecteurs parallèles (invariant de longueur, preuve VPS) ; égalité par défaut écartée (4 NEW dans l'arène). À faire
+  EN UNE FOIS avec la réponse Q-U5e-17 (stockage de Set_Metadata). de72cfdc (doc boundaries.md:194) fait.
+- Chemin critique : réponses humaines Q-U5e-17 et Q-U5e-18 → packet unique (capacité Set_Metadata + stockage
+  métadonnées/auteurs sans égalité morte + Bind_Shortcuts) → revue → VPS complet → closing.
