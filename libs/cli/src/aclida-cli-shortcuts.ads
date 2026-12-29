@@ -52,6 +52,7 @@
 --    may re-enable SPARK_Mode locally.
 
 with SPARK.Containers.Formal.Unbounded_Vectors;
+with Aclida_Cli_Config;
 with Aclida.UTF_8;
 with Aclida.Errors;
 with Aclida.UTF_8.Substitution;
@@ -71,11 +72,19 @@ package Aclida.CLI.Shortcuts is
    function Element (V : Token_Vector; I : Positive) return Aclida.UTF_8.UTF_8_String
    with Pre => I <= Length (V);
 
+   --  Most tokens one expansion holds.  An expansion is built from the tokens of
+   --  one command line, which the lexer caps at Aclida_Cli_Config.Max_Tokens;
+   --  the 4096 floor keeps the bound above that cap for the default configuration.
+   Max_Shortcut_Tokens : constant := Integer'Max (4096, Aclida_Cli_Config.Max_Tokens);
+
    --  The only writer of a token vector. Each stored token is at most the seam bound
    --  of a value (Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH), so a token rewritten
-   --  into an argv is bounded.
+   --  into an argv is bounded; the vector holds fewer than Max_Shortcut_Tokens
+   --  tokens before the call and exactly one more after it.
    procedure Append (V : in out Token_Vector; T : Aclida.UTF_8.UTF_8_String)
-   with Pre => T'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH;
+   with
+     Pre  => T'Length <= Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH and then Length (V) < Max_Shortcut_Tokens,
+     Post => Length (V) = Length (V)'Old + 1;
 
    --  Entries - Ordered (Token, Expansion) Pair Collection  @relation(FUNC-SHELL-011-C)
 
