@@ -481,6 +481,8 @@ package body Aclida_Root_Command_Tests is
       --@covers none: the capacity of the environment variable entities has no requirement (proposed: llr_1_cmd
       --  clause on Max_Environment_Variables, see the U5e R-CAP-B report)
       pragma Unreferenced (T);
+      --  No release: the root has no release operation and owns no argument handle before KI-051 K8 (ADR-0044);
+      --  like every other test of this suite, the root and its handles live until the process ends.
       R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (R);
 
@@ -570,6 +572,14 @@ package body Aclida_Root_Command_Tests is
 
    procedure Handler_Stub (Context : in out Aclida.CLI.Context.Execution_Context) is null;
 
+   Replacement_Handler_Calls : Natural := 0;
+
+   procedure Replacement_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Replacement_Handler_Calls := Replacement_Handler_Calls + 1;
+   end Replacement_Handler;
+
    procedure Test_Subcommand_Handler_Capacity (T : in out Root_Command_Test) is
       --@covers none: the capacity of the commands, subcommands and handlers has no requirement (proposed: llr_1_cmd
       --  clause on Command.Max_Commands, Command.Max_Subcommands and Execution.Max_Handlers, see the U5e R-CAP-B
@@ -638,7 +648,9 @@ package body Aclida_Root_Command_Tests is
          Root.Add_Subcommand (R, Target, Extra, Id, Handler_Stub'Access);
       end Add_To_Parent_With_Id;
 
-      Replaced : Natural;
+      Replaced   : Natural;
+      Child_Argv : Aclida.CLI.Native_Vectors.Vector;
+      Code       : Root.Exit_Code;
    begin
       --  The root is full of subcommands (Max_Subcommands), the registry is not full.
       for I in Children'Range loop
@@ -685,13 +697,37 @@ package body Aclida_Root_Command_Tests is
       Assert (Root.Handler_Count (R) = Aclida.CLI.Execution.Max_Handlers, "The handlers are full");
 
       --  At full, replacing a handler is accepted and changes no count.
+      --  A second, distinct handler is installed: Run dispatches to it, not to the first one.
       Replaced := Root.Handler_Count (R);
-      Root.Set_Handler (R, Children (1), Handler_Stub'Access);
+      Root.Set_Handler (R, Children (1), Replacement_Handler'Access);
       Assert (Root.Handler_Count (R) = Replaced, "Replacing a handler at full keeps the count");
       Assert (Root.Handler_Count (R, Children (1)) = 1, "The replaced command still holds one handler");
-      Root.Set_Handler (R, Handler_Stub'Access);
+      Root.Set_Handler (R, Replacement_Handler'Access);
       Assert (Root.Handler_Count (R) = Replaced, "Replacing the root handler at full keeps the count");
       Assert (Root.Handler_Count (R, Root_Id) = 1, "The root still holds one handler");
+
+      --  Run cannot be observed on this full registry (its built-in commands need free slots), so the same two
+      --  replacements are dispatched on a root with room: the second handler is the one Run invokes.
+      declare
+         Small : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+         Child : Cmd.Command := Cmd.Make_Command ("c1", "");
+         Id    : Cmd.Command_Id;
+      begin
+         Root.Add_Subcommand (Small, Child, Id);
+         Root.Set_Handler (Small, Handler_Stub'Access);
+         Root.Set_Handler (Small, Id, Handler_Stub'Access);
+         Root.Set_Handler (Small, Replacement_Handler'Access);
+         Root.Set_Handler (Small, Id, Replacement_Handler'Access);
+         Assert (Root.Handler_Count (Small) = 2, "A replacement keeps one handler per command");
+         Replacement_Handler_Calls := 0;
+         Code := Root.Run (Small, Aclida.CLI.Native_Vectors.Empty_Vector);
+         Assert (Code = Root.Exit_Success, "Run of the root must exit successfully");
+         Assert (Replacement_Handler_Calls = 1, "The replacement root handler is the one installed");
+         Aclida.CLI.Native_Vectors.Append (Child_Argv, "c1");
+         Code := Root.Run (Small, Child_Argv);
+         Assert (Code = Root.Exit_Success, "Run of the replaced subcommand must exit successfully");
+         Assert (Replacement_Handler_Calls = 2, "The replacement subcommand handler is the one installed");
+      end;
    end Test_Subcommand_Handler_Capacity;
 
    procedure Test_Add_Subcommand_Counts (T : in out Root_Command_Test) is
@@ -760,6 +796,19 @@ package body Aclida_Root_Command_Tests is
       function Has (Id : Cmd.Command_Id; Code : Root.Exit_Code) return Boolean
       is (Cmd.Has_Exit_Code (Root.Get_Command (R, Id), Code));
 
+      --  The description read back through the public listing of the declared codes.
+      function Description_Of (Id : Cmd.Command_Id; Code : Root.Exit_Code) return String is
+         Listed : constant Cmd.Exit_Code_Entry_Array :=
+           (if Id = Root_Id then Root.Get_Exit_Codes (R) else Root.Get_Exit_Codes (R, Id));
+      begin
+         for Item of Listed loop
+            if Cmd.Entry_Code (Item) = Code then
+               return Cmd.Entry_Description (Item);
+            end if;
+         end loop;
+         return "";
+      end Description_Of;
+
       procedure Fill (Id : Cmd.Command_Id) is
          Before : constant Natural := Count (Id);
       begin
@@ -803,6 +852,7 @@ package body Aclida_Root_Command_Tests is
          end if;
          Assert (Count (Id) = Cmd.Max_Exit_Codes, Name & ": replacing a code at full keeps the count");
          Assert (Has (Id, First), Name & ": the replaced code is still declared");
+         Assert (Description_Of (Id, First) = "replaced", Name & ": the replaced code carries the new description");
       end Check;
    begin
       Root.Add_Subcommand (R, Sub, Sub_Id);
