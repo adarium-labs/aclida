@@ -873,3 +873,4 @@ du lecteur de présence), (b) String_Type_Array public (renommer ou garder) — 
 - O-U5e-13 : stockage R-CAP-A selon Astra fef1a579 §1-3 (bornes : 64, Config.Max_Metadata, 256, 100, 1024).
 - O-U5e-14 : String_Type_Info (corps seul) garde son nom ; anystrings retiré des 5 sites (Character, Ada.Command_Line).
 - R-CAP-A lancé SANS les parties bloquées par Q-U5e-20 (priorités ; Pre de Set_Bugs/Set_History).
+- R-CAP-A codeur Sonnet e97b2dbd lancé (auteurs String_Vectors 64, métadonnées tableau borné, Doc_Fact_Count + Pre des 4 Add_*, 2 P2 Bind_Shortcuts ; priorités et Set_Bugs/Set_History en attente de Q-U5e-20). Vivants : 1.
