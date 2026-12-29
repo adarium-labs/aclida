@@ -3251,7 +3251,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  The did-you-mean line of an unknown command names a non-ASCII command octet for octet.
    procedure Test_Suggestion_Non_ASCII_Command_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the spelling of a suggested non-ASCII name is not stated by a requirement
+      --@covers llr_15_diagnostics.8
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Accent   : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
@@ -3274,7 +3274,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  --version answers before parsing, with a non-ASCII version, octet for octet.
    procedure Test_Early_Exit_Version_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the early answer of a non-ASCII version is not stated by a requirement
+      --@covers llr_1_cmd.56
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Version  : constant String := "1." & Character'Val (16#E2#) & Character'Val (16#9C#) & Character'Val (16#93#);
@@ -3294,7 +3294,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  The hidden __complete lists a non-ASCII command octet for octet.
    procedure Test_Complete_Lists_Non_ASCII_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the candidates of a non-ASCII command are not stated by a requirement
+      --@covers none: the candidate list of __complete is governed by the review-verified llr_20_shell.24
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Accent   : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
