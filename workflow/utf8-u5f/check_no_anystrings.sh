@@ -2,9 +2,15 @@
 # check_no_anystrings.sh - U5f gate: no anystrings usage in the test code (libs/*/tests).
 #
 # Usage:
-#   check_no_anystrings.sh              scan every tracked or untracked file under libs/*/tests
-#   check_no_anystrings.sh FILE...      scan only the given files
-#   check_no_anystrings.sh --self-test  check the scanner on built-in witness files
+#   check_no_anystrings.sh              walk the file system under libs/*/tests and scan every .ads, .adb,
+#                                       .gpr, .toml, .sh and .py file found (git is not consulted: an untracked
+#                                       file, a file matched by a .gitignore and a file whose name git would
+#                                       quote are all scanned)
+#   check_no_anystrings.sh FILE...      scan only the given paths, each taken as is (spaces, non-ASCII)
+#   check_no_anystrings.sh --self-test  check the scanner on built-in witness files and trees
+#
+# The walk prunes the directories that the builds generate (listed on stderr when found, see excluded_dirs
+# below). Nothing else is filtered.
 #
 # A finding is a code line that contains String_Types, String_Type (whole word),
 # Ada.Strings.Unbounded or anystring, case-insensitively. A mention inside a string
@@ -12,14 +18,23 @@
 #
 # For .ads/.adb/.gpr files, the text of a comment is ignored: a "--" opens a comment only
 # when it sits outside a string literal ("..." with "" as an escaped quote) and outside a
-# character literal ('"', '-', ...). For any other file (.toml, .sh, .py, ...) no comment is
-# removed: every line is scanned.
+# character literal ('"', '-', ''', ...). For any other file (.toml, .sh, .py, ...) no comment is
+# removed: every line is scanned. An unclosed string literal runs to the end of its line (the
+# rest of the line is then code: conservative).
 #
-# Exit status: 0 no finding, 1 at least one finding, 2 usage or environment error.
+# Exit status: 0 no finding, 1 at least one finding, 2 usage or environment error (an argument that is
+# not a regular file, no libs/*/tests directory, a failed walk).
 
 set -euo pipefail
 
-root=$(git rev-parse --show-toplevel)
+# CHECK_NO_ANYSTRINGS_ROOT lets the self-test point the walk at a scratch tree.
+root=${CHECK_NO_ANYSTRINGS_ROOT:-$(git rev-parse --show-toplevel)}
+
+# Directories pruned by the walk: build and dependency outputs, never sources. Taken from the repository
+# .gitignore (obj/, lib/, bin/, alire/, config/) and from the test projects (Object_Dir "obj", Exec_Dir "bin",
+# Library_Dir "lib" of the seam libraries; "obj-negative" and "bin-negative" of the probe_help_surface negative
+# project; config/ and alire/ written by alr; .alire is the Alire cache name). No tracked file lives in one.
+excluded_dirs=(obj obj-negative bin bin-negative lib alire .alire config)
 
 # ERE applied to lower-cased code text (awk has no \b).
 re='(^|[^a-z0-9_])string_types?([^a-z0-9_]|$)|ada[.]strings[.]unbounded|anystring'
@@ -29,7 +44,6 @@ scan() {
   local f rel out ada
   total=0
   for f in "$@"; do
-    [ -f "$f" ] || continue
     # Skip binary files.
     grep -qI '' "$f" || continue
     rel=${f#"$root"/}
@@ -37,7 +51,7 @@ scan() {
       *.ads | *.adb | *.gpr) ada=1 ;;
       *) ada=0 ;;
     esac
-    out=$(awk -v name="$rel" -v re="$re" -v ada="$ada" '
+    out=$(LC_ALL=C awk -v name="$rel" -v re="$re" -v ada="$ada" '
       # code_of: the part of an Ada line before a comment, literals kept.
       function code_of(s,   n, i, c, out, instr) {
         n = length(s); out = ""; instr = 0; i = 1
@@ -72,20 +86,23 @@ scan() {
   done
 }
 
-# self_test: each witness line is "expected_rc|file|content"; expected_rc 1 = finding, 0 = clean.
+# self_test: line witnesses ("expected_rc|file|content"; 1 = finding, 0 = clean), then tree witnesses.
 self_test() {
-  local tmp n=0 bad=0 expect name content rc self
+  local tmp n=0 bad=0 expect name content rc self t errf
   self=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
   tmp=$(mktemp -d)
+  check() { # check LABEL EXPECTED_RC ACTUAL_RC
+    n=$((n + 1))
+    if [ "$2" != "$3" ]; then
+      echo "self-test FAIL: $1 expected rc $2, got $3"
+      bad=$((bad + 1))
+    fi
+  }
   while IFS='|' read -r expect name content; do
     printf '%s\n' "$content" > "$tmp/$name"
     rc=0
     bash "$self" "$tmp/$name" > "$tmp/out" 2>&1 || rc=$?
-    n=$((n + 1))
-    if [ "$rc" != "$expect" ]; then
-      echo "self-test FAIL: $name expected rc $expect, got $rc: $content"
-      bad=$((bad + 1))
-    fi
+    check "$name: $content" "$expect" "$rc"
   done <<'EOF'
 1|put_line.adb|   Put_Line ("--"); String_Types.Foo;
 0|trailing.ads|X : Integer; -- String_Types
@@ -94,7 +111,63 @@ self_test() {
 1|escaped.adb|S : String := "a""--b"; with String_Types;
 1|literal.adb|Put ("String_Types")
 1|witness.toml|# anystring
+0|attr_length.adb|N : Natural := X'Length; -- String_Types
+0|attr_pos.adb|N : Natural := Character'Pos (' '); -- String_Type
+0|attr_pos_dash.adb|N : Natural := Character'Pos ('-'); -- String_Types
+1|apostrophe.adb|C : Character := '''; Y : String_Type;
+0|apostrophe_comment.adb|C : Character := '''; -- String_Types
+1|unclosed.adb|S : String := "abc String_Types
+1|unclosed_dashes.adb|S : String := "abc; -- String_Types
 EOF
+  # Tree witnesses: one scratch git repository per case, with a libs/a/tests tree.
+  tree() { # tree NAME: prepare $t, a libs/a/tests tree inside a fresh git repository
+    t=$tmp/$1
+    mkdir -p "$t/libs/a/tests/src"
+    git init -q "$t"
+  }
+  run_tree() { # run_tree NAME: set rc, write stdout to $tmp/out and stderr to $errf
+    errf=$tmp/err
+    rc=0
+    (cd "$tmp/$1" && CHECK_NO_ANYSTRINGS_ROOT="$tmp/$1" bash "$self" > "$tmp/out" 2> "$errf") || rc=$?
+  }
+  # Untracked file matched by a local .gitignore: examined.
+  tree ignored
+  printf 'ignored.adb\n' > "$t/libs/a/tests/src/.gitignore"
+  printf 'with String_Types;\n' > "$t/libs/a/tests/src/ignored.adb"
+  run_tree ignored
+  check "untracked ignored file is examined" 1 "$rc"
+  grep -q 'src/ignored.adb:1:' "$tmp/out" || check "ignored file is reported" 0 1
+  # Name with a space and a non-ASCII character (git would quote it): examined.
+  tree spaced
+  printf 'with String_Types;\n' > "$t/libs/a/tests/src/sp ace é.adb"
+  run_tree spaced
+  check "name with a space and a non-ASCII character is examined" 1 "$rc"
+  grep -q 'sp ace é.adb:1:' "$tmp/out" || check "spaced file is reported" 0 1
+  # The same name as an argument.
+  rc=0
+  bash "$self" "$t/libs/a/tests/src/sp ace é.adb" > "$tmp/out" 2>&1 || rc=$?
+  check "argument with a space and a non-ASCII character" 1 "$rc"
+  # Files under obj/ and lib/ only: excluded, and listed on stderr.
+  tree pruned
+  mkdir -p "$t/libs/a/tests/obj" "$t/libs/a/tests/seam/lib"
+  printf 'with String_Types;\n' > "$t/libs/a/tests/obj/gen.adb"
+  printf 'with String_Types;\n' > "$t/libs/a/tests/seam/lib/gen.ads"
+  printf 'package P is end P;\n' > "$t/libs/a/tests/src/p.ads"
+  run_tree pruned
+  check "files under obj/ and lib/ are excluded" 0 "$rc"
+  grep -q 'excluded directory: .*libs/a/tests/obj$' "$errf" || check "obj/ is listed on stderr" 0 1
+  grep -q 'excluded directory: .*libs/a/tests/seam/lib$' "$errf" || check "lib/ is listed on stderr" 0 1
+  # Only the selected extensions are scanned.
+  tree ext
+  printf 'anystring\n' > "$t/libs/a/tests/src/notes.md"
+  printf 'anystring\n' > "$t/libs/a/tests/src/tool.py"
+  run_tree ext
+  check ".md is not scanned, .py is" 1 "$rc"
+  [ "$(grep -c ':1:' "$tmp/out")" = 1 ] || check "only the .py file is reported" 0 1
+  # Nonexistent argument: usage error.
+  rc=0
+  bash "$self" "$tmp/does not exist.adb" > "$tmp/out" 2>&1 || rc=$?
+  check "nonexistent argument" 2 "$rc"
   rm -rf "$tmp"
   if [ "$bad" -gt 0 ]; then
     echo "check_no_anystrings: self-test $bad failure(s) out of $n"
@@ -109,10 +182,44 @@ if [ "${1:-}" = "--self-test" ]; then
 fi
 
 if [ "$#" -eq 0 ]; then
-  mapfile -t files < <(cd "$root" && git ls-files --cached --others --exclude-standard -- 'libs/*/tests/*' |
-    sed "s|^|$root/|")
+  dirs=()
+  for d in "$root"/libs/*/tests; do
+    if [ -d "$d" ]; then
+      dirs+=("$d")
+    fi
+  done
+  if [ "${#dirs[@]}" -eq 0 ]; then
+    echo "check_no_anystrings: no libs/*/tests directory under $root" >&2
+    exit 2
+  fi
+  prune=()
+  for d in "${excluded_dirs[@]}"; do
+    prune+=(-o -name "$d")
+  done
+  prune=("${prune[@]:1}")
+  list=$(mktemp)
+  trap 'rm -f "$list"' EXIT
+  # Excluded directories found, reported on stderr.
+  find "${dirs[@]}" -type d \( "${prune[@]}" \) -prune -print |
+    LC_ALL=C sort | sed 's|^|check_no_anystrings: excluded directory: |' >&2
+  find "${dirs[@]}" -type d \( "${prune[@]}" \) -prune -o -type f \
+    \( -name '*.ads' -o -name '*.adb' -o -name '*.gpr' -o -name '*.toml' -o -name '*.sh' -o -name '*.py' \) \
+    -print0 > "$list" || {
+    echo "check_no_anystrings: the walk of libs/*/tests failed" >&2
+    exit 2
+  }
+  files=()
+  while IFS= read -r -d '' f; do
+    files+=("$f")
+  done < "$list"
 else
   files=("$@")
+  for f in "${files[@]}"; do
+    if [ ! -f "$f" ]; then
+      echo "check_no_anystrings: not a regular file: $f" >&2
+      exit 2
+    fi
+  done
 fi
 
 scan ${files[@]+"${files[@]}"}
