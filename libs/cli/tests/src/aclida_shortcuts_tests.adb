@@ -1579,6 +1579,27 @@ package body Aclida_Shortcuts_Tests is
    function Is_One_Word (V : SC.Token_Vector; Word : String) return Boolean
    is (SC.Length (V) = 1 and then SC.Element (V, 1) = Word);
 
+   --  True when A and B hold the same pairs in the same order: each token and each word of each expansion.
+   function Same_Entries (A, B : SC.Entries) return Boolean is
+   begin
+      if SC.Length (A) /= SC.Length (B) then
+         return False;
+      end if;
+      for I in 1 .. SC.Length (A) loop
+         if SC.Token (A, I) /= SC.Token (B, I)
+           or else SC.Length (SC.Expansion (A, I)) /= SC.Length (SC.Expansion (B, I))
+         then
+            return False;
+         end if;
+         for J in 1 .. SC.Length (SC.Expansion (A, I)) loop
+            if SC.Element (SC.Expansion (A, I), J) /= SC.Element (SC.Expansion (B, I), J) then
+               return False;
+            end if;
+         end loop;
+      end loop;
+      return True;
+   end Same_Entries;
+
    --  True when Lookup returns, for Token, the whole expansion Word: one token, Word itself.
    function Expands_To (P : SC.Shortcut_Provider'Class; Token : String; Word : String) return Boolean is
       Look : constant SC.Lookup_Result := P.Lookup (Token);
@@ -1685,7 +1706,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Register_Builtin_At_Capacity (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.67, llr_20_shell.80, llr_20_shell.81, llr_20_shell.82, llr_20_shell.94
-      --@covers llr_20_shell.95, llr_1_cmd.69, llr_1_cmd.73
+      --@covers llr_20_shell.95, llr_1_cmd.73
       pragma Unreferenced (T);
       Reserve : constant := Root.Builtin_Command_Reserve;
 
@@ -1883,7 +1904,10 @@ package body Aclida_Shortcuts_Tests is
       P      : SC.File_Shortcut_Provider :=
         SC.Create (Path => "config/shortcuts.toml", Load => Fill_Load'Access, Save => Test_Save'Access);
       Result : SC.Result_Type;
+      Held   : SC.Entries;
    begin
+      Held := SC.Shortcut_Provider'Class (P).List;
+      Assert (SC.Length (Held) = SC.Max_Shortcut_Entries, "The provider holds Max_Shortcut_Entries pairs");
       Save_Should_Fail := True;
       SC.Shortcut_Provider'Class (P).Add (Fill_Token (1), One_Token_Expansion ("second"), Result);
       Save_Should_Fail := False;
@@ -1894,6 +1918,9 @@ package body Aclida_Shortcuts_Tests is
         (SC.Shortcut_Provider'Class (P).Shortcut_Count = SC.Max_Shortcut_Entries,
          "A failure leaves the total count at its prior value");
       Assert (First_Word (P, Fill_Token (1)) = "first", "The replaced expansion is restored");
+      Assert
+        (Same_Entries (SC.Shortcut_Provider'Class (P).List, Held),
+         "Every pair held before the call is restored, in its order, expansions included");
    end Test_File_Add_Rollback_At_Full;
 
    function Duplicate_Load (Path : Aclida.UTF_8.UTF_8_String; Result : out SC.Entries) return SC.Result_Type is

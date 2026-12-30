@@ -813,7 +813,7 @@ package body Aclida_Root_Command_Tests is
    end Check_Run_Help_At_Capacity;
 
    procedure Test_Run_At_Direct_Child_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_1_cmd.69, llr_1_cmd.73, llr_1_cmd.75
+      --@covers llr_1_cmd.73, llr_1_cmd.75
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Limit : constant := Cmd.Max_Subcommands - Root.Builtin_Command_Reserve;
@@ -832,7 +832,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Run_At_Direct_Child_Capacity;
 
    procedure Test_Run_At_Command_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_1_cmd.69, llr_1_cmd.70, llr_1_cmd.73, llr_1_cmd.75
+      --@covers llr_1_cmd.70, llr_1_cmd.73, llr_1_cmd.75
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Parents : array (1 .. 8) of Cmd.Command_Id;
@@ -909,7 +909,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Run_At_Command_Capacity;
 
    procedure Test_Run_Then_Application_Child (T : in out Root_Command_Test) is
-      --@covers llr_1_cmd.69, llr_1_cmd.73, llr_1_cmd.74, llr_1_cmd.75, llr_1_cmd.76, llr_1_cmd.78, llr_1_cmd.79
+      --@covers llr_1_cmd.73, llr_1_cmd.74, llr_1_cmd.75, llr_1_cmd.76, llr_1_cmd.78, llr_1_cmd.79
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Before : Natural;
@@ -970,6 +970,16 @@ package body Aclida_Root_Command_Tests is
         (Root.Find_Subcommand (R, "__dump-registry") /= Cmd.No_Command,
          "__dump-registry is installed with the completion disabled");
       Assert (Root.Command_Count (R) = Before + 3, "Run installed help, version and __dump-registry only");
+      --  A later Run on the root, whose completion is still not installed, keeps the two places reserved.
+      declare
+         Again : constant Integ.Captured_Run := Integ.Run_Captured (R, "--help");
+      begin
+         Assert (Again.Code = Root.Exit_Success, "A second Run --help exits successfully: " & Again.Stderr);
+      end;
+      Assert (Root.Find_Subcommand (R, "completion") = Cmd.No_Command, "A second Run installs no completion");
+      Assert (Root.Find_Subcommand (R, "__complete") = Cmd.No_Command, "A second Run installs no __complete");
+      Assert (Root.Remaining_Builtin_Reserve (R) = 2, "The two places stay reserved after a second Run");
+      Assert (Root.Command_Count (R) = Before + 3, "A second Run installs nothing more");
    end Test_Run_Without_Completion_Keeps_Reserve;
 
    procedure Test_Add_Subcommand_Counts (T : in out Root_Command_Test) is

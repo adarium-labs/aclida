@@ -143,6 +143,40 @@ package body Aclida_Dump_Capacity_Tests is
       return Text (Start .. Text'Last);
    end Object_Of;
 
+   --  The position in Node (an Object_Of result) of its direct member Key: the key at the depth of the
+   --  object itself, outside nested objects, arrays and strings.  0 when Node has no such member.
+   function Direct_Member (Node : String; Key : String) return Natural is
+      Pattern   : constant String := """" & Key & """:";
+      Depth     : Natural := 0;
+      In_String : Boolean := False;
+      Escaped   : Boolean := False;
+   begin
+      for Pos in Node'Range loop
+         if In_String then
+            if Escaped then
+               Escaped := False;
+            elsif Node (Pos) = '\' then
+               Escaped := True;
+            elsif Node (Pos) = '"' then
+               In_String := False;
+            end if;
+         elsif Node (Pos) = '"' then
+            if Depth = 0
+              and then Pos + Pattern'Length - 1 <= Node'Last
+              and then Node (Pos .. Pos + Pattern'Length - 1) = Pattern
+            then
+               return Pos;
+            end if;
+            In_String := True;
+         elsif Node (Pos) = '{' or else Node (Pos) = '[' then
+            Depth := Depth + 1;
+         elsif (Node (Pos) = '}' or else Node (Pos) = ']') and then Depth > 0 then
+            Depth := Depth - 1;
+         end if;
+      end loop;
+      return 0;
+   end Direct_Member;
+
    --  A value provider named after its slot, so that every serialized entry is distinct.
    type Indexed_Value_Provider is new VP.Value_Provider with record
       Slot : Positive := 1;
@@ -685,13 +719,26 @@ package body Aclida_Dump_Capacity_Tests is
 
       --  The command object Name is built-in, and carries the entry-point Role when Role is not empty.
       procedure Assert_Builtin (Text : String; Name : String; Role : String) is
-         Node : constant String := Object_Of (Text, Name);
+         Node   : constant String := Object_Of (Text, Name);
+         Marker : constant Natural := Direct_Member (Node, "x-aclida-builtin");
       begin
          Assert (Ada.Strings.Fixed.Index (Node, Builtin_Marker) > 0, "the command " & Name & " is built-in: " & Node);
+         Assert
+           (Marker > 0 and then Ada.Strings.Fixed.Index (Node (Marker .. Node'Last), Builtin_Marker) = Marker,
+            "the marker is a direct member of the command " & Name & ": " & Node);
          if Role'Length > 0 then
             Assert
               (Ada.Strings.Fixed.Index (Node, """x-aclida-builtin-role"": """ & Role & """") > 0,
                "the command " & Name & " has the " & Role & " role: " & Node);
+            declare
+               Role_Member : constant String := """x-aclida-builtin-role"": """ & Role & """";
+               Role_At     : constant Natural := Direct_Member (Node, "x-aclida-builtin-role");
+            begin
+               Assert
+                 (Role_At > 0 and then Ada.Strings.Fixed.Index (Node (Role_At .. Node'Last), Role_Member) = Role_At,
+                  "the role " & Role & " is a direct member of the command " & Name & ": " & Node);
+               Assert (Role_At > Marker, "the role of the command " & Name & " follows its marker: " & Node);
+            end;
          else
             Assert
               (Ada.Strings.Fixed.Index (Node, "x-aclida-builtin-role") = 0,
