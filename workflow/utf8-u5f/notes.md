@@ -130,6 +130,18 @@ liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbound
   `RC=0 2026-12-30T23:14:39Z`, 4 355 / 0, arbre 596, status propre. Écart : commentaires édités par Edit natif, pas
   Serena (accepté : commentaires seulement). Petit delta (3 fichiers, +18/−8) → Terra.
 
+- 63a8f2dd (Terra, archivé) : fix groupé SHIPS (self-test 21 cas, arbre 596 ; témoin NUL indépendant non exécuté :
+  mktemp bloqué par lean-ctx). P3 : lexer_tests.adb:559 attribue la validation à Tokenize_Args ; c'est le test qui
+  valide Cafe_UTF_8 avant l'appel.
+- 4f75da9f (Haiku, archivé) : U5f-4 → 97aaf807 (6 suites : constrained_enum_alias, constrained_enum_description,
+  conversion_golden, type_info, types_constrained_enumerations, types_constrained_strings), 7cb0da36 (P3 branche
+  morte option_delimiter). Vérifié : .rc `RC=0 2026-12-30T23:48:54Z`, 4 355 / 0 ; arbre 528 ; status propre.
+  Écarts à la revue : `To_Wide_Wide_String (To_String_Type X)` encodé → `Aclida.UTF_8.Substitution.To_Well_Formed`;
+  2 gardes `if Octets = Bad then` retirées (avertissement « toujours vrai ») ; 3 fixtures mal formées restent
+  String ; identité `Img` (type_info) gardée ; commentaire wide_string résiduel golden ~l. 407 ; 5 cycles de fix.
+- P3 en attente (prochain packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
+  wide_string) ; identité `Img` (type_info) à retirer si la revue le confirme.
+
 ## Changement de profil de relecteur (parent 2026-12-31 ; repli, PAS une escalade de codeur)
 Trois revues Terra tronquées sur gros diffs → pour le reste d'U5f, revues de sous-lot directement sur
 `codex/gpt-6.2-astra` thinking high, packet découpé PAR FICHIER dès le départ ; Terra 6.1 seulement pour les petits
