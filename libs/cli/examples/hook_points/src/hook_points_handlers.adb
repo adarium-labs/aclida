@@ -14,26 +14,27 @@
 with Aclida.CLI.Hook_Types;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 
 package body Hook_Points_Handlers is
 
    package IO renames Ada.Text_IO;
 
    --  Read Key from the shared Hook_Context of the current hook point.
-   --  Returns Empty_String when no hook wrote it.  @relation(FUNC-HOOK-004)
-   function Read_Hook_Context (Hook_Ctx : Hks.Hook_Context; Key : String_Type) return String_Type is
+   --  Returns the empty string when no hook wrote it.  @relation(FUNC-HOOK-004)
+   function Read_Hook_Context
+     (Hook_Ctx : Hks.Hook_Context; Key : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       for I in 1 .. Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) loop
          declare
             Item : constant Hks.Hook_Context_Entry := Hks.Hook_Context_Vectors.Element (Hook_Ctx, I);
          begin
-            if To_String_Type (Aclida.CLI.Hook_Types.Key_Of (Item)) = Key then
-               return To_String_Type (Aclida.CLI.Hook_Types.Value_Of (Item));
+            if Aclida.CLI.Hook_Types.Key_Of (Item) = Key then
+               return Aclida.CLI.Hook_Types.Value_Of (Item);
             end if;
          end;
       end loop;
-      return Empty_String;
+      return "";
    end Read_Hook_Context;
 
    --  Store a metadata value of the run. A new key takes a place only while the store has room
@@ -195,14 +196,13 @@ package body Hook_Points_Handlers is
    procedure On_Pre_Handler_Dry_Run_Check
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
-      Authenticated : constant String_Type := Read_Hook_Context (Hook_Ctx, To_String_Type ("authenticated"));
+      Authenticated : constant Aclida.UTF_8.UTF_8_String := Read_Hook_Context (Hook_Ctx, "authenticated");
    begin
       --  Read the entry the auth hook wrote at this same hook point: this is
       --  the Hook_Context data flow (FUNC-HOOK-004).
-      IO.Put_Line
-        ("[On_Pre_Handler] Hook_Context authenticated=" & To_Latin_1 (Authenticated) & " read by the dry-run hook");
+      IO.Put_Line ("[On_Pre_Handler] Hook_Context authenticated=" & Authenticated & " read by the dry-run hook");
 
-      if Authenticated /= To_String_Type ("true") then
+      if Authenticated /= "true" then
          --  A failing authentication is a Hook_Error: it aborts the run at
          --  this Lifecycle point with a diagnostic (FUNC-HOOK-004).
          Ctx.Set_Error
