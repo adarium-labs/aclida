@@ -42,9 +42,9 @@
 --    - renders use Tool_Options defaults with the PINNED Resolved_Date
 --      "2026-09-24" (same date scripts/regen_fixtures.sh passes as --date,
 --      so test bytes == regen bytes);
---    - one golden SET for all four anystrings backends is NOT applicable
---      here (single-backend tool crate) but the output is
---      backend-independent BY CONSTRUCTION anyway (REQ-MAN-004);
+--    - one golden SET per format: the tool has a single string
+--      representation (UTF-8, ADR-0045), so the output is
+--      representation-independent BY CONSTRUCTION (REQ-MAN-004);
 --    - regenerating goldens is always an explicit, reviewed act
 --      (--force in regen_fixtures.sh; REG-MAN-006 no-auto-overwrite).
 --

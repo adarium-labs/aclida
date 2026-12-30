@@ -15,8 +15,7 @@ package body Aclida_Docgen_Markdown_Escape_Tests is
    use Aclida_Docgen.Markdown_Escape;
    NL : constant Character := ASCII.LF;
 
-   --  Local substring helper (named distinctly so no anystrings-style
-   --  Contains helper can shadow or clash).
+   --  Local substring helper (kept local to this suite).
    function Text_Contains (Text : String; Fragment : String) return Boolean
    is (Text'Length >= Fragment'Length
        and then (for some I in Text'First .. Text'Last - Fragment'Length + 1 =>

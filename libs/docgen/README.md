@@ -138,33 +138,26 @@ alr build          # produces bin/aclida-doc
 alr run -- --help  # or invoke ./bin/aclida-doc directly
 ```
 
-## Single-backend build — deliberate exemption from the four-backend battery
+## String representation: UTF-8 only
 
-The rest of the mono-repo builds against four `STRING_TYPE` backends
-(`standard`, `wide_string`, `wide_wide_string`, `uxstring`). This crate is
-deliberately **single-backend, plain `String`** (REQ-MAN-004 / REQ-MKDN-005,
-tech spec §11):
+This crate has one string representation, `UTF_8_String` (ADR-0045), and
+no per-backend variation: the tool's own model is plain `String`
+(REQ-MAN-004 / REQ-MKDN-005, tech spec §11). The crate has no string-backend
+dependency; its only Aclida dependency is the framework help surface, which
+returns `Aclida.UTF_8.UTF_8_String`.
 
-* the tool never touches Aclida public APIs (REQ-MAN-002, REQ-MKDN-001), so
-  **no `String_Type` can leak in** — there is no per-backend variation to
-  exercise;
 * its input is a **pure-ASCII UTF-8** byte document (dump policy
   REQ-IRJSON-009: uniform lowercase `\uXXXX` normalisation). The reader
   decodes those escapes to format-neutral UTF-8 text; the **man** renderer
   re-encodes to pure-ASCII ROFF (REQ-MAN-004), while the **Markdown** renderer
   emits UTF-8 directly (FUNC-MKDN-017);
-* there is therefore **`Character_Type` at no boundary** and the four-backend
-  battery has no target. Golden fixtures are **backend-independent by
-  construction**: a single golden set per format, no per-backend variants
-  (REQ-MKDN-005).
-
-`libs/cli`'s multi-backend test discipline is unaffected — this crate is
-outside it by design.
+* golden fixtures are **representation-independent by construction**: a
+  single golden set per format (REQ-MKDN-005).
 
 ## Tests
 
 ```sh
-# golden + unit suites (single backend-independent golden set per format)
+# golden + unit suites (single golden set per format)
 cd libs/docgen/tests
 alr build
 ./bin/aclida_docgen_tests

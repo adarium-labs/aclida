@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 --  AUnit harness for the aclida-doc TOOL crate (generic multi-format
---  documentation tool, ADR-0025): one binary per the single-backend tool
+--  documentation tool, ADR-0025): one binary per tool
 --  contract (tech spec §10.2 / §11), registering the per-module test suites
 --  of tech spec §10.2:
 --

@@ -85,7 +85,7 @@
 --      introduced.
 --      @relation(REQ-MKDN-004)
 --    * REQ-MKDN-005 — backend-independent single golden set: the tool uses
---      plain String only, so no String_Type/Character_Type appears at any
+--      plain String only, so no string-backend type appears at any
 --      boundary (single-backend build, tech spec §11).
 --      @relation(REQ-MKDN-005)
 --    * REQ-MKDN-006 — one binary with a format selector (--format

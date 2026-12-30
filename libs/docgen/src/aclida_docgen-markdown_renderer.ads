@@ -140,7 +140,7 @@
 --    * REQ-MKDN-001 — sibling renderer over the one shared schema core; no
 --      Aclida CLI.* import.
 --    * REQ-MKDN-005 — backend-independent single golden set (plain String
---      bytes only; no String_Type/Character_Type at any boundary).
+--      bytes only; no string-backend type at any boundary).
 --    * REQ-MKDN-006 — selected by the shared format selector.
 --
 --  External Effects: None (pure derivation; file I/O belongs to Writer).

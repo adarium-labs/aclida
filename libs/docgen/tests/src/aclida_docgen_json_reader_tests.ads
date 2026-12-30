@@ -29,7 +29,7 @@
 --    (and a non-empty Path for every failure, §7.1).  No exceptions.
 --
 --  All documents are authored INSIDE this suite as plain ASCII JSON text
---  (the tool is single-backend by design; REQ-MAN-004 / tech spec §11).
+--  (the tool has a single string representation by design; REQ-MAN-004 / tech spec §11).
 
 with AUnit.Test_Suites;
 

@@ -122,8 +122,7 @@ package body Aclida_Docgen_Options_Tests is
       end;
    end Must_Parse;
 
-   --  Local substring helper (worded distinctly from anystrings-like
-   --  Contains helpers in other suites).
+   --  Local substring helper (kept local to this suite).
    function Text_Contains_Full (Text : String; Pattern : String) return Boolean
    is (Text'Length >= Pattern'Length
        and then (for some I in Text'First .. Text'Last - Pattern'Length + 1 =>

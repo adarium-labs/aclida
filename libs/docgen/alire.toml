@@ -10,12 +10,12 @@ tags = ["cli", "man-pages", "roff", "documentation", "tools"]
 
 project-files = ["aclida_docgen.gpr"]
 
-# Single-backend note: this tool is a SCHEMA-ONLY consumer of the Command IR
+# String representation: this tool is a SCHEMA-ONLY consumer of the Command IR
 # JSON dump (REQ-IRJSON-009: pure-ASCII input) and emits pure-ASCII roff
-# (REQ-MAN-004). It never touches Aclida public APIs (REQ-MAN-002), and
-# no Aclida string type is involved (ADR-0045 does not apply); plain String is used and
-# justified in the tech spec (docs/tech-specs/man-page-generation.md) and
-# README.
+# (REQ-MAN-004). Its only Aclida dependency is the framework help surface, which
+# returns UTF_8_String (ADR-0045: UTF-8 is the single string representation).
+# Plain String is used for the schema model, as justified in the tech spec
+# (docs/tech-specs/man-page-generation.md) and README.
 
 [[depends-on]]
 aclida_common = "*"

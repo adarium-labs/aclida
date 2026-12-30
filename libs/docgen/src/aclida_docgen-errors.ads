@@ -49,8 +49,7 @@
 --    Result subtype is the public return type of that module's subprograms,
 --    so the generic instance must be programme-visible to callers.  This is
 --    safe: the generic depends only on Functional.Result, so instantiating
---    it never pulls String_Type (anystrings) or any Aclida CLI unit into the
---    tool's closure (tech spec §6).  One Error_Type exists crate-wide (this
+--    it pulls no Aclida CLI unit into the tool's closure (tech spec §6).  One Error_Type exists crate-wide (this
 --    Error_Record), so every Result failure carries the same shape.
 --
 --  Requirements Coverage:

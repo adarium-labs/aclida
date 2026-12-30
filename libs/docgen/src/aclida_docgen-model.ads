@@ -47,9 +47,7 @@
 --    Model vectors are Ada.Containers.Vectors with Unbounded_String
 --    elements (tech spec §3.2: "Ada.Containers, Unbounded elements").
 --    libs/common's Aclida.Containers is deliberately NOT used: its formal
---    bounded vectors are String_Type (anystrings)-based, which would drag
---    the string backend into the tool's closure and impose fixed capacity
---    — both contrary to the schema-only, no-caps design (REQ-MAN-002, §3.2
+--    bounded vectors impose fixed capacity, contrary to the schema-only, no-caps design (REQ-MAN-002, §3.2
 --    "no registry caps").  Memory note: Command_Ptr keeps the document
 --    alive for the whole run; dumps are small (tens of KB) and the tool is
 --    a short-lived process (§1.1), so no storage management is performed.
