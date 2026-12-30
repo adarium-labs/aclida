@@ -763,7 +763,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "serve", "--port", "");
       Result          : Completion_Result;
    begin
-      Cmd.Add_Option (Serve_Cmd, Sup.Def_Option ('p', +"port", True, +"Port number"));
+      Cmd.Add_Option (Serve_Cmd, Sup.Def_Option ('p', "port", True, "Port number"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
 
@@ -829,7 +829,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "--verbose", "");
       Result          : Completion_Result;
    begin
-      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('v', +"verbose", +"Verbose output"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('v', "verbose", "Verbose output"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
 
@@ -855,7 +855,7 @@ package body Aclida_Completion_Tests is
         Words_Of ("myapp", "--output", "file.txt", "");
       Result          : Completion_Result;
    begin
-      Cmd.Add_Option (Root_Command, Sup.Def_Option ('o', +"output", True, +"Output file"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Option ('o', "output", True, "Output file"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
 
@@ -979,7 +979,7 @@ package body Aclida_Completion_Tests is
            Completion_Provider => Static_Completion_Provider'Access);
 
       --  Register option at parser level so Analyze_Context sees it
-      Cmd.Add_Option (Root_Command, Sup.Def_Option ('f', +"format", True, +"Output format"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Option ('f', "format", True, "Output format"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3, Test_Lookup'Access);
@@ -1009,7 +1009,7 @@ package body Aclida_Completion_Tests is
           (Long_Name => "output", Short_Name => 'o', Description => "Output file", Value_Hint => File_Path);
 
       --  Register at parser level
-      Cmd.Add_Option (Root_Command, Sup.Def_Option ('o', +"output", True, +"Output file"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Option ('o', "output", True, "Output file"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3, Test_Lookup'Access);
@@ -1096,9 +1096,9 @@ package body Aclida_Completion_Tests is
            Is_Deprecated       => True,
            Deprecation_Message => "Do not use");
 
-      Cmd.Add_Option (Root_Command, Sup.Def_Option ('v', +"visible", True, +"Visible option"));
-      Cmd.Add_Option (Root_Command, Sup.Def_Option ('h', +"hidden", True, +"Hidden option"));
-      Cmd.Add_Option (Root_Command, Sup.Def_Option ('d', +"deprecated", True, +"Deprecated option"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Option ('v', "visible", True, "Visible option"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Option ('h', "hidden", True, "Hidden option"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Option ('d', "deprecated", True, "Deprecated option"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2, Visibility_Lookup'Access);
@@ -1161,7 +1161,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "serve", "");
       Result          : Completion_Result;
    begin
-      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('v', +"verbose", +"Verbose output"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('v', "verbose", "Verbose output"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
 
@@ -1356,7 +1356,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "serve", "--port", "");
       Result          : Completion_Result;
    begin
-      Cmd.Add_Option (Serve_Cmd, Sup.Def_Option ('p', +"port", True, +"Port number"));
+      Cmd.Add_Option (Serve_Cmd, Sup.Def_Option ('p', "port", True, "Port number"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
 
@@ -2623,8 +2623,8 @@ package body Aclida_Completion_Tests is
       Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "--verbose", "--");
       Result          : Completion_Result;
    begin
-      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('v', +"verbose", +"Verbose output"));
-      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('q', +"quiet", +"Quiet output"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('v', "verbose", "Verbose output"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('q', "quiet", "Quiet output"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
@@ -2666,8 +2666,8 @@ package body Aclida_Completion_Tests is
         Words_Of ("myapp", "--verbose", "--tag", "--");
       Result          : Completion_Result;
    begin
-      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('v', +"verbose", +"Single-use flag"));
-      Cmd.Add_Option (Root_Command, Sup.Def_Option ('t', +"tag", True, +"Repeatable tag", Max_Values => 1));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('v', "verbose", "Single-use flag"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Option ('t', "tag", True, "Repeatable tag", Max_Values => 1));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Repeatable_Tag_Handle :=
@@ -2704,8 +2704,8 @@ package body Aclida_Completion_Tests is
       Result          : Completion_Result;
    begin
       --  cmd1 carries an inheritable option; cmd2 carries its own option.
-      Cmd.Add_Option (Cmd1, Sup.Def_Flag ('g', +"global", +"Inheritable option on cmd1"));
-      Cmd.Add_Option (Cmd2, Sup.Def_Flag ('l', +"local", +"Local option on cmd2"));
+      Cmd.Add_Option (Cmd1, Sup.Def_Flag ('g', "global", "Inheritable option on cmd1"));
+      Cmd.Add_Option (Cmd2, Sup.Def_Flag ('l', "local", "Local option on cmd2"));
 
       Cmd.Initialize_Root (Registry, Root, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Cmd1, Cmd1_Id);
@@ -2733,7 +2733,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("app", "install", "--p");
       Result          : Completion_Result;
    begin
-      Cmd.Add_Option (Install_Cmd, Sup.Def_Option ('p', +"port", True, +"Server port"));
+      Cmd.Add_Option (Install_Cmd, Sup.Def_Option ('p', "port", True, "Server port"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Install_Cmd, Install_Id);
 
@@ -2759,8 +2759,8 @@ package body Aclida_Completion_Tests is
         Words_Of ("app", "--debug", "install", "--p");
       Result          : Completion_Result;
    begin
-      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('d', +"debug", +"Debug output"));
-      Cmd.Add_Option (Install_Cmd, Sup.Def_Option ('p', +"port", True, +"Server port"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('d', "debug", "Debug output"));
+      Cmd.Add_Option (Install_Cmd, Sup.Def_Option ('p', "port", True, "Server port"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Install_Cmd, Install_Id);
 
@@ -2786,8 +2786,8 @@ package body Aclida_Completion_Tests is
       Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("app", "install", "--");
       Result          : Completion_Result;
    begin
-      Cmd.Add_Option (Install_Cmd, Sup.Def_Option ('p', +"port", True, +"Server port"));
-      Cmd.Add_Option (Install_Cmd, Sup.Def_Option ('f', +"format", True, +"Output format"));
+      Cmd.Add_Option (Install_Cmd, Sup.Def_Option ('p', "port", True, "Server port"));
+      Cmd.Add_Option (Install_Cmd, Sup.Def_Option ('f', "format", True, "Output format"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Install_Cmd, Install_Id);
 
@@ -3927,12 +3927,12 @@ package body Aclida_Completion_Tests is
       Run_Cmd         : Cmd.Command := Cmd.Make_Command ("run", "Run command");
    begin
       Build_Surface_Handles;
-      Cmd.Add_Option (Root_Command, Sup.Def_Long_Option (+"tag", True, +"Tags", Delimiters => +",;"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Long_Option ("tag", True, "Tags", Delimiters => ",;"));
       Cmd.Add_Option
-        (Root_Command, Sup.Def_Long_Option (+"color", True, +"Colour mode", Max_Values => 1, Optional_Value => True));
-      Cmd.Add_Option (Root_Command, Sup.Def_Long_Option (+"name", True, +"Name", Max_Values => 1));
-      Cmd.Add_Option (Root_Command, Sup.Def_Long_Option (+"label", True, +"Labels", Delimiters => +","));
-      Cmd.Add_Option (Run_Cmd, Sup.Def_Flag ('v', +"verbose", +"Verbose output"));
+        (Root_Command, Sup.Def_Long_Option ("color", True, "Colour mode", Max_Values => 1, Optional_Value => True));
+      Cmd.Add_Option (Root_Command, Sup.Def_Long_Option ("name", True, "Name", Max_Values => 1));
+      Cmd.Add_Option (Root_Command, Sup.Def_Long_Option ("label", True, "Labels", Delimiters => ","));
+      Cmd.Add_Option (Run_Cmd, Sup.Def_Flag ('v', "verbose", "Verbose output"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       if With_Subcommand then
          Cmd.Add_Subcommand (Registry, Root_Id, Run_Cmd, Run_Id);
@@ -4153,7 +4153,7 @@ package body Aclida_Completion_Tests is
           (Long_Name => "mode", Description => "Mode", Implicit_Values => String_Args.No_Implicit_Values);
       String_Args.Allow_Values (Surface_Mode, Values_Of ("alpha", "beta"));
       Cmd.Add_Option
-        (Root_Command, Sup.Def_Long_Option (+"mode", True, +"Mode", Max_Values => 1, Optional_Value => True));
+        (Root_Command, Sup.Def_Long_Option ("mode", True, "Mode", Max_Values => 1, Optional_Value => True));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Run_Cmd, Run_Id);
       return
@@ -4400,7 +4400,7 @@ package body Aclida_Completion_Tests is
       Result          : Completion_Result;
    begin
       Build_Surface_Handles;
-      Cmd.Add_Option (Summer, Sup.Def_Flag ('v', +"verbose", +"Verbose output"));
+      Cmd.Add_Option (Summer, Sup.Def_Flag ('v', "verbose", "Verbose output"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Summer, Summer_Id);
 
@@ -4425,8 +4425,8 @@ package body Aclida_Completion_Tests is
    --  Root options: -a (flag, long all) and -e-acute (value, long encoding).
    procedure Add_Short_Name_Root_Options (Root_Command : in out Cmd.Command) is
    begin
-      Cmd.Add_Option (Root_Command, Sup.Def_Option ('a', +"all", False, +"All"));
-      Cmd.Add_Option (Root_Command, Sup.Def_Option (Wide_Wide_Character'Val (16#E9#), +"encoding", True, +"Encoding"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Option ('a', "all", False, "All"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Option (Wide_Wide_Character'Val (16#E9#), "encoding", True, "Encoding"));
    end Add_Short_Name_Root_Options;
 
    procedure Test_Cluster_Value_Short_Name_At_End (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -4488,8 +4488,8 @@ package body Aclida_Completion_Tests is
         Words_Of ("myapp", "-" & E_ACUTE_Octets, "-");
       Result          : Completion_Result;
    begin
-      Cmd.Add_Option (Root_Command, Sup.Def_Flag (Wide_Wide_Character'Val (16#E9#), +"encoding", +"Encoding"));
-      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('a', +"all", +"All"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag (Wide_Wide_Character'Val (16#E9#), "encoding", "Encoding"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('a', "all", "All"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
@@ -4512,8 +4512,8 @@ package body Aclida_Completion_Tests is
       Words           : constant Aclida.Containers.String_Vectors.Vector := Words_Of ("myapp", "-e", "-");
       Result          : Completion_Result;
    begin
-      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('e', +"encoding", +"Encoding"));
-      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('a', +"all", +"All"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('e', "encoding", "Encoding"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('a', "all", "All"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);

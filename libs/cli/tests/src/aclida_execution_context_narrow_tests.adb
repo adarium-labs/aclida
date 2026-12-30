@@ -382,8 +382,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    begin
       --  Arrange: build an unknown-parameter record
       Param :=
-        (Aclida_Parse_Support.Make_Unknown_T
-           (Name => To_String_Type ("extra-flag"), Value => Empty_String, Is_Long => True, Position => 1));
+        (Aclida_Parse_Support.Make_Unknown_T (Name => "extra-flag", Value => "", Is_Long => True, Position => 1));
 
       --  Pre-condition
       Assert
@@ -408,7 +407,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
          Retrieved : constant AST.Unknown_Parameter := Ctx.Get_Unknown_Parameter (Context, 1);
       begin
          Assert
-           (To_Latin_1 (Aclida_Parse_Support.Name_Text (Retrieved)) = "extra-flag",
+           (Aclida_Parse_Support.Name_Text (Retrieved) = "extra-flag",
             "FUNC-ECN-011: Get_Unknown_Parameter SHALL return the stored parameter name");
       end;
    end Test_Unknown_Parameter_Stream_Unchanged;

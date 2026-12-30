@@ -10,7 +10,6 @@
 --    @relation(FUNC-HELP-005) @relation(FUNC-HELP-015) @relation(REQ-IRJSON-014)
 --    @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-024)
 
-with String_Types;
 with Aclida_Registry_Test_Support;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -562,10 +561,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
          Root_C     : Cmd.Command := Cmd.Make_Root_Command ("irapp", "IR fixture");
          Root_Id    : Cmd.Command_Id;
       begin
-         Cmd.Add_Option
-           (Root_C,
-            Aclida_Parse_Support.Def_Flag
-              ('q', String_Types.To_String_Type ("quiet"), String_Types.To_String_Type ("Quiet")));
+         Cmd.Add_Option (Root_C, Aclida_Parse_Support.Def_Flag ('q', "quiet", "Quiet"));
          Cmd.Initialize_Root (Reg, Root_C, Root_Id);
          return
 

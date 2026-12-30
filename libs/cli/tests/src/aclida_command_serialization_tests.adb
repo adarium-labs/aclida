@@ -1160,8 +1160,8 @@ package body Aclida_Command_Serialization_Tests is
       Sub_Id     : Cmd.Command_Id;
       Doc        : Ser.Dump_Document;
    begin
-      Cmd.Add_Option (Sub_C, Aclida_Parse_Support.Def_Long_Option (+"verbose", False, +"Verbose output"));
-      Cmd.Add_Option (Sub_C, Aclida_Parse_Support.Def_Option ('f', +"file", True, +"Input files", Is_Variadic => True));
+      Cmd.Add_Option (Sub_C, Aclida_Parse_Support.Def_Long_Option ("verbose", False, "Verbose output"));
+      Cmd.Add_Option (Sub_C, Aclida_Parse_Support.Def_Option ('f', "file", True, "Input files", Is_Variadic => True));
 
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Sub_C, Sub_Id);

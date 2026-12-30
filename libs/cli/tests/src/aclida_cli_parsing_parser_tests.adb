@@ -83,21 +83,14 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    function Opt_Node
      (Name : String := "o"; Value : String := "v"; Long : Boolean := True; Cont : Boolean := False; Pos : Natural := 1)
       return AST.AST_Node
-   is (AST.Make_Option_Node
-         (Sup.Make_Opt
-            (To_String_Type (Name),
-             To_String_Type (Value),
-             Is_Long         => Long,
-             Is_Continuation => Cont,
-             Position        => Pos)));
+   is (AST.Make_Option_Node (Sup.Make_Opt (Name, Value, Is_Long => Long, Is_Continuation => Cont, Position => Pos)));
 
    function Flag_Node
      (Name : String := "f"; Long : Boolean := True; Present : Boolean := True; Pos : Natural := 1) return AST.AST_Node
-   is (AST.Make_Flag_Node
-         (Sup.Make_Flag_T (To_String_Type (Name), Is_Long => Long, Present => Present, Position => Pos)));
+   is (AST.Make_Flag_Node (Sup.Make_Flag_T (Name, Is_Long => Long, Present => Present, Position => Pos)));
 
    function Arg_Node (Pos : Positive := 1; Value : String := "a") return AST.AST_Node
-   is (AST.Make_Argument_Node (Sup.Make_Arg (Pos, To_String_Type (Value))));
+   is (AST.Make_Argument_Node (Sup.Make_Arg (Pos, Value)));
 
    --  Every comparison of the option variant, each condition both ways.
    procedure Test_Nodes_Equal_Option (T : in out Parser_Test) is
@@ -112,8 +105,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --  Same name and (empty) value: only Has_Value tells the nodes apart.
       Assert
         (not AST.Nodes_Equal
-               (Opt_Node (Value => ""),
-                AST.Make_Option_Node (Sup.Make_Opt_No_Value (To_String_Type ("o"), Position => 1))),
+               (Opt_Node (Value => ""), AST.Make_Option_Node (Sup.Make_Opt_No_Value ("o", Position => 1))),
          "Has_Value differs");
       Assert (not AST.Nodes_Equal (Base, Opt_Node (Cont => True)), "Is_Continuation differs");
       Assert (not AST.Nodes_Equal (Base, Opt_Node (Pos => 2)), "Position differs");
@@ -150,8 +142,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       function Param
         (Name : String := "n"; Value : String := "v"; Long : Boolean := True; Pos : Natural := 1)
          return AST.Unknown_Parameter
-      is (Sup.Make_Unknown_T
-            (Name => To_String_Type (Name), Value => To_String_Type (Value), Is_Long => Long, Position => Pos));
+      is (Sup.Make_Unknown_T (Name => Name, Value => Value, Is_Long => Long, Position => Pos));
 
       Base : constant AST.Unknown_Parameter := Param;
    begin
@@ -172,7 +163,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("file.txt");
    begin
       Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional argument");
-      Assert (Sup.Argument_Text (Result.Tree, 1) = To_String_Type ("file.txt"), "Argument should be 'file.txt'");
+      Assert (Sup.Argument_Text (Result.Tree, 1) = "file.txt", "Argument should be 'file.txt'");
    end Test_Single_Positional;
 
    procedure Test_Multiple_Positionals (T : in out Parser_Test) is
@@ -181,10 +172,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("input.txt output.txt");
    begin
       Assert (Result.Tree.Argument_Count = 2, "Should have 2 positional arguments");
-      Assert
-        (Sup.Argument_Text (Result.Tree, 1) = To_String_Type ("input.txt"), "First argument should be 'input.txt'");
-      Assert
-        (Sup.Argument_Text (Result.Tree, 2) = To_String_Type ("output.txt"), "Second argument should be 'output.txt'");
+      Assert (Sup.Argument_Text (Result.Tree, 1) = "input.txt", "First argument should be 'input.txt'");
+      Assert (Sup.Argument_Text (Result.Tree, 2) = "output.txt", "Second argument should be 'output.txt'");
    end Test_Multiple_Positionals;
 
    procedure Test_Empty_Input (T : in out Parser_Test) is
@@ -207,7 +196,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("-v");
    begin
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
-      Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("v")), "Should have flag 'v'");
+      Assert (Sup.Flag_Present (Result.Tree, "v"), "Should have flag 'v'");
    end Test_Short_Flag;
 
    procedure Test_Short_Option_With_Value (T : in out Parser_Test) is
@@ -216,7 +205,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("-o=output.txt");
    begin
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
-      Assert (Sup.Option_Present (Result.Tree, To_String_Type ("o")), "Should have option 'o'");
+      Assert (Sup.Option_Present (Result.Tree, "o"), "Should have option 'o'");
       Assert
         (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("o")) = To_String_Type ("output.txt"),
          "Option value should be 'output.txt'");
@@ -228,9 +217,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("-v -f -x");
    begin
       Assert (Result.Tree.Flag_Count = 3, "Should have 3 flags");
-      Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("v")), "Should have flag 'v'");
-      Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("f")), "Should have flag 'f'");
-      Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("x")), "Should have flag 'x'");
+      Assert (Sup.Flag_Present (Result.Tree, "v"), "Should have flag 'v'");
+      Assert (Sup.Flag_Present (Result.Tree, "f"), "Should have flag 'f'");
+      Assert (Sup.Flag_Present (Result.Tree, "x"), "Should have flag 'x'");
    end Test_Multiple_Short_Flags;
 
    procedure Test_Combined_Short_Flags (T : in out Parser_Test) is
@@ -239,9 +228,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("-vfx");
    begin
       Assert (Result.Tree.Flag_Count = 3, "Should have 3 flags (combined)");
-      Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("v")), "Should have flag 'v'");
-      Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("f")), "Should have flag 'f'");
-      Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("x")), "Should have flag 'x'");
+      Assert (Sup.Flag_Present (Result.Tree, "v"), "Should have flag 'v'");
+      Assert (Sup.Flag_Present (Result.Tree, "f"), "Should have flag 'f'");
+      Assert (Sup.Flag_Present (Result.Tree, "x"), "Should have flag 'x'");
    end Test_Combined_Short_Flags;
 
    procedure Test_Builtin_Help_Version_Bundle (T : in out Parser_Test) is
@@ -254,13 +243,13 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --  Root_Command.Run can dispatch built-in help/version even when they
       --  are bundled with each other or with user flags.
       Assert (Forward.Tree.Flag_Count = 2, "-hV must produce 2 flag nodes");
-      Assert (Sup.Flag_Present (Forward.Tree, To_String_Type ("h")), "-hV must expose flag 'h'");
-      Assert (Sup.Flag_Present (Forward.Tree, To_String_Type ("V")), "-hV must expose flag 'V'");
+      Assert (Sup.Flag_Present (Forward.Tree, "h"), "-hV must expose flag 'h'");
+      Assert (Sup.Flag_Present (Forward.Tree, "V"), "-hV must expose flag 'V'");
 
       --  Order does not matter: "-Vh" must surface the same two flags.
       Assert (Reversed.Tree.Flag_Count = 2, "-Vh must produce 2 flag nodes");
-      Assert (Sup.Flag_Present (Reversed.Tree, To_String_Type ("h")), "-Vh must expose flag 'h'");
-      Assert (Sup.Flag_Present (Reversed.Tree, To_String_Type ("V")), "-Vh must expose flag 'V'");
+      Assert (Sup.Flag_Present (Reversed.Tree, "h"), "-Vh must expose flag 'h'");
+      Assert (Sup.Flag_Present (Reversed.Tree, "V"), "-Vh must expose flag 'V'");
    end Test_Builtin_Help_Version_Bundle;
 
    ---------------------------------------------------------------------------
@@ -273,7 +262,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--verbose");
    begin
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
-      Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("verbose")), "Should have flag 'verbose'");
+      Assert (Sup.Flag_Present (Result.Tree, "verbose"), "Should have flag 'verbose'");
    end Test_Long_Flag;
 
    procedure Test_Long_Option_With_Equals (T : in out Parser_Test) is
@@ -282,7 +271,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--output=file.txt");
    begin
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
-      Assert (Sup.Option_Present (Result.Tree, To_String_Type ("output")), "Should have option 'output'");
+      Assert (Sup.Option_Present (Result.Tree, "output"), "Should have option 'output'");
       Assert
         (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("output")) = To_String_Type ("file.txt"),
          "Option value should be 'file.txt'");
@@ -317,12 +306,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
       Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional argument");
-      Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("verbose")), "Should have verbose flag");
+      Assert (Sup.Flag_Present (Result.Tree, "verbose"), "Should have verbose flag");
       Assert
         (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("o")) = To_String_Type ("output.txt"),
          "Output option value should be 'output.txt'");
-      Assert
-        (Sup.Argument_Text (Result.Tree, 1) = To_String_Type ("input.txt"), "First argument should be 'input.txt'");
+      Assert (Sup.Argument_Text (Result.Tree, 1) = "input.txt", "First argument should be 'input.txt'");
    end Test_Mixed_Options_And_Args;
 
    procedure Test_Complex_Command (T : in out Parser_Test) is
@@ -346,10 +334,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Result.Tree.Has_Delimiter, "Should have delimiter");
       Assert (Result.Tree.Argument_Count = 3, "Should have 3 positional arguments after delimiter");
-      Assert (Sup.Argument_Text (Result.Tree, 1) = To_String_Type ("-v"), "First arg after delimiter should be '-v'");
-      Assert
-        (Sup.Argument_Text (Result.Tree, 2) = To_String_Type ("--verbose"),
-         "Second arg after delimiter should be '--verbose'");
+      Assert (Sup.Argument_Text (Result.Tree, 1) = "-v", "First arg after delimiter should be '-v'");
+      Assert (Sup.Argument_Text (Result.Tree, 2) = "--verbose", "Second arg after delimiter should be '--verbose'");
    end Test_Delimiter_Forces_Positional;
 
    procedure Test_Stdio_Marker (T : in out Parser_Test) is
@@ -412,7 +398,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert (Result.Tree.Has_Variadic_Sep, "Should have variadic separator");
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag (v)");
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option (output)");
-      Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("v")), "Should have verbose flag");
+      Assert (Sup.Flag_Present (Result.Tree, "v"), "Should have verbose flag");
       Assert
         (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("output")) = To_String_Type ("result.txt"),
          "Output option value should be 'result.txt'");
@@ -426,8 +412,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('i', To_String_Type ("include"), True, To_String_Type ("Include patterns"), True));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('i', "include", True, "Include patterns", True));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -436,8 +421,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Result.Tree.Option_Count = 2, "Should have 2 option entries");
          Assert (Result.Tree.Argument_Count = 2, "Should have 2 positional arguments after ++");
          Assert (Result.Tree.Has_Variadic_Sep, "Should have variadic separator marker");
-         Assert (Sup.Argument_Text (Result.Tree, 1) = To_String_Type ("baz"), "First positional arg should be 'baz'");
-         Assert (Sup.Argument_Text (Result.Tree, 2) = To_String_Type ("qux"), "Second positional arg should be 'qux'");
+         Assert (Sup.Argument_Text (Result.Tree, 1) = "baz", "First positional arg should be 'baz'");
+         Assert (Sup.Argument_Text (Result.Tree, 2) = "qux", "Second positional arg should be 'qux'");
       end;
    end Test_Variadic_Option_Before_Sep;
 
@@ -449,10 +434,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('i', To_String_Type ("include"), True, To_String_Type ("Include patterns"), True));
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('i', "include", True, "Include patterns", True));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('p', "port", True, "Port number"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -504,10 +487,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
       --  Define valid options
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose output")));
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('o', To_String_Type ("output"), True, To_String_Type ("Output file")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', "verbose", "Enable verbose output"));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', "output", True, "Output file"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -527,8 +508,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
       --  Define no options (so --unknown-option is invalid)
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose output")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', "verbose", "Enable verbose output"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -546,8 +526,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
       --  Define option that requires value
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('o', To_String_Type ("output"), True, To_String_Type ("Output file")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', "output", True, "Output file"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -568,15 +547,14 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('p', "port", True, "Port number"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
          Assert (Par.Is_Success (Result), "Space-separated --port 3000 should succeed");
          Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
-         Assert (Sup.Option_Present (Result.Tree, To_String_Type ("port")), "Should have 'port' option");
+         Assert (Sup.Option_Present (Result.Tree, "port"), "Should have 'port' option");
          Assert
            (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("port")) = To_String_Type ("3000"),
             "Port value should be '3000'");
@@ -591,8 +569,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('o', To_String_Type ("output"), True, To_String_Type ("Output file")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', "output", True, "Output file"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -613,10 +590,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('h', To_String_Type ("host"), True, To_String_Type ("Host name")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('p', "port", True, "Port number"));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('h', "host", True, "Host name"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -640,11 +615,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
-      Par.Option_Vectors.Append (Options, Sup.Def_Option ('n', To_String_Type ("name"), True, To_String_Type ("Name")));
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('p', "port", True, "Port number"));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('n', "name", True, "Name"));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', "verbose", "Verbose output"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -658,7 +631,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert
            (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("name")) = To_String_Type ("test"),
             "Name value should be 'test' (equals syntax)");
-         Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("v")), "Should have verbose flag");
+         Assert (Sup.Flag_Present (Result.Tree, "v"), "Should have verbose flag");
       end;
    end Test_Mixed_Equals_And_Space_Syntax;
 
@@ -670,10 +643,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('p', "port", True, "Port number"));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', "verbose", "Verbose output"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -690,10 +661,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output")));
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', "verbose", "Verbose output"));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('p', "port", True, "Port number"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -710,8 +679,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('p', "port", True, "Port number"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -728,8 +696,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('p', "port", True, "Port number"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -746,8 +713,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('o', To_String_Type ("output"), True, To_String_Type ("Output file")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', "output", True, "Output file"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -758,10 +724,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
            (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("output")) = To_String_Type ("result.txt"),
             "Output value should be 'result.txt'");
          Assert (Result.Tree.Argument_Count = 2, "Should have 2 positional arguments");
-         Assert
-           (Sup.Argument_Text (Result.Tree, 1) = To_String_Type ("input1.txt"), "First arg should be 'input1.txt'");
-         Assert
-           (Sup.Argument_Text (Result.Tree, 2) = To_String_Type ("input2.txt"), "Second arg should be 'input2.txt'");
+         Assert (Sup.Argument_Text (Result.Tree, 1) = "input1.txt", "First arg should be 'input1.txt'");
+         Assert (Sup.Argument_Text (Result.Tree, 2) = "input2.txt", "Second arg should be 'input2.txt'");
       end;
    end Test_Space_Sep_With_Positional_Args;
 
@@ -774,9 +738,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--output=file.txt --input=in.txt");
    begin
-      Assert (Sup.Option_Present (Result.Tree, To_String_Type ("output")), "Should have 'output' option");
-      Assert (Sup.Option_Present (Result.Tree, To_String_Type ("input")), "Should have 'input' option");
-      Assert (not Sup.Option_Present (Result.Tree, To_String_Type ("config")), "Should not have 'config' option");
+      Assert (Sup.Option_Present (Result.Tree, "output"), "Should have 'output' option");
+      Assert (Sup.Option_Present (Result.Tree, "input"), "Should have 'input' option");
+      Assert (not Sup.Option_Present (Result.Tree, "config"), "Should not have 'config' option");
    end Test_Has_Option_Query;
 
    procedure Test_Option_Node_Value_Query (T : in out Parser_Test) is
@@ -797,9 +761,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--verbose -d");
    begin
-      Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("verbose")), "Should have 'verbose' flag");
-      Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("d")), "Should have 'd' flag");
-      Assert (not Sup.Flag_Present (Result.Tree, To_String_Type ("quiet")), "Should not have 'quiet' flag");
+      Assert (Sup.Flag_Present (Result.Tree, "verbose"), "Should have 'verbose' flag");
+      Assert (Sup.Flag_Present (Result.Tree, "d"), "Should have 'd' flag");
+      Assert (not Sup.Flag_Present (Result.Tree, "quiet"), "Should not have 'quiet' flag");
    end Test_Has_Flag_Query;
 
    procedure Test_Get_Argument_Query (T : in out Parser_Test) is
@@ -807,9 +771,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("first.txt second.txt third.txt");
    begin
-      Assert (Sup.Argument_Text (Result.Tree, 1) = To_String_Type ("first.txt"), "First argument should match");
-      Assert (Sup.Argument_Text (Result.Tree, 2) = To_String_Type ("second.txt"), "Second argument should match");
-      Assert (Sup.Argument_Text (Result.Tree, 3) = To_String_Type ("third.txt"), "Third argument should match");
+      Assert (Sup.Argument_Text (Result.Tree, 1) = "first.txt", "First argument should match");
+      Assert (Sup.Argument_Text (Result.Tree, 2) = "second.txt", "Second argument should match");
+      Assert (Sup.Argument_Text (Result.Tree, 3) = "third.txt", "Third argument should match");
    end Test_Get_Argument_Query;
 
    ---------------------------------------------------------------------------
@@ -824,8 +788,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('i', To_String_Type ("include"), True, To_String_Type ("Include patterns"), True));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('i', "include", True, "Include patterns", True));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -847,10 +810,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('i', To_String_Type ("include"), True, To_String_Type ("Include patterns"), True));
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('i', "include", True, "Include patterns", True));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', "verbose", "Verbose output"));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -859,7 +820,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Result.Tree.Option_Count = 2, "Should have 2 option entries");
          Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
          Assert (Result.Tree.Argument_Count = 0, "Should have 0 positional arguments");
-         Assert (Sup.Flag_Present (Result.Tree, To_String_Type ("v")), "Should have verbose flag");
+         Assert (Sup.Flag_Present (Result.Tree, "v"), "Should have verbose flag");
       end;
    end Test_Variadic_Option_Followed_By_Flag;
 
@@ -871,8 +832,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('i', To_String_Type ("include"), True, To_String_Type ("Include patterns"), True));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('i', "include", True, "Include patterns", True));
 
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
@@ -880,9 +840,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Par.Is_Success (Result), "Variadic option with delimiter should succeed");
          Assert (Result.Tree.Option_Count = 2, "Should have 2 option entries");
          Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional argument after delimiter");
-         Assert
-           (Sup.Argument_Text (Result.Tree, 1) = To_String_Type ("output.txt"),
-            "Positional arg should be 'output.txt'");
+         Assert (Sup.Argument_Text (Result.Tree, 1) = "output.txt", "Positional arg should be 'output.txt'");
       end;
    end Test_Variadic_Option_Followed_By_Positional;
 
@@ -914,7 +872,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          end loop;
       end if;
       Assert (False, "the parse tree has no option node #" & Nth'Image);
-      return Sup.Make_Opt (To_String_Type ("none"), To_String_Type ("none"));
+      return Sup.Make_Opt ("none", "none");
    end Nth_Option;
 
    --  Tokenize an argv with Tokenize_Args_Leveled (-m takes a value) and
@@ -934,10 +892,10 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Make_Option_Empty_Value_Has_Value (T : in out Parser_Test) is
       --@covers llr_8_parse.48
       pragma Unreferenced (T);
-      Empty_Opt : constant AST.Parsed_Option := Sup.Make_Opt (To_String_Type ("name"), Empty_String);
+      Empty_Opt : constant AST.Parsed_Option := Sup.Make_Opt ("name", "");
    begin
       Assert (Empty_Opt.Has_Value, "030: Make_Option with an empty value has Has_Value = True");
-      Assert (Sup.Value_Text (Empty_Opt) = Empty_String, "030: the value is ''");
+      Assert (Sup.Value_Text (Empty_Opt) = "", "030: the value is ''");
    end Test_Make_Option_Empty_Value_Has_Value;
 
    --  --name= : the attached empty value is a value (030 AC2).
@@ -949,14 +907,14 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
-      Par.Option_Vectors.Append (Options, Sup.Def_Long_Option (To_String_Type ("name"), Max_Values => 1));
+      Par.Option_Vectors.Append (Options, Sup.Def_Long_Option ("name", Max_Values => 1));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
          Assert (Par.Is_Success (Result), "030-AC2: --name= parses");
          Assert (Result.Tree.Option_Count = 1, "030-AC2: one option node");
          Assert (Nth_Option (Result.Tree).Has_Value, "030-AC2: --name= has a value");
-         Assert (Sup.Value_Text (Nth_Option (Result.Tree)) = Empty_String, "030-AC2: the value is ''");
+         Assert (Sup.Value_Text (Nth_Option (Result.Tree)) = "", "030-AC2: the value is ''");
       end;
    end Test_Long_Option_Equals_Empty_Has_Value;
 
@@ -980,17 +938,16 @@ package body Aclida_CLI_Parsing_Parser_Tests is
             Assert (Par.Is_Success (Result), Label & ": no missing-value error");
             Assert (Result.Tree.Option_Count = 1, Label & ": one option node");
             Assert (Nth_Option (Result.Tree).Has_Value, Label & ": the occurrence carries a value");
-            Assert (Sup.Value_Text (Nth_Option (Result.Tree)) = Empty_String, Label & ": the value is ''");
+            Assert (Sup.Value_Text (Nth_Option (Result.Tree)) = "", Label & ": the value is ''");
             Assert (Result.Tree.Argument_Count = 0, Label & ": the empty element is not a positional");
          end;
       end Check;
 
       Pair_Args : SV.Vector := SV.Empty_Vector (10);
    begin
-      Par.Option_Vectors.Append (Options, Sup.Def_Long_Option (To_String_Type ("name"), Max_Values => 1));
-      Par.Option_Vectors.Append (Options, Sup.Def_Option ('m', To_String_Type ("message"), Max_Values => 1));
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Long_Option (To_String_Type ("pair"), Is_Variadic => True, Max_Values => 2));
+      Par.Option_Vectors.Append (Options, Sup.Def_Long_Option ("name", Max_Values => 1));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('m', "message", Max_Values => 1));
+      Par.Option_Vectors.Append (Options, Sup.Def_Long_Option ("pair", Is_Variadic => True, Max_Values => 2));
       Check ("--name", "030-AC2 --name """"");
       Check ("-m", "030-AC1 -m """"");
 
@@ -1003,12 +960,10 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Par.Is_Success (Result), "030-AC4: --pair """" b parses");
          Assert (Result.Tree.Option_Count = 2, "030-AC4: two values in the occurrence");
          Assert
-           (Sup.Value_Text (Nth_Option (Result.Tree, 1)) = Empty_String
-            and then not Nth_Option (Result.Tree, 1).Is_Continuation,
+           (Sup.Value_Text (Nth_Option (Result.Tree, 1)) = "" and then not Nth_Option (Result.Tree, 1).Is_Continuation,
             "030-AC4: the first value is '' (start of the occurrence)");
          Assert
-           (Sup.Value_Text (Nth_Option (Result.Tree, 2)) = To_String_Type ("b")
-            and then Nth_Option (Result.Tree, 2).Is_Continuation,
+           (Sup.Value_Text (Nth_Option (Result.Tree, 2)) = "b" and then Nth_Option (Result.Tree, 2).Is_Continuation,
             "030-AC4: the second value is 'b' (continuation)");
       end;
    end Test_Required_Value_Takes_Empty_Argument;
@@ -1025,7 +980,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : Par.Parse_Result;
    begin
       for I in 1 .. Count loop
-         Tok.Append (Tokens, Sup.Tok_Argument (To_String_Type ("arg")));
+         Tok.Append (Tokens, Sup.Tok_Argument ("arg"));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
       Result := Par_Seam.Parse (Tokens);
@@ -1041,7 +996,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : Par.Parse_Result;
    begin
       for I in 1 .. Count loop
-         Tok.Append (Tokens, Sup.Tok_Argument (To_String_Type ("arg")));
+         Tok.Append (Tokens, Sup.Tok_Argument ("arg"));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
       Result := Par_Seam.Parse (Tokens);
@@ -1062,7 +1017,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result  : Par.Parse_Result;
    begin
       for I in 1 .. Count loop
-         Tok.Append (Tokens, Sup.Tok_Long_Option (To_String_Type ("unknown")));
+         Tok.Append (Tokens, Sup.Tok_Long_Option ("unknown"));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
       Result := Par.Parse_With_Options (Tokens, Options, Par.Mode_Collector);
@@ -1088,7 +1043,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result_With_Options : Par.Parse_Result;
    begin
       for I in 1 .. Count loop
-         Tok.Append (Tokens, Sup.Tok_Argument (To_String_Type ("arg")));
+         Tok.Append (Tokens, Sup.Tok_Argument ("arg"));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
 
@@ -1113,7 +1068,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Options : Par.Option_Vector (Par.Max_Options);
    begin
       for I in 1 .. Count loop
-         Tok.Append (Tokens, Sup.Tok_Argument (To_String_Type ("arg")));
+         Tok.Append (Tokens, Sup.Tok_Argument ("arg"));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
 
@@ -1147,7 +1102,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Result : Par.Parse_Result;
       begin
          for I in 1 .. (if Delimited then Full - 1 else Full) loop
-            Tok.Append (Tokens, Sup.Tok_Argument (To_String_Type ("arg")));
+            Tok.Append (Tokens, Sup.Tok_Argument ("arg"));
          end loop;
          if Delimited then
             Tok.Append (Tokens, Tok.Make_Delimiter);
@@ -1162,17 +1117,17 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments, Label & ": the kind names the capacity");
       end Check;
    begin
-      Check ("argument", False, Sup.Tok_Argument (To_String_Type ("arg")));
+      Check ("argument", False, Sup.Tok_Argument ("arg"));
       Check ("short option", False, Tok.Make_Short_Option ('v'));
       Check ("short option with value", False, Tok.Make_Short_Option ('v'), With_Value => True);
-      Check ("long option", False, Sup.Tok_Long_Option (To_String_Type ("long")));
-      Check ("long option with value", False, Sup.Tok_Long_Option (To_String_Type ("long")), With_Value => True);
+      Check ("long option", False, Sup.Tok_Long_Option ("long"));
+      Check ("long option with value", False, Sup.Tok_Long_Option ("long"), With_Value => True);
       Check ("option value", False, Tok.Make_Option_Value ("v"));
       Check ("delimiter", False, Tok.Make_Delimiter);
       Check ("stdio", False, Tok.Make_Stdio);
       Check ("flag", False, Tok.Make_Flag ("flag"));
       Check ("variadic separator", False, Tok.Make_Variadic_Sep);
-      Check ("argument after the delimiter", True, Sup.Tok_Argument (To_String_Type ("arg")));
+      Check ("argument after the delimiter", True, Sup.Tok_Argument ("arg"));
       Check ("short option after the delimiter", True, Tok.Make_Short_Option ('v'));
       Check ("option value after the delimiter", True, Tok.Make_Option_Value ("v"));
       Check ("stdio after the delimiter", True, Tok.Make_Stdio);
@@ -1188,7 +1143,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Options : Par.Option_Vector (Par.Max_Options);
    begin
       for I in 1 .. Count loop
-         Tok.Append (Tokens, Sup.Tok_Long_Option (To_String_Type ("unknown")));
+         Tok.Append (Tokens, Sup.Tok_Long_Option ("unknown"));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
       declare
@@ -1211,7 +1166,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "B8: lexer succeeds");
-      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', To_String_Type ("verbose"), Empty_String));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', "verbose", ""));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
@@ -1230,7 +1185,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "B8: lexer succeeds");
-      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', To_String_Type ("verbose"), Empty_String));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', "verbose", ""));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
@@ -1247,12 +1202,12 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "B8: lexer succeeds");
-      Par.Option_Vectors.Append (Options, Sup.Def_Option ('n', To_String_Type ("name"), True, Empty_String));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('n', "name", True, ""));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
          Assert (Par.Is_Success (Result), "B8: --name=v on a value option still succeeds");
-         Assert (Sup.Option_Present (Result.Tree, To_String_Type ("name")), "B8: option name is bound");
+         Assert (Sup.Option_Present (Result.Tree, "name"), "B8: option name is bound");
          Assert
            (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("name")) = To_String_Type ("v"),
             "B8: the attached value is kept");
@@ -1275,34 +1230,30 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       declare
          Options : Par.Option_Vector (Par.Max_Options);
       begin
-         Par.Option_Vectors.Append (Options, Sup.Def_Flag (Par.No_Short_Option, To_String_Type ("color")));
-         Par.Option_Vectors.Append (Options, Sup.Def_Flag (Par.No_Short_Option, To_String_Type ("no-color")));
+         Par.Option_Vectors.Append (Options, Sup.Def_Flag (Par.No_Short_Option, "color"));
+         Par.Option_Vectors.Append (Options, Sup.Def_Flag (Par.No_Short_Option, "no-color"));
          declare
             Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
          begin
             Assert (Par.Is_Success (Result), "T6: --no-color parses");
+            Assert (Sup.Flag_Present (Result.Tree, "no-color"), "T6: color-then-no-color: --no-color sets no-color");
             Assert
-              (Sup.Flag_Present (Result.Tree, To_String_Type ("no-color")),
-               "T6: color-then-no-color: --no-color sets no-color");
-            Assert
-              (not Sup.Flag_Present (Result.Tree, To_String_Type ("color")),
+              (not Sup.Flag_Present (Result.Tree, "color"),
                "T6: color-then-no-color: --no-color does not negate color");
          end;
       end;
       declare
          Options : Par.Option_Vector (Par.Max_Options);
       begin
-         Par.Option_Vectors.Append (Options, Sup.Def_Flag (Par.No_Short_Option, To_String_Type ("no-color")));
-         Par.Option_Vectors.Append (Options, Sup.Def_Flag (Par.No_Short_Option, To_String_Type ("color")));
+         Par.Option_Vectors.Append (Options, Sup.Def_Flag (Par.No_Short_Option, "no-color"));
+         Par.Option_Vectors.Append (Options, Sup.Def_Flag (Par.No_Short_Option, "color"));
          declare
             Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
          begin
             Assert (Par.Is_Success (Result), "T6: --no-color parses (reverse order)");
+            Assert (Sup.Flag_Present (Result.Tree, "no-color"), "T6: no-color-then-color: --no-color sets no-color");
             Assert
-              (Sup.Flag_Present (Result.Tree, To_String_Type ("no-color")),
-               "T6: no-color-then-color: --no-color sets no-color");
-            Assert
-              (not Sup.Flag_Present (Result.Tree, To_String_Type ("color")),
+              (not Sup.Flag_Present (Result.Tree, "color"),
                "T6: no-color-then-color: --no-color does not negate color");
          end;
       end;
@@ -1317,13 +1268,13 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "T6: lexer succeeds");
-      Par.Option_Vectors.Append (Options, Sup.Def_Flag (Par.No_Short_Option, To_String_Type ("colour")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag (Par.No_Short_Option, "colour"));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
          Assert (Par.Is_Success (Result), "T6: --no-colour parses when only colour is declared");
          Assert (Result.Tree.Flag_Count = 1, "T6: the negation is recorded as one flag occurrence");
-         Assert (not Sup.Flag_Present (Result.Tree, To_String_Type ("colour")), "T6: a negated colour is not present");
+         Assert (not Sup.Flag_Present (Result.Tree, "colour"), "T6: a negated colour is not present");
       end;
    end Test_No_Prefix_Still_Negates_Counterpart;
 
@@ -1353,7 +1304,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
 
    --  The token a diagnostic quotes for the option name Name.
    function Quoted_Name (Name : String_Type) return String_Type
-   is (To_String_Type (Parsing.Bounded_Token (Sup.To_UTF (Name))));
+   is (To_String_Type (Parsing.Bounded_Token (Sup.To_UTF (String_Types.To_UTF_8 (Name)))));
 
    --  The default text of a missing value for the long option Name.
    function Missing_Text (Quoted : String_Type) return String_Type
@@ -1382,11 +1333,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
       Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF (To_String_Type ("--") & Name));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & String_Types.To_UTF_8 (Name)));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
-      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', Name, True));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', String_Types.To_UTF_8 (Name), True));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
@@ -1402,11 +1353,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
       Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF (To_String_Type ("--") & Name));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & String_Types.To_UTF_8 (Name)));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
-      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', Name, True));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', String_Types.To_UTF_8 (Name), True));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
@@ -1425,11 +1376,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       pragma Unreferenced (T);
       Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
       Lex_Result : constant Lex.Tokenize_Result :=
-        Lex_Seam.Tokenize (Sup.To_UTF (To_String_Type ("--") & Name & To_String_Type ("=x")));
+        Lex_Seam.Tokenize (Sup.To_UTF ("--" & String_Types.To_UTF_8 (Name) & "=x"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the attached value");
-      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', Name, Empty_String));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', String_Types.To_UTF_8 (Name), ""));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
@@ -1446,11 +1397,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       pragma Unreferenced (T);
       Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
       Lex_Result : constant Lex.Tokenize_Result :=
-        Lex_Seam.Tokenize (Sup.To_UTF (To_String_Type ("--") & Name & To_String_Type ("=x")));
+        Lex_Seam.Tokenize (Sup.To_UTF ("--" & String_Types.To_UTF_8 (Name) & "=x"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the attached value");
-      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', Name, Empty_String));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', String_Types.To_UTF_8 (Name), ""));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
@@ -1465,7 +1416,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
       Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF (To_String_Type ("--") & Name));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & String_Types.To_UTF_8 (Name)));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
@@ -1486,11 +1437,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
       Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF (To_String_Type ("--") & Name));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & String_Types.To_UTF_8 (Name)));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Aclida.CLI.I18n.Deactivate;
-      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', Name, True));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', String_Types.To_UTF_8 (Name), True));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
@@ -1574,13 +1525,13 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
       Name       : constant String := Repeat ("a", Kept - 1) & Smiley & Repeat ("a", 100);
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF (To_String_Type ("--" & Name)));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & Name));
       Options    : Par.Option_Vector (Par.Max_Options);
       Expected   : constant String := "the option '--" & Repeat ("a", Kept - 1) & Smiley & Marker & "' has no value";
    begin
       Aclida.CLI.I18n.Deactivate;
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
-      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', To_String_Type (Name), True));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', Name, True));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
          Plain  : constant String := Parsing.Get_Message (Par.Error_Of (Result));

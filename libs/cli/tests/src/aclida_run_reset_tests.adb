@@ -14,8 +14,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Parsing.Parser;
@@ -35,8 +33,6 @@ package body Aclida_Run_Reset_Tests is
    use type Args.Flag_Access;
    use type Root.Exit_Code;
    use type VS.Value_Source;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    ENV_NAME  : constant String := "APP_NAME";
    ENV_TOKEN : constant String := "APP_RESET_TOKEN";
@@ -738,7 +734,7 @@ package body Aclida_Run_Reset_Tests is
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub    : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy");
-      D      : Par.Option_Def := Aclida_Parse_Support.Def_Flag ('z', +"forged", +"Forged");
+      D      : Par.Option_Def := Aclida_Parse_Support.Def_Flag ('z', "forged", "Forged");
       Sub_Id : Cmd.Command_Id;
    begin
       Root.Clear_Translation_Function (App);

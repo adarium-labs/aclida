@@ -65,12 +65,12 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
          & String'(" but got ")
          & Tok.Token_Kind'Image (T.Kind));
       Assert
-        (As_UTF_8 (Aclida_Parse_Support.Value_Text (T)) = Expected_Value,
+        (Aclida_Parse_Support.Value_Text (T) = Expected_Value,
          Message
          & String'(": Expected value '")
          & Expected_Value
          & String'("' but got '")
-         & As_UTF_8 (Aclida_Parse_Support.Value_Text (T))
+         & Aclida_Parse_Support.Value_Text (T)
          & String'("'"));
    end Assert_Token;
 
@@ -452,7 +452,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert_Token_Count (Result.Tokens, 1, "With escape");
       --  \n should become actual newline
       Assert
-        (As_UTF_8 (Aclida_Parse_Support.Value_Text (Tok.Element (Result.Tokens, 1)))
+        (Aclida_Parse_Support.Value_Text (Tok.Element (Result.Tokens, 1))
          = String'("hello") & ASCII.LF & String'("world"),
          "Newline escape should be converted");
    end Test_Escaped_Characters;

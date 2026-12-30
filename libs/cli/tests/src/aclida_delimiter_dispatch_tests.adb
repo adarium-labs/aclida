@@ -452,7 +452,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert
         (Tree.Argument_Count = 4,
          "a -- b -- c: 4 positionals (second -- is an operand), got" & Tree.Argument_Count'Image);
-      Assert (Aclida_Parse_Support.Argument_Text (Tree, 3) = +"--", "a -- b -- c: 3rd positional is the literal --");
+      Assert (Aclida_Parse_Support.Argument_Text (Tree, 3) = "--", "a -- b -- c: 3rd positional is the literal --");
       Assert (Tree.Delimiter_Index = 1, "a -- b -- c: Delimiter_Index = 1");
       Assert (AST.Command_Word_Limit (Tree) = 1, "a -- b -- c: Command_Word_Limit = 1");
    end Test_Second_Delimiter_Is_Operand;

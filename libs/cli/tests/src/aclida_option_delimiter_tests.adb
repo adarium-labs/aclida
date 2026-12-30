@@ -616,10 +616,10 @@ package body Aclida_Option_Delimiter_Tests is
       --@covers none: flat-parser Option_Def state/equality is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
       Full      : constant Par.Option_Def :=
-        Sup.Def_Option ('t', +"tag", Is_Variadic => True, Max_Values => 3, Delimiters => +",;");
-      Long_Only : constant Par.Option_Def := Sup.Def_Long_Option (+"tag", Delimiters => +",");
-      Short     : constant Par.Option_Def := Sup.Def_Short_Option ('t', Delimiters => +";");
-      Undelim   : constant Par.Option_Def := Sup.Def_Long_Option (+"tag");
+        Sup.Def_Option ('t', "tag", Is_Variadic => True, Max_Values => 3, Delimiters => ",;");
+      Long_Only : constant Par.Option_Def := Sup.Def_Long_Option ("tag", Delimiters => ",");
+      Short     : constant Par.Option_Def := Sup.Def_Short_Option ('t', Delimiters => ";");
+      Undelim   : constant Par.Option_Def := Sup.Def_Long_Option ("tag");
    begin
       Assert (Par.Delimiters (Full) = ",;", "015: Def_Option stores Delimiters");
       Assert (Par.Delimiters (Long_Only) = ",", "015: Def_Long_Option stores Delimiters");
@@ -627,10 +627,10 @@ package body Aclida_Option_Delimiter_Tests is
       Assert (Par.Delimiters (Undelim) = "", "015: Delimiters default to ''");
       Assert (not Par.Options_Equal (Long_Only, Undelim), "015: Options_Equal compares Delimiters (set / none)");
       Assert
-        (not Par.Options_Equal (Long_Only, Sup.Def_Long_Option (+"tag", Delimiters => +";")),
+        (not Par.Options_Equal (Long_Only, Sup.Def_Long_Option ("tag", Delimiters => ";")),
          "015: Options_Equal compares Delimiters (different sets)");
       Assert
-        (Par.Options_Equal (Long_Only, Sup.Def_Long_Option (+"tag", Delimiters => +",")),
+        (Par.Options_Equal (Long_Only, Sup.Def_Long_Option ("tag", Delimiters => ",")),
          "015: identical definitions are equal");
    end Test_Def_Delimiters;
 
@@ -645,7 +645,7 @@ package body Aclida_Option_Delimiter_Tests is
       Plain   : Par.Option_Vector (Par.Max_Options);
    begin
       Par.Option_Vectors.Append
-        (Bounded, Sup.Def_Long_Option (+"tag", Is_Variadic => True, Max_Values => 3, Delimiters => +","));
+        (Bounded, Sup.Def_Long_Option ("tag", Is_Variadic => True, Max_Values => 3, Delimiters => ","));
       Assert
         (Shape (Parse_With ("--tag a,b,c d", Bounded)) = "FA",
          "015-AC10: --tag a,b,c d (max 3): the first word reaches the maximum, 'd' is handed on; got "
@@ -663,19 +663,17 @@ package body Aclida_Option_Delimiter_Tests is
          First : constant AST.AST_Node := AST.Element (Tree.Nodes, AST.First_Index (Tree.Nodes));
       begin
          Assert (First.Kind = AST.Node_Option, "015: the first node is the option");
-         Assert
-           (Sup.Value_Text (First.Option_Data) = To_String_Type ("a,b"),
-            "015: the parser keeps the word 'a,b' unsplit");
+         Assert (Sup.Value_Text (First.Option_Data) = "a,b", "015: the parser keeps the word 'a,b' unsplit");
       end;
 
-      Par.Option_Vectors.Append (Open, Sup.Def_Long_Option (+"tag", Is_Variadic => True, Delimiters => +","));
-      Par.Option_Vectors.Append (Open, Sup.Def_Long_Option (+"out", Max_Values => 1));
+      Par.Option_Vectors.Append (Open, Sup.Def_Long_Option ("tag", Is_Variadic => True, Delimiters => ","));
+      Par.Option_Vectors.Append (Open, Sup.Def_Long_Option ("out", Max_Values => 1));
       Assert
         (Shape (Parse_With ("--tag a,b c --out x", Open)) = "FTF",
          "015-AC10: --tag a,b c --out x (unbounded): stops at the next option; got "
          & Shape (Parse_With ("--tag a,b c --out x", Open)));
 
-      Par.Option_Vectors.Append (Plain, Sup.Def_Long_Option (+"tag", Is_Variadic => True, Max_Values => 3));
+      Par.Option_Vectors.Append (Plain, Sup.Def_Long_Option ("tag", Is_Variadic => True, Max_Values => 3));
       Assert
         (Shape (Parse_With ("--tag a,b c d e", Plain)) = "FTTA",
          "024: without delimiters every word counts 1; got " & Shape (Parse_With ("--tag a,b c d e", Plain)));

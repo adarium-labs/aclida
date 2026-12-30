@@ -319,7 +319,8 @@ package body Aclida_Run_Core_Tests is
       Root_Calls := Root_Calls + 1;
       Seen_Unknown := Ctx.Unknown_Parameter_Count (Context);
       if Seen_Unknown >= 1 then
-         Seen_Name := Aclida_Parse_Support.Name_Text (Ctx.Get_Unknown_Parameter (Context, 1));
+         Seen_Name :=
+           String_Types.To_String_Type (Aclida_Parse_Support.Name_Text (Ctx.Get_Unknown_Parameter (Context, 1)));
          Seen_Long := Ctx.Get_Unknown_Parameter (Context, 1).Is_Long;
       end if;
    end Record_Unknown;

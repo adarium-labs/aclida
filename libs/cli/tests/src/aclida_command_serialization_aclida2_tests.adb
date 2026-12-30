@@ -1522,19 +1522,17 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
    begin
-      Cmd.Add_Option (Root_C, Sup.Def_Option (Short => 'q', Long => +"", Requires_Value => True));
-      Cmd.Add_Option (Root_C, Sup.Def_Option (Short => 'p', Long => +"", Requires_Value => True));
-      Cmd.Add_Option (Root_C, Par.With_Level (Sup.Def_Flag (Short => 'z', Long => +"zed"), 0, Inherited => False));
+      Cmd.Add_Option (Root_C, Sup.Def_Option (Short => 'q', Long => "", Requires_Value => True));
+      Cmd.Add_Option (Root_C, Sup.Def_Option (Short => 'p', Long => "", Requires_Value => True));
+      Cmd.Add_Option (Root_C, Par.With_Level (Sup.Def_Flag (Short => 'z', Long => "zed"), 0, Inherited => False));
       Cmd.Add_Option
         (Root_C,
          Par.With_Level
-           (Sup.Def_Option (Short => 'i', Long => +"inh-def", Requires_Value => True), 0, Inherited => True));
-      Cmd.Add_Option (Root_C, Sup.Def_Flag (Short => 'h', Long => +"help"));
+           (Sup.Def_Option (Short => 'i', Long => "inh-def", Requires_Value => True), 0, Inherited => True));
+      Cmd.Add_Option (Root_C, Sup.Def_Flag (Short => 'h', Long => "help"));
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
-      Cmd.Add_Option (Child_C, Sup.Def_Flag (Short => 'h', Long => +"help"));
-      Cmd.Add_Option
-        (Child_C,
-         Sup.Def_Flag (Short => 'k', Long => To_String_Type ("keep"), Description => To_String_Type ("Keep it")));
+      Cmd.Add_Option (Child_C, Sup.Def_Flag (Short => 'h', Long => "help"));
+      Cmd.Add_Option (Child_C, Sup.Def_Flag (Short => 'k', Long => "keep", Description => "Keep it"));
       Cmd.Add_Subcommand (Reg, Root_Id, Child_C, Child_Id);
       --  The root default policy: registry-only definitions carry it as their
       --  effective policy (llr_21.17).
@@ -1731,11 +1729,11 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
    begin
-      Cmd.Add_Option (Root_C, Sup.Def_Option (Short => 'v', Long => +"verbose", Requires_Value => True));
-      Cmd.Add_Option (Root_C, Sup.Def_Option (Short => 'x', Long => +"xray", Requires_Value => True));
+      Cmd.Add_Option (Root_C, Sup.Def_Option (Short => 'v', Long => "verbose", Requires_Value => True));
+      Cmd.Add_Option (Root_C, Sup.Def_Option (Short => 'x', Long => "xray", Requires_Value => True));
       Cmd.Add_Option
-        (Root_C, Sup.Def_Option (Short => Wide_Wide_Character'Val (0), Long => +"longonly", Requires_Value => True));
-      Cmd.Add_Option (Root_C, Sup.Def_Flag (Short => 'z', Long => +"zed"));
+        (Root_C, Sup.Def_Option (Short => Wide_Wide_Character'Val (0), Long => "longonly", Requires_Value => True));
+      Cmd.Add_Option (Root_C, Sup.Def_Flag (Short => 'z', Long => "zed"));
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
       declare

@@ -83,12 +83,12 @@ package body Aclida_POSIX_Compliance_Tests is
          & String'(" but got ")
          & Tok.Token_Kind'Image (T.Kind));
       Assert
-        (As_UTF_8 (Aclida_Parse_Support.Value_Text (T)) = Expected_Value,
+        (Aclida_Parse_Support.Value_Text (T) = Expected_Value,
          Message
          & String'(": Expected value '")
          & Expected_Value
          & String'("' but got '")
-         & As_UTF_8 (Aclida_Parse_Support.Value_Text (T))
+         & Aclida_Parse_Support.Value_Text (T)
          & String'("'"));
    end Assert_Token;
 
@@ -167,9 +167,9 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("-abc");
    begin
       Assert (Result.Tree.Flag_Count = 3, "Should have 3 bundled flags");
-      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("a")), "Should have flag 'a'");
-      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("b")), "Should have flag 'b'");
-      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("c")), "Should have flag 'c'");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, "a"), "Should have flag 'a'");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, "b"), "Should have flag 'b'");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, "c"), "Should have flag 'c'");
    end Test_Bundled_Flags;
 
    procedure Test_Bundled_With_Attached_Value (T : in out POSIX_Test) is
@@ -223,7 +223,7 @@ package body Aclida_POSIX_Compliance_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=a");
    begin
-      Assert (Aclida_Parse_Support.Option_Present (Result.Tree, To_String_Type ("foo")), "Should have option 'foo'");
+      Assert (Aclida_Parse_Support.Option_Present (Result.Tree, "foo"), "Should have option 'foo'");
       Assert
         (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("a"),
          "Value should be 'a'");
@@ -244,7 +244,7 @@ package body Aclida_POSIX_Compliance_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=-2.5");
    begin
-      Assert (Aclida_Parse_Support.Option_Present (Result.Tree, To_String_Type ("foo")), "Should have option 'foo'");
+      Assert (Aclida_Parse_Support.Option_Present (Result.Tree, "foo"), "Should have option 'foo'");
       Assert
         (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("-2.5"),
          "Value should be '-2.5'");
@@ -255,7 +255,7 @@ package body Aclida_POSIX_Compliance_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=");
    begin
-      Assert (Aclida_Parse_Support.Option_Present (Result.Tree, To_String_Type ("foo")), "Should have option 'foo'");
+      Assert (Aclida_Parse_Support.Option_Present (Result.Tree, "foo"), "Should have option 'foo'");
       Assert
         (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("foo")) = Empty_String,
          "Value should be empty string");
@@ -367,12 +367,8 @@ package body Aclida_POSIX_Compliance_Tests is
    begin
       --  Everything after -- should be positional
       Assert (Result.Tree.Argument_Count = 2, "Should have 2 positional args after --");
-      Assert
-        (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("-a"),
-         "First positional should be '-a'");
-      Assert
-        (Aclida_Parse_Support.Argument_Text (Result.Tree, 2) = To_String_Type ("-b"),
-         "Second positional should be '-b'");
+      Assert (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = "-a", "First positional should be '-a'");
+      Assert (Aclida_Parse_Support.Argument_Text (Result.Tree, 2) = "-b", "Second positional should be '-b'");
    end Test_Double_Dash_Forces_Positional;
 
    procedure Test_Double_Dash_Mid_Command (T : in out POSIX_Test) is
@@ -381,9 +377,9 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("-x -- -y");
    begin
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag before --");
-      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("x")), "Should have flag 'x'");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, "x"), "Should have flag 'x'");
       Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional after --");
-      Assert (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("-y"), "Positional should be '-y'");
+      Assert (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = "-y", "Positional should be '-y'");
    end Test_Double_Dash_Mid_Command;
 
    procedure Test_Double_Dash_Alone (T : in out POSIX_Test) is
@@ -400,11 +396,9 @@ package body Aclida_POSIX_Compliance_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo -- --bar");
    begin
-      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("foo")), "Should have flag 'foo'");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, "foo"), "Should have flag 'foo'");
       Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional");
-      Assert
-        (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("--bar"),
-         "Positional should be '--bar'");
+      Assert (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = "--bar", "Positional should be '--bar'");
    end Test_Double_Dash_With_Long_Options;
 
    ---------------------------------------------------------------------------
@@ -552,9 +546,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --  After --, arguments starting with dash are positional
       Result : constant Par.Parse_Result := Parse_OK ("-- -not-option");
    begin
-      Assert
-        (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = To_String_Type ("-not-option"),
-         "Should be positional argument");
+      Assert (Aclida_Parse_Support.Argument_Text (Result.Tree, 1) = "-not-option", "Should be positional argument");
    end Test_Dash_Prefixed_Argument;
 
    procedure Test_Single_Dash_Stdio (T : in out POSIX_Test) is
@@ -580,7 +572,7 @@ package body Aclida_POSIX_Compliance_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--emoji=test123");
    begin
-      Assert (Aclida_Parse_Support.Option_Present (Result.Tree, To_String_Type ("emoji")), "Should have emoji option");
+      Assert (Aclida_Parse_Support.Option_Present (Result.Tree, "emoji"), "Should have emoji option");
    end Test_Unicode_In_Values;
 
    ---------------------------------------------------------------------------
@@ -592,8 +584,8 @@ package body Aclida_POSIX_Compliance_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--verbose -o=file.txt subcommand --help");
    begin
-      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, To_String_Type ("verbose")), "Should have verbose");
-      Assert (Aclida_Parse_Support.Option_Present (Result.Tree, To_String_Type ("o")), "Should have -o option");
+      Assert (Aclida_Parse_Support.Flag_Present (Result.Tree, "verbose"), "Should have verbose");
+      Assert (Aclida_Parse_Support.Option_Present (Result.Tree, "o"), "Should have -o option");
    end Test_Git_Style_Command;
 
    procedure Test_Find_Style_Command (T : in out POSIX_Test) is

@@ -666,7 +666,7 @@ package body Aclida_I18n_Failure_Tests is
              (Sites.Tr_Template
                 (Msgid   => "text {0}",
                  Ctxt    => "error",
-                 Params  => [1 => Sites.To_Param (Aclida_Parse_Support.To_UTF (To_String_Type (Param)))],
+                 Params  => [1 => Sites.To_Param (Aclida_Parse_Support.To_UTF (Param))],
                  Default => "default"));
          Assert (To_Latin_1 (Result) = "text {0}", "the translator answered");
          Assert
@@ -703,7 +703,7 @@ package body Aclida_I18n_Failure_Tests is
              (Sites.Tr_Template
                 (Msgid   => "text {0}",
                  Ctxt    => "error",
-                 Params  => [1 => Sites.To_Param (Aclida_Parse_Support.To_UTF (To_String_Type (Param)))],
+                 Params  => [1 => Sites.To_Param (Aclida_Parse_Support.To_UTF (Param))],
                  Default => "default"));
          Assert (To_Latin_1 (Result) = "text {0}", "the translator answered");
          Assert
@@ -777,7 +777,7 @@ package body Aclida_I18n_Failure_Tests is
            String'(1 .. Kept - 3 => 'z') & "s3cr3t" & String'(1 .. 40 => 'y');
          Cut_Text : constant String_Type := To_String_Type (Aclida.CLI.Context.Bounded_Failure_Text (Octets));
          Opaque   : constant String_Type :=
-           String_Types.To_String_Type (Sites.Opaque (Aclida_Parse_Support.To_UTF (Cut_Text)));
+           String_Types.To_String_Type (Sites.Opaque (Aclida_Parse_Support.To_UTF (String_Types.To_UTF_8 (Cut_Text))));
          Latin    : constant String := To_Latin_1 (Opaque);
       begin
          Assert (Length (Cut_Text) = Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH, "the text was cut at its bound");
@@ -839,7 +839,9 @@ package body Aclida_I18n_Failure_Tests is
            String'(1 .. Kept - 3 => 'q') & "xyzzy" & String'(1 .. 40 => 'q');
          Cut_Text : constant String_Type := To_String_Type (Aclida.CLI.Context.Bounded_Failure_Text (Octets));
          Latin    : constant String :=
-           To_Latin_1 (String_Types.To_String_Type (Sites.Opaque (Aclida_Parse_Support.To_UTF (Cut_Text))));
+           To_Latin_1
+             (String_Types.To_String_Type
+                (Sites.Opaque (Aclida_Parse_Support.To_UTF (String_Types.To_UTF_8 (Cut_Text)))));
       begin
          Assert
            (Latin (Latin'Last - Aclida.CLI.Context.TRUNCATION_MARKER'Length - Marker'Length + 1 .. Latin'Last)
@@ -865,7 +867,7 @@ package body Aclida_I18n_Failure_Tests is
              (Sites.Tr_Template
                 (Msgid   => "text {0}",
                  Ctxt    => "error",
-                 Params  => [1 => Sites.To_Param (Aclida_Parse_Support.To_UTF (To_String_Type (Param)))],
+                 Params  => [1 => Sites.To_Param (Aclida_Parse_Support.To_UTF (Param))],
                  Default => "default"));
          Assert
            ((To_Latin_1 (Seen_Params) = Marker & "|") = Masked,
@@ -873,8 +875,7 @@ package body Aclida_I18n_Failure_Tests is
       end Check_Param;
 
       function Opaque (Text : String) return String
-      is (To_Latin_1
-            (String_Types.To_String_Type (Sites.Opaque (Aclida_Parse_Support.To_UTF (To_String_Type (Text))))));
+      is (To_Latin_1 (String_Types.To_String_Type (Sites.Opaque (Aclida_Parse_Support.To_UTF (Text)))));
    begin
       Arm (Recording'Access);
       Seam.Add_Sensitive_Value (Empty_String);
@@ -940,7 +941,7 @@ package body Aclida_I18n_Failure_Tests is
           (Sites.Tr_Template
              (Msgid   => "text {0}",
               Ctxt    => "error",
-              Params  => [1 => Sites.To_Param (Aclida_Parse_Support.To_UTF (Param))],
+              Params  => [1 => Sites.To_Param (Aclida_Parse_Support.To_UTF (String_Types.To_UTF_8 (Param)))],
               Default => "default"));
       Assert (To_Latin_1 (Result) = "text {0}", Label & ": the translator answered");
       Assert
@@ -989,10 +990,13 @@ package body Aclida_I18n_Failure_Tests is
       Seam.Add_Sensitive_Value (To_String_Type (String'(1 .. Kept + 1 => 'q')));
       Assert (Length (Cut_Text) = Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH, "the text was cut at its bound");
       Assert
-        (To_Latin_1 (String_Types.To_String_Type (Sites.Opaque (Aclida_Parse_Support.To_UTF (Cut_Text))))
+        (To_Latin_1
+           (String_Types.To_String_Type (Sites.Opaque (Aclida_Parse_Support.To_UTF (String_Types.To_UTF_8 (Cut_Text)))))
          = Marker & Aclida.CLI.Context.TRUNCATION_MARKER,
          "the kept part is masked, the marker is intact: "
-         & To_Latin_1 (String_Types.To_String_Type (Sites.Opaque (Aclida_Parse_Support.To_UTF (Cut_Text)))));
+         & To_Latin_1
+             (String_Types.To_String_Type
+                (Sites.Opaque (Aclida_Parse_Support.To_UTF (String_Types.To_UTF_8 (Cut_Text))))));
    end Test_Secret_Longer_Than_Kept_Text;
 
    --  The lower case of the scan keeps the length of the text, so a position in the lower-cased

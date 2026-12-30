@@ -4467,7 +4467,7 @@ package body Aclida_Captured_Run_Tests is
                 (Msgid   => "value {0}",
                  Ctxt    => "error",
                  Params  => [1 => Aclida.CLI.I18n.Call_Sites.To_Param ("<redacted>")],
-                 Default => Aclida_Parse_Support.To_UTF (Default)));
+                 Default => Aclida_Parse_Support.To_UTF (String_Types.To_UTF_8 (Default))));
          Assert (Shown = Default, "the default stands for the failing call");
          Assert (Observed_Redacted_Calls = 1, "the failure is observed once, calls:" & Observed_Redacted_Calls'Image);
          Assert

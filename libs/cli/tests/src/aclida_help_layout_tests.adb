@@ -15,7 +15,6 @@
 
 with Ada.Strings.Unbounded;
 with Aclida.Style;
-with String_Types;
 with Aclida_Registry_Test_Support;
 with Ada.Strings;
 with Ada.Strings.Fixed;
@@ -836,12 +835,7 @@ package body Aclida_Help_Layout_Tests is
       pragma Unreferenced (T);
       Root_C : Cmd.Command := Cmd.Make_Root_Command ("irapp", "IR fixture");
    begin
-      Cmd.Add_Option
-        (Root_C,
-         Aclida_Parse_Support.Def_Flag
-           ('h',
-            String_Types.To_String_Type ("help"),
-            String_Types.To_String_Type ("Display this help message and exit")));
+      Cmd.Add_Option (Root_C, Aclida_Parse_Support.Def_Flag ('h', "help", "Display this help message and exit"));
       declare
          Json : constant String := Dump (Root_C);
       begin

@@ -841,9 +841,8 @@ package body Aclida_Occurrence_Policy_Tests is
    procedure Build_Completion_Registry (Registry : in out Cmd.Command_Registry; Root_Id : out Cmd.Command_Id) is
       Root_Command : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Completion fixture");
    begin
-      Cmd.Add_Option
-        (Root_Command, Sup.Def_Option ('n', +"name", True, +"A name", Is_Variadic => True, Max_Values => 3));
-      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('q', +"quiet", +"Quiet"));
+      Cmd.Add_Option (Root_Command, Sup.Def_Option ('n', "name", True, "A name", Is_Variadic => True, Max_Values => 3));
+      Cmd.Add_Option (Root_Command, Sup.Def_Flag ('q', "quiet", "Quiet"));
       Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
    end Build_Completion_Registry;
 

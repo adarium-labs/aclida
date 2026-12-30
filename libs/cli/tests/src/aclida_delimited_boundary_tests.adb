@@ -241,7 +241,7 @@ package body Aclida_Delimited_Boundary_Tests is
          end loop;
       end if;
       Assert (False, "the parse tree has no option node #" & Nth'Image);
-      return Aclida_Parse_Support.Make_Opt (To_String_Type ("none"), To_String_Type ("none"));
+      return Aclida_Parse_Support.Make_Opt ("none", "none");
    end Nth_Option;
 
    --  One variadic option --include with Max_Values = Include_Max and comma
@@ -260,7 +260,7 @@ package body Aclida_Delimited_Boundary_Tests is
       Par.Option_Vectors.Append
         (Options,
          Aclida_Parse_Support.Def_Long_Option
-           (To_String_Type ("include"), Is_Variadic => True, Max_Values => Include_Max, Delimiters => Comma));
+           ("include", Is_Variadic => True, Max_Values => Include_Max, Delimiters => String_Types.To_UTF_8 (Comma)));
       SV.Append_String (Args, Aclida.UTF_8.Substitution.To_Well_Formed (("--include")));
       for Size of Sizes loop
          SV.Append_String (Args, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Unit_Fields (Size))));

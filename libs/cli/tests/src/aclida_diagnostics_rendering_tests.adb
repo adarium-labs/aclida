@@ -42,7 +42,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
    function "+" (S : String) return String_Type renames To_String_Type;
 
    function Text (S : String) return Diag.Translated_Text
-   is (Calls.App_Text (Aclida_Parse_Support.To_UTF (+S)));
+   is (Calls.App_Text (Aclida_Parse_Support.To_UTF (S)));
 
    function Argv (Words : String) return Diag.String_List is
       Result : Diag.String_List;

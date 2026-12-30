@@ -1290,8 +1290,7 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       Assert (Lex.Is_Success (Lex_Result), "The lexer shall succeed for '--out'");
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('o', To_String_Type ("out"), True, To_String_Type ("Output file")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', "out", True, "Output file"));
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
       Assert
@@ -1313,8 +1312,7 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       Assert (Lex.Is_Success (Lex_Result), "The lexer shall succeed for '--bogus'");
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose output")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', "verbose", "Enable verbose output"));
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "An unregistered option shall fail to parse");
       Assert
@@ -1340,8 +1338,7 @@ package body Aclida_I18n_Tests is
       I18n.Activate (Substituting_Translate'Access, "fr");
       Reset_Recording;
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('o', To_String_Type ("out"), True, To_String_Type ("Output file")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', "out", True, "Output file"));
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
 
       Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
@@ -1388,8 +1385,7 @@ package body Aclida_I18n_Tests is
       I18n.Activate (Substituting_Translate'Access, "fr");
       Reset_Recording;
 
-      Par.Option_Vectors.Append
-        (Options, Sup.Def_Option ('o', To_String_Type ("out"), True, To_String_Type ("Output file")));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', "out", True, "Output file"));
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "An unregistered option shall fail to parse");
       Assert (Callback_Call_Count = 0, "The parser shall never consult the translation seam");

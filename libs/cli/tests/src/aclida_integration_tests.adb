@@ -234,27 +234,24 @@ package body Aclida_Integration_Tests is
       Config_Set    : Cmd.Command := Cmd.Make_Command ("set", "Set a config value");
    begin
       --  Add options to root
-      Cmd.Add_Option
-        (Root_Cmd, Sup.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose output")));
-      Cmd.Add_Option (Root_Cmd, Sup.Def_Flag ('h', To_String_Type ("help"), To_String_Type ("Show help")));
-      Cmd.Add_Option
-        (Root_Cmd, Sup.Def_Option ('c', To_String_Type ("config"), True, To_String_Type ("Config file path")));
+      Cmd.Add_Option (Root_Cmd, Sup.Def_Flag ('v', "verbose", "Enable verbose output"));
+      Cmd.Add_Option (Root_Cmd, Sup.Def_Flag ('h', "help", "Show help"));
+      Cmd.Add_Option (Root_Cmd, Sup.Def_Option ('c', "config", True, "Config file path"));
 
       --  Add alias to root
       Cmd.Add_Alias (Root_Cmd, "app");
 
       --  Add options to serve
-      Cmd.Add_Option (Serve, Sup.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
-      Cmd.Add_Option (Serve, Sup.Def_Flag ('d', To_String_Type ("daemon"), To_String_Type ("Run as daemon")));
-      Cmd.Add_Option (Serve, Sup.Def_Option ('o', To_String_Type ("output"), True, To_String_Type ("Output file")));
+      Cmd.Add_Option (Serve, Sup.Def_Option ('p', "port", True, "Port number"));
+      Cmd.Add_Option (Serve, Sup.Def_Flag ('d', "daemon", "Run as daemon"));
+      Cmd.Add_Option (Serve, Sup.Def_Option ('o', "output", True, "Output file"));
 
       --  Add alias to serve
       Cmd.Add_Alias (Serve, "s");
 
       --  Add options to config set
-      Cmd.Add_Option (Config_Set, Sup.Def_Option ('k', To_String_Type ("key"), True, To_String_Type ("Config key")));
-      Cmd.Add_Option
-        (Config_Set, Sup.Def_Option ('V', To_String_Type ("value"), True, To_String_Type ("Config value")));
+      Cmd.Add_Option (Config_Set, Sup.Def_Option ('k', "key", True, "Config key"));
+      Cmd.Add_Option (Config_Set, Sup.Def_Option ('V', "value", True, "Config value"));
 
       --  Build registry with hierarchy
       Cmd.Initialize_Root (Registry, Root_Cmd, Root_Id);
@@ -1342,8 +1339,7 @@ package body Aclida_Integration_Tests is
       --  not inspected
       pragma Unreferenced (T);
       Long_Str  : constant String (1 .. 500) := [others => 'x'];
-      Parse_Res : constant Par.Parse_Result :=
-        Par_Seam.Parse_String (Sup.To_UTF (To_String_Type (String'("--value ") & Long_Str)));
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (Sup.To_UTF (String'("--value ") & Long_Str));
    begin
       Assert (Par.Is_Success (Parse_Res), "Long argument should parse");
    end Test_Very_Long_Argument;
@@ -1462,8 +1458,8 @@ package body Aclida_Integration_Tests is
       Assert (Par.Is_Success (Result), "a triple-dash word must parse as a positional, not an error");
       Assert (Result.Tree.Argument_Count = 1, "the positional must be preserved in the parse tree");
       Assert
-        (Sup.Argument_Text (Result.Tree, 1) = To_String_Type ("---invalid"),
-         "the positional value must be the original word, got: " & As_UTF_8 (Sup.Argument_Text (Result.Tree, 1)));
+        (Sup.Argument_Text (Result.Tree, 1) = "---invalid",
+         "the positional value must be the original word, got: " & Sup.Argument_Text (Result.Tree, 1));
    end Test_Parser_Error_Recovery;
 
    procedure Test_Context_All_Accessors (T : in out AUnit.Test_Cases.Test_Case'Class) is
