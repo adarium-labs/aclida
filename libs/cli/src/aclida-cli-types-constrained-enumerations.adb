@@ -28,15 +28,13 @@ is
 
    package Storage renames Aclida.UTF_8_Storage;
 
-   Default_Alias_Capacity : constant := 64;
-
    function "<" (Left, Right : Storage.Stored_String) return Boolean
    is (Storage.Value (Left) < Storage.Value (Right));
 
    package Alias_Maps is new
      SPARK.Containers.Formal.Ordered_Maps (Key_Type => Storage.Stored_String, Element_Type => T);
 
-   Alias_Map : Alias_Maps.Map (Default_Alias_Capacity);
+   Alias_Map : Alias_Maps.Map (Max_Aliases);
 
    type Value_Representation_Array is array (T) of Storage.Stored_String;
 
@@ -1483,17 +1481,22 @@ is
    procedure Add_Alias_For (Entity : Aclida.CLI.Arguments.Argument_Access; Value : T; Alias : Aclida.UTF_8.UTF_8_String)
    is
       pragma Unreferenced (Entity);
-      Key : constant Aclida.UTF_8.UTF_8_String := Aclida.UTF_8.Case_Mapping.Simple_Lower (Alias);
    begin
-      if Alias_Maps.Contains (Alias_Map, Storage.To_Stored (Key)) then
-         if Alias_Maps.Element (Alias_Map, Storage.To_Stored (Key)) /= Value then
-            raise Ada.Assertions.Assertion_Error
-              with ("Alias '" & Alias & "' already registered for a different value");
-         end if;
-      else
-         Alias_Maps.Include (Alias_Map, Storage.To_Stored (Key), Value);
-      end if;
+      Alias_Maps.Include (Alias_Map, Storage.To_Stored (Aclida.UTF_8.Case_Mapping.Simple_Lower (Alias)), Value);
    end Add_Alias_For;
+
+   function Alias_Count return Natural
+   is (Natural (Alias_Maps.Length (Alias_Map)));
+
+   function Alias_Count (Alias : Aclida.UTF_8.UTF_8_String) return Natural
+   is (if Alias_Maps.Contains (Alias_Map, Storage.To_Stored (Aclida.UTF_8.Case_Mapping.Simple_Lower (Alias)))
+       then 1
+       else 0);
+
+   function Is_Alias_Compatible (Alias : Aclida.UTF_8.UTF_8_String; Value : T) return Boolean
+   is (Alias_Count (Alias) = 1
+       and then Alias_Maps.Element (Alias_Map, Storage.To_Stored (Aclida.UTF_8.Case_Mapping.Simple_Lower (Alias)))
+                = Value);
 
    ---------------------------------------------------------------------------
    --  Enumeration_Environment_Variable Creation  @relation(FUNC-ENV-002)

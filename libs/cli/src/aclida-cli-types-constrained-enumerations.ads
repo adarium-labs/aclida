@@ -855,16 +855,41 @@ package Aclida.CLI.Types.Constrained.Enumerations with SPARK_Mode => On is
    --  no-op.  An alias that would bind to a DIFFERENT value than an existing
    --  registration violates the precondition and must not be called.
    --
+   --  Capacity (A-U5e-26): the table holds at most Max_Aliases aliases.  The
+   --  precondition accepts a compatible redeclaration, or a new alias while the
+   --  table has room; the postcondition adds one alias for a new key and leaves
+   --  the count unchanged for a redeclaration.  Keys are compared under simple
+   --  lowercase folding, as in Find_Registered_Alias.
+   --
    --  Alias storage is per-package-instantiation and shared across all entity
    --  types (Enum_Argument, Enum_Option, Enumeration_Environment_Variable)
-   --  created from the same instantiation.  Entity is used for type validation.
+   --  created from the same instantiation.  Entity is not used.
    --
-   --  @param Entity Capturable Argument_Access handle (must belong to this instantiation)
+   --  @param Entity Capturable Argument_Access handle (ignored)
    --  @param Value  The enumeration value to alias
    --  @param Alias  The alternative string representation (non-empty)
    --  @relation(FUNC-CE-001)
+
+   --  Capacity of the alias table of this instantiation.
+   Max_Aliases : constant := 64;
+
+   --  Number of aliases registered on this instantiation.
+   function Alias_Count return Natural;
+
+   --  1 when Alias (under simple lowercase folding) is registered on this
+   --  instantiation, else 0.
+   function Alias_Count (Alias : Aclida.UTF_8.UTF_8_String) return Natural;
+
+   --  True when Alias is registered and bound to Value.
+   function Is_Alias_Compatible (Alias : Aclida.UTF_8.UTF_8_String; Value : T) return Boolean;
+
    procedure Add_Alias_For (Entity : Aclida.CLI.Arguments.Argument_Access; Value : T; Alias : Aclida.UTF_8.UTF_8_String)
-   with Pre => Alias'Length > 0;
+   with
+     Pre  =>
+       Alias'Length > 0
+       and then (Is_Alias_Compatible (Alias, Value)
+                 or else (Alias_Count (Alias) = 0 and then Alias_Count < Max_Aliases)),
+     Post => Alias_Count = Alias_Count'Old + (1 - Alias_Count (Alias)'Old) and then Is_Alias_Compatible (Alias, Value);
 
    ---------------------------------------------------------------------------
    --  Enumeration Information
