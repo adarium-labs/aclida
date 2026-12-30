@@ -1194,3 +1194,4 @@ Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
   `git diff 98520978 4fe0b0f5` VIDE ; tree 98520978 = d885568ddaf162370f2a4b5aaa47deb867c8ee9c = tree 4fe0b0f5 ; nouveaux
   sujets : 53a698ed chore(spark): revert "…", 5fa19af5 chore(hooks): revert "…", 35b21d0c fix(argument-arena): revert "…" ;
   242 commits, 0 sujet non conforme, 0 sans Signed-off-by ; auteur/committer inchangés. refs/original supprimée.
+- Re-run après reword 3041f06a979d434eb2a84b72abfd6410 sur 4e5a6678 (runner 0a4f6524 archivé) : pre-review 0, dco 0, reqs 0, test 0 — .rc + head VÉRIFIÉS par moi. LOT U5e PRÊT À MERGER.

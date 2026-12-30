@@ -337,7 +337,15 @@ Run `f322e3f376574c14b3936ff2c0338681` (preset `closing`, tête `4a779dd2`, .rc 
 
 ### 6.4 Re-run court (tête finale)
 
-_À compléter : run id, étapes (test, prove + prove-diff-*, reqs, pot, dco, pre-review avec waiver, ci-local-fast), RC, SHA testé ; diff testé → tête hors workflow/ vide._
+`libs/*/src` identique depuis `4a779dd2` (closing) : pas de nouvelle preuve ; verdict de preuve = closing (cli 65 = nouvelle baseline).
+
+| Run | Tête | Étapes → RC |
+|---|---|---|
+| `9c938914787247269ae1f41d68c36717` | `98520978` | test 0 (8 suites, 0 erreur ; docgen corrigé), prove-diff ×7 0 (cli lu sur la capture `flow` : pas un verdict de preuve), reqs 0, pot 0, dco 0, **pre-review 2** (COMMITS non waivable, MASKING waivé PASS) |
+| `1920af5f8d4e4bb6939908ab1b7fc53d` | `98520978` | ci-local-fast 0 |
+| `3041f06a979d434eb2a84b72abfd6410` | `4e5a6678` | pre-review 0 (COMMITS PASS 244 commits ; MASKING waivé A-U5e-31/32 ; TREE, SPARK-MODE, TESTS, TRACE, FORMAT PASS), dco 0, reqs 0, test 0 (8 suites, 0 erreur) |
+
+**Réécriture des sujets (A-U5e-32)** : sauvegarde locale `backup/u5e-pre-reword` = `98520978` ; `git filter-branch --msg-filter` sur la 1re ligne des 3 sujets exacts (`e2b5666c~1..HEAD`, 214 commits, 0 merge) → tête réécrite `4fe0b0f56818aa909ee7f14a7a24a220edde302c` ; `git diff 98520978 4fe0b0f5` vide ; tree `d885568ddaf162370f2a4b5aaa47deb867c8ee9c` des deux côtés ; nouveaux sujets `53a698ed chore(spark): revert "…"`, `5fa19af5 chore(hooks): revert "…"`, `35b21d0c fix(argument-arena): revert "…"` ; push `--force-with-lease` vers le bare VPS seulement. Puis commits `workflow/` uniquement (`27c6dff2`, `4e5a6678`, et ce rapport) : `git diff --stat 4fe0b0f5..<tête finale> -- . ':!workflow'` vide.
 
 ## 7. Baselines (accord humain A-U5e-30, appliqué)
 

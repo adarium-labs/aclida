@@ -41,7 +41,7 @@ postérieurs à b765983d (L, E2, DL, 7fa55708, .pot) sont couverts par le closin
 | 7fa55708 | Pre nommées des adders de faits du man avant le budget (L) | — | SHIPS (Opus b4db2a05 + Astra) ; VPS : closing |
 | K | KI-052 : SPARK_Mode des fichiers touchés (numeric_conversions .ads/.adb : FIXED, b6fbe79f ; Hooks, Concrete_Effects, Validation, Env_Diagnostics non posés → Track 3) | — | oracle-passed (ratchet −2 : accord humain en attente, commit dédié après le closing) |
 | T | Tests libs/cli vs U7 : A-U5e-1 → lot U5f, HORS U5e ; migration-plan.md mis à jour (24b35698, 1a64196d) | — | oracle-passed (docs seulement) |
-| Z | Rebase sur l'outillage mergé (FAIT, main b8fae578) ; gate `closing` complet + ci-local-fast au VPS ; rapport `report.md` ; accords baselines | — | in-progress (closing en cours ; report.md § 6.3 à compléter) |
+| Z | (oracle-passed : closing f322e3f3 sur 4a779dd2 + re-runs 9c938914, 1920af5f, 3041f06a ; prêt à merger) Rebase sur l'outillage mergé (FAIT, main b8fae578) ; gate `closing` complet + ci-local-fast au VPS ; rapport `report.md` ; accords baselines | — | in-progress (closing en cours ; report.md § 6.3 à compléter) |
 
 Ordre : C → E1 → E2 → E3 → E4 → E5 → E6 → R1 … R7 → BS → R-CAP → C2 → BI → D1 → D2 → E1 (capacité) → AS → G →
 réparation de preuve → L → E2 (alias) + DL → Z.
