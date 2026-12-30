@@ -14,7 +14,7 @@
 --
 --  Typed string positional args (Constrained.Strings.Create_Argument):
 --    String_Opts.Has_Value (Handle)  -> Boolean
---    String_Opts.Get_Value (Handle)  -> String_Type
+--    String_Opts.Get_Value (Handle)  -> UTF_8_String
 --
 --  Typed positional args (Create_Argument):
 --    Pkg.Has_Value (Handle)   -> Boolean
@@ -143,10 +143,10 @@ package body Positional_Args_Demo_Handler is
    --
    --  API demonstrated:
    --    Strings.Has_Value (Handle)       -> Boolean
-   --    Strings.Get_Value (Handle)       -> String_Type  (first/only value)
+   --    Strings.Get_Value (Handle)       -> UTF_8_String  (first/only value)
    --    Strings.Value_Count (Handle)     -> Natural      (number of values)
    --    Strings.Get_Values (Handle)      -> Value_Vector (all values)
-   --    Strings.Get_Value_At (Handle, N)   -> String_Type  (Nth value)
+   --    Strings.Get_Value_At (Handle, N)   -> UTF_8_String  (Nth value)
    -------------------------------------------------------------------------
 
    procedure Handle_Archive (Context : in out Ctx.Execution_Context) is

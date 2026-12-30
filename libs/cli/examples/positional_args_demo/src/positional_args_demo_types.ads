@@ -10,7 +10,7 @@
 --  argument kinds:
 --
 --    1. Typed String (Create_Argument from Constrained.Strings) — value stored
---       as String_Type with the typed string API.
+--       as UTF_8_String with the typed string API.
 --
 --    2. Typed Enum (Create_Argument from Constrained.Enumerations) — the
 --       framework converts the token to the enum type automatically and
