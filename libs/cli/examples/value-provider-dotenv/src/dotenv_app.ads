@@ -22,7 +22,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Value_Providers;
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 
 with Dotenv_Provider;
 
@@ -57,18 +57,17 @@ package Dotenv_App is
    --  Mirrors the bundled sample.env so the example is self-contained.
    ---------------------------------------------------------------------------
 
-   Sample_Env : constant String_Type :=
-     To_String_Type
-       ("# Aclida dotenv value-provider sample"
-        & ASCII.LF
-        & "HOST=localhost"
-        & ASCII.LF
-        & "PORT=8080"
-        & ASCII.LF
-        & "# the password below is flagged Sensitive by the provider"
-        & ASCII.LF
-        & "DB_PASS=hunter2"
-        & ASCII.LF);
+   Sample_Env : constant Aclida.UTF_8.UTF_8_String :=
+     ("# Aclida dotenv value-provider sample"
+      & ASCII.LF
+      & "HOST=localhost"
+      & ASCII.LF
+      & "PORT=8080"
+      & ASCII.LF
+      & "# the password below is flagged Sensitive by the provider"
+      & ASCII.LF
+      & "DB_PASS=hunter2"
+      & ASCII.LF);
 
    --  Library-level aliased provider; the framework keeps a non-owning
    --  reference to it via Provider_Ref below.

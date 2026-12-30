@@ -29,7 +29,6 @@
 
 with Aclida.UTF_8;
 with Aclida.CLI.Value_Providers;
-with String_Types; use String_Types;
 
 package Dotenv_Provider is
 
@@ -37,7 +36,7 @@ package Dotenv_Provider is
 
    --  A concrete value provider over an in-memory `.env` document.
    --
-   --  The whole document is held as a single String_Type (Content); a real
+   --  The whole document is held as a single UTF_8_String (Content); a real
    --  provider would instead wrap a file handle or a parsed map.  Because
    --  Value_Provider is limited, the instance is created in place (see the
    --  Make function below) and registered by reference.
@@ -45,7 +44,7 @@ package Dotenv_Provider is
 
    --  Construct a provider over the given `.env` document text.
    --  @param Content The raw .env file contents (newline-separated lines).
-   function Make (Content : String_Type) return Dotenv_Provider;
+   function Make (Content : Aclida.UTF_8.UTF_8_String) return Dotenv_Provider;
 
    --  Diagnostic name surfaced by the framework in provider-sourced errors.
    overriding
@@ -67,8 +66,12 @@ package Dotenv_Provider is
 
 private
 
+   --  A record component cannot be an unconstrained UTF_8_String, so the
+   --  document is held through an access to a heap copy made by Make.
+   type Content_Access is access constant Aclida.UTF_8.UTF_8_String;
+
    type Dotenv_Provider is new VP.Value_Provider with record
-      Content : String_Type := Empty_String;
+      Content : Content_Access := null;
    end record;
 
 end Dotenv_Provider;

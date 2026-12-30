@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Characters.Handling;
 with Aclida.UTF_8.Substitution;
 with Aclida.Errors;
 
@@ -13,7 +14,7 @@ package body Dotenv_Provider is
    --  Map an argument long name to a .env KEY:  upper-case and '-' -> '_'.
    --  e.g.  "db-pass"  ->  "DB_PASS".
    function To_Key (Long_Name : Aclida.UTF_8.UTF_8_String) return String is
-      Upper : constant String := To_Latin_1 (To_Upper (To_String_Type (Long_Name)));
+      Upper : constant String := Ada.Characters.Handling.To_Upper (Long_Name);
       Buf   : String (Upper'Range);
    begin
       for I in Upper'Range loop
@@ -40,9 +41,9 @@ package body Dotenv_Provider is
    -- Make --
    ----------
 
-   function Make (Content : String_Type) return Dotenv_Provider is
+   function Make (Content : Aclida.UTF_8.UTF_8_String) return Dotenv_Provider is
    begin
-      return (VP.Value_Provider with Content => Content);
+      return (VP.Value_Provider with Content => new Aclida.UTF_8.UTF_8_String'(Content));
    end Make;
 
    ----------
@@ -65,7 +66,7 @@ package body Dotenv_Provider is
      (Self : Dotenv_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
    is
       Want : constant String := To_Key (Long_Name);
-      Doc  : constant String := To_Latin_1 (Self.Content);
+      Doc  : constant String := Self.Content.all;
 
       Line_Start : Integer := Doc'First;
 
