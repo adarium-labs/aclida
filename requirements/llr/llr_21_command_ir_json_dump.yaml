@@ -1340,9 +1340,9 @@ description:
     text: |-
       When Make_Dump_Input is given options whose hook feed holds more than Max_Dump_Hooks entries,
       and every other precondition of Make_Dump_Input holds (Root_Id a command of the registry, at
-      most Max_Registry_Args captured arguments each with a non-null handle, every owner a command of
-      the tree of Root_Id), the framework shall refuse the call by its precondition, which is then
-      False.
+      most Max_Registry_Args captured arguments each with a non-null handle, every owner accepted by
+      Is_Dump_Owner, that is No_Command or a command of the tree of Root_Id), the framework shall
+      refuse the call by its precondition, which is then False.
     parent_req:
       - hlr_8_cli_ir_dump.13
     verification: test
@@ -1353,7 +1353,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "A-U5e-21; U5e sub-lot L (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); rewritten by the U5e sub-lot L escalation (2026-12-30, R-CAP review): one obligation per clause, every other precondition stated, verified against the full Pre and Post."
+      decision: "A-U5e-21; U5e sub-lot L (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); rewritten by the U5e sub-lot L escalation (2026-12-30, R-CAP review): one obligation per clause, every other precondition stated, verified against the full Pre and Post; corrected by the U5e LLR r3 review (2026-12-30, lot B2, B2-03): the owners admitted are those of Is_Dump_Owner, No_Command included."
 
   32:
     text: |-
@@ -1496,8 +1496,8 @@ description:
   39:
     text: |-
       When a call of Set_Environment_Entities or of Set_Authors of a dump request that satisfies its
-      precondition completes, the framework shall replace the feed by the entries given: the count of
-      the feed equals their number, whatever it was before the call.
+      precondition completes, the framework shall make the count of the feed equal to the number of
+      entries given, whatever it was before the call.
     parent_req:
       - hlr_8_cli_ir_dump.13
     verification: test
@@ -1508,14 +1508,13 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.30, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.30, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); narrowed by the U5e LLR r3 review (2026-12-30, lot B2, B2-05): the clause states the count its test asserts."
 
   40:
     text: |-
       When Make_Dump_Input is given options whose hook feed holds at most Max_Dump_Hooks entries, and
-      every other precondition of Make_Dump_Input holds, the framework shall copy the hook feed whole
-      into the dump request: Hook_Count of the request equals the number of hooks of the options,
-      Max_Dump_Hooks included.
+      every other precondition of Make_Dump_Input holds, the framework shall make Hook_Count of the
+      dump request equal to the number of hooks of the options, Max_Dump_Hooks included.
     parent_req:
       - hlr_8_cli_ir_dump.13
     verification: test
@@ -1526,7 +1525,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.31, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.31, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); narrowed by the U5e LLR r3 review (2026-12-30, lot B2, B2-06): the clause states Hook_Count, which its test asserts."
 
   41:
     text: |-
@@ -1550,9 +1549,7 @@ description:
   42:
     text: |-
       When a call of Add_Builtin_Command that satisfies its precondition completes, the framework
-      shall have marked one command more: Builtin_Command_Count equals its prior value plus 1, and
-      Builtin_Role_Count equals its prior value plus 1 when Role is not No_Role and its prior value
-      when it is.
+      shall have marked one command more: Builtin_Command_Count equals its prior value plus 1.
     parent_req:
       - hlr_8_cli_ir_dump.9
     verification: test
@@ -1564,13 +1561,16 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.32, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.32, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split by the U5e LLR r3 review (2026-12-30, lot B2, B2-07): the role count is llr_21_command_ir_json_dump.51."
 
   43:
     text: |-
-      When Serialize_To_JSON is given a dump request whose every feed holds the bound of that feed,
-      and no provider raises while the document is built, the framework shall return an Ok outcome and
-      a non-empty document.
+      When Serialize_To_JSON is given a dump request whose captured arguments, examples, metadata,
+      hooks, value providers, shortcut providers, constraints, documentation facts, authors and
+      environment entities each hold the bound of their feed, whose document is representable (each
+      text it escapes holds at most Natural'Last / 6 octets, the precondition of To_Json_String, and
+      the whole document fits a String), and no provider raises while the document is built, the
+      framework shall return an Ok outcome and a non-empty document.
     parent_req:
       - hlr_8_cli_ir_dump.3
     verification: test
@@ -1580,7 +1580,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.33, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.33, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); corrected by the U5e LLR r3 review (2026-12-30, lot B2, B2-08 and B2-09): the serialization is total for a representable document only, and the clause names the feeds the request fills."
 
   44:
     text: |-
@@ -1636,8 +1636,7 @@ description:
   47:
     text: |-
       When a call of Set_Metadata that satisfies its precondition completes, the framework shall hold
-      the key: Has_Metadata (Root, Key) is True, and Metadata_Count (Root) equals its prior value plus
-      1 when the key was not held before the call and its prior value when it was.
+      the key: Has_Metadata (Root, Key) is True.
     parent_req:
       - hlr_8_cli_ir_dump.9
     verification: test
@@ -1649,7 +1648,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.35, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.35, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split by the U5e LLR r3 review (2026-12-30, lot B2, B2-11): the count is llr_21_command_ir_json_dump.52."
 
   48:
     text: |-
@@ -1667,3 +1666,77 @@ description:
       status: implemented
       origin: synthesized
       decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.35, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  49:
+    text: |-
+      The framework shall emit, on each framework-generated command marked built-in
+      (llr_21_command_ir_json_dump.23) that has a role, after "x-aclida-builtin": true, the member
+      x-aclida-builtin-role whose value is the role of that command: help, version, completion (the
+      command that prints the scripts), complete (the runtime __complete entry) or shortcut.
+    parent_req:
+      - hlr_8_cli_ir_dump.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Serialization.Add_Builtin_Command
+      - Aclida.CLI.Command.Serialization.Builtin_Command_Count
+      - Aclida.CLI.Command.Serialization.Builtin_Role_Count
+      - Aclida.CLI.Command.Serialization
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.32, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); the built-in roles traced under the HLR of the built-in markers by the U5e LLR r3 review (2026-12-30, lot B2, B2-01): the pre-existing llr_21_command_ir_json_dump.25 keeps its parent and its text, the test of the roles cites this clause."
+
+  50:
+    text: |-
+      The framework shall emit no x-aclida-builtin-role member on the add, remove and list children
+      of the built-in shortcut command, which carry "x-aclida-builtin": true only.
+    parent_req:
+      - hlr_8_cli_ir_dump.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Serialization.Add_Builtin_Command
+      - Aclida.CLI.Command.Serialization.Builtin_Command_Count
+      - Aclida.CLI.Command.Serialization.Builtin_Role_Count
+      - Aclida.CLI.Command.Serialization
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.32, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); the built-in roles traced under the HLR of the built-in markers by the U5e LLR r3 review (2026-12-30, lot B2, B2-01): one obligation per clause."
+
+  51:
+    text: |-
+      When a call of Add_Builtin_Command that satisfies its precondition completes, the framework
+      shall count the role given: Builtin_Role_Count equals its prior value plus 1 when Role is not
+      No_Role, and its prior value when it is.
+    parent_req:
+      - hlr_8_cli_ir_dump.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Serialization.Add_Builtin_Command
+      - Aclida.CLI.Command.Serialization.Builtin_Command_Count
+      - Aclida.CLI.Command.Serialization.Builtin_Role_Count
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.32, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_21_command_ir_json_dump.42 by the U5e LLR r3 review (2026-12-30, lot B2, B2-07): one obligation per clause."
+
+  52:
+    text: |-
+      When a call of Set_Metadata that satisfies its precondition completes, the framework shall
+      count the key once: Metadata_Count (Root) equals its prior value plus 1 when the key was not
+      held before the call, and its prior value when it was.
+    parent_req:
+      - hlr_8_cli_ir_dump.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Set_Metadata
+      - Aclida.CLI.Commands.Root_Command.Metadata_Count
+      - Aclida.CLI.Commands.Root_Command.Has_Metadata
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_21_command_ir_json_dump.35, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_21_command_ir_json_dump.47 by the U5e LLR r3 review (2026-12-30, lot B2, B2-11): one obligation per clause."

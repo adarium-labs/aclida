@@ -161,8 +161,10 @@ description:
     text: |-
       When Set_Bugs or Set_History is called for a command that already holds a fact of that kind
       while Doc_Fact_Count (Root) equals Max_Doc_Facts, and every other precondition of the call
-      holds, the framework shall accept the call and replace the text of that fact, so that the
-      machine-readable description carries the new text and not the previous one.
+      holds, the framework shall accept the call and replace the text of that fact by the text given,
+      so that the x-aclida-bugs or x-aclida-history member of that command in the machine-readable
+      description carries the text given, also when that text equals the previous one or the text of
+      another command.
     parent_req:
       - hlr_4_cli_help.9
     verification: test
@@ -174,4 +176,4 @@ description:
       priority: should
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_14_doc_facts.5, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_14_doc_facts.5, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); corrected by the U5e LLR r3 review (2026-12-30, lot A2, F4): Set_Bugs and Set_History accept a text equal to the previous one, so the clause states the member of the command given, not the absence of the previous text."
