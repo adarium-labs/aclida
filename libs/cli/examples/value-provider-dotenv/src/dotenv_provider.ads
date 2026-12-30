@@ -40,7 +40,11 @@ package Dotenv_Provider is
    --  provider would instead wrap a file handle or a parsed map.  Because
    --  Value_Provider is limited, the instance is created in place (see the
    --  Make function below) and registered by reference.
-   type Dotenv_Provider (Content_Length : Natural := 0) is new VP.Value_Provider with private;
+   --
+   --  The length discriminant is unknown here: Make is the only way to build an
+   --  object, so every object holds a complete, valid document (no object has an
+   --  uninitialised Content).
+   type Dotenv_Provider (<>) is new VP.Value_Provider with private;
 
    --  Construct a provider over the given `.env` document text.
    --  @param Content The raw .env file contents (newline-separated lines).
@@ -67,8 +71,8 @@ package Dotenv_Provider is
 private
 
    --  The document is a component constrained by the length discriminant: no access and no heap
-   --  copy. The default (empty document) keeps an object declared without Make valid.
-   type Dotenv_Provider (Content_Length : Natural := 0) is new VP.Value_Provider with record
+   --  copy. The discriminant has no default: an object exists only through Make.
+   type Dotenv_Provider (Content_Length : Natural) is new VP.Value_Provider with record
       Content : Aclida.UTF_8.UTF_8_String (1 .. Content_Length);
    end record;
 
