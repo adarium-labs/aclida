@@ -448,9 +448,8 @@ package body Aclida_Option_Delimiter_Tests is
       Assert (Args.Get_Word_Capture (Tag) = Args.Variadic, "015: Set_Word_Capture is stored");
    end Test_Delimiter_Accessors;
 
-   --  Canonical_Delimiter of a code point above Character'Last: the
-   --  character itself where the backend holds it, else '?'. U+0100 is above
-   --  the 8-bit Character of the standard backend.
+   --  Canonical_Delimiter of a code point above Character'Last: '?'. U+0100 is above
+   --  the 8-bit Character.
    procedure Test_Canonical_Delimiter_Beyond_Character (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: backlog llr_8_parse.17 (canonical delimiter above Character'Last)
       pragma Unreferenced (T);
@@ -458,19 +457,9 @@ package body Aclida_Option_Delimiter_Tests is
       Macron         : constant Args.Argument_Access :=
         String_Args.Create_Option
           (Long_Name => "macron", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MACRON_A_UTF_8)));
-      Above_Last     : constant Natural := 16#100#;
       Canonical      : constant Character := Args.Canonical_Delimiter (Macron);
    begin
-      --  The test is static under the backends whose Character holds U+0100 (GNAT flags it).
-      pragma Warnings (Off);
-      if Character'Pos (Character'Last) >= Above_Last then
-         Assert
-           (Character'Pos (Canonical) = Above_Last,
-            "015: a backend holding U+0100 gives it as the canonical delimiter");
-      else
-         Assert (Canonical = '?', "015: a delimiter above Character'Last gives '?'");
-      end if;
-      pragma Warnings (On);
+      Assert (Canonical = '?', "015: a delimiter above Character'Last gives '?'");
    end Test_Canonical_Delimiter_Beyond_Character;
 
    --  Split_Option_Value: [Raw] without delimiters, "" gives [""], every
