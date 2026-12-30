@@ -1761,6 +1761,51 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Delimiter_Alternative_Not_One_Character;
 
    ---------------------------------------------------------------------------
+   --  Test case group: Message_Image guard (error bounds)
+   ---------------------------------------------------------------------------
+
+   type Message_Image_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Message_Image_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Message_Image_Test_Case);
+
+   --  @relation(REQ-MAN-001)
+   procedure Test_Message_Image_Nominal_Returns_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      E : constant Aclida_Docgen.Errors.Error_Record :=
+        Aclida_Docgen.Errors.Make_Error (Aclida_Docgen.Errors.K_Usage, "unknown flag");
+   begin
+      Assert (Aclida_Docgen.Errors.Message_Image (E) = "unknown flag", "a built error image equals its message");
+   end Test_Message_Image_Nominal_Returns_Message;
+
+   --  @relation(REQ-MAN-001)
+   procedure Test_Message_Image_Overlong_Length_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  Length is a public component: a client record may exceed its buffer, and the image must stay empty.
+      E : constant Aclida_Docgen.Errors.Error_Record := (Length => Aclida_Docgen.Errors.Max_Message + 1, others => <>);
+   begin
+      Assert (Aclida_Docgen.Errors.Message_Image (E) = "", "a Length past the Message buffer yields an empty image");
+   end Test_Message_Image_Overlong_Length_Is_Empty;
+
+   overriding
+   function Name (T : Message_Image_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Message_Image guard (error bounds)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Message_Image_Test_Case) is
+   begin
+      Register_Routine (T, Test_Message_Image_Nominal_Returns_Message'Access, "built error image equals its message");
+      Register_Routine
+        (T, Test_Message_Image_Overlong_Length_Is_Empty'Access, "Length past the buffer yields an empty image");
+   end Register_Tests;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
 
@@ -1771,6 +1816,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Tolerance_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Reader_Escape_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Malformed_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Message_Image_Test_Case));
       return Result;
    end Suite;
 
