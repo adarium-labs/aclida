@@ -388,8 +388,7 @@ package body Aclida_Root_Command_Tests is
    end Authors_Of;
 
    procedure Test_Author_Capacity (T : in out Root_Command_Test) is
-      --@covers none: the capacity of the root author list has no requirement (proposed: llr_21_command_ir_json_dump
-      --  clause on Max_Authors, see the U5e R-CAP-A report)
+      --@covers llr_21_command_ir_json_dump.34
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
@@ -436,8 +435,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Author_Capacity;
 
    procedure Test_Metadata_Capacity (T : in out Root_Command_Test) is
-      --@covers none: the capacity of the root metadata has no requirement (proposed: llr_21_command_ir_json_dump
-      --  clause on Max_Metadata, see the U5e R-CAP-A report)
+      --@covers llr_21_command_ir_json_dump.35
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
@@ -480,8 +478,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Metadata_Capacity;
 
    procedure Test_Environment_Variable_Capacity (T : in out Root_Command_Test) is
-      --@covers none: the capacity of the environment variable entities has no requirement (proposed: llr_1_cmd
-      --  clause on Max_Environment_Variables, see the U5e R-CAP-B report)
+      --@covers llr_17_env.52
       pragma Unreferenced (T);
       --  No release: the root has no release operation and owns no argument handle before KI-051 K8 (ADR-0044);
       --  like every other test of this suite, the root and its handles live until the process ends.
@@ -526,8 +523,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Environment_Variable_Capacity;
 
    procedure Test_Constraint_Capacity (T : in out Root_Command_Test) is
-      --@covers none: the capacity of the constraint rules has no requirement (proposed: llr_9_val clause on
-      --  Max_Constraints, see the U5e R-CAP-B report)
+      --@covers llr_9_val.40
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (R);
@@ -583,9 +579,7 @@ package body Aclida_Root_Command_Tests is
    end Replacement_Handler;
 
    procedure Test_Subcommand_Handler_Capacity (T : in out Root_Command_Test) is
-      --@covers none: the capacity of the commands, subcommands and handlers has no requirement (proposed: llr_1_cmd
-      --  clause on Command.Max_Commands, Command.Max_Subcommands and Execution.Max_Handlers, with the reserve of
-      --  Builtin_Command_Reserve places kept for Run, see the U5e BI report)
+      --@covers llr_1_cmd.67, llr_1_cmd.69
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Root_Id  : constant Cmd.Command_Id := Root.Get_Command_Id (R);
@@ -762,8 +756,7 @@ package body Aclida_Root_Command_Tests is
    end Check_Run_Help_At_Capacity;
 
    procedure Test_Run_At_Direct_Child_Capacity (T : in out Root_Command_Test) is
-      --@covers none: Run at the capacity of the direct children of the root has no requirement (proposed:
-      --  llr_1_cmd clause on Builtin_Command_Reserve, see the U5e BI report)
+      --@covers llr_1_cmd.69
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Limit : constant := Cmd.Max_Subcommands - Root.Builtin_Command_Reserve;
@@ -782,8 +775,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Run_At_Direct_Child_Capacity;
 
    procedure Test_Run_At_Command_Capacity (T : in out Root_Command_Test) is
-      --@covers none: Run at the capacity of the registry has no requirement (proposed: llr_1_cmd clause on
-      --  Builtin_Command_Reserve, see the U5e BI report)
+      --@covers llr_1_cmd.69
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Parents : array (1 .. 8) of Cmd.Command_Id;
@@ -818,9 +810,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Run_At_Command_Capacity;
 
    procedure Test_Run_Then_Application_Child (T : in out Root_Command_Test) is
-      --@covers none: the reserve of the built-ins across Run has no requirement (proposed: llr_1_cmd clause on
-      --  Builtin_Command_Reserve: help and version keep their places on a root with no command of its own, and
-      --  install when an application command is added later)
+      --@covers llr_1_cmd.69
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Before : Natural;
@@ -853,8 +843,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Run_Then_Application_Child;
 
    procedure Test_Add_Subcommand_Counts (T : in out Root_Command_Test) is
-      --@covers none: the exact variation of the counts by Add_Subcommand has no requirement (proposed: llr_1_cmd
-      --  clause on Add_Subcommand, see the U5e R-CAP-C report)
+      --@covers llr_1_cmd.68
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Parent   : Cmd.Command_Id;
@@ -902,8 +891,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Add_Subcommand_Counts;
 
    procedure Test_Exit_Code_Capacity (T : in out Root_Command_Test) is
-      --@covers none: the capacity of the exit codes of a command has no requirement (proposed: llr_7_exit_codes
-      --  clause on Max_Exit_Codes for the Add_Exit_Code procedure, see the U5e R-CAP-B report)
+      --@covers llr_7_exit_codes.21
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Sub     : Cmd.Command := Cmd.Make_Command ("sub", "");
@@ -983,8 +971,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Exit_Code_Capacity;
 
    procedure Test_Section_Order_Capacity (T : in out Root_Command_Test) is
-      --@covers none: the capacity of the section order has no requirement (proposed: llr_12_help clause on
-      --  Max_Section_Order, see the U5e R-CAP-B report)
+      --@covers llr_12_help.34
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Full     : constant Root.Section_Order_Array (1 .. Root.Max_Section_Order) :=
@@ -1008,8 +995,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Section_Order_Capacity;
 
    procedure Test_Category_Priority_Capacity (T : in out Root_Command_Test) is
-      --@covers none: the capacity of the category priorities has no requirement (proposed: llr_1_cmd clause on
-      --  Max_Command_Category_Priorities and Max_Option_Category_Priorities, see the U5e R-CAP-A report)
+      --@covers llr_12_help.35
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
 

@@ -789,8 +789,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Register_Shortcut_Provider_Success;
 
    procedure Test_Shortcut_Provider_Capacity (T : in out Shortcuts_Test) is
-      --@covers none: the capacity of the shortcut providers has no requirement (proposed: llr_20_shell clause on
-      --  Max_Shortcut_Providers, see the U5e R-CAP-B report)
+      --@covers llr_20_shell.64
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Sub_Cmd   : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
@@ -842,8 +841,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Shortcut_Provider_Capacity;
 
    procedure Test_Token_Vector_Capacity (T : in out Shortcuts_Test) is
-      --@covers none: the capacity of an expansion has no requirement (proposed: llr_20_shell clause on
-      --  Max_Shortcut_Tokens, see the U5e R-CAP-C report)
+      --@covers llr_20_shell.65
       pragma Unreferenced (T);
       E_Acute : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#A9#);
       Exp     : SC.Token_Vector := SC.Empty_Tokens;
@@ -1611,10 +1609,7 @@ package body Aclida_Shortcuts_Tests is
    end Check_Full_Provider;
 
    procedure Test_Minimal_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
-      --@covers none: the capacity of the provider entries has no requirement (proposed: llr_20_shell clause: a
-      --  provider holds at most Max_Shortcut_Entries pairs; Add at that count accepts only a token already held,
-      --  whose pair it replaces; Shortcut_Count (P) is the number of pairs and Shortcut_Count (P, T) is 1 when T is
-      --  held, else 0; see the U5e R-CAP-C report)
+      --@covers llr_20_shell.66
       pragma Unreferenced (T);
       P : Minimal_Provider;
    begin
@@ -1625,8 +1620,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Minimal_Provider_Entries_Capacity;
 
    procedure Test_Static_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
-      --@covers none: the capacity of the provider entries has no requirement (proposed: llr_20_shell clause, see
-      --  Test_Minimal_Provider_Entries_Capacity)
+      --@covers llr_20_shell.66
       pragma Unreferenced (T);
       P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Result : SC.Result_Type;
@@ -1669,8 +1663,7 @@ package body Aclida_Shortcuts_Tests is
    end Filled_Root;
 
    procedure Test_Register_Builtin_At_Capacity (T : in out Shortcuts_Test) is
-      --@covers none: the room of the built-in shortcut tree has no requirement (proposed: llr_20_shell clause on
-      --  Has_Shortcut_Command_Capacity, see the U5e BI report)
+      --@covers llr_20_shell.67
       pragma Unreferenced (T);
       Reserve : constant := Root.Builtin_Command_Reserve;
 
@@ -1711,9 +1704,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Register_Builtin_At_Capacity;
 
    procedure Test_Shortcut_Capacity_Per_Counter (T : in out Shortcuts_Test) is
-      --@covers none: the room of the built-in shortcut tree has no requirement (proposed: llr_20_shell clause on
-      --  Has_Shortcut_Command_Capacity: true when each of the registry, the direct children of the root and the
-      --  handlers holds the tree and the reserve of Run, false when one of them misses a place)
+      --@covers llr_20_shell.67
       --  The handlers cannot be the only counter to miss a place: every handler belongs to a command, and
       --  Max_Handlers equals Max_Commands, so the registry misses its place first.
       pragma Unreferenced (T);
@@ -1789,8 +1780,7 @@ package body Aclida_Shortcuts_Tests is
    end Dup_Load_With_Other;
 
    procedure Test_File_Remove_Drops_Loaded_Duplicates (T : in out Shortcuts_Test) is
-      --@covers none: the removal policy of the file provider has no requirement (proposed: llr_20_shell clause:
-      --  after Remove (Token) succeeds, Shortcut_Count (Token) is 0, whatever Load supplied)
+      --@covers llr_20_shell.68, llr_20_shell.69
       pragma Unreferenced (T);
       P        : SC.File_Shortcut_Provider :=
         SC.Create (Path => "config/shortcuts.toml", Load => Dup_Load_With_Other'Access, Save => Test_Save'Access);
@@ -1840,8 +1830,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_File_Remove_Drops_Loaded_Duplicates;
 
    procedure Test_File_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
-      --@covers none: the capacity of the provider entries has no requirement (proposed: llr_20_shell clause, see
-      --  Test_Minimal_Provider_Entries_Capacity)
+      --@covers llr_20_shell.66
       pragma Unreferenced (T);
       Before : Natural;
       P      : SC.File_Shortcut_Provider :=
@@ -1855,8 +1844,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_File_Provider_Entries_Capacity;
 
    procedure Test_File_Add_Rollback_At_Full (T : in out Shortcuts_Test) is
-      --@covers none: the capacity of the provider entries has no requirement (proposed: llr_20_shell clause, see
-      --  Test_Minimal_Provider_Entries_Capacity)
+      --@covers llr_20_shell.69
       pragma Unreferenced (T);
       P      : SC.File_Shortcut_Provider :=
         SC.Create (Path => "config/shortcuts.toml", Load => Fill_Load'Access, Save => Test_Save'Access);
@@ -1880,8 +1868,7 @@ package body Aclida_Shortcuts_Tests is
    end Duplicate_Load;
 
    procedure Test_File_Add_Wins_Over_Loaded_Duplicates (T : in out Shortcuts_Test) is
-      --@covers none: the last-expansion-wins policy of the file provider has no requirement (proposed: llr_20_shell
-      --  clause: "after Add (Token, Expansion) succeeds, Lookup (Token) returns Expansion, whatever Load supplied")
+      --@covers llr_20_shell.68
       pragma Unreferenced (T);
       P      : SC.File_Shortcut_Provider :=
         SC.Create (Path => "config/shortcuts.toml", Load => Duplicate_Load'Access, Save => Test_Save'Access);
@@ -1897,8 +1884,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_File_Add_Wins_Over_Loaded_Duplicates;
 
    procedure Test_Entries_Append_Capacity (T : in out Shortcuts_Test) is
-      --@covers none: the capacity of the provider entries has no requirement (proposed: llr_20_shell clause, see
-      --  Test_Minimal_Provider_Entries_Capacity)
+      --@covers llr_20_shell.66
       pragma Unreferenced (T);
       E       : SC.Entries := SC.Empty_Entries;
       Refused : Boolean := False;
@@ -1937,10 +1923,7 @@ package body Aclida_Shortcuts_Tests is
    end Run_Capture;
 
    procedure Test_Builtin_Add_At_Full_Provider (T : in out Shortcuts_Test) is
-      --@covers none: the refusal of the built-in shortcut add at a full provider has no requirement (proposed:
-      --  llr_20_shell clause: shortcut add of a token the provider does not hold, at Max_Shortcut_Entries pairs,
-      --  reports the shortcut-error diagnostic with the note "the shortcut provider is full", exits 1 and does not
-      --  call Add; see the U5e R-CAP-C report)
+      --@covers llr_20_shell.70
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       P        : aliased Minimal_Provider;

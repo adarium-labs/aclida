@@ -355,8 +355,7 @@ package body Aclida_Doc_Facts_Tests is
    --  setters still replace.
    --  @relation(FUNC-DOCF-003)
    procedure Test_Doc_Fact_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the shared budget of documentation facts has no requirement (proposed: llr_14_doc_facts clause
-      --  on Max_Doc_Facts, see the U5e R-CAP-A report)
+      --@covers llr_14_doc_facts.5
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (App);

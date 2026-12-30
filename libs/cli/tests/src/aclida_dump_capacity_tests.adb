@@ -242,8 +242,7 @@ package body Aclida_Dump_Capacity_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Feeds_Refuse_At_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the capacity of the dump feeds has no requirement (proposed: llr_21_command_ir_json_dump
-      --  clause: "each Add_* and Set_* builder of the dump refuses a call at the Max_Dump_* bound of its feed")
+      --@covers llr_21_command_ir_json_dump.30
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
@@ -387,8 +386,7 @@ package body Aclida_Dump_Capacity_Tests is
    end Test_Feeds_Refuse_At_Capacity;
 
    procedure Test_Hook_Options_Refuse_Past_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the capacity of the dump feeds has no requirement (proposed: llr_21_command_ir_json_dump
-      --  clause: "Make_Dump_Input accepts at most Max_Dump_Hooks hooks")
+      --@covers llr_21_command_ir_json_dump.31
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
@@ -415,8 +413,7 @@ package body Aclida_Dump_Capacity_Tests is
    end Test_Hook_Options_Refuse_Past_Capacity;
 
    procedure Test_Full_Dump_Serializes (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the capacity of the dump feeds has no requirement (proposed: llr_21_command_ir_json_dump
-      --  clause: "a dump with every feed at its Max_Dump_* bound serializes")
+      --@covers llr_21_command_ir_json_dump.33
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
@@ -434,8 +431,7 @@ package body Aclida_Dump_Capacity_Tests is
    end Test_Full_Dump_Serializes;
 
    procedure Test_Root_At_Metadata_Bound_Dumps (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the capacity of the dump feeds has no requirement (proposed: llr_21_command_ir_json_dump
-      --  clause: "__dump-registry of a root at its Max_Metadata bound exits 0")
+      --@covers llr_21_command_ir_json_dump.35
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Aclida_Occurrence_Test_Support.New_App;
    begin
@@ -454,8 +450,7 @@ package body Aclida_Dump_Capacity_Tests is
    end Test_Root_At_Metadata_Bound_Dumps;
 
    procedure Test_Root_Every_Feed_Full_Dumps (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the capacity of the dump feeds has no requirement (proposed: llr_21_command_ir_json_dump
-      --  clause: "__dump-registry of a root with every feed at its bound exits 0 and lists the last entry of each")
+      --@covers llr_21_command_ir_json_dump.33
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Aclida_Occurrence_Test_Support.New_App;
       Result : Aclida.CLI.Shortcuts.Result_Type := Aclida.CLI.Shortcuts.Make_Success;
@@ -528,8 +523,7 @@ package body Aclida_Dump_Capacity_Tests is
    end Test_Root_Every_Feed_Full_Dumps;
 
    procedure Test_Builtin_Feed_Refuses_At_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the capacity of the dump feeds has no requirement (proposed: llr_21_command_ir_json_dump
-      --  clause: "Add_Builtin_Command refuses a call at Max_Builtin_Commands, and a role past Max_Builtin_Roles")
+      --@covers llr_21_command_ir_json_dump.32
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
@@ -581,9 +575,7 @@ package body Aclida_Dump_Capacity_Tests is
    end Test_Builtin_Feed_Refuses_At_Capacity;
 
    procedure Test_Root_Dump_Marks_Builtins (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the capacity of the dump feeds has no requirement (proposed: llr_21_command_ir_json_dump
-      --  clause: "__dump-registry of a root with every built-in installed marks each built-in command with its role
-      --  and each shortcut sub-command as built-in")
+      --@covers llr_21_command_ir_json_dump.25
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Aclida_Occurrence_Test_Support.New_App;
 

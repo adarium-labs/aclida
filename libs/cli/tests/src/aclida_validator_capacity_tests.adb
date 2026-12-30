@@ -175,8 +175,7 @@ package body Aclida_Validator_Capacity_Tests is
    end Name;
 
    procedure Test_Refuses_At_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the capacity of Add_Validator has no requirement (proposed: llr_9_val clause: "Add_Validator
-      --  refuses a call when the argument already holds Max_Validators validators")
+      --@covers llr_9_val.41
       pragma Unreferenced (T);
    begin
       Check_Port ("integers");
@@ -188,8 +187,7 @@ package body Aclida_Validator_Capacity_Tests is
    end Test_Refuses_At_Capacity;
 
    procedure Test_Foreign_Handle_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the capacity of Add_Validator has no requirement (proposed: llr_9_val clause: "Add_Validator
-      --  leaves a handle of another instantiation unchanged")
+      --@covers llr_9_val.42
       pragma Unreferenced (T);
       Text : constant Args.Argument_Access := Create_Text;
    begin
