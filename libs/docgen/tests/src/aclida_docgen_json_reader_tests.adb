@@ -274,6 +274,19 @@ package body Aclida_Docgen_Json_Reader_Tests is
       return Aclida_Docgen.Json_Reader.Parser_Results.Get_Error (R);
    end Expect_Failure;
 
+   --  The document of a successful read; an empty Document on a failure.  A Result stores its value only in the
+   --  success variant (functional-result.ads), so Get_Value is called only after Is_Success is tested: reading the
+   --  inactive variant is undefined (CONSTRAINT_ERROR "invalid data" under -gnatVa).  Used by declarative parts
+   --  that cannot place an Assert before the initialiser.
+   function Parsed_Document (R : Aclida_Docgen.Json_Reader.Parser_Results.Result) return Aclida_Docgen.Model.Document is
+   begin
+      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R), "the document must read");
+      return
+        (if Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R)
+         then Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R)
+         else (others => <>));
+   end Parsed_Document;
+
    --  Builds the malformed-record message: Kind + Path fragment check in
    --  one Assert so each corpus case states both expectations.
    procedure Assert_Invalid_Dump (Document : String; Path_Fragment : String; Context : String) is
@@ -478,7 +491,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
       pragma Unreferenced (T);
       R     : constant Aclida_Docgen.Json_Reader.Parser_Results.Result :=
         Aclida_Docgen.Json_Reader.Read (Nominal_Document);
-      D     : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D     : constant Aclida_Docgen.Model.Document := Parsed_Document (R);
       Child : Aclida_Docgen.Model.Command_Ptr;
    begin
       Assert
@@ -516,7 +529,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
       pragma Unreferenced (T);
       R      : constant Aclida_Docgen.Json_Reader.Parser_Results.Result :=
         Aclida_Docgen.Json_Reader.Read (Nominal_Document);
-      D      : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D      : constant Aclida_Docgen.Model.Document := Parsed_Document (R);
       Option : Aclida_Docgen.Model.Option_Node;
       Code_1 : Aclida_Docgen.Model.Exit_Code_Node;
       Code_2 : Aclida_Docgen.Model.Exit_Code_Node;
@@ -573,7 +586,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Nominal_Document);
-      D : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D : constant Aclida_Docgen.Model.Document := Parsed_Document (R);
    begin
       Assert
         (Aclida_Docgen.Model.String_Vectors.Length (D.Authors) = 2, "two authors decoded from info.x-aclida-authors");
@@ -1023,7 +1036,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         & "}"
         & NL;
       R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D   : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D   : constant Aclida_Docgen.Model.Document := Parsed_Document (R);
    begin
       Assert
         (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
@@ -1051,7 +1064,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         & "}"
         & NL;
       R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D   : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D   : constant Aclida_Docgen.Model.Document := Parsed_Document (R);
    begin
       Assert
         (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
@@ -1082,7 +1095,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         & "}"
         & NL;
       R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D   : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D   : constant Aclida_Docgen.Model.Document := Parsed_Document (R);
    begin
       Assert
         (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
@@ -1245,7 +1258,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         & "}"
         & NL;
       R        : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D        : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D        : constant Aclida_Docgen.Model.Document := Parsed_Document (R);
       Expected : constant String := "a" & ASCII.HT & "b" & ASCII.LF & "c" & ASCII.LF & "d" & ASCII.LF & " e";
    begin
       Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R), "short escapes parse");
@@ -1271,7 +1284,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         & "}"
         & NL;
       R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D   : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D   : constant Aclida_Docgen.Model.Document := Parsed_Document (R);
    begin
       Assert
         (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
@@ -1306,7 +1319,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         & "}"
         & NL;
       R        : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D        : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D        : constant Aclida_Docgen.Model.Document := Parsed_Document (R);
    begin
       Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R), "the pinned unicode corpus parses");
       Assert

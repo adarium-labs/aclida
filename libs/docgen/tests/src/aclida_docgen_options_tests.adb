@@ -105,18 +105,21 @@ package body Aclida_Docgen_Options_Tests is
    --  required output dir present, separator valid, date well-formed.
    function Must_Parse (Arguments : Argument_Array; Epoch : String := "") return Tool_Options is
       R : constant Options_Results.Result := Parse (Arguments, Epoch);
-      V : constant Tool_Options := Options_Results.Get_Value (R);
    begin
       Assert (Options_Results.Is_Success (R), "valid argv must parse; error was: " & Error_Text (R));
-      Assert (not V.Help_Requested, "no --help in this argv: the help branch must not trigger");
-      Assert (Length (V.Output_Directory) > 0, "a successful parse always has an output dir");
-      Assert
-        (Is_Well_Formed_Date (To_String (V.Resolved_Date)),
-         "Resolved_Date is a well-formed YYYY-MM-DD after every successful parse");
-      Assert
-        (Is_Well_Formed_Separator (To_String (V.Separator)),
-         "Separator satisfies the charset rule after every successful parse");
-      return V;
+      declare
+         V : constant Tool_Options := Options_Results.Get_Value (R);
+      begin
+         Assert (not V.Help_Requested, "no --help in this argv: the help branch must not trigger");
+         Assert (Length (V.Output_Directory) > 0, "a successful parse always has an output dir");
+         Assert
+           (Is_Well_Formed_Date (To_String (V.Resolved_Date)),
+            "Resolved_Date is a well-formed YYYY-MM-DD after every successful parse");
+         Assert
+           (Is_Well_Formed_Separator (To_String (V.Separator)),
+            "Separator satisfies the charset rule after every successful parse");
+         return V;
+      end;
    end Must_Parse;
 
    --  Local substring helper (worded distinctly from anystrings-like
@@ -357,9 +360,11 @@ package body Aclida_Docgen_Options_Tests is
          "--see-also takes ONE value per occurrence (no greedy positional capture)");
    end Test_Repeatable_Options_Take_One_Value;
 
-   --  Harness guard (not a product behaviour): the Assert message of Must_Parse is evaluated on success too and
-   --  must not read the inactive error variant of the Result, which fails under -gnatVa with an unfavourable
-   --  stack.  Error_Text is "" on a success, and Must_Parse succeeds repeatedly on valid argv.
+   --  Harness guard (not a product behaviour).  Every Assert message of this file that shows a Result error goes
+   --  through Error_Text (Must_Parse has no direct Get_Error call), and Error_Text is "" on a success, so the
+   --  inactive error variant is never read.  The check below is deterministic: it calls Error_Text directly on a
+   --  success and requires "".  It cannot detect a new direct Get_Error call elsewhere: that rule is kept by
+   --  review (git grep Get_Error in libs/docgen/tests/src), not by this test.
    procedure Test_Harness_Reads_Error_Only_On_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: harness guard against reading the inactive Result variant
       pragma Unreferenced (T);
