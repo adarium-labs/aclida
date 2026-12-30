@@ -105,10 +105,10 @@ is
    --  @relation(REQ-MAN-001)
    function Message_Image (E : Error_Record) return String is
    begin
-      --  Defensive length guard: the harness may materialise an
-      --  out-of-contract Error_Record (a Result variant misread, see the
-      --  instance bodies); keep
-      --  the image total and bounds-safe regardless.
+      --  Bounds-safety net: the AUnit message pattern may read Get_Error on a
+      --  success Result, which yields an out-of-contract Error_Record.  Those
+      --  reads are guarded by the variant test, so this guard only keeps the
+      --  image total and bounds-safe if such a record ever appears.
       if E.Length > Max_Message or else E.Length > E.Message'Length then
          return "";
       end if;

@@ -36,16 +36,17 @@ project Aclida_Docgen is
          "-gnatyM120",       --  Line length limit
          "-gnatVa",          --  Validity checks
          "-g");              --  Debug info
-      --  NOTE (no -gnata): assertions/pragmas in the crate's units are
-      --  NOT compiled as runtime checks.  The AUnit suite drives the
-      --  behaviour contract through its own explicit assertions, while
-      --  the test MESSAGE-building pattern uses Aclida.Results' Get_Error
-      --  on both Result variants (AUnit.Assert is a procedure, so argument
-      --  expressions are evaluated eagerly); compiling the Result
-      --  instantiation's precondition checks as active would abort tests
-      --  on their SUCCESS paths.  Library behaviour does not rely on
-      --  exceptions (Result pattern, REQ-MAN-001), so contract checks
-      --  staying inert costs no behavioural guarantee.
+      --  NOTE (no -gnata): assertions and contracts are not compiled as runtime
+      --  checks by this project file.  Recorded history: the only commit
+      --  touching -gnata here (b1b0c6db) gives as reason the AUnit message
+      --  pattern, which reads Aclida.Results' Get_Error on both Result variants
+      --  (AUnit.Assert is a procedure, so its arguments are evaluated eagerly);
+      --  the Result precondition would then abort tests on their success paths.
+      --  Those reads are now guarded by the variant test (d440b58f, 913985e8)
+      --  and the Discriminant_Check suppression is gone (2cbd62ac); enabling
+      --  -gnata again has not been verified.  Separately, the library does not
+      --  rely on exceptions (Result pattern, REQ-MAN-001), so inert contract
+      --  checks do not weaken its behaviour guarantees.
    end Compiler;
 
    package Binder is

@@ -143,8 +143,11 @@ alr run -- --help  # or invoke ./bin/aclida-doc directly
 This crate has one string representation, `UTF_8_String` (ADR-0045), and
 no per-backend variation: the tool's own model is plain `String`
 (REQ-MAN-004 / REQ-MKDN-005, tech spec §11). The crate has no string-backend
-dependency; its only Aclida dependency is the framework help surface, which
-returns `Aclida.UTF_8.UTF_8_String`.
+dependency.  Its Aclida dependencies are `aclida_cli` (the
+framework: command, argument, validation and diagnostics packages, plus the help
+surface), `aclida_common` (`Aclida.Results`, `Aclida.UTF_8`,
+`Aclida.UTF_8.Substitution`) and `aclida_terminal` (`Aclida.Terminal`, used by the
+entry point; not declared in `alire.toml`, reached through `aclida_cli`).
 
 * its input is a **pure-ASCII UTF-8** byte document (dump policy
   REQ-IRJSON-009: uniform lowercase `\uXXXX` normalisation). The reader

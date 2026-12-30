@@ -44,8 +44,8 @@
 --    rule for BMP is the behaviour the committed man goldens prove (and is
 --    what golden neutrality requires); it supersedes the man tech-spec's
 --    earlier "no leading zeros" prose for Unicode_Escape.  Plain String is
---    used byte-for-byte (the tool's single-backend contract, §11); no
---    Character_Type appears at any boundary.
+--    used byte-for-byte (the tool's single-backend contract, §11): the codec
+--    works on UTF-8 octets and Unicode scalar values only.
 --
 --  Requirements Coverage:
 --    * FUNC-MKDN-017 — decode \uXXXX escapes (including surrogate pairs) so

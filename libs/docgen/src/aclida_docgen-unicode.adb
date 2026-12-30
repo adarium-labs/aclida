@@ -7,8 +7,9 @@
 
 --  Strict UTF-8 encode/decode (shortest form only, no surrogates, no
 --  overlongs, no truncated sequences) plus the golden-preserving groff
---  scalar image (tech spec section 3.3).  Byte-level plain-String code:
---  one byte == one character, no Character_Type at any boundary.
+--  scalar image (tech spec section 3.3).  Octet-level code: each
+--  element of the plain String holds one UTF-8 octet; the decoder yields
+--  Unicode scalar values.
 
 package body Aclida_Docgen.Unicode
   with SPARK_Mode => Off
