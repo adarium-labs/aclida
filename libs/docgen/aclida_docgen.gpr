@@ -44,9 +44,9 @@ project Aclida_Docgen is
       --  the Result precondition would then abort tests on their success paths.
       --  Those reads are now guarded by the variant test (d440b58f, 913985e8)
       --  and the Discriminant_Check suppression is gone (2cbd62ac); enabling
-      --  -gnata again has not been verified.  Separately, the library does not
-      --  rely on exceptions (Result pattern, REQ-MAN-001), so inert contract
-      --  checks do not weaken its behaviour guarantees.
+      --  -gnata again has not been verified.  Separately, the library reports
+      --  errors through the Result pattern (REQ-MAN-001), not exceptions; what
+      --  disabling contract checks changes for its guarantees is not established.
    end Compiler;
 
    package Binder is
