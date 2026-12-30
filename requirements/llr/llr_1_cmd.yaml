@@ -1487,8 +1487,7 @@ description:
     text: |-
       The framework shall make Remaining_Builtin_Reserve (Root) the number of places Run has still to
       take for its built-in commands on Root: Builtin_Command_Reserve on a root where Run has
-      installed none, and 0 once Run has installed them all, a later Run then installing no further
-      command.
+      installed none, and 0 once Run has installed them all.
     parent_req:
       - hlr_1_cli_commands.2
     verification: test
@@ -1499,14 +1498,13 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split by the U5e LLR r3 review (2026-12-30, lot A1, CMD-73-TRACE): the later Run is llr_1_cmd.75."
 
   74:
     text: |-
       When Run runs on a root that holds no command of the application, the framework shall install
-      completion, __complete and __dump-registry but not help and version, whose places stay counted
-      by Remaining_Builtin_Reserve (Root) until a later Run, on the root then holding a command of the
-      application, installs them.
+      neither help nor version, so that their two places stay counted by Remaining_Builtin_Reserve
+      (Root).
     parent_req:
       - hlr_1_cli_commands.2
     verification: test
@@ -1517,4 +1515,89 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); corrected by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): completion and __complete are installed only when the completion is enabled (llr_1_cmd.76, .77), the other built-ins are llr_1_cmd.78 and .79."
+
+  75:
+    text: |-
+      When Run runs on a root where it has installed all its built-in commands, the framework shall
+      install no further command: Command_Count (Root) stays unchanged.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Remaining_Builtin_Reserve
+      - Aclida.CLI.Commands.Root_Command.Builtin_Command_Reserve
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.73 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-73-TRACE): the reserve value and the later Run are separate obligations."
+
+  76:
+    text: |-
+      When Run runs on a root whose completion is enabled and on which Run has not installed
+      completion yet, the framework shall install completion and __complete as direct children of the
+      root, whether or not the root holds a command of the application.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Remaining_Builtin_Reserve
+      - Aclida.CLI.Commands.Root_Command.Run
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.74 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): the completion pair is installed only when the completion is enabled, one obligation per clause."
+
+  77:
+    text: |-
+      When Run runs on a root whose completion is disabled, the framework shall install neither
+      completion nor __complete, so that their two places stay counted by Remaining_Builtin_Reserve
+      (Root).
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Remaining_Builtin_Reserve
+      - Aclida.CLI.Commands.Root_Command.Run
+      - Aclida.CLI.Commands.Root_Command.Disable_Completion
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.74 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): a disabled completion keeps its places reserved, one obligation per clause."
+
+  78:
+    text: |-
+      When Run runs on a root on which Run has not installed __dump-registry yet, the framework shall
+      install __dump-registry as a direct child of the root, whether or not the completion is enabled and
+      whether or not the root holds a command of the application.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Remaining_Builtin_Reserve
+      - Aclida.CLI.Commands.Root_Command.Run
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.74 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): one obligation per clause."
+
+  79:
+    text: |-
+      When Run runs on a root that holds a command of the application and on which Run has not
+      installed help and version yet, as after a first Run on the root while it held no command of the
+      application, the framework shall install help and version as direct children of the root.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Remaining_Builtin_Reserve
+      - Aclida.CLI.Commands.Root_Command.Run
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.74 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): the deferred installation of help and version is a separate obligation."
