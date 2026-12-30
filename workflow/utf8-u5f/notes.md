@@ -107,7 +107,19 @@ liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbound
   CHECK_NO_ANYSTRINGS_ROOT pour l'auto-test), e725aebc (O-U5f-2). Vérifié : self-test 0, arbre 667 (−4 :
   libs/cli/examples/help_demo/tests/help_demo.md attrapé à tort par l'ancien filtre), status propre. gmake test :
   4 355 / 0 au journal, RC non capturé (détaché) → gate de clôture.
-- Terra r3 lancée : 503d3efc..e725aebc + 03c53d52 (U5f-2).
+- d4256407 (Terra r3, archivé) : SHIPS (U5f-1 script + U5f-2 + O-U5f-2), couverture A 17/30 → repli Astra. P2 :
+  check_no_anystrings.sh:48 `grep -qI` saute un fichier source contenant un NUL (RC 0 possible) → à corriger.
+- 05e109f3 (Astra, archivé) : U5f-2 SHIPS, 32/32 hunks. P3 : commentaires lexer_tests.adb:559 et :1320 décrivent
+  encore un décodage. FAIT : l'ancien `String_Types.Length` (backend standard) comptait des OCTETS ; O-U5f-2
+  (Decode'Length) n'est égal que sur l'ASCII du test → vérifier l'unité de la borne de `Bounded_Token` dans
+  libs/cli/src et aligner la mesure (octets → 'Length ; points de code → Decode'Length) + commentaire.
+- U5f-1 : SHIPS au r3 (2 refus, escalade Sonnet). U5f-2 : SHIPS.
+- 2a0efeb6 (Haiku, archivé) : U5f-3 → 34b54eaf (9 suites : arity, command_options, delimited_boundary,
+  delimiter_dispatch, option_arity, option_delimiter, optional_value, static_default_value, value_providers).
+  Vérifié : /tmp/u5f3-test.rc = `RC=0 2026-12-30T23:01:55Z`, 4 355 / 0 ; arbre 596 ; status propre. Écarts annoncés :
+  `Decoded` (option_delimiter) devenu identité et un `with Pre` retiré (gnatformat) ; `Length (X) = 0` →
+  `X.Element = ""` ; To_Latin_1 supprimé ; 5 cycles de fix de compilation (> plafond 3). À la revue.
+- Lancés : Terra revue U5f-3 (34b54eaf) ; Haiku fix groupé (P2 script, P3 lexer, unité Bounded_Token).
 
 ## Prochaine action
 Avis Astra Q-U5f-1 + revue Terra U5f-1 → fix éventuel (Haiku neuf) → U5f-2.
