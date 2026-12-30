@@ -5,41 +5,44 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed;
+
 with Aclida.CLI.I18n; use Aclida.CLI.I18n;
-with String_Types;    use String_Types;
 
 package body Showcase_App_I18n is
-
-   --  One catalog row: the optional msgctxt ("" for plain gettext
-   --  lookups), the msgid (the canonical en-US source string) and the fr
-   --  translation.
-   type Catalog_Entry is record
-      Ctxt : String_Type;
-      Key  : String_Type;   --  msgid
-      Text : String_Type;   --  fr translation (may contain "{N}" slots)
-   end record;
 
    --  Tiny French stub catalog (I18N-LOCALIZATION demo): one simple, one
    --  contextual and one parameterized entry.  The msgids are taken from
    --  the framework's published message inventory (tech-spec i18n.md
    --  4.6.C/G/J) so a real gettext catalog could be grafted here later.
-   French_Catalog : constant array (1 .. 3) of Catalog_Entry :=
-     [1 =>
-        (Ctxt => Empty_String,
-         Key  => To_String_Type ("Install a package from the registry"),
-         Text => To_String_Type ("Installe un paquet depuis le registre")),
-      --  simple
+   --
+   --  Each row is a (msgctxt, msgid) pair with its French translation; the
+   --  msgctxt is "" for plain gettext lookups.  Rows are tested in order by
+   --  Catalog_Text, which returns "" when no row matches.
+   function Catalog_Text
+     (Key : Aclida.UTF_8.UTF_8_String; Ctxt : Aclida.UTF_8.UTF_8_String; Contextual : Boolean)
+      return Aclida.UTF_8.UTF_8_String;
 
-      2 =>
-        (Ctxt => To_String_Type ("usage-prefix"),
-         Key  => To_String_Type ("Usage:"),
-         Text => To_String_Type ("Utilisation :")),
-      --  contextual
-
-      3 =>
-        (Ctxt => To_String_Type ("help"),
-         Key  => To_String_Type ("a similar command exists: '{0}'"),
-         Text => To_String_Type ("une commande proche existe : '{0}'"))];        --  parameterized
+   function Catalog_Text
+     (Key : Aclida.UTF_8.UTF_8_String; Ctxt : Aclida.UTF_8.UTF_8_String; Contextual : Boolean)
+      return Aclida.UTF_8.UTF_8_String
+   is
+      --  Plain and plural requests match msgctxt-less rows only
+      --  (gettext semantics: a msgctxt'd row and a bare msgid are distinct).
+      Wanted_Ctxt : constant Aclida.UTF_8.UTF_8_String := (if Contextual then Ctxt else "");
+   begin
+      if Key = "Install a package from the registry" and then Wanted_Ctxt = "" then
+         --  simple
+         return "Installe un paquet depuis le registre";
+      elsif Key = "Usage:" and then Wanted_Ctxt = "usage-prefix" then
+         --  contextual
+         return "Utilisation :";
+      elsif Key = "a similar command exists: '{0}'" and then Wanted_Ctxt = "help" then
+         --  parameterized
+         return "une commande proche existe : '{0}'";
+      end if;
+      return "";
+   end Catalog_Text;
 
    --  Host-side "{0}" expansion (FUNC-I18N-004): the framework passes the
    --  parameters AS-IS, unformatted, in the fixed documented per-msgid
@@ -47,50 +50,46 @@ package body Showcase_App_I18n is
    --  framework's job, demonstrated here in miniature.  Only the first
    --  parameter is used: this stub's only parameterized msgid has one slot.
    function Expand_First_Slot
-     (Template : String_Type; Request : Aclida.CLI.I18n.Translation_Request) return String_Type;
+     (Template : Aclida.UTF_8.UTF_8_String; Request : Aclida.CLI.I18n.Translation_Request)
+      return Aclida.UTF_8.UTF_8_String;
 
-   function Expand_First_Slot (Template : String_Type; Request : Aclida.CLI.I18n.Translation_Request) return String_Type
+   function Expand_First_Slot
+     (Template : Aclida.UTF_8.UTF_8_String; Request : Aclida.CLI.I18n.Translation_Request)
+      return Aclida.UTF_8.UTF_8_String
    is
-      At_Slot : constant Natural := Index (Template, String'("{0}"));
+      At_Slot : constant Natural := Ada.Strings.Fixed.Index (Template, String'("{0}"));
    begin
       if At_Slot = 0 or else Param_Count (Request) = 0 then
          return Template;
       end if;
-      return
-        Slice (Template, 1, At_Slot - 1)
-        & To_String_Type (Param (Request, 1))
-        & (if At_Slot + 3 <= Length (Template) then Slice (Template, At_Slot + 3, Length (Template)) else Empty_String);
+      return Template (Template'First .. At_Slot - 1) & Param (Request, 1) & Template (At_Slot + 3 .. Template'Last);
    end Expand_First_Slot;
 
-   function French_Text (Request : Aclida.CLI.I18n.Translation_Request) return String_Type;
+   function French_Text (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String;
 
-   --  The catalog lookup of a request, in String_Type (the example's text type).
-   function French_Text (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
-      Key  : constant String_Type := To_String_Type (Msgid (Request));
-      Ctxt : constant String_Type := To_String_Type (Msgctxt (Request));
+   --  The catalog lookup of a request, as UTF-8 text.
+   function French_Text (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
+      Key  : constant Aclida.UTF_8.UTF_8_String := Msgid (Request);
+      Text : constant Aclida.UTF_8.UTF_8_String :=
+        Catalog_Text (Key, Msgctxt (Request), Request.Kind = Message_Contextual);
    begin
       --  Contextual requests (Message_Contextual) match on
       --  (msgctxt, msgid); plain and plural requests match on the bare
-      --  msgid against msgctxt-less entries (gettext semantics: a
-      --  msgctxt'd entry and a bare msgid are distinct catalog entries).
-      --  Message_Plural is not used by any framework msgid this slice;
-      --  the stub simply falls back to the msgid text.
-      for E of French_Catalog loop
-         if E.Key = Key and then (if Request.Kind = Message_Contextual then E.Ctxt = Ctxt else E.Ctxt = Empty_String)
-         then
-            return Expand_First_Slot (E.Text, Request);
-         end if;
-      end loop;
-
-      --  Not in catalog: return the msgid untranslated (byte-identical
-      --  en-US source, FUNC-I18N-003 identity posture).
-      return Key;
+      --  msgid against msgctxt-less entries.  Message_Plural is not used by
+      --  any framework msgid this slice; the stub simply falls back to the
+      --  msgid text.
+      if Text'Length = 0 then
+         --  Not in catalog: return the msgid untranslated (byte-identical
+         --  en-US source, FUNC-I18N-003 identity posture).
+         return Key;
+      end if;
+      return Expand_First_Slot (Text, Request);
    end French_Text;
 
    function French_Translate (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
-      --  The stub catalog is ASCII-plus-accents text held as String_Type: the same octets, as UTF-8.
-      return String_Types.To_UTF_8 (French_Text (Request));
+      --  The stub catalog is ASCII-plus-accents UTF-8 text: returned as is.
+      return French_Text (Request);
    end French_Translate;
 
 end Showcase_App_I18n;

@@ -32,8 +32,6 @@ with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Typed_Relationships;
 with Aclida.CLI.Validation.Typed_Rules;
 
-with String_Types; use String_Types;
-
 with Showcase_App_Args;
 with Showcase_App_Handlers;
 with Showcase_App_I18n;
@@ -619,21 +617,15 @@ begin
    --  (1) Simple message — application-owned msgid, plain gettext lookup.
    Put_Demo_Line
      ("simple               : "
-      & To_Latin_1
-          (To_String_Type
-             (I18n.Translate
-                (I18n.Make_Request
-                   (Kind => I18n.Message_Simple, Msgid_Text => "Install a package from the registry")))));
+      & I18n.Translate
+          (I18n.Make_Request (Kind => I18n.Message_Simple, Msgid_Text => "Install a package from the registry")));
 
    --  (2) Contextual message — msgctxt disambiguates framework-owned
    --  labels (pgettext(msgctxt, msgid)).
    Put_Demo_Line
      ("contextual           : "
-      & To_Latin_1
-          (To_String_Type
-             (I18n.Translate
-                (I18n.Make_Request
-                   (Kind => Message_Contextual, Msgid_Text => "Usage:", Msgctxt_Text => "usage-prefix")))));
+      & I18n.Translate
+          (I18n.Make_Request (Kind => Message_Contextual, Msgid_Text => "Usage:", Msgctxt_Text => "usage-prefix")));
 
    --  (3) Parameterized message — the parameters travel AS-IS in the
    --  fixed documented per-msgid order (FUNC-I18N-004); expanding the
@@ -644,18 +636,15 @@ begin
           (Kind => Message_Contextual, Msgid_Text => "a similar command exists: '{0}'", Msgctxt_Text => "help");
    begin
       I18n.Add_Param (Parameterized, "install");
-      Put_Demo_Line ("parameterized        : " & To_Latin_1 (To_String_Type (I18n.Translate (Parameterized))));
+      Put_Demo_Line ("parameterized        : " & I18n.Translate (Parameterized));
    end;
 
    --  (4) Untranslated msgid — a gettext host returns the msgid verbatim;
    --  the framework renders that result unchanged (identity fallback).
    Put_Demo_Line
      ("untranslated msgid   : "
-      & To_Latin_1
-          (To_String_Type
-             (I18n.Translate
-                (I18n.Make_Request
-                   (Kind => I18n.Message_Simple, Msgid_Text => "Remove one or more installed packages")))));
+      & I18n.Translate
+          (I18n.Make_Request (Kind => I18n.Message_Simple, Msgid_Text => "Remove one or more installed packages")));
 
    Put_Demo_Line
      ("seam active/locale   : "
