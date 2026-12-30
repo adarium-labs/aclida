@@ -16,6 +16,9 @@ with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Booleans;
+with Aclida.CLI.Completion.Shells;
+with Aclida.CLI.Completion.Shells.Arguments;
+with Ada.Strings.Fixed;
 
 with Aclida_Value_Support;
 
@@ -37,6 +40,11 @@ package body Aclida_Constrained_Enum_Alias_Tests is
 
    type Shade is (Red, Green, Blue);
    package Shade_Enums is new Aclida.CLI.Types.Constrained.Enumerations (T => Shade);
+
+   --  One instantiation per capacity test: alias storage is per instantiation and has no reset.
+   package Full_Enums is new Aclida.CLI.Types.Constrained.Enumerations (T => Test_Level);
+   package Conflict_Enums is new Aclida.CLI.Types.Constrained.Enumerations (T => Test_Level);
+   package Case_Enums is new Aclida.CLI.Types.Constrained.Enumerations (T => Test_Level);
 
    ---------------------------------------------------------------------------
    --  Test Case: Alias_Resolution_Test (FUNC-CE-001)
@@ -68,6 +76,11 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    --  @relation(FUNC-CE-001)
    procedure Test_Non_ASCII_Alias_Is_Registered_Exactly (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Env_Var_Entity_Participates_In_Alias_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Compatible_Redeclaration_Keeps_Count (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Conflicting_Alias_Refused_By_Precondition (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Alias_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Alias_Case_Folding_Count (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Register_Catalog_Aliases_Idempotent (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Alias_Resolution_Test) return AUnit.Message_String is
@@ -123,6 +136,23 @@ package body Aclida_Constrained_Enum_Alias_Tests is
         (T,
          (Test_Non_ASCII_Alias_Is_Registered_Exactly'Access,
           AUnit.Format ("Alias: non-ASCII alias is registered with its exact UTF-8 text")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Compatible_Redeclaration_Keeps_Count'Access,
+          AUnit.Format ("Alias: a compatible redeclaration is accepted and keeps the count")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Conflicting_Alias_Refused_By_Precondition'Access,
+          AUnit.Format ("Alias: an alias held for another value is outside the precondition")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Alias_Capacity'Access, AUnit.Format ("Alias: the 64th alias is accepted, the 65th refused")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Alias_Case_Folding_Count'Access, AUnit.Format ("Alias: aliases differing only in case are one alias")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Register_Catalog_Aliases_Idempotent'Access,
+          AUnit.Format ("Alias: Register_Catalog_Aliases twice leaves the count unchanged")));
    end Register_Tests;
 
    procedure Test_Non_ASCII_Alias_Is_Registered_Exactly (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -300,6 +330,90 @@ package body Aclida_Constrained_Enum_Alias_Tests is
         (Enum_A.Get_Value (Entity) = Debug,
          "Get_Value must return Debug when alias 'verbose-debug' is bound via env var entity");
    end Test_Env_Var_Entity_Participates_In_Alias_Resolution;
+
+   function Numbered_Alias (Index : Positive) return Aclida.UTF_8.UTF_8_String
+   is ("alias_" & Ada.Strings.Fixed.Trim (Natural'Image (Index), Ada.Strings.Left));
+
+   procedure Test_Compatible_Redeclaration_Keeps_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_11_constrained_enumerations.9
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Case_Enums.Create_Environment_Variable (Name => "ALIAS_REDECLARE");
+      Before : Natural;
+   begin
+      Case_Enums.Add_Alias_For (Entity, Info, "inf");
+      Before := Case_Enums.Alias_Count;
+      Assert (Case_Enums.Is_Alias_Compatible ("inf", Info), "the alias is held for Info");
+      Case_Enums.Add_Alias_For (Entity, Info, "inf");
+      Assert (Case_Enums.Alias_Count = Before, "a redeclaration for the same value keeps the count");
+      Assert (Case_Enums.Alias_Count ("inf") = 1, "the alias is still held once");
+   end Test_Compatible_Redeclaration_Keeps_Count;
+
+   procedure Test_Conflicting_Alias_Refused_By_Precondition (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_11_constrained_enumerations.9
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Conflict_Enums.Create_Environment_Variable (Name => "ALIAS_CONFLICT");
+   begin
+      Conflict_Enums.Add_Alias_For (Entity, Warn, "attention");
+      --  The precondition of Add_Alias_For reads: compatible, or new with room.  An alias held for Warn
+      --  and asked for Err is neither, so the call is refused and the count does not move.
+      Assert
+        (not (Conflict_Enums.Is_Alias_Compatible ("attention", Err)
+              or else (Conflict_Enums.Alias_Count ("attention") = 0
+                       and then Conflict_Enums.Alias_Count < Conflict_Enums.Max_Aliases)),
+         "the precondition is false for an alias held for another value");
+      Assert (Conflict_Enums.Alias_Count = 1, "the refused alias leaves the count unchanged");
+      Assert (Conflict_Enums.Is_Alias_Compatible ("attention", Warn), "the alias is still held for Warn");
+   end Test_Conflicting_Alias_Refused_By_Precondition;
+
+   procedure Test_Alias_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_11_constrained_enumerations.9
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Full_Enums.Create_Environment_Variable (Name => "ALIAS_CAPACITY");
+   begin
+      for Index in 1 .. Full_Enums.Max_Aliases loop
+         Full_Enums.Add_Alias_For (Entity, Trace, Numbered_Alias (Index));
+         Assert (Full_Enums.Alias_Count = Index, "each new alias adds one to the count");
+      end loop;
+      Assert (Full_Enums.Alias_Count = Full_Enums.Max_Aliases, "the 64th alias is accepted");
+      Assert
+        (not (Full_Enums.Is_Alias_Compatible (Numbered_Alias (65), Trace)
+              or else (Full_Enums.Alias_Count (Numbered_Alias (65)) = 0
+                       and then Full_Enums.Alias_Count < Full_Enums.Max_Aliases)),
+         "the 65th alias is outside the precondition");
+      Full_Enums.Add_Alias_For (Entity, Trace, Numbered_Alias (1));
+      Assert (Full_Enums.Alias_Count = Full_Enums.Max_Aliases, "a redeclaration is accepted at capacity");
+   end Test_Alias_Capacity;
+
+   procedure Test_Alias_Case_Folding_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_11_constrained_enumerations.9
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Shade_Enums.Create_Environment_Variable (Name => "ALIAS_FOLD_COUNT");
+      Before : Natural;
+   begin
+      Shade_Enums.Add_Alias_For (Entity, Red, "Y");
+      Before := Shade_Enums.Alias_Count;
+      Assert
+        (Shade_Enums.Alias_Count ("y") = 1 and then Shade_Enums.Alias_Count ("Y") = 1, "both cases find the alias");
+      Assert (Shade_Enums.Is_Alias_Compatible ("y", Red), "the lower-case spelling is compatible");
+      Shade_Enums.Add_Alias_For (Entity, Red, "y");
+      Assert (Shade_Enums.Alias_Count = Before, "an alias differing only in case is not a new alias");
+   end Test_Alias_Case_Folding_Count;
+
+   procedure Test_Register_Catalog_Aliases_Idempotent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_11_constrained_enumerations.10
+      pragma Unreferenced (T);
+      package Shell_Args renames Aclida.CLI.Completion.Shells.Arguments;
+      Entity : constant Args.Argument_Access := Shell_Args.Shell_Enums.Create_Argument ("shell_alias_count");
+      Before : Natural;
+   begin
+      Shell_Args.Register_Catalog_Aliases (Entity);
+      Before := Shell_Args.Shell_Enums.Alias_Count;
+      Assert
+        (Shell_Args.Shell_Enums.Is_Alias_Compatible ("PWSH", Aclida.CLI.Completion.Shells.Powershell),
+         "the catalog alias is held for its shell");
+      Shell_Args.Register_Catalog_Aliases (Entity);
+      Assert (Shell_Args.Shell_Enums.Alias_Count = Before, "registering the catalog twice keeps the count");
+   end Test_Register_Catalog_Aliases_Idempotent;
 
    ---------------------------------------------------------------------------
    --  Suite Registration

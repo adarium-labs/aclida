@@ -1780,7 +1780,7 @@ package body Aclida_Shortcuts_Tests is
    end Dup_Load_With_Other;
 
    procedure Test_File_Remove_Drops_Loaded_Duplicates (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.68, llr_20_shell.69
+      --@covers llr_20_shell.68, llr_20_shell.69, llr_20_shell.71
       pragma Unreferenced (T);
       P        : SC.File_Shortcut_Provider :=
         SC.Create (Path => "config/shortcuts.toml", Load => Dup_Load_With_Other'Access, Save => Test_Save'Access);
@@ -1789,40 +1789,31 @@ package body Aclida_Shortcuts_Tests is
       Loaded   : SC.Entries;
       Restored : SC.Entries;
    begin
+      --  Load supplied "dup" twice: the first entry is kept, the later one is dropped.
       Loaded := SC.Shortcut_Provider'Class (P).List;
+      Assert (SC.Length (Loaded) = 2, "The cache holds the duplicated token once, and the other entry");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count ("dup") = 1, "The duplicated token is held once");
+      Assert (First_Word (P, "dup") = "older", "The first loaded entry of the token wins");
+
       Save_Should_Fail := True;
       SC.Shortcut_Provider'Class (P).Remove ("dup", Result);
       Save_Should_Fail := False;
       Assert (SC.Is_Failure (Result), "A Save failure is propagated by Remove");
-      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 3, "The two duplicates and the other entry are restored");
-      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count ("dup") = 1, "The duplicated token is held again");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 2, "The entry and the other one are restored");
       Restored := SC.Shortcut_Provider'Class (P).List;
-      Assert (SC.Length (Loaded) = 3 and then SC.Length (Restored) = 3, "The whole list is held before and after");
-      for I in 1 .. 3 loop
-         Assert (SC.Token (Restored, I) = SC.Token (Loaded, I), "The token at position" & I'Image & " is restored");
-         Assert
-           (SC.Length (SC.Expansion (Restored, I)) = SC.Length (SC.Expansion (Loaded, I)),
-            "The expansion length at position" & I'Image & " is restored");
-         for W in 1 .. SC.Length (SC.Expansion (Loaded, I)) loop
-            Assert
-              (SC.Element (SC.Expansion (Restored, I), W) = SC.Element (SC.Expansion (Loaded, I), W),
-               "The expansion word at position" & I'Image & " is restored");
-         end loop;
-      end loop;
+      Assert (SC.Length (Restored) = 2, "The whole list is held after the rollback");
       Assert
         (SC.Token (Restored, 1) = "dup"
          and then SC.Token (Restored, 2) = "keep"
-         and then SC.Token (Restored, 3) = "dup"
          and then SC.Element (SC.Expansion (Restored, 1), 1) = "older"
-         and then SC.Element (SC.Expansion (Restored, 2), 1) = "kept"
-         and then SC.Element (SC.Expansion (Restored, 3), 1) = "newer",
-         "The restored list is the loaded one, in order");
+         and then SC.Element (SC.Expansion (Restored, 2), 1) = "kept",
+         "The restored list is the cached one, in order");
 
       Before := Save_Call_Count;
       SC.Shortcut_Provider'Class (P).Remove ("dup", Result);
       Assert (SC.Is_Success (Result), "Remove of a token that Load supplied twice succeeds");
       Assert (Save_Call_Count = Before + 1, "Remove saves once");
-      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count ("dup") = 0, "No occurrence of the token survives");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count ("dup") = 0, "The token is gone");
       Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 1, "Only the other entry is left");
       Assert (First_Word (P, "keep") = "kept", "The other entry is untouched");
       SC.Shortcut_Provider'Class (P).Remove ("dup", Result);
@@ -1868,20 +1859,54 @@ package body Aclida_Shortcuts_Tests is
    end Duplicate_Load;
 
    procedure Test_File_Add_Wins_Over_Loaded_Duplicates (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.68
+      --@covers llr_20_shell.68, llr_20_shell.71
       pragma Unreferenced (T);
       P      : SC.File_Shortcut_Provider :=
         SC.Create (Path => "config/shortcuts.toml", Load => Duplicate_Load'Access, Save => Test_Save'Access);
       Result : SC.Result_Type;
    begin
       Save_Should_Fail := False;
-      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 2, "Load supplied the token twice");
-      Assert (First_Word (P, "dup") = "newer", "The last loaded entry of a token wins");
+      Assert
+        (SC.Shortcut_Provider'Class (P).Shortcut_Count = 1, "Load supplied the token twice, the cache holds it once");
+      Assert (First_Word (P, "dup") = "older", "The first loaded entry of a token wins");
       SC.Shortcut_Provider'Class (P).Add ("dup", One_Token_Expansion ("added"), Result);
       Assert (SC.Is_Success (Result), "Add of a held token succeeds");
-      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 2, "One entry replaced by one: the count is unchanged");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 1, "One entry replaced by one: the count is unchanged");
       Assert (First_Word (P, "dup") = "added", "The new expansion is the one Lookup returns");
+      SC.Shortcut_Provider'Class (P).Remove ("dup", Result);
+      Assert (SC.Is_Success (Result), "Remove deletes the single entry");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count ("dup") = 0, "The token is gone");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 0, "No entry is left");
    end Test_File_Add_Wins_Over_Loaded_Duplicates;
+
+   --  Load at the raw bound: Max_Shortcut_Entries entries, the second half repeats the tokens of the first
+   --  half with another expansion.
+   function Raw_Bound_Load (Path : Aclida.UTF_8.UTF_8_String; Result : out SC.Entries) return SC.Result_Type is
+      pragma Unreferenced (Path);
+      Half : constant := SC.Max_Shortcut_Entries / 2;
+   begin
+      Result := SC.Empty_Entries;
+      for I in 1 .. Half loop
+         SC.Append (Result, Fill_Token (I), One_Token_Expansion ("first"));
+      end loop;
+      for I in 1 .. Half loop
+         SC.Append (Result, Fill_Token (I), One_Token_Expansion ("second"));
+      end loop;
+      return SC.Make_Success;
+   end Raw_Bound_Load;
+
+   procedure Test_File_Load_At_Raw_Bound_Drops_Duplicates (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.71
+      pragma Unreferenced (T);
+      Half : constant := SC.Max_Shortcut_Entries / 2;
+      P    : constant SC.File_Shortcut_Provider :=
+        SC.Create (Path => "config/shortcuts.toml", Load => Raw_Bound_Load'Access, Save => Test_Save'Access);
+   begin
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = Half, "Each of the tokens is held once");
+      Assert (First_Word (P, Fill_Token (1)) = "first", "The first entry of the first token wins");
+      Assert (First_Word (P, Fill_Token (Half)) = "first", "The first entry of the last token wins");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count (Fill_Token (Half)) = 1, "The last token is held once");
+   end Test_File_Load_At_Raw_Bound_Drops_Duplicates;
 
    procedure Test_Entries_Append_Capacity (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.66
@@ -2207,6 +2232,9 @@ package body Aclida_Shortcuts_Tests is
       S.Add_Test (Caller.Create ("Test_File_Add_Rollback_At_Full", Test_File_Add_Rollback_At_Full'Access));
       S.Add_Test
         (Caller.Create ("Test_File_Add_Wins_Over_Loaded_Duplicates", Test_File_Add_Wins_Over_Loaded_Duplicates'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_File_Load_At_Raw_Bound_Drops_Duplicates", Test_File_Load_At_Raw_Bound_Drops_Duplicates'Access));
       S.Add_Test (Caller.Create ("Test_Builtin_Add_At_Full_Provider", Test_Builtin_Add_At_Full_Provider'Access));
 
       return S;
