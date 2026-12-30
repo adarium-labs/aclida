@@ -5,23 +5,11 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Ada.Characters.Handling;
-with Aclida.UTF_8.Substitution;
+with Aclida.CLI.Environment;
 with Aclida.Errors;
+with Aclida.UTF_8.Substitution;
 
 package body Dotenv_Provider is
-
-   --  Map an argument long name to a .env KEY:  upper-case and '-' -> '_'.
-   --  e.g.  "db-pass"  ->  "DB_PASS".
-   function To_Key (Long_Name : Aclida.UTF_8.UTF_8_String) return String is
-      Upper : constant String := Ada.Characters.Handling.To_Upper (Long_Name);
-      Buf   : String (Upper'Range);
-   begin
-      for I in Upper'Range loop
-         Buf (I) := (if Upper (I) = '-' then '_' else Upper (I));
-      end loop;
-      return Buf;
-   end To_Key;
 
    --  Strip leading/trailing ASCII spaces and tabs from a plain String.
    function Strip (S : String) return String is
@@ -65,7 +53,10 @@ package body Dotenv_Provider is
    function Lookup
      (Self : Dotenv_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
    is
-      Want : constant String := To_Key (Long_Name);
+      --  The KEY is the framework's environment name for the option (empty prefix): the full
+      --  Unicode upper-case mapping, then '-' -> '_'. Ada.Characters.Handling.To_Upper works octet
+      --  by octet and would corrupt multi-byte UTF-8 (e.g. e-acute C3 A9 -> E3 A9).
+      Want : constant String := Aclida.CLI.Environment.Derive_Env_Name (Long_Name, "");
       Doc  : constant String := Self.Content.all;
 
       Line_Start : Integer := Doc'First;
