@@ -9,7 +9,7 @@ with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
 with Aclida.CLI.Types;
-with String_Types; use String_Types;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 
 package body Env_Mapping_Handler is
 
@@ -23,7 +23,7 @@ package body Env_Mapping_Handler is
    function Validate_Token (Value : Aclida.UTF_8.UTF_8_String) return Types.Validation_Result is
    begin
       --  Code points: the message says "characters" (KI-046 H, 2026-11-18).
-      if Code_Point_Length (To_String_Type (Value)) < 8 then
+      if Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Value)'Length < 8 then
          return Types.Validation_Failure ("token '" & Value & "' is too short");
       end if;
       return Types.Validation_Success;
