@@ -44,8 +44,11 @@ scan() {
   local f rel out ada
   total=0
   for f in "$@"; do
-    # Skip binary files.
-    grep -qI '' "$f" || continue
+    # A NUL byte does not skip the file: it is reported on stderr and the file is scanned as text
+    # (LC_ALL=C awk reads the NUL as an ordinary byte).
+    if ! cmp -s <(tr -d '\000' < "$f") "$f"; then
+      echo "check_no_anystrings: NUL byte(s) in $f: scanned as text" >&2
+    fi
     rel=${f#"$root"/}
     case "$f" in
       *.ads | *.adb | *.gpr) ada=1 ;;
@@ -119,6 +122,12 @@ self_test() {
 1|unclosed.adb|S : String := "abc String_Types
 1|unclosed_dashes.adb|S : String := "abc; -- String_Types
 EOF
+  # A file with a NUL byte is scanned, not skipped, and reported on stderr.
+  printf 'with String_Types;\n\000\n' > "$tmp/nul.adb"
+  rc=0
+  bash "$self" "$tmp/nul.adb" > "$tmp/out" 2> "$tmp/err" || rc=$?
+  check "NUL byte file is scanned" 1 "$rc"
+  grep -q 'NUL byte' "$tmp/err" || check "NUL byte file is reported on stderr" 0 1
   # Tree witnesses: one scratch git repository per case, with a libs/a/tests tree.
   tree() { # tree NAME: prepare $t, a libs/a/tests tree inside a fresh git repository
     t=$tmp/$1
