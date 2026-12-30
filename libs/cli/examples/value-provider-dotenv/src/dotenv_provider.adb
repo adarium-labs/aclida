@@ -31,7 +31,7 @@ package body Dotenv_Provider is
 
    function Make (Content : Aclida.UTF_8.UTF_8_String) return Dotenv_Provider is
    begin
-      return (VP.Value_Provider with Content => new Aclida.UTF_8.UTF_8_String'(Content));
+      return (VP.Value_Provider with Content_Length => Content'Length, Content => Content);
    end Make;
 
    ----------
@@ -57,7 +57,7 @@ package body Dotenv_Provider is
       --  Unicode upper-case mapping, then '-' -> '_'. Ada.Characters.Handling.To_Upper works octet
       --  by octet and would corrupt multi-byte UTF-8 (e.g. e-acute C3 A9 -> E3 A9).
       Want : constant String := Aclida.CLI.Environment.Derive_Env_Name (Long_Name, "");
-      Doc  : constant String := Self.Content.all;
+      Doc  : constant String := Self.Content;
 
       Line_Start : Integer := Doc'First;
 

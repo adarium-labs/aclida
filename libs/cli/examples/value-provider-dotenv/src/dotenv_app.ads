@@ -71,7 +71,8 @@ package Dotenv_App is
 
    --  Library-level aliased provider; the framework keeps a non-owning
    --  reference to it via Provider_Ref below.
-   Provider : aliased Dotenv_Provider.Dotenv_Provider := Dotenv_Provider.Make (Sample_Env);
+   --  Constrained by the document length, so the object has a static size (no dynamic allocation).
+   Provider : aliased Dotenv_Provider.Dotenv_Provider (Sample_Env'Length) := Dotenv_Provider.Make (Sample_Env);
 
    --  Class-wide reference passed to Register_Value_Provider.
    --  @relation(FUNC-SHELL-003-B)
