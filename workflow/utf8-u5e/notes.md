@@ -1158,3 +1158,28 @@ Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
   (pas de rebase). → CLÔTURE : closing + ci-local-fast au VPS sur la branche ; baselines (ratchet −2, cli −1) en
   attente d'accord humain : si accordées après le closing, commit dédié puis re-run court des étapes qui lisent les
   baselines (prove-diff-*, check-spark-mode/ci-local-fast) sur la tête finale, documenté au rapport.
+
+## HANDOFF CLÔTURE (2026-12-30, contexte orchestrateur ~620k — à jour)
+- Tous les sous-lots SHIPS. Tête 4a779dd2 ; NON commités (branche gelée pendant le gate) : report.md (396 l.),
+  plan.md, questions.md (A-U5e-30), ce bloc.
+- EN VOL : runner Haiku 701b6ca6 : closing (preset) PUIS ci-local-fast au VPS sur feat/utf8-u5e-root-rest @4a779dd2.
+- APRÈS le runner (dans l'ordre) : (1) vérifier moi-même .rc + head (ssh ~/remote-gate/feat-utf8-u5e-root-rest) ;
+  (2) remplir report.md § 6 (tableau closing + ci-local-fast) ; (3) commits : docs(workflow) report/plan/questions/
+  notes ; chore(spark) = git apply closing-ratchet-ki052.diff ; chore(proof) = closing-baseline-cli.diff SEULEMENT si
+  prove-diff-cli du closing = 65 findings (sinon nouveau diff → parent) ; sha256 des 2 fichiers de baseline au rapport ;
+  (4) re-run court sur la tête finale : prove-diff-common/style/cli (et autres prove-diff), reqs, dco,
+  pre-review:BASE=main, ci-local-fast ; (5) message « prêt à merger » au parent (send_agent_prompt notifyOnFinish=false).
+- Points envoyés au parent à confirmer (5 entités « sans décision dédiée », message du 2026-12-30) : sans objection →
+  rapport § décisions sans l'humain.
+- CLOSING run f322e3f376574c14b3936ff2c0338681 sur 4a779dd2 (runner 701b6ca6 archivé) : 24/26 RC 0 (builds ×5, test-cli,
+  check-client, 3 sondes, e2e, prove, prove-diff ×7 0 NEW — cli 65 vs 66, flow, coverage 91,25 % none grown, reqs, pot,
+  dco) ; **test rc 2** : docgen Test_Section_Accepts_1_To_9 CONSTRAINT_ERROR « aclida_docgen-errors.adb:112 invalid data »
+  (enquête Sonnet lancée) ; **pre-review rc 2** : COMMITS (3 sujets « Revert "…" » : e2b5666c, 0aae5555, fa534a46) et
+  MASKING (15 SPARK_Mode => Off explicites : arity.ads/.adb, execution.ads/.adb, execution-test_seam) → décision
+  humaine (waiver ou réécriture). ci-local-fast run ae794f3728744e15899349132aa667c0 : rc 0. Disque 61 %.
+  Baseline cli : 65 CONFIRMÉ à la preuve froide de clôture → condition d'A-U5e-30 (2) remplie.
+- A-U5e-31 = A (waiver COMMITS,MASKING ; ordre : docgen → baselines + rapport → re-run court → prêt à merger).
+- Enquête docgen Sonnet 3353648c (archivé) : UB du harnais — Must_Parse (docgen options_tests.adb:103) évalue Message_Image (Get_Error (R)) aussi sur Ok → lecture de la variante inactive (Discriminant_Check supprimé par aclida_docgen.adc) → E.Length invalide sous -gnatVa (errors.adb:112) selon la pile ; NON reproduit en local (HEAD et main, 100+ passages) ; docgen tests/Options/Errors inchangés par U5e → défaut PRÉEXISTANT latent. Fix test seulement (Sonnet lancé) ; production et retrait du Suppress → backlog U6.
+- Fix docgen d440b58f (Sonnet b8bc54f0, archivé) : 4 helpers Get_Error gardés + test de régression ; docgen 314 tests, test 0 12:19. Baselines appliquées : 557fb78b (ratchet, sha256 a03a98cf…), 754b55e0 (proof cli, sha256 4a35ed9c…). Revue Terra d1b26d84 (archivé) : DNS P1 (Get_Value lus AVANT le test de variante : options_tests:108, json_reader_tests:481/1026…) → REFUS docgen-fix = 1 ; fix r2 Sonnet neuf lancé ; P3 test de régression opportuniste.
+- Fix docgen r2 (Sonnet 3bd70640, archivé) : 913985e8 (Must_Parse : Get_Value dans un bloc après Assert ; json_reader_tests : 9 sites via helper Parsed_Document ; Assert de succès ajouté à Test_Read_Nominal_Authors_Facet ; P3 documenté). test 0 ~12:43. Revue Terra delta lancée.
+- Revue Terra fix docgen r2 e8d5a523 (archivé) : SHIPS, tous les sites gardés. libs/*/src inchangé depuis 4a779dd2 → re-run court sans prove (prove-diff-* sur la capture du closing).

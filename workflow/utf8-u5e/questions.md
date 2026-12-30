@@ -310,3 +310,20 @@ amont au rapport et dans l'étude « collections non bornées » / Track 3. Post
 **A-U5e-29 (décision PARENT, périmètre, 2026-12-30) : A.** completion-shells-* est dans le périmètre U5e depuis le merge
 du lot outillage ; poser la Pre sur Register_Catalog_Aliases et vérifier que ses appelants l'établissent ; revue, au
 rapport. Sous-lot G docs : OK.
+
+**A-U5e-30 (HUMAIN via parent, 2026-12-30) : A pour les deux diffs de clôture** (vérifiés par le parent : retraits
+seuls, `git apply --check` OK). (1) workflow/utf8-u5e/closing-ratchet-ki052.diff → commit dédié « chore(spark): … » ;
+(2) workflow/utf8-u5e/closing-baseline-cli.diff → commit dédié « chore(proof): … » UNIQUEMENT si la preuve froide de
+clôture sur la tête finale redonne exactement ces 65 findings (sinon nouveau diff au parent). Contenu inchangé ; sha256
+des fichiers commités au rapport.
+
+## Q-U5e-31 (orchestrateur, 2026-12-30) — pre-review du closing : COMMITS (3 « Revert ») et MASKING (15 SPARK_Mode Off)
+A waiver `PRE_REVIEW_ALLOW=COMMITS,MASKING` (recommandée) ; B réécrire les 3 sujets + closing complet ; C waiver COMMITS,
+retrait des Off. Envoyée au parent.
+
+**A-U5e-31 (HUMAIN via parent, 2026-12-30) : A.** Waiver `pre-review:BASE=main:PRE_REVIEW_ALLOW=COMMITS,MASKING` pour le
+re-run de pre-review d'U5e ; liste exacte au rapport (3 reverts e2b5666c/0aae5555/fa534a46 ; 15 SPARK_Mode Off avec leur
+décision A-U5e-14 / A-U5e-8.2 / seam ; 9 NEEDS-EVIDENCE). Ordre : (a) corriger docgen (cause + test de régression) ;
+puis commits baselines + rapport ; puis re-run court sur la tête finale : test (complet), prove + prove-diff-* si du code
+a changé, reqs, pot, dco, pre-review avec ce waiver, ci-local-fast ; puis « prêt à merger » (run ids, SHA testé, diff
+testé→tête hors workflow vide).
