@@ -1301,7 +1301,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       pragma Unreferenced (T);
       Name : constant Aclida.UTF_8.UTF_8_String := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
    begin
-      --  The bound counts code points, not octets.
+      --  The bound counts code points (Diagnostic_Token_Cuts.Bounded), not
+      --  octets: the cut token is measured after decoding it.
       Assert
         (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Quoted_Name (Name))'Length
          = Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH,
