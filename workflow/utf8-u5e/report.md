@@ -422,6 +422,11 @@ Aucune clause de LLR supprimée. Clauses ajoutées : 25 (llr_1 `.67` à `.69`, l
 - Réserve conservative des commandes intégrées : `help`, `version`, `completion` gardent leurs places même quand ils ne sont pas installables maintenant ; la complétion désactivée après le premier `Run` ne rend pas la réserve exacte (clauses llr_1_cmd.77 corrigées en conséquence).
 - Aucune libération des handles de `Root` avant KI-051 K8 (tests de capacité qui fuient, commentaire).
 
+### Outillage
+
+- Contrôle COMMITS de `tools/pre_review.sh` : accepter `revert` (ou un sujet de revert conforme, ex. `<type>(<portée>): revert "…"`) ; documenter que la catégorie COMMITS n'est PAS waivable par `PRE_REVIEW_ALLOW` (seul MASKING l'est, `tools/pre_review.sh:25`). Origine : A-U5e-32 (3 sujets `Revert "…"` réécrits par `filter-branch --msg-filter`, arbres identiques).
+- `prove-diff-<crate>` d'un run qui ne relance pas `prove` lit la dernière capture du slug, y compris celle du step `flow` (« capture invocation differs … FIXED not reported ») : le verdict n'est alors pas un verdict de preuve. Documenter, ou faire échouer `prove-diff` quand le mode de la capture diffère de celui de la baseline.
+
 ### KI-052
 
 Ratchet à 79 entrées au rebase (77 omissions mesurées, 2 FIXED : `numeric_conversions.ads/.adb`) ; 77 restent après application du diff § 7. Fichiers non posés en U5e : voir « KI-052 non posés » ci-dessus (Hooks, `Concrete_Effects`, corps `Validation`, `Env_Diagnostics`, famille Diagnostics/I18n) ainsi que les unités déjà listées au ratchet (`constrained-*`, `validation-concrete_conditions`, etc., inchangées).
