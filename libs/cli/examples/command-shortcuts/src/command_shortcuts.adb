@@ -31,7 +31,6 @@ with Ada.Command_Line;
 with Ada.Strings.Fixed;
 with Ada.Text_IO; use Ada.Text_IO;
 
-with String_Types; use String_Types;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command;
 with Aclida.CLI.Shortcuts;
@@ -52,14 +51,24 @@ procedure Command_Shortcuts is
    function Image (N : Natural) return String
    is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
 
+   --  The tokens of V from position I on, separated by one space. A
+   --  String accumulator is not reassigned here: each call returns its tail.
+   function Joined_From (V : Vec.Vector; I : Positive) return String is
+      Count : constant Natural := Natural (Vec.Length (V));
+   begin
+      if I > Count then
+         return "";
+      elsif I = Count then
+         return Vec.Element (V, I);
+      else
+         return Vec.Element (V, I) & " " & Joined_From (V, I + 1);
+      end if;
+   end Joined_From;
+
    --  The tokens of V separated by one space.
    function Joined (V : Vec.Vector) return String is
-      Result : String_Type := Empty_String;
    begin
-      for I in 1 .. Natural (Vec.Length (V)) loop
-         Result := Result & (if I > 1 then To_String_Type (" ") else Empty_String) & Vec.Element (V, I);
-      end loop;
-      return To_Latin_1 (Result);
+      return Joined_From (V, 1);
    end Joined;
 
    App : constant Root.Root_Command_Access :=
@@ -124,8 +133,7 @@ begin
       if not Aclida.CLI.Callback_Outcome.Is_Ok (Reg_Outcome) then
          Put_Line
            (Standard_Error,
-            "Provider registration raised: "
-            & To_Latin_1 (To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Reg_Outcome))));
+            "Provider registration raised: " & Aclida.CLI.Callback_Outcome.Exception_Message_Of (Reg_Outcome));
          Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
          return;
       end if;
@@ -161,8 +169,7 @@ begin
          if not Aclida.CLI.Callback_Outcome.Is_Ok (Bind_Outcome) then
             Put_Line
               (Standard_Error,
-               "Shortcut expansion raised: "
-               & To_Latin_1 (To_String_Type (Aclida.CLI.Callback_Outcome.Exception_Message_Of (Bind_Outcome))));
+               "Shortcut expansion raised: " & Aclida.CLI.Callback_Outcome.Exception_Message_Of (Bind_Outcome));
             Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
             return;
          end if;
@@ -172,18 +179,18 @@ begin
             Put_Line
               (Standard_Error,
                "Expansion applied: '"
-               & To_Latin_1 (To_String_Type (Root.Original_Token_Of (Binding)))
+               & Root.Original_Token_Of (Binding)
                & "' -> "
                & Image (Total - Arg_Count + 1)
                & " tokens via provider "
-               & To_Latin_1 (To_String_Type (Root.Provider_Name_Of (Binding))));
+               & Root.Provider_Name_Of (Binding));
          else
             Put_Line (Standard_Error, "No expansion applied.");
          end if;
 
          if Val.Error_Count (Errs) > 0 then
             Put_Line (Standard_Error, "Provider errors during walk:");
-            Put_Line (Standard_Error, To_Latin_1 (To_String_Type (Val.Get_All_Errors (Errs))));
+            Put_Line (Standard_Error, Val.Get_All_Errors (Errs));
          end if;
       end;
    end;
