@@ -21,6 +21,8 @@ Parent : agent `2ccd117a-0b0c-4bbe-9d4a-63a877b453f6` (serveur `srv_tKppX7rQUaTw
 - Avis : Astra `codex/gpt-6.2-astra` thinking high. Relecteur : `codex/gpt-6.1-terra` (parent 2026-12-30 : le profil
   Reviewer `codex/gpt-5.6-terra` est INDISPONIBLE sur ce compte) ; revue commit par commit si le diff est gros ; repli
   `codex/gpt-6.2-astra` high si la revue revient incomplète.
+- (parent 2026-12-30, OOM constaté par U5f) Tout build/test LOCAL via gmake : `ACLIDA_CI_BUILD_SWITCHES="-s -m -m2 -j2"`
+  + flock (le Makefile passe -j0 à gprbuild) ; builds d'exemples `alr build -- -j2` sous flock. À mettre dans chaque packet.
 - Si U5f merge avant la clôture : rebase avant le gate final.
 - Remplacement vers ~800k de contexte : HANDOFF ici.
 
@@ -31,7 +33,8 @@ Parent : agent `2ccd117a-0b0c-4bbe-9d4a-63a877b453f6` (serveur `srv_tKppX7rQUaTw
   guide : `use-aclida-in-a-crate.md` (4), `design-philosophy.md` (1). Inventaire I0 délégué.
 
 ## Agents en vol
-- S1 codeur : Haiku `51c1f375-1554-48db-86bc-b60bd0502ed8` (showcase_app, telemetry_hook, help_demo, hook_points), lancé 2026-12-30. Refus S1 : 0.
+- Revue Terra 6.1 S2 r1 : agent lancé 2026-12-30 (diff fc133f1b..d94b4944). Refus S2 : 0.
+- Commit état : fc133f1b.
 
 ## Décisions
 - P-1 (parent, planification, 2026-12-30) : `docs/tech-specs` et `docs/requirements` (StrictDoc historique) hors U6 →
@@ -66,5 +69,25 @@ Accepter « UTF-8 » : le scénario 7 montre le résultat de `Generate_Help`, qu
 « String_Type » serait faux après U5e et contredirait la gate 0 référence. Changement de sortie d'un exemple (pas de
 la bibliothèque), golden mis à jour, justification au rapport.
 
+## Avis Astra 3c5e9186 (Q-U6-1, aveugle, lu APRÈS ma position) — archivé
+Identique : garder « UTF-8 » (Generate_Help rend `Aclida.UTF_8.UTF_8_String`, root_command.ads:2280-2282 ; N = points
+de code, golden garde N variable). Ajoute : corriger les commentaires `help_demo/alire.toml:4,12` (dont un décrit le
+scénario 7) ; `docs/tech-specs/help-extension-contract-v2.md:551` → U7 (P-1).
+→ **O-U6-1** (consensus) : libellé help_demo « UTF-8 », golden 4 lignes (7d9d0555) ; commentaires alire.toml en S2.
+
+## Revue S1 r1 (Terra 6.1 c7b2b1aa, archivé) : SHIPS. Catalogue i18n identique (ASCII), Hook_Context inchangé.
+P2 U6-01 : `telemetry_hooks.adb:94` payload deploy écrit les octets UTF-8 de la valeur d'environnement (avant :
+`To_Latin_1`) → sortie différente pour une valeur non ASCII, sans golden.
+→ **O-U6-2** (consensus orchestrateur + fix proposé par le relecteur Codex) : correction UTF-8 voulue (ADR-0045),
+documentée au rapport + scénario bbt non ASCII ; corrigée en S2 sans bloquer (règle 21). S1 = oracle-passed.
+
+## S2 (Haiku 7b9d53f8, archivé) — 5b382b3e dotenv, 1a248062 command-shortcuts, a165329a positional_args,
+5dec62c7 custom_shell, 8437432c relationships, 1d6e86ce env_vars, 3ce8cd9c env_mapping, 81c52e35 help_demo manifeste
+(commentaires), 349964a6 telemetry bbt `préprod` (C3 A9), d94b4944 README des exemples. Vérifié : 10 commits signés,
+sans trailer IA, grep gate sur tout `libs/cli/examples` vide (vérifié moi-même). RC annoncés : builds 0 (7/7 avant et
+après), diff captures vide (9 crates), e2e --no-build 9 crates 0. Choix à revoir : dotenv `access constant
+UTF_8_String` alloué ; `To_Upper` sur octets ; récursion pour accumulateurs (Joined, Format_Output) ; `[1 => …]`.
+Ancienne sortie `préprod` à c95effdc non mesurée (source : `To_Latin_1`) : non nécessaire.
+
 ## Prochaine action
-Avis Astra Q-U6-1 + revue Terra 6.1 S1 (en parallèle) → S2.
+Revue Terra S2 r1 → S3 docgen.

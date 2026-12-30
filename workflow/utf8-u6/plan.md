@@ -17,8 +17,8 @@ Branche `feat/utf8-u6-examples-docgen`, base `main` = `c95effdc`. U5f (tests de 
 | Id | Contenu | Statut |
 |---|---|---|
 | I0 | Inventaire lecture seule par crate (Haiku) | done |
-| S1 | Exemples lot A (showcase_app, telemetry_hook, help_demo, hook_points) | in-progress |
-| S2 | Exemples lot B (value-provider-dotenv, command-shortcuts, positional_args_demo, custom_shell, relationships_demo, env_vars, env_mapping) + goldens e2e | todo |
+| S1 | Exemples lot A (showcase_app, telemetry_hook, help_demo, hook_points) | oracle-passed (SHIPS r1) |
+| S2 | Exemples lot B (value-provider-dotenv, command-shortcuts, positional_args_demo, custom_shell, relationships_demo, env_vars, env_mapping) + goldens e2e | review |
 | S3 | docgen (src + tests ; retrait `pragma Suppress (Discriminant_Check)` du backlog U5e) | todo |
 | S4 | README quickstart, `check_readme_example.sh`, guide `docs/guide/`, `libs/*/README.md`, examples README | todo |
 | C | Clôture : rebase si U5f mergé, `closing` + `ci-local-fast` VPS (runner), report.md, « prêt à merger » | todo |

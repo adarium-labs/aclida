@@ -12,6 +12,19 @@ goldens justifiés, écarts, gates avec RC et SHA testé, backlog U7.)
 - `libs/docgen` : `Aclida_Docgen.Command.Generate_Help` rend `UTF_8_String` au lieu de `String_Types.String_Type`
   (traduction directe ADR-0045, décision parent P-2).
 
+## Décisions sans l'humain (consensus orchestrateur + Codex aveugle)
+- O-U6-1 : `help_demo` scénario 7, libellés « String_Type » → « UTF-8 » (bannière `=== Scenario 7: UTF-8 Generate_Help
+  Output`, `(UTF-8 length: N chars)`) : `Generate_Help` rend `UTF_8_String` (`root_command.ads:2280-2282`) ; golden
+  `help_demo/tests/help_demo.md` 4 lignes (7d9d0555). Avis Astra 3c5e9186 identique.
+
+- O-U6-2 : `telemetry_hook`, payload du deploy : octets UTF-8 de la valeur d'environnement écrits tels quels (avant :
+  `To_Latin_1`, octets différents pour une valeur non ASCII) ; correction UTF-8 voulue, scénario bbt non ASCII ajouté
+  (finding P2 U6-01 de la revue Terra c7b2b1aa, fix proposé par le relecteur).
+
+## Changements de sortie des exemples (goldens)
+- `help_demo` : voir O-U6-1. Les autres exemples de S1 (showcase_app, telemetry_hook, hook_points) : sortie identique
+  octet pour octet (captures avant/après du codeur S1).
+
 ## Sous-lot S4 (README, guide)
 - Probablement vide : README, `readme_quickstart`, `tools/check_readme_example.sh` sans site ; le guide n'a que des
   mentions d'anystrings (pin, tableau des siblings), vraies tant qu'anystrings reste dépendance → U7 (P-2).
