@@ -68,7 +68,7 @@ procedure Command_Shortcuts is
             Total := Total + Token'Length;
          end;
       end loop;
-      Total := Total + Count - 1;
+      Total := Total + (Count - 1);
 
       declare
          Text : String (1 .. Total);
