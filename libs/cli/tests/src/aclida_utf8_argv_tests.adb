@@ -6,12 +6,12 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with String_Types;     use String_Types;
 with Aclida.CLI.Native_Vectors;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
 with Aclida.CLI.Arguments;
+with Aclida.UTF_8;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Strings;
@@ -26,10 +26,8 @@ package body Aclida_Utf8_Argv_Tests is
 
    use type Root.Exit_Code;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    --  "café" as raw UTF-8 bytes (U+00E9 = C3 A9), exactly as the OS hands
-   --  argv over; decoded once with From_UTF_8 (the portable entry point).
+   --  argv over; the text is the well-formed UTF-8 of those bytes.
    Cafe_UTF_8 : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
 
    ---------------------------------------------------------------------------
@@ -55,18 +53,17 @@ package body Aclida_Utf8_Argv_Tests is
    end Make_Root;
 
    --  The decoded "café" (every backend carries U+00E9).
-   function Cafe return String_Type is
-      Decoded : constant UTF_8_Decode_Result := From_UTF_8 (Cafe_UTF_8);
+   function Cafe return Aclida.UTF_8.UTF_8_String is
    begin
-      Assert (Is_Ok (Decoded), "fixture: ""café"" must decode on every backend");
-      return Get_Value (Decoded);
+      Assert (Aclida.UTF_8.Is_Well_Formed (Cafe_UTF_8), "fixture: ""café"" must be well-formed UTF-8");
+      return Cafe_UTF_8;
    end Cafe;
 
-   function Argv_Of (T1, T2 : String_Type) return Aclida.CLI.Native_Vectors.Vector is
+   function Argv_Of (T1, T2 : Aclida.UTF_8.UTF_8_String) return Aclida.CLI.Native_Vectors.Vector is
       V : Aclida.CLI.Native_Vectors.Vector;
    begin
-      Aclida.CLI.Native_Vectors.Append (V, To_UTF_8 (T1));
-      Aclida.CLI.Native_Vectors.Append (V, To_UTF_8 (T2));
+      Aclida.CLI.Native_Vectors.Append (V, T1);
+      Aclida.CLI.Native_Vectors.Append (V, T2);
       return V;
    end Argv_Of;
 
@@ -160,17 +157,14 @@ package body Aclida_Utf8_Argv_Tests is
    begin
       Root.Add_Option (App, Opt);
       Handler_Invocations := 0;
-      Code := Root.Run (App, Argv_Of (+"--name", Cafe));
+      Code := Root.Run (App, Argv_Of ("--name", Cafe));
 
       Assert (Code = Root.Exit_Success, "Run must succeed on a valid non-ASCII argv");
       Assert (Handler_Invocations = 1, "the handler must run exactly once, got" & Handler_Invocations'Image);
       Assert (String_Args.Has_Value (Opt), "--name must be bound");
       Assert
         (String_Args.Get_Value (Opt) = Cafe_UTF_8,
-         "the bound value must be the decoded ""café"", "
-         & "got """
-         & As_UTF_8 (To_String_Type (String_Args.Get_Value (Opt)))
-         & """");
+         "the bound value must be the decoded ""café"", " & "got """ & String_Args.Get_Value (Opt) & """");
    end Test_Option_Value_Non_ASCII;
 
    procedure Test_Attached_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -182,7 +176,7 @@ package body Aclida_Utf8_Argv_Tests is
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (App, Opt);
-      Aclida.CLI.Native_Vectors.Append (Argv, To_UTF_8 ("--name=" & Cafe));
+      Aclida.CLI.Native_Vectors.Append (Argv, "--name=" & Cafe);
       Handler_Invocations := 0;
       Code := Root.Run (App, Argv);
 
@@ -191,10 +185,7 @@ package body Aclida_Utf8_Argv_Tests is
       Assert (String_Args.Has_Value (Opt), "--name=... must be bound");
       Assert
         (String_Args.Get_Value (Opt) = Cafe_UTF_8,
-         "the attached value must be the decoded ""café"", "
-         & "got """
-         & As_UTF_8 (To_String_Type (String_Args.Get_Value (Opt)))
-         & """");
+         "the attached value must be the decoded ""café"", " & "got """ & String_Args.Get_Value (Opt) & """");
    end Test_Attached_Option_Value_Non_ASCII;
 
    procedure Test_Positional_After_Delimiter_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -206,17 +197,14 @@ package body Aclida_Utf8_Argv_Tests is
    begin
       Root.Add_Argument (App, Pos);
       Handler_Invocations := 0;
-      Code := Root.Run (App, Argv_Of (+"--", Cafe));
+      Code := Root.Run (App, Argv_Of ("--", Cafe));
 
       Assert (Code = Root.Exit_Success, "Run must succeed on a valid non-ASCII positional");
       Assert (Handler_Invocations = 1, "the handler must run exactly once, got" & Handler_Invocations'Image);
       Assert (String_Args.Has_Value (Pos), "the positional after -- must be bound");
       Assert
         (String_Args.Get_Value (Pos) = Cafe_UTF_8,
-         "the positional must be the decoded ""café"", "
-         & "got """
-         & As_UTF_8 (To_String_Type (String_Args.Get_Value (Pos)))
-         & """");
+         "the positional must be the decoded ""café"", " & "got """ & String_Args.Get_Value (Pos) & """");
    end Test_Positional_After_Delimiter_Non_ASCII;
 
    ---------------------------------------------------------------------------
