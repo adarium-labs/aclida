@@ -1774,6 +1774,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
 
    --  @relation(REQ-MAN-001)
    procedure Test_Message_Image_Nominal_Returns_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts Message_Image of a built error; llr_22_man_pages.24 is the JSON reader, not this image
       pragma Unreferenced (T);
       E : constant Aclida_Docgen.Errors.Error_Record :=
         Aclida_Docgen.Errors.Make_Error (Aclida_Docgen.Errors.K_Usage, "unknown flag");
@@ -1783,6 +1784,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
 
    --  @relation(REQ-MAN-001)
    procedure Test_Message_Image_Overlong_Length_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: asserts the empty image past Max_Message; llr_22_man_pages.24 is the JSON reader, not this guard
       pragma Unreferenced (T);
       --  Length is a public component: a client record may exceed its buffer, and the image must stay empty.
       E : constant Aclida_Docgen.Errors.Error_Record := (Length => Aclida_Docgen.Errors.Max_Message + 1, others => <>);
