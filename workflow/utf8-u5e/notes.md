@@ -1118,3 +1118,20 @@ Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
   → « jusqu'au budget Max_Doc_Facts », conséquence d'A-U5e-21) ; migration-map régénérée ; commentaire du prédicat
   corrigé. validate-reqs/trace-check/build 0 ; tests compilés (seuls des --@covers changent). meta.decision « consensus à
   consigner » → revue Codex aveugle lancée (règle 28). Puis E2+DL.
+- L revue Codex fa728d2b (archivé) : DNS, REFUS L = 1 ; P1 F1 llr_12_help.34 (refus de Set_Section_Order laisse l'ordre antérieur, pas « sans ordre ») ; P1 F2 llr_17_env.52 et llr_9_val.40 (incrément à conditionner aux autres Pre / appel réussi). Revue incomplète (22 clauses non vérifiées) → revues par lots (lot 1 : llr_1/7/9/12/14 en vol). Fix des clauses après le codeur E2+DL.
+- L revue lot 1 e9e16feb (archivé) : DNS → REFUS L = 2 → ESCALADE : fix L par Opus 5.5 NEUF. P1 : llr_9_val.41 (incrément à conditionner au handle de l'instanciation), llr_14_doc_facts.3 (Pre : capacité évaluée AVANT les contrôles nommés → réordonner les Pre ou conditionner), llr_1_cmd.69 (Run réussit sans condition → limiter à l'installation des built-ins côté capacité) ; P2 doc_facts_tests:358 Bugs remplacé non vérifié dans le dump. Lot 2 (llr_20/21) en revue (avant le fix, pour grouper).
+- L revue lot 2 a870e490 (archivé) : DNS (même défaut systémique) : llr_20_shell.63 (Root /= null de la forme accès),
+  .70 (remplacement + statut 0 dépendent du succès du fournisseur, échec de Save), llr_21.30 (Add_Dump_Arg/Hook peuvent
+  échouer sous la borne ; Status non contraint), .31 (autres Pre de Make_Dump_Input), .32 (appel sans rôle exige une place
+  de commande), .33 et .35 (saturation ≠ succès de __dump-registry) ; .64-.67, .34 non vérifiés ; clauses composées à
+  séparer ; P2 llr_21.25 : Test_Root_Dump_Marks_Builtins n'asserte pas l'ABSENCE de rôle sur add/remove/list.
+  → Fix Opus 5.5 (escalade) : réécriture SYSTÉMATIQUE des 25 clauses (gabarit : refus par la Pre quand compte = Max et
+  autres Pre satisfaites, compte inchangé ; appel RÉUSSI sous la borne → variation exacte ; une obligation par clause ;
+  aucune promesse de succès d'exécution entière), puis revue Codex par lots.
+- E2+DL (Sonnet 54c53562, archivé) : 53425119 (Max_Aliases 64 devenu public, Alias_Count ×2, Is_Alias_Compatible ;
+  Add_Alias_For Pre `compatible or else (Alias_Count (Alias) = 0 and then Alias_Count < Max)` — écart justifié : la
+  formule du brief laissait écraser un alias lié à une autre valeur ; raise supprimé), 7847874f (Pre de
+  Register_Catalog_Aliases, SUR-ESTIMÉE car 'Reduce imbriqué → GNAT BUG ; exacte avec le catalogue actuel ; seul appelant :
+  aclida_completion_tests.adb:3708), b744fa65 (DL : Create charge dans un tampon puis garde la 1re ; Lookup direct, Remove
+  simple), 66ee78ce (tests ; conflit testé sans appel), 5e0f5e10 (llr_11_constrained_enumerations .9/.10, llr_20_shell .71,
+  .68 reformulée). Gate 9 cibles rc=0 (cli 3469, --mode=check 0). → revue Terra + fix L Opus.
