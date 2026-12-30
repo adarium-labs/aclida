@@ -290,8 +290,9 @@ package body Aclida_Conversion_Golden_Tests is
    function Plain_Text (B : Term.Terminal_Buffer) return String
    is (Enc.Encode
          (To_Wide_Wide_String
-            (Term.Render_To_String_Type
-               (B, Caps (Termicap.Color.None), Term.Resolve_Background_Mode (B, Caps (Termicap.Color.None))))));
+            (String_Types.To_String_Type
+               (Term.Render_To_String_Type
+                  (B, Caps (Termicap.Color.None), Term.Resolve_Background_Mode (B, Caps (Termicap.Color.None)))))));
 
    --  A span over the code points First .. Last of the token Token.
    function Chars (Kind : Diag.Span_Kind; Token : Natural; First, Last : Natural; Label : WWS) return Diag.Span
@@ -483,8 +484,12 @@ package body Aclida_Conversion_Golden_Tests is
       UB.Append
         (Out_Text,
          "run " & Label & " exit=" & Ada.Strings.Fixed.Trim (Root.Exit_Code'Image (Code), Ada.Strings.Left) & LF);
-      UB.Append (Out_Text, "stdout:" & LF & Enc.Encode (To_Wide_Wide_String (Term.Captured (Out_Sink))));
-      UB.Append (Out_Text, "stderr:" & LF & Enc.Encode (To_Wide_Wide_String (Term.Captured (Err_Sink))));
+      UB.Append
+        (Out_Text,
+         "stdout:" & LF & Enc.Encode (To_Wide_Wide_String (String_Types.To_String_Type (Term.Captured (Out_Sink)))));
+      UB.Append
+        (Out_Text,
+         "stderr:" & LF & Enc.Encode (To_Wide_Wide_String (String_Types.To_String_Type (Term.Captured (Err_Sink)))));
    end Put_Run;
 
    procedure Test_Root_Run_Golden (T : in out Golden_Test) is

@@ -12,10 +12,9 @@ package body Aclida.CLI.Terminal_Text_Test_Seam
   with SPARK_Mode => On
 is
 
-   function To_Text (Item : String_Types.String_Type) return Aclida.UTF_8.UTF_8_String is
+   function To_Text (Item : String) return Aclida.UTF_8.UTF_8_String is
    begin
-      return
-        Aclida.CLI.Text_Seam.Message_Text (String_Types.To_UTF_8 (Item), Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
+      return Aclida.CLI.Text_Seam.Message_Text (Item, Aclida.UTF_8.Substitution.MAX_INPUT_LENGTH);
    end To_Text;
 
 end Aclida.CLI.Terminal_Text_Test_Seam;

@@ -76,13 +76,17 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    function Plain_Text (B : Term.Terminal_Buffer) return String
    is (To_UTF_8
-         (Term.Render_To_String_Type
-            (B, Caps (Termicap.Color.None), Term.Resolve_Background_Mode (B, Caps (Termicap.Color.None)))));
+         (String_Types.To_String_Type
+            (Term.Render_To_String_Type
+               (B, Caps (Termicap.Color.None), Term.Resolve_Background_Mode (B, Caps (Termicap.Color.None))))));
 
    function Color_Text (B : Term.Terminal_Buffer) return String
    is (To_UTF_8
-         (Term.Render_To_String_Type
-            (B, Caps (Termicap.Color.True_Color), Term.Resolve_Background_Mode (B, Caps (Termicap.Color.True_Color)))));
+         (String_Types.To_String_Type
+            (Term.Render_To_String_Type
+               (B,
+                Caps (Termicap.Color.True_Color),
+                Term.Resolve_Background_Mode (B, Caps (Termicap.Color.True_Color))))));
 
    procedure Assert_Text (Actual : String; Expected : String; Label : String) is
    begin

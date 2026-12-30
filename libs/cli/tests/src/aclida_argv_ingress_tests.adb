@@ -22,7 +22,6 @@ with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Commands.Root_Command.Internal;
 with Aclida.UTF_8.Substitution;
-with String_Types;     use String_Types;
 
 with Aclida_Occurrence_Test_Support;
 
@@ -97,7 +96,7 @@ package body Aclida_Argv_Ingress_Tests is
       Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
       Assert
         (Code = Root.Exit_Success,
-         Label & ": the run must succeed, got" & Code'Image & "; stderr: " & To_UTF_8 (Term.Captured (Err_Sink)));
+         Label & ": the run must succeed, got" & Code'Image & "; stderr: " & Term.Captured (Err_Sink));
       Assert
         (Occ.String_Args.Get_Value (Handle) = Aclida.UTF_8.Substitution.To_Well_Formed (Octets),
          Label & ": the text must be the substitution of the received octets");
@@ -150,8 +149,7 @@ package body Aclida_Argv_Ingress_Tests is
       Native.Append (Argv, "--name=" & Option_Octets);
       Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
       Assert
-        (Code = Root.Exit_Success,
-         "the run must succeed, got" & Code'Image & "; stderr: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Code = Root.Exit_Success, "the run must succeed, got" & Code'Image & "; stderr: " & Term.Captured (Err_Sink));
       Assert (Option_Raw_Matches, "the option result of the command line keeps the octets C3 28 received from argv");
    end Test_Option_Result_Keeps_Octets_From_Argv;
 
@@ -185,8 +183,7 @@ package body Aclida_Argv_Ingress_Tests is
       Native.Append (Argv, "x");
       Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
       Assert
-        (Code = Root.Exit_Success,
-         "the run must succeed, got" & Code'Image & "; stderr: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Code = Root.Exit_Success, "the run must succeed, got" & Code'Image & "; stderr: " & Term.Captured (Err_Sink));
       Assert (Cafe_Value_Matches, "the option must be recorded under the non-ASCII spelling with the value x");
    end Test_Non_ASCII_Long_Name_Recorded;
 
@@ -648,8 +645,8 @@ package body Aclida_Argv_Ingress_Tests is
       --  The second element has 10 octets, the first has 9.
       Code := Root.Internal.Run_With_Limit (App, Argv, 9, Out_Sink, Err_Sink);
       Assert (Code = Root.Exit_Usage_Error, "an oversized argument is a usage error");
-      Assert (To_UTF_8 (Term.Captured (Err_Sink)) = Message, "the U0 message, exactly, on the stderr");
-      Assert (To_UTF_8 (Term.Captured (Out_Sink)) = "", "nothing on the stdout");
+      Assert (Term.Captured (Err_Sink) = Message, "the U0 message, exactly, on the stderr");
+      Assert (Term.Captured (Out_Sink) = "", "nothing on the stdout");
       Assert (Occ.String_Args.Value_Count (Handle) = 0, "the run is rejected before parsing: no value is bound");
    end Test_Oversized_Rejected_Explicit;
 
@@ -666,7 +663,7 @@ package body Aclida_Argv_Ingress_Tests is
       Root.Add_Option (App, Handle);
       Native.Append (Argv, "--name=ab");
       Assert (Root.Internal.Run_With_Limit (App, Argv, 9, Out_Sink, Err_Sink) = Root.Exit_Success, "9 against 9 runs");
-      Assert (To_UTF_8 (Term.Captured (Err_Sink)) = "", "nothing on the stderr");
+      Assert (Term.Captured (Err_Sink) = "", "nothing on the stderr");
       Assert (Occ.String_Args.Get_Value (Handle) = "ab", "the value is bound");
    end Test_At_Limit_Accepted_Explicit;
 
@@ -687,7 +684,7 @@ package body Aclida_Argv_Ingress_Tests is
       Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
       Assert
         (Code = Root.Exit_Success,
-         Label & ": the run must succeed, got" & Code'Image & "; stderr: " & To_UTF_8 (Term.Captured (Err_Sink)));
+         Label & ": the run must succeed, got" & Code'Image & "; stderr: " & Term.Captured (Err_Sink));
       Assert
         (Occ.String_Args.Get_Raw_Value (Pos_Arg) = Expected_Raw, Label & ": the raw value must be the value's octets");
       Assert
@@ -948,7 +945,7 @@ package body Aclida_Argv_Ingress_Tests is
       begin
          Assert
            (Code = Root.Exit_Success,
-            Arg & ": the run must succeed, got" & Code'Image & "; stderr: " & To_UTF_8 (Term.Captured (Err_Sink)));
+            Arg & ": the run must succeed, got" & Code'Image & "; stderr: " & Term.Captured (Err_Sink));
       end;
       Assert (Builtin_Ran, Arg & ": the hook ran");
       Assert

@@ -655,8 +655,8 @@ package body Aclida_Captured_Run_Tests is
       Err_Sink : aliased in out Term.Terminal) return Captured_Run
    is
       Code     : constant Root.Exit_Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
-      Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-      Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      Out_Text : constant String := Term.Captured (Out_Sink);
+      Err_Text : constant String := Term.Captured (Err_Sink);
    begin
       return
         (Out_Length => Out_Text'Length,
@@ -884,13 +884,13 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--bogus"), Out_Sink, Err_Sink);
       Assert (Code = Root.Exit_Usage_Error, "injected run: Exit_Usage_Error");
       declare
-         Err_Before : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Before : constant String := Term.Captured (Err_Sink);
       begin
          Assert_Text (Err_Before, BOGUS_BLOCK, "injected stderr");
          Code := Root.Run (App, Occ.Argv ("--sink-scope-probe"));
          Assert (Code = Root.Exit_Usage_Error, "plain run: Exit_Usage_Error");
-         Assert_Text (To_UTF_8 (Term.Captured (Err_Sink)), Err_Before, "capture sink after the plain run");
-         Assert_Text (To_UTF_8 (Term.Captured (Out_Sink)), "", "capture stdout after the plain run");
+         Assert_Text (Term.Captured (Err_Sink), Err_Before, "capture sink after the plain run");
+         Assert_Text (Term.Captured (Out_Sink), "", "capture stdout after the plain run");
       end;
    end Test_Injection_Scoped_To_One_Run;
 
@@ -1324,23 +1324,23 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
       Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raising handler exits with 3, got" & Code'Image);
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "PROGRAM_ERROR"),
-         "stderr names the exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "PROGRAM_ERROR"),
+         "stderr names the exception; got: " & Term.Captured (Err_Sink));
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "loud failure"),
-         "stderr carries the exception message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "loud failure"),
+         "stderr carries the exception message; got: " & Term.Captured (Err_Sink));
       Assert
         (Finalize_Calls = 1, "On_Finalize runs once after a raising handler, got" & Natural'Image (Finalize_Calls));
       --  The injected sinks are restored: the plain Argv overload writes to
       --  the process streams again and leaves the capture sinks unchanged.
       Root.Set_Handler (App, Occ.Root_Handler'Access);
       declare
-         Err_Before : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Before : constant String := Term.Captured (Err_Sink);
       begin
          Code := Root.Run (App, Occ.Argv ("--sink-scope-probe"));
          Assert (Code = Root.Exit_Usage_Error, "plain probe run: Exit_Usage_Error");
-         Assert_Text (To_UTF_8 (Term.Captured (Err_Sink)), Err_Before, "capture sink after the handler failure");
-         Assert_Text (To_UTF_8 (Term.Captured (Out_Sink)), "", "capture stdout after the handler failure");
+         Assert_Text (Term.Captured (Err_Sink), Err_Before, "capture sink after the handler failure");
+         Assert_Text (Term.Captured (Out_Sink), "", "capture stdout after the handler failure");
       end;
    end Test_Handler_Exception_Is_Exit_3_After_Finalize;
 
@@ -1465,7 +1465,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Integer (Code) = 4, "the handler's exit code 4 keeps the run's code, got" & Code'Image);
          Assert (Has (Err_Text, "finalizer check"), "the finalizer's error is on stderr; got: " & Err_Text);
@@ -1494,7 +1494,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -1525,7 +1525,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -1607,13 +1607,13 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
       Assert (Integer (Code) = Integer (Root.Exit_Internal), "the callback error keeps exit 3, got" & Code'Image);
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "loud failure"),
-         "stderr names the handler failure; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "loud failure"),
+         "stderr names the handler failure; got: " & Term.Captured (Err_Sink));
       Assert
         (Finalize_Calls = 1, "On_Finalize runs exactly once with a failing hook, got" & Natural'Image (Finalize_Calls));
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "finalizer boom"),
-         "stderr names the finalizer failure; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "finalizer boom"),
+         "stderr names the finalizer failure; got: " & Term.Captured (Err_Sink));
    end Test_Failing_Finalizer_After_Raising_Handler;
 
    --  A raising On_Finalize hook on the normal (handler success) path is
@@ -1633,13 +1633,13 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
       Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raising finalizer exits with 3, got" & Code'Image);
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "On_Finalize"),
-         "stderr names the hook point; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "On_Finalize"),
+         "stderr names the hook point; got: " & Term.Captured (Err_Sink));
       Assert
         (Finalize_Calls = 1, "On_Finalize runs exactly once on the normal path, got" & Natural'Image (Finalize_Calls));
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "finalizer boom"),
-         "stderr carries the finalizer failure; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "finalizer boom"),
+         "stderr carries the finalizer failure; got: " & Term.Captured (Err_Sink));
    end Test_Failing_Finalizer_Normal_Path;
 
    --  A raising pre-handler hook ends the run with exit code 3 before the
@@ -1660,8 +1660,8 @@ package body Aclida_Captured_Run_Tests is
       Assert
         (Handler_Calls = 0, "the handler does not run after a raising pre hook, got" & Natural'Image (Handler_Calls));
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "pre boom"),
-         "stderr carries the pre hook exception message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "pre boom"),
+         "stderr carries the pre hook exception message; got: " & Term.Captured (Err_Sink));
    end Test_Raising_Pre_Hook_Stops_Run;
 
    --  A user validator that raises on a parsed option: the run reports the
@@ -1691,12 +1691,12 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--output boom"), Out_Sink, Err_Sink);
       Assert
         (Integer (Code) = Integer (Root.Exit_Internal),
-         "a raising validator exits with 3, got" & Code'Image & " err: " & To_UTF_8 (Term.Captured (Err_Sink)));
+         "a raising validator exits with 3, got" & Code'Image & " err: " & Term.Captured (Err_Sink));
       Assert
         (Handler_Calls = 0, "the handler does not run after a raising validator, got" & Natural'Image (Handler_Calls));
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "output check"),
-         "stderr carries the validator exception message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "output check"),
+         "stderr carries the validator exception message; got: " & Term.Captured (Err_Sink));
    end Test_Raising_Option_Validator_Is_Callback_Error;
 
    --  An On_Post_Parse hook that raises with no failure recorded before it: the raise is the
@@ -1713,7 +1713,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Internal, "a raise with no earlier error exits 3, got" & Code'Image);
          Assert
@@ -1740,7 +1740,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Hook_Rejected, "a rejection with no earlier error keeps its code, got" & Code'Image);
          Assert
@@ -1777,8 +1777,8 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
       Ada.Environment_Variables.Clear ("CAPTURED_SECRET");
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Integer (Code) = Integer (Root.Exit_Internal), "a raising sensitive validator exits 3, got" & Code'Image);
@@ -1816,8 +1816,8 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--output empty"), Out_Sink, Err_Sink);
       Assert (Integer (Code) = Integer (Root.Exit_Internal), "an empty-message raise exits 3, got" & Code'Image);
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "the validator raised the exception 'PROGRAM_ERROR'"),
-         "the diagnostic names the exception without a message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "the validator raised the exception 'PROGRAM_ERROR'"),
+         "the diagnostic names the exception without a message; got: " & Term.Captured (Err_Sink));
    end Test_Raise_With_Empty_Message_Names_The_Exception;
 
    --  A validator that raises with a message that holds non-ASCII text and an ill-formed byte: the
@@ -1872,7 +1872,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--output malformed"), Out_Sink, Err_Sink);
       Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raise exits 3, got" & Code'Image);
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Has (Err_Text, Expected), "the message is repaired octet for octet; got: " & Err_Text);
          Assert (not Has (Err_Text, "" & Character'Val (16#FF#)), "the ill-formed byte is gone; got: " & Err_Text);
@@ -1897,7 +1897,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
       Ada.Environment_Variables.Clear ("CAPTURED_SECRET");
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raise exits 3, got" & Code'Image);
          Assert
@@ -1930,7 +1930,7 @@ package body Aclida_Captured_Run_Tests is
          "the first error is the missing required option: usage code, got"
          & Code'Image
          & " stderr: "
-         & To_UTF_8 (Term.Captured (Err_Sink)));
+         & Term.Captured (Err_Sink));
    end Test_Missing_Required_Then_Raise_Keeps_Usage_Code;
 
    procedure Test_Raise_Then_Missing_Required_Keeps_Exit_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1951,10 +1951,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--output boom"), Out_Sink, Err_Sink);
       Assert
         (Integer (Code) = Integer (Root.Exit_Internal),
-         "the first error is the raising validator: exit 3, got"
-         & Code'Image
-         & " stderr: "
-         & To_UTF_8 (Term.Captured (Err_Sink)));
+         "the first error is the raising validator: exit 3, got" & Code'Image & " stderr: " & Term.Captured (Err_Sink));
    end Test_Raise_Then_Missing_Required_Keeps_Exit_3;
 
    --  A provider that raises after a validator's callback-error: exit 3, and the
@@ -2014,10 +2011,10 @@ package body Aclida_Captured_Run_Tests is
          "a raising env validator then a raising provider exits 3, got"
          & Code'Image
          & " stderr: "
-         & To_UTF_8 (Term.Captured (Err_Sink)));
+         & Term.Captured (Err_Sink));
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "the validator raised the exception 'PROGRAM_ERROR': output check"),
-         "the validator's diagnostic is printed; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "the validator raised the exception 'PROGRAM_ERROR': output check"),
+         "the validator's diagnostic is printed; got: " & Term.Captured (Err_Sink));
    end Test_Env_Validator_Then_Raising_Provider_Exits_3;
 
    --  Human decision 2026-11-13 ("help + code 3"): a callback error recorded before
@@ -2041,8 +2038,8 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
       Ada.Environment_Variables.Clear ("CAPTURED_HELP_RAISE");
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Integer (Code) = Integer (Root.Exit_Internal),
@@ -2117,8 +2114,8 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("-aV"), Out_Sink, Err_Sink);
       Ada.Environment_Variables.Clear ("CAPTURED_VERSION_RAISE");
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Integer (Code) = Integer (Root.Exit_Internal),
@@ -2146,8 +2143,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Value_Provider (App, P'Unchecked_Access);
       Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Integer (Code) = Integer (Root.Exit_Internal),
@@ -2177,8 +2174,8 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--help"), Out_Sink, Err_Sink);
       Ada.Environment_Variables.Clear ("CAPTURED_FAST_RAISE");
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Success, "a root --help exits 0 as before, got" & Code'Image);
          Assert (Has (Out_Text, "Display this help message"), "the help text is on stdout; got: " & Out_Text);
@@ -2212,8 +2209,8 @@ package body Aclida_Captured_Run_Tests is
       end;
       Assert (Raised, Label & ": the section renderer's exception must leave Run unchanged");
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Out_Text'Length = 0, Label & ": nothing on stdout; got: " & Out_Text);
          Assert_Text (Err_Text, Expected_Err, Label & ": stderr");
@@ -2230,7 +2227,7 @@ package body Aclida_Captured_Run_Tests is
             & ": a later run is not rejected as nested, got"
             & Code_Next'Image
             & " stderr: "
-            & To_UTF_8 (Term.Captured (Err_Next)));
+            & Term.Captured (Err_Next));
       end;
    end Assert_Help_Section_Raise;
 
@@ -2296,7 +2293,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Code := Root.Run (App, Occ.Argv ("help sub"), Out_Sink, Err_Sink);
       Assert (Code = Root.Exit_Success, "the clean help run succeeds, got" & Code'Image);
-      return To_UTF_8 (Term.Captured (Out_Sink));
+      return Term.Captured (Out_Sink);
    end Clean_Help_Sub_Output;
 
    procedure Test_Env_Validator_Then_Help_Subcommand_Keeps_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -2318,8 +2315,8 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("help sub"), Out_Sink, Err_Sink);
       Ada.Environment_Variables.Clear ("CAPTURED_HELP_SUB_RAISE");
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
          Assert (Code = Root.Exit_Internal, "the first failure is the callback error: exit 3, got" & Code'Image);
@@ -2351,8 +2348,8 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("help tutorial"), Out_Sink, Err_Sink);
       Ada.Environment_Variables.Clear ("CAPTURED_HELP_TOPIC_RAISE");
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Internal, "a topic request after a callback error exits 3, got" & Code'Image);
          Assert (Has (Out_Text, "TOPIC-PAYLOAD"), "the topic description is on stdout; got: " & Out_Text);
@@ -2417,12 +2414,12 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Value_Provider (App, P'Unchecked_Access);
       Code := Root.Run (App, Occ.Argv ("help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Internal, "a provider error before bare help exits 3, got" & Code'Image);
          Assert
-           (Out_Text = To_UTF_8 (Term.Captured (Clean_Out)),
+           (Out_Text = Term.Captured (Clean_Out),
             "the root help is written unchanged; got: " & Out_Text & " stderr: " & Err_Text);
          Assert
            (Has (Err_Text, "the value provider raised the exception 'PROGRAM_ERROR': provider check"),
@@ -2445,8 +2442,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Value_Provider (App, P'Unchecked_Access);
       Code := Root.Run (App, Occ.Argv ("help sub"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Internal, "a provider error before help sub exits 3, got" & Code'Image);
          Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
@@ -2467,7 +2464,7 @@ package body Aclida_Captured_Run_Tests is
       Root.Add_Option (App, Slot);
       Code := Root.Run (App, Occ.Argv ("--help"), Out_Sink, Err_Sink);
       Assert (Code = Root.Exit_Success, "the clean help run succeeds, got" & Code'Image);
-      return To_UTF_8 (Term.Captured (Out_Sink));
+      return Term.Captured (Out_Sink);
    end Clean_Mixed_Help_Output;
 
    --  First failure wins, mixed case: an ordinary binding error (a value out of
@@ -2492,8 +2489,8 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
       Ada.Environment_Variables.Clear ("CAPTURED_MIXED_RAISE");
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -2526,8 +2523,8 @@ package body Aclida_Captured_Run_Tests is
    begin
       Code := Root.Run (App, Occ.Argv ("sub --bogus --help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -2549,7 +2546,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
       Assert (Code = Root.Exit_Success, "the clean help run succeeds, got" & Code'Image);
-      return To_UTF_8 (Term.Captured (Out_Sink));
+      return Term.Captured (Out_Sink);
    end Clean_Sub_Flag_Help_Output;
 
    --  Ordinary binding error alone, then --help (P3): the help, the diagnostic
@@ -2567,8 +2564,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Add_Option (App, Slot);
       Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -2595,8 +2592,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Rejecting_Named_Hook'Access);
       Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Hook_Rejected,
@@ -2622,8 +2619,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Raising_Named_Hook'Access);
       Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Internal, "a raising hook before --help exits 3, got" & Code'Image);
          Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
@@ -2646,8 +2643,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Rejecting_Named_Hook'Access);
       Code := Root.Run (App, Occ.Argv ("help sub"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Hook_Rejected,
@@ -2674,8 +2671,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Rejecting_Named_Hook'Access);
       Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -2710,8 +2707,8 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("help nonexistent"), Out_Sink, Err_Sink);
       Ada.Environment_Variables.Clear ("CAPTURED_HELP_UNKNOWN_RAISE");
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Internal, "the first failure is the callback error: exit 3, got" & Code'Image);
          Assert (Out_Text'Length = 0, "no help for an unknown target; got: " & Out_Text);
@@ -2744,8 +2741,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Add_Option (App, Slot);
       Code := Root.Run (App, Occ.Argv ("--slot 17 help nonexistent"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -2783,8 +2780,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reporting_Then_Rejecting_Named_Hook'Access);
       Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Integer (Code) = Reported_Error_Code,
@@ -2816,8 +2813,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reporting_Then_Rejecting_Named_Hook'Access);
       Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -2853,8 +2850,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Global_Hook (App, Hks.On_Initialize, Reporting_Named_Hook'Access);
       Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Integer (Code) = Reported_Error_Code,
@@ -2888,8 +2885,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Hook (App, Hks.On_Initialize, Reporting_Named_Hook'Access, Sub_Id);
       Code := Root.Run (App, Occ.Argv ("sub --slot 17 --help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Integer (Code) = Reported_Error_Code,
@@ -2922,8 +2919,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Clearing_Reporting_Named_Hook'Access);
       Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -2957,8 +2954,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Rereporting_Named_Hook'Access);
       Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -2993,8 +2990,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Replaying_Named_Hook'Access);
       Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -3055,7 +3052,7 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reporting_Named_Hook'Access);
       Code := Root.Run (App, Occ.Argv ("help nonexistent"), Out_Sink, Err_Sink);
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Integer (Code) = Reported_Error_Code,
@@ -3085,8 +3082,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reporting_Named_Hook'Access);
       Code := Root.Run (App, Occ.Argv ("help sub"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Integer (Code) = Reported_Error_Code,
@@ -3112,7 +3109,7 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Value_Provider (App, P'Unchecked_Access);
       Code := Root.Run (App, Occ.Argv ("help nonexistent"), Out_Sink, Err_Sink);
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Internal, "the provider's callback error is first: exit 3, got" & Code'Image);
          Assert
@@ -3142,7 +3139,7 @@ package body Aclida_Captured_Run_Tests is
       Root.Add_Option (App, Slot);
       Code := Root.Run (App, Occ.Argv ("a --slot 17 extra"), Out_Sink, Err_Sink);
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Usage_Error, "a surplus argument exits with the usage code, got" & Code'Image);
          Assert (Has (Err_Text, "unexpected argument 'extra'"), "the surplus argument is named; got: " & Err_Text);
@@ -3171,7 +3168,7 @@ package body Aclida_Captured_Run_Tests is
       Root.Add_Argument (App, Name);
       Code := Root.Run (App, Occ.Argv ("a " & Surplus), Out_Sink, Err_Sink);
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Usage_Error, "a surplus argument exits with the usage code, got" & Code'Image);
          Assert
@@ -3201,7 +3198,7 @@ package body Aclida_Captured_Run_Tests is
             Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
             Ada.Environment_Variables.Clear ("CAPTURED_SLOT_R4");
             declare
-               Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+               Err_Text : constant String := Term.Captured (Err_Sink);
             begin
                Assert (Code = Root.Exit_Usage_Error, "a bad environment value exits 2, got" & Code'Image);
                Assert
@@ -3235,7 +3232,7 @@ package body Aclida_Captured_Run_Tests is
          begin
             Code := Root.Run (App, Occ.Argv ("--" & Token), Out_Sink, Err_Sink);
             declare
-               Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+               Err_Text : constant String := Term.Captured (Err_Sink);
                Shown    : constant String := (if Case_Index = 1 then Accent else Repaired);
             begin
                Assert (Code = Root.Exit_Usage_Error, "an unknown option exits 2, got" & Code'Image);
@@ -3263,7 +3260,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (Sub_Id);
       Code := Root.Run (App, Occ.Argv ("cafe"), Out_Sink, Err_Sink);
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Usage_Error, "an unknown command exits 2, got" & Code'Image);
          Assert
@@ -3285,7 +3282,7 @@ package body Aclida_Captured_Run_Tests is
       Root.Set_Version (App, Version);
       Code := Root.Run (App, Occ.Argv ("--version"), Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
       begin
          Assert (Code = Root.Exit_Success, "--version exits 0, got" & Code'Image);
          Assert (Has (Out_Text, " " & Version), "the version is printed octet for octet; got: " & Out_Text);
@@ -3308,7 +3305,7 @@ package body Aclida_Captured_Run_Tests is
       Occ.Native.Append (Argv, "caf");
       Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
       declare
-         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Out_Text : constant String := Term.Captured (Out_Sink);
       begin
          Assert (Code = Root.Exit_Success, "__complete exits 0, got" & Code'Image);
          Assert (Has (Out_Text, Accent), "the candidate is listed octet for octet; got: " & Out_Text);
@@ -3332,8 +3329,8 @@ package body Aclida_Captured_Run_Tests is
       Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raising post hook exits with 3, got" & Code'Image);
       Assert (Handler_Calls = 1, "the handler ran before the post hook, got" & Natural'Image (Handler_Calls));
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
-         "stderr carries the post hook exception message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "post boom"),
+         "stderr carries the post hook exception message; got: " & Term.Captured (Err_Sink));
    end Test_Raising_Post_Hook_Exits_3;
 
    --  Ordering rule (first failure wins): a finalizer that raises after the
@@ -3354,8 +3351,8 @@ package body Aclida_Captured_Run_Tests is
       Assert (Integer (Code) = 4, "the earlier handler failure keeps its exit code 4, got" & Code'Image);
       Assert (Finalize_Calls = 1, "On_Finalize runs once after an earlier error, got" & Natural'Image (Finalize_Calls));
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "finalizer boom"),
-         "stderr still reports the finalizer exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "finalizer boom"),
+         "stderr still reports the finalizer exception; got: " & Term.Captured (Err_Sink));
    end Test_Raising_Finalizer_After_Earlier_Error;
 
    --  P1: a raising On_Finalize hook on an early-success path (--help) still
@@ -3375,8 +3372,8 @@ package body Aclida_Captured_Run_Tests is
         (Integer (Code) = Integer (Root.Exit_Internal), "a raising finalizer on --help exits with 3, got" & Code'Image);
       Assert (Finalize_Calls = 1, "On_Finalize runs once on --help, got" & Natural'Image (Finalize_Calls));
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "finalizer boom"),
-         "stderr carries the finalizer exception on --help; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "finalizer boom"),
+         "stderr carries the finalizer exception on --help; got: " & Term.Captured (Err_Sink));
    end Test_Raising_Finalizer_On_Help_Exits_3;
 
    --  P1: a failed handler (exit 4) with a raising post-handler hook keeps the
@@ -3394,8 +3391,8 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
       Assert (Integer (Code) = 4, "a failed handler keeps its exit code 4 over a raising post hook, got" & Code'Image);
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
-         "stderr still reports the post hook exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "post boom"),
+         "stderr still reports the post hook exception; got: " & Term.Captured (Err_Sink));
    end Test_Raising_Post_Hook_After_Failed_Handler_Keeps_Code;
 
    --  A handler that reported an error diagnostic and a raising post hook:
@@ -3415,11 +3412,11 @@ package body Aclida_Captured_Run_Tests is
       Assert (Integer (Code) /= Integer (Root.Exit_Internal), "the reported failure keeps its code, got" & Code'Image);
       Assert (Integer (Code) /= 0, "the run still fails, got" & Code'Image);
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "reported failure"),
-         "stderr carries the handler diagnostic; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "reported failure"),
+         "stderr carries the handler diagnostic; got: " & Term.Captured (Err_Sink));
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
-         "stderr also carries the post hook exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "post boom"),
+         "stderr also carries the post hook exception; got: " & Term.Captured (Err_Sink));
    end Test_Raising_Post_Hook_After_Reported_Diagnostic;
 
    --  A handler that only chose exit code 4 (no error) and a raising post
@@ -3438,8 +3435,8 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
       Assert (Integer (Code) = 4, "the handler's exit code 4 is kept over a raising post hook, got" & Code'Image);
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
-         "stderr still reports the post hook exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "post boom"),
+         "stderr still reports the post hook exception; got: " & Term.Captured (Err_Sink));
    end Test_Raising_Post_Hook_After_Nonzero_Exit_Code;
 
    --  A raising hook's effects on the exit code and error state are discarded
@@ -3460,8 +3457,8 @@ package body Aclida_Captured_Run_Tests is
          Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
          Assert (Integer (Code) = Expected, Label & ": expected" & Expected'Image & ", got" & Code'Image);
          Assert
-           (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
-            Label & ": the exception is reported; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+           (Has (Term.Captured (Err_Sink), "post boom"),
+            Label & ": the exception is reported; got: " & Term.Captured (Err_Sink));
       end Check;
    begin
       Check (Exit_Code_Handler'Access, Zeroing_Raising_Post_Hook'Access, 4, "(a) code 4, hook sets 0");
@@ -3491,11 +3488,11 @@ package body Aclida_Captured_Run_Tests is
          Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
          Assert (Integer (Code) = Expected, Label & ": expected" & Expected'Image & ", got" & Code'Image);
          Assert
-           (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
-            Label & ": the exception is reported; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+           (Has (Term.Captured (Err_Sink), "post boom"),
+            Label & ": the exception is reported; got: " & Term.Captured (Err_Sink));
          Assert
-           (not Has (To_UTF_8 (Term.Captured (Err_Sink)), "hook reported"),
-            Label & ": the hook's report is not emitted; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+           (not Has (Term.Captured (Err_Sink), "hook reported"),
+            Label & ": the hook's report is not emitted; got: " & Term.Captured (Err_Sink));
       end Check;
    begin
       Check (Exit_Code_Handler'Access, 4, "(e) code 4");
@@ -3517,11 +3514,11 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
       Assert (Integer (Code) = Integer (Root.Exit_Usage_Error), "(g) the handler's code is kept, got" & Code'Image);
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "reported failure"),
-         "(g) the handler's diagnostic is still emitted; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "reported failure"),
+         "(g) the handler's diagnostic is still emitted; got: " & Term.Captured (Err_Sink));
       Assert
-        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
-         "(g) the exception is reported; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "post boom"),
+         "(g) the exception is reported; got: " & Term.Captured (Err_Sink));
    end Test_Raising_Post_Hook_Clearing_Reports;
 
    --  Metadata under the former hook-exception key, in any case, is plain
@@ -3538,8 +3535,8 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
       Assert (Integer (Code) = 0, "spoofed metadata does not fail the run, got" & Code'Image);
       Assert
-        (not Has (To_UTF_8 (Term.Captured (Err_Sink)), "spoofed boom"),
-         "stderr must not echo the spoofed value; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (not Has (Term.Captured (Err_Sink), "spoofed boom"),
+         "stderr must not echo the spoofed value; got: " & Term.Captured (Err_Sink));
    end Test_Metadata_Key_Does_Not_Spoof_Hook_Exception;
 
    --  A failing handler that sets the former key keeps its own code, with no
@@ -3559,11 +3556,10 @@ package body Aclida_Captured_Run_Tests is
          Assert (Integer (Code) /= Integer (Root.Exit_Internal), Label & ": no exit 3, got" & Code'Image);
          Assert (Integer (Code) = Expected, Label & ": own code" & Expected'Image & ", got" & Code'Image);
          Assert
-           (not Has (To_UTF_8 (Term.Captured (Err_Sink)), "spoofed boom"),
-            Label & ": no echo; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+           (not Has (Term.Captured (Err_Sink), "spoofed boom"), Label & ": no echo; got: " & Term.Captured (Err_Sink));
          Assert
-           (not Has (To_UTF_8 (Term.Captured (Err_Sink)), "callback-error"),
-            Label & ": no callback-error; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+           (not Has (Term.Captured (Err_Sink), "callback-error"),
+            Label & ": no callback-error; got: " & Term.Captured (Err_Sink));
       end Check;
    begin
       Check (Spoofing_Failing_Handler'Access, 4, "Set_Error");
@@ -3695,8 +3691,8 @@ package body Aclida_Captured_Run_Tests is
       Assert (Integer (Code) = Integer (Root.Exit_Internal), "the outer Program_Error exits with 3, got" & Code'Image);
       Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
       Assert
-        (Has (As_UTF_8 (Term.Captured (Err_Sink)), "nested Run is not supported"),
-         "the nested Run must fail loudly; stderr: " & As_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "nested Run is not supported"),
+         "the nested Run must fail loudly; stderr: " & Term.Captured (Err_Sink));
       Assert (Outer_Read_Before = To_String_Type ("outer-value"), "the option is read before the nested call");
       Assert
         (Outer_Read_After = To_String_Type ("outer-value"),
@@ -3877,10 +3873,10 @@ package body Aclida_Captured_Run_Tests is
          Assert (R.Code = Root.Exit_Success, "the outer run still succeeds, got" & R.Code'Image);
          Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
          Assert
-           (Has (As_UTF_8 (Term.Captured (Err_Sink)), "nested Run is not supported"),
-            "the rejection must land on the outer stderr; stderr: " & As_UTF_8 (Term.Captured (Err_Sink)));
-         Assert_Text (As_UTF_8 (Term.Captured (Inner_Out_Sink)), "", "inner stdout sink");
-         Assert_Text (As_UTF_8 (Term.Captured (Inner_Err_Sink)), "", "inner stderr sink");
+           (Has (Term.Captured (Err_Sink), "nested Run is not supported"),
+            "the rejection must land on the outer stderr; stderr: " & Term.Captured (Err_Sink));
+         Assert_Text (Term.Captured (Inner_Out_Sink), "", "inner stdout sink");
+         Assert_Text (Term.Captured (Inner_Err_Sink), "", "inner stderr sink");
          Assert_Text (R.Stdout, "", "outer stdout sink");
          Assert
            (Has (R.Stderr, "outer stderr still active"), "the outer stderr sink is still active; stderr: " & R.Stderr);
@@ -3940,8 +3936,8 @@ package body Aclida_Captured_Run_Tests is
       Assert (Code = Root.Exit_Success, "the outer run completes normally, got" & Code'Image);
       Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
       Assert
-        (Has (As_UTF_8 (Term.Captured (Err_Sink)), "nested Run is not supported"),
-         "the rejection line must be present; stderr: " & As_UTF_8 (Term.Captured (Err_Sink)));
+        (Has (Term.Captured (Err_Sink), "nested Run is not supported"),
+         "the rejection line must be present; stderr: " & Term.Captured (Err_Sink));
       Assert
         (Translation_Calls = 0,
          "the fixed rejection must not consult the translation seam, calls:" & Natural'Image (Translation_Calls));
@@ -3978,7 +3974,7 @@ package body Aclida_Captured_Run_Tests is
       Aclida.CLI.I18n.Deactivate;
       Root.Clear_Translation_Function (App);
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Internal, "a contained translator failure ends the run with exit 3, got" & Code'Image);
@@ -4119,8 +4115,8 @@ package body Aclida_Captured_Run_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : constant Root.Exit_Code := Root.Run (App, Occ.Argv (Argv), Out_Sink, Err_Sink);
    begin
-      Out_Text := Term.Captured (Out_Sink);
-      Err_Text := Term.Captured (Err_Sink);
+      Out_Text := String_Types.To_String_Type (Term.Captured (Out_Sink));
+      Err_Text := String_Types.To_String_Type (Term.Captured (Err_Sink));
       return Code;
    end Run_Spy;
 
@@ -5295,7 +5291,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Integer (Code) = Reported_Error_Code,
@@ -5330,7 +5326,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Integer (Code) = Reported_Error_Code,
@@ -5362,7 +5358,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -5395,7 +5391,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -5430,7 +5426,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -5463,7 +5459,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -5497,7 +5493,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Code = Root.Exit_Usage_Error,
@@ -5531,7 +5527,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot abc --second xyz"), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Usage_Error, "the usage code decides, got" & Code'Image & " stderr: " & Err_Text);
          Assert
@@ -5576,7 +5572,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot abc --second xyz"), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Usage_Error, "the usage code decides, got" & Code'Image & " stderr: " & Err_Text);
          Assert
@@ -5615,7 +5611,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot abc --second xyz"), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert (Code = Root.Exit_Usage_Error, "the usage code decides, got" & Code'Image & " stderr: " & Err_Text);
          Assert
@@ -5658,7 +5654,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv ("--slot abc --second xyz"), Out_Sink, Err_Sink);
 
       declare
-         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+         Err_Text : constant String := Term.Captured (Err_Sink);
       begin
          Assert
            (Integer (Code) = Reported_Error_Code,

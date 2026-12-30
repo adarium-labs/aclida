@@ -130,12 +130,11 @@ package body Aclida.CLI.Ingress_Tests is
       Rejection.Reject_Oversized (Err_Sink, Sysexits, Code);
       Assert (Code = 64, "the sysexits usage code is 64");
       Assert
-        (To_UTF_8 (Term.Captured (Err_Sink)) = Ingress.Oversized_Message & ASCII.LF,
-         "the U0 message, exactly, on the stderr");
+        (Term.Captured (Err_Sink) = Ingress.Oversized_Message & ASCII.LF, "the U0 message, exactly, on the stderr");
       Rejection.Reject_Oversized (Err_Plain, Plain_Code, Code);
       Assert (Code = Plain_Code, "the plain usage code is returned as given");
       Assert
-        (To_UTF_8 (Term.Captured (Err_Plain)) = Ingress.Oversized_Message & ASCII.LF,
+        (Term.Captured (Err_Plain) = Ingress.Oversized_Message & ASCII.LF,
          "the same message under the plain usage code");
    end Test_Reject_Message_And_Code;
 
@@ -221,13 +220,13 @@ package body Aclida.CLI.Ingress_Tests is
       Bad         : constant String_Type := To_String_Type (Ill_Formed);
       Good        : constant String_Type := To_String_Type (Cafe);
    begin
-      Assert (Term.To_Text (Bad) = Replacement & "(", "facade: C3 28 becomes U+FFFD then (");
+      Assert (Term.To_Text (String_Types.To_UTF_8 (Bad)) = Replacement & "(", "facade: C3 28 becomes U+FFFD then (");
       Assert
         (Aclida.Terminal.Text (Seam.Plain (Cafe_Check)) = Cafe_Check, "seam Plain: non-ASCII text octet for octet");
       Assert
         (Aclida.Terminal.Text (Seam.Styled (Aclida.Style.Default_Style, Cafe_Check)) = Cafe_Check,
          "seam Styled: non-ASCII text octet for octet");
-      Assert (Term.To_Text (Good) = Cafe, "a valid multi-octet text is kept");
+      Assert (Term.To_Text (String_Types.To_UTF_8 (Good)) = Cafe, "a valid multi-octet text is kept");
    end Test_Terminal_Seam_To_Text;
 
    --  Make_Error (String_Type) with the production limit: a short message, well formed or not.

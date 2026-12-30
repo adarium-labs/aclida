@@ -322,7 +322,7 @@ package body Aclida_Lost_Reader_Tests is
          Raised : Boolean := False;
       begin
          begin
-            Aclida_Test_Terminal.Emit_Line (Term, Aclida_Test_Terminal.Plain (To_String_Type ("lost reader")));
+            Aclida_Test_Terminal.Emit_Line (Term, Aclida_Test_Terminal.Plain ("lost reader"));
          exception
             when others =>
                Raised := True;
@@ -345,7 +345,7 @@ package body Aclida_Lost_Reader_Tests is
          Raised : Boolean := False;
       begin
          begin
-            Aclida_Test_Terminal.Emit_Line (Term, Aclida_Test_Terminal.Plain (To_String_Type ("goes nowhere")));
+            Aclida_Test_Terminal.Emit_Line (Term, Aclida_Test_Terminal.Plain ("goes nowhere"));
          exception
             when others =>
                Raised := True;
@@ -365,10 +365,12 @@ package body Aclida_Lost_Reader_Tests is
       Term : Aclida_Test_Terminal.Terminal :=
         Aclida_Test_Terminal.Open (Kind => Aclida_Test_Terminal.Capture, Color => Aclida_Test_Terminal.Never);
    begin
-      Aclida_Test_Terminal.Emit_Line (Term, Aclida_Test_Terminal.Plain (To_String_Type ("kept")));
+      Aclida_Test_Terminal.Emit_Line (Term, Aclida_Test_Terminal.Plain ("kept"));
       Assert (not Aclida_Test_Terminal.Broken_Pipe (Term), "a Capture handle has no pipe to lose");
       Assert (not Aclida_Test_Terminal.Write_Failed (Term), "a Capture handle cannot fail to write");
-      Assert (Length (Aclida_Test_Terminal.Captured (Term)) = 5, "the Capture buffer keeps the content");
+      Assert
+        (Length (String_Types.To_String_Type (Aclida_Test_Terminal.Captured (Term))) = 5,
+         "the Capture buffer keeps the content");
    end Test_Capture_Has_No_Lost_Reader;
 
    procedure Test_Fresh_Stdout_Sink_Starts_Healthy (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -421,7 +423,7 @@ package body Aclida_Lost_Reader_Tests is
          Term : Aclida_Test_Terminal.Terminal :=
            Aclida_Test_Terminal.Open (Kind => Aclida_Test_Terminal.Stdout, Color => Aclida_Test_Terminal.Never);
       begin
-         Aclida_Test_Terminal.Emit_Line (Term, Aclida_Test_Terminal.Plain (To_String_Type ("x")));
+         Aclida_Test_Terminal.Emit_Line (Term, Aclida_Test_Terminal.Plain ("x"));
          Assert (Aclida_Test_Terminal.Write_Failed (Term), "a stale EPIPE must not turn the EBADF into a quiet stop");
          Assert (not Aclida_Test_Terminal.Broken_Pipe (Term), "a stale EPIPE must not be reported as a lost reader");
          Assert
@@ -444,7 +446,7 @@ package body Aclida_Lost_Reader_Tests is
          Term : Aclida_Test_Terminal.Terminal :=
            Aclida_Test_Terminal.Open (Kind => Aclida_Test_Terminal.Stdout, Color => Aclida_Test_Terminal.Never);
       begin
-         Aclida_Test_Terminal.Emit_Line (Term, Aclida_Test_Terminal.Plain (To_String_Type ("x")));
+         Aclida_Test_Terminal.Emit_Line (Term, Aclida_Test_Terminal.Plain ("x"));
          Assert
            (Aclida_Test_Terminal.Broken_Pipe (Term), "a stale EBADF must not turn the EPIPE into a reported failure");
          Assert (not Aclida_Test_Terminal.Write_Failed (Term), "a stale EBADF must not be reported as a write failure");
@@ -485,7 +487,7 @@ package body Aclida_Lost_Reader_Tests is
          --  "A" through Ada.Text_IO, unbuffered only if someone flushes; then
          --  "B" through the framework.
          Ada.Text_IO.Put (Ada.Text_IO.Standard_Output, "A");
-         Aclida_Test_Terminal.Emit (Term, Aclida_Test_Terminal.Plain (To_String_Type ("B")));
+         Aclida_Test_Terminal.Emit (Term, Aclida_Test_Terminal.Plain ("B"));
          Got := C_Read (Guard.Read_Fd, Bytes, 2);
          Assert (Got = 2, "the pipe must hold the two bytes, got" & Got'Image);
          Assert
@@ -541,7 +543,7 @@ package body Aclida_Lost_Reader_Tests is
            Aclida_Test_Terminal.Open (Kind => Aclida_Test_Terminal.Stdout, Color => Aclida_Test_Terminal.Never);
       begin
          Aclida.Terminal.Platform.Test_Seam.Force_Flush_Failure (Aclida.Terminal.Platform.Stream_Fd'First);
-         Aclida_Test_Terminal.Emit (Live, Aclida_Test_Terminal.Plain (To_String_Type ("x")));
+         Aclida_Test_Terminal.Emit (Live, Aclida_Test_Terminal.Plain ("x"));
          Assert
            (Aclida_Test_Terminal.Buffered_Output_Lost (Live),
             "a flush that drops bytes on a live stream must be recorded");
@@ -584,7 +586,7 @@ package body Aclida_Lost_Reader_Tests is
          Got   : Interfaces.C.int;
       begin
          Aclida.Terminal.Platform.Test_Seam.Force_Status_Error (Family, Aclida.Terminal.Platform.Stream_Fd'First);
-         Aclida_Test_Terminal.Emit (Term, Aclida_Test_Terminal.Plain (To_String_Type ("x")));
+         Aclida_Test_Terminal.Emit (Term, Aclida_Test_Terminal.Plain ("x"));
          Assert
            (not Aclida_Test_Terminal.Buffered_Output_Lost (Term)
             and then not Aclida_Test_Terminal.Broken_Pipe (Term)
@@ -745,7 +747,7 @@ package body Aclida_Lost_Reader_Tests is
       Close_Stdout (Guard);
       Code := Root.Run (App, Argv_Of ("--version"), Out_Sink, Err_Sink);
       declare
-         Err       : constant String := To_UTF_8 (Aclida_Test_Terminal.Captured (Err_Sink));
+         Err       : constant String := Aclida_Test_Terminal.Captured (Err_Sink);
          Report    : constant Natural := Index_Of (Err, "cannot write to");
          Record_At : constant Natural := Index_Of (Err, "translation boom");
       begin
@@ -783,7 +785,7 @@ package body Aclida_Lost_Reader_Tests is
       Close_Stdout (Guard);
       Code := Root.Run (App, Argv_Of ("--version"), Out_Sink, Err_Sink);
       declare
-         Err : constant String := To_UTF_8 (Aclida_Test_Terminal.Captured (Err_Sink));
+         Err : constant String := Aclida_Test_Terminal.Captured (Err_Sink);
       begin
          Assert
            (Integer (Code) = Integer (Root.Exit_Internal), "the earlier failure keeps its code 3, got" & Code'Image);

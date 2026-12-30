@@ -1368,7 +1368,7 @@ package body Aclida_Shortcuts_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
    begin
       Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
-      return To_UTF_8 (Term.Captured (Out_Sink));
+      return Term.Captured (Out_Sink);
    end Run_Out;
 
    function Count_Occurrences (Text : String; Pattern : String) return Natural is
@@ -2029,8 +2029,8 @@ package body Aclida_Shortcuts_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
    begin
       Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
-      Out_Text := +To_UTF_8 (Term.Captured (Out_Sink));
-      Err_Text := +To_UTF_8 (Term.Captured (Err_Sink));
+      Out_Text := +Term.Captured (Out_Sink);
+      Err_Text := +Term.Captured (Err_Sink);
    end Run_Capture;
 
    procedure Test_Builtin_Add_At_Full_Provider (T : in out Shortcuts_Test) is

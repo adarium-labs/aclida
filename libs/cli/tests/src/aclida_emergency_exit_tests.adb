@@ -98,7 +98,7 @@ package body Aclida_Emergency_Exit_Tests is
          Probe_Remaining := Renderer_Arm;
          raise Primary_Failure with "primary";
       end if;
-      return Term.Plain (To_String_Type ("usage" & LF));
+      return Term.Plain ("usage" & LF);
    end Raising_Section;
 
    --  On_Finalize hook: observes the exit code, arms the probe, consults the
@@ -204,9 +204,9 @@ package body Aclida_Emergency_Exit_Tests is
       Assert
         (Observed_Exit = Integer (Root.Exit_Internal), "On_Finalize sees Exit_Internal; got" & Observed_Exit'Image);
       Assert
-        (To_UTF_8 (Term.Captured (Err_Sink)) = "",
-         "the failed primary write leaves stderr empty; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
-      Assert (To_UTF_8 (Term.Captured (Out_Sink)) = "", "nothing on stdout");
+        (Term.Captured (Err_Sink) = "",
+         "the failed primary write leaves stderr empty; got: " & Term.Captured (Err_Sink));
+      Assert (Term.Captured (Out_Sink) = "", "nothing on stdout");
    end Test_Primary_Write_Failure_Keeps_Original;
 
    --  On_Finalize returns Hook_Error and arms the probe: the warning for the
@@ -240,7 +240,7 @@ package body Aclida_Emergency_Exit_Tests is
       Assert (Probe_Raises = 1, "the probe fires once, on the warning; raises:" & Probe_Raises'Image);
       Assert (Finalize_Calls = 1, "On_Finalize runs once; calls:" & Finalize_Calls'Image);
       Assert_Text
-        (To_UTF_8 (Term.Captured (Err_Sink)),
+        (Term.Captured (Err_Sink),
          "error: "
          & Ada.Exceptions.Exception_Name (Primary_Failure'Identity)
          & ": primary"
@@ -281,7 +281,7 @@ package body Aclida_Emergency_Exit_Tests is
       Assert (Raised, "the primary defect must leave Run");
       Assert (Probe_Raises = 2, "the probe fires twice, on the warning and its report; raises:" & Probe_Raises'Image);
       Assert_Text
-        (To_UTF_8 (Term.Captured (Err_Sink)),
+        (Term.Captured (Err_Sink),
          "error: " & Ada.Exceptions.Exception_Name (Primary_Failure'Identity) & ": primary" & LF,
          "the primary is written; the abandoned secondary report leaves no line");
    end Test_Secondary_Report_Failure_Is_Abandoned;
@@ -315,7 +315,7 @@ package body Aclida_Emergency_Exit_Tests is
       Assert (Raised, "the primary defect must leave Run");
       Assert (Probe_Raises = 1, "the probe fires once, on the drain; raises:" & Probe_Raises'Image);
       Assert_Text
-        (To_UTF_8 (Term.Captured (Err_Sink)),
+        (Term.Captured (Err_Sink),
          "error: " & Ada.Exceptions.Exception_Name (Primary_Failure'Identity) & ": primary" & LF,
          "the drain that raised writes nothing; the primary is written");
    end Test_Drain_Failure_Keeps_Primary;
@@ -348,7 +348,7 @@ package body Aclida_Emergency_Exit_Tests is
       Assert (Raised, "the primary defect must leave Run");
       Assert (Probe_Raises = 0, "the probe is not armed");
       Assert_Text
-        (To_UTF_8 (Term.Captured (Err_Sink)),
+        (Term.Captured (Err_Sink),
          "error: "
          & Ada.Exceptions.Exception_Name (Primary_Failure'Identity)
          & ": primary"

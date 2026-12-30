@@ -19,7 +19,6 @@
 with Aclida.Style;
 with Aclida.Terminal;
 with Aclida.UTF_8;
-with String_Types;
 with Termicap.Capabilities;
 
 package Aclida_Test_Terminal
@@ -42,21 +41,21 @@ is
 
    Empty_Buffer : constant Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
 
-   --  The text of Buffer, as String_Type (the octets are unchanged).
-   function Text (Buffer : Terminal_Buffer) return String_Types.String_Type;
+   --  The UTF-8 text of Buffer (the octets are unchanged).
+   function Text (Buffer : Terminal_Buffer) return Aclida.UTF_8.UTF_8_String;
 
    function Span_Count (Buffer : Terminal_Buffer) return Natural renames Aclida.Terminal.Span_Count;
 
    --  The UTF-8 text of Item, as Aclida.CLI.Terminal_Seam.To_Text: well formed,
    --  kept unchanged; ill formed within the limit, U+FFFD per ill-formed
    --  subpart; ill formed above the limit, the fixed diagnostic.
-   function To_Text (Item : String_Types.String_Type) return Aclida.UTF_8.UTF_8_String;
+   function To_Text (Item : String) return Aclida.UTF_8.UTF_8_String;
 
-   function Plain (Item : String_Types.String_Type) return Terminal_Buffer;
+   function Plain (Item : Aclida.UTF_8.UTF_8_String) return Terminal_Buffer;
 
-   function Styled (Style : Aclida.Style.Style_Type; Item : String_Types.String_Type) return Terminal_Buffer;
+   function Styled (Style : Aclida.Style.Style_Type; Item : Aclida.UTF_8.UTF_8_String) return Terminal_Buffer;
 
-   function Display_Width (Item : String_Types.String_Type) return Natural;
+   function Display_Width (Item : Aclida.UTF_8.UTF_8_String) return Natural;
 
    function Display_Width (Buffer : Terminal_Buffer) return Natural renames Aclida.Terminal.Display_Width;
 
@@ -76,7 +75,7 @@ is
 
    function Width (T : Terminal) return Positive renames Aclida.Terminal.Width;
 
-   function Captured (T : Terminal) return String_Types.String_Type;
+   function Captured (T : Terminal) return Aclida.UTF_8.UTF_8_String;
 
    procedure Emit (T : in out Terminal; B : Terminal_Buffer) renames Aclida.Terminal.Emit;
 
@@ -101,7 +100,7 @@ is
    function Render_To_String_Type
      (B          : Terminal_Buffer;
       Caps       : Termicap.Capabilities.Terminal_Capabilities;
-      Background : Aclida.Style.Background_Mode) return String_Types.String_Type;
+      Background : Aclida.Style.Background_Mode) return Aclida.UTF_8.UTF_8_String;
 
    function Needs_Background_Mode
      (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return Boolean

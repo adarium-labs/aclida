@@ -15,13 +15,12 @@
 --  production conversion, including the fixed diagnostic above the limit.
 
 with Aclida.UTF_8;
-with String_Types;
 
 package Aclida.CLI.Terminal_Text_Test_Seam
   with SPARK_Mode => On
 is
 
    --  Aclida.CLI.Terminal_Seam.To_Text.
-   function To_Text (Item : String_Types.String_Type) return Aclida.UTF_8.UTF_8_String;
+   function To_Text (Item : String) return Aclida.UTF_8.UTF_8_String;
 
 end Aclida.CLI.Terminal_Text_Test_Seam;

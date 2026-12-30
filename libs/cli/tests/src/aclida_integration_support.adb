@@ -12,8 +12,6 @@ with Ada.Streams.Stream_IO;
 with Ada.Strings.Fixed;
 with GNAT.OS_Lib;
 
-with String_Types; use String_Types;
-
 with Aclida_Test_Terminal;
 
 package body Aclida_Integration_Support is
@@ -29,8 +27,8 @@ package body Aclida_Integration_Support is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : constant Root.Exit_Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
-      Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
-      Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      Out_Text : constant String := Term.Captured (Out_Sink);
+      Err_Text : constant String := Term.Captured (Err_Sink);
    begin
       return
         (Out_Length => Out_Text'Length,

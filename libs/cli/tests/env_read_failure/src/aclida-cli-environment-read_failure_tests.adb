@@ -92,7 +92,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
         Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
    begin
       Code := Root.Internal.Run_With_Limit (App, Occ.Argv (Line), Aclida.CLI.Ingress.Argv_Limit, Out_Sink, Err_Sink);
-      Err := Aclida_Test_Terminal.Captured (Err_Sink);
+      Err := String_Types.To_String_Type (Aclida_Test_Terminal.Captured (Err_Sink));
    end Run;
 
    --  The one line of the failure, as the standard error shows it.
@@ -465,8 +465,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       Occ.Clear_Env (Other_Var);
       Assert (Code = Root.Exit_Usage_Error, "the oversized value ends the run with the usage exit code");
       Assert
-        (String_Types.To_UTF_8 (Aclida_Test_Terminal.Captured (Err_Sink))
-         = "error: argument value exceeds the length limit" & ASCII.LF,
+        (Aclida_Test_Terminal.Captured (Err_Sink) = "error: argument value exceeds the length limit" & ASCII.LF,
          "the oversized line is written once, exactly as before");
    end Test_Oversized_Rejection_Is_Unchanged;
 

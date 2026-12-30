@@ -12,7 +12,6 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.UTF_8.Substitution;
-with String_Types;     use String_Types;
 
 with Aclida_Occurrence_Test_Support;
 
@@ -52,8 +51,7 @@ package body Aclida_Env_Raw_Tests is
       Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
       Occ.Clear_Env (Env_Name);
       Assert
-        (Code = Root.Exit_Success,
-         "the run must succeed, got" & Code'Image & "; stderr: " & To_UTF_8 (Term.Captured (Err_Sink)));
+        (Code = Root.Exit_Success, "the run must succeed, got" & Code'Image & "; stderr: " & Term.Captured (Err_Sink));
    end Run_With_Env;
 
    --  A string option bound to Env_Name, repeatable when Repeatable is True.

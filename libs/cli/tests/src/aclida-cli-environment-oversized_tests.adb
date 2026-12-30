@@ -476,8 +476,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
         (Aclida.CLI.Arguments.Get_Value_Source (Name_Opt) = Aclida.CLI.Value_Source.Unset,
          "the declared default is not applied to the rejected binding");
       Assert
-        (String_Types.To_UTF_8 (Aclida_Test_Terminal.Captured (Err_Sink))
-         = "error: argument value exceeds the length limit" & ASCII.LF,
+        (Aclida_Test_Terminal.Captured (Err_Sink) = "error: argument value exceeds the length limit" & ASCII.LF,
          "the rejection line is written once, exactly");
    end Test_Oversized_Binding_Stops_The_Run;
 
@@ -503,8 +502,7 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       Occ.Clear_Env (Standalone_Name);
       Assert (Code = Aclida.CLI.Commands.Root_Command.Exit_Usage_Error, "the run ends with the usage exit code");
       Assert
-        (String_Types.To_UTF_8 (Aclida_Test_Terminal.Captured (Err_Sink))
-         = "error: argument value exceeds the length limit" & ASCII.LF,
+        (Aclida_Test_Terminal.Captured (Err_Sink) = "error: argument value exceeds the length limit" & ASCII.LF,
          "the rejection line is written once, exactly");
    end Test_Oversized_Standalone_Env_Stops_The_Run;
 
@@ -536,8 +534,8 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       Occ.Set_Env (Bound_Name, "abcdefghi");
       Code := Aclida.CLI.Commands.Root_Command.Internal.Run_With_Limit (App, Occ.Argv (Line), 4, Out_Sink, Err_Sink);
       Occ.Clear_Env (Bound_Name);
-      Out_Text := Aclida_Test_Terminal.Captured (Out_Sink);
-      Err_Text := Aclida_Test_Terminal.Captured (Err_Sink);
+      Out_Text := String_Types.To_String_Type (Aclida_Test_Terminal.Captured (Out_Sink));
+      Err_Text := String_Types.To_String_Type (Aclida_Test_Terminal.Captured (Err_Sink));
    end Run_Request;
 
    --  Precedent: a help request does not hide a binding error; the output is written, then the

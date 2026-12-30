@@ -930,8 +930,7 @@ package body Aclida_Value_Providers_Tests is
       Assert (Code = Root.Exit_Usage_Error, "an oversized provider value ends the run with the usage exit code");
       Assert (Args.Get_Value_Source (Opt) = VS.Unset, "no value of the oversized provider result is bound");
       Assert
-        (String_Types.To_UTF_8 (Aclida_Test_Terminal.Captured (Err_Sink))
-         = "error: argument value exceeds the length limit" & ASCII.LF,
+        (Aclida_Test_Terminal.Captured (Err_Sink) = "error: argument value exceeds the length limit" & ASCII.LF,
          "the rejection line is written once, exactly");
    end Test_Provider_Oversized_Value_Rejected;
 
