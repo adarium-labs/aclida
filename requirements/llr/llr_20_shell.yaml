@@ -1706,10 +1706,10 @@ description:
 
   68:
     text: |-
-      When Add succeeds on a File_Shortcut_Provider whose Load supplied a token more than once,
-      the framework shall make Lookup of that token return the expansion given; when
-      Remove succeeds, no occurrence of the token remains, so that Shortcut_Count (Token)
-      is 0, whatever Load supplied.
+      When Add succeeds on a File_Shortcut_Provider, the framework shall replace the single
+      entry of the token, make Lookup of that token return the expansion given and keep
+      Shortcut_Count (Token) at 1; when Remove succeeds, the single entry of the token goes,
+      so that Shortcut_Count (Token) is 0.
     parent_req:
       - hlr_7_cli_shell.2
     verification: test
@@ -1760,3 +1760,21 @@ description:
       status: implemented
       origin: synthesized
       decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of the shortcut add at a full provider (sub-lot R-CAP-C); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  71:
+    text: |-
+      When the Load callback of a File_Shortcut_Provider supplies a token more than once, the
+      framework shall keep the first entry of the token and drop the later ones at Create, so
+      that the provider holds each token once; Load may return at most Max_Shortcut_Entries
+      entries, duplicates included.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Shortcuts.File_Shortcut_Provider
+      - Aclida.CLI.Shortcuts.Create
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U5e-27 (human, B): deduplicate the cache at Create, first loaded entry wins; U5e sub-lot DL (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."

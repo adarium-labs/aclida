@@ -227,3 +227,42 @@ description:
       priority: should
       status: implemented
       decision: "split: registration, the no-regression baseline, the help display and the display-only/scope rules are independent behaviors"
+
+  9:
+    text: |-
+      When Add_Alias_For registers an alias that is new on the instantiation, the framework
+      shall add one alias to the alias table, and when it registers an alias already held for
+      the same value, compared under simple lowercase folding, the framework shall leave the
+      alias count unchanged; the table holds at most Max_Aliases aliases, and Add_Alias_For
+      refuses by precondition a new alias at Max_Aliases and an alias already held for another
+      value, leaving the alias count unchanged, and never raises.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Enumerations.Add_Alias_For
+      - Aclida.CLI.Types.Constrained.Enumerations.Alias_Count
+      - Aclida.CLI.Types.Constrained.Enumerations.Is_Alias_Compatible
+      - Aclida.CLI.Types.Constrained.Enumerations.Max_Aliases
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U5e-26 (human): Add_Alias_For bounded by Max_Aliases, with a precondition instead of the Assertion_Error of the body; U5e sub-lot E2 (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  10:
+    text: |-
+      When Register_Catalog_Aliases is called on the shell enumeration, every catalog alias
+      shall be either unregistered or already registered for its shell, and the alias table
+      shall have room for the unregistered ones; the call then registers the catalog aliases
+      and, repeated, leaves the alias count unchanged.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Arguments.Register_Catalog_Aliases
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U5e-29 (human): completion-shells-* in scope of the Add_Alias_For capacity; U5e sub-lot E2 (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
