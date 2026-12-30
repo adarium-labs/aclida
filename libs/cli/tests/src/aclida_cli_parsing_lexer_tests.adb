@@ -556,10 +556,9 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --@covers none: argv code-point preservation has no test-verified LLR; no option token kind is asserted
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
-      --  "café" as UTF-8 bytes, decoded once (portable across backends).
-      --  Assert_Token compares via As_UTF_8, so the expected image is the
-      --  same byte sequence: a Latin-1 re-read of the bytes (the former
-      --  bug) would yield "cafÃ©" on the wide backends.
+      --  "café" as its UTF-8 bytes (C3 A9 for é). Tokenize_Args validates
+      --  the bytes and passes them through unchanged, without re-encoding;
+      --  Assert_Token compares Value_Text (T) with the same byte sequence.
       Cafe_UTF_8 : constant String := String'("caf") & Character'Val (16#C3#) & Character'Val (16#A9#);
       Defs       : constant Lexer_Option_Def_Array := [1 => (Short_Name => 'o', Requires_Value => True)];
       Args       : Vector := Empty_Vector (10);
@@ -1317,7 +1316,8 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  not shift the offsets of the tokens after it.
    ---------------------------------------------------------------------------
 
-   --  The UTF-8 bytes of the argv element, decoded once (portable).
+   --  The UTF-8 bytes of the argv element. Argv validates them and returns
+   --  them unchanged: no decoding takes place.
    function Argv (Bytes : String) return Aclida.UTF_8.UTF_8_String is
    begin
       Assert (Aclida.UTF_8.Is_Well_Formed (Bytes), "Test fixture UTF-8 must decode without error");
