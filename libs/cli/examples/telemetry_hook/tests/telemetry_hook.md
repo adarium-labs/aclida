@@ -40,6 +40,15 @@ The negated spelling sets the dry-run flag to false; the hook reads the value
 - Then I get no error
 - And the output contains `env=prod dry_run=TRUE verbose=TRUE result=success`
 
+## Scenario: a non-ASCII environment name is reported as UTF-8
+
+The `<env>` value reaches the payload as its UTF-8 octets (`é` is C3 A9); the
+deploy hook writes them unchanged, so the line is the same on every back end.
+
+- When I run `./bin/telemetry_hook_example deploy préprod --verbose`
+- Then I get no error
+- And the output contains `[TELEMETRY] command.executed | cmd=deploy phase=PHASE_HANDLER error=FALSE env=préprod dry_run=FALSE verbose=TRUE result=success`
+
 ## Scenario: the status command reports its own name
 
 - When I run `./bin/telemetry_hook_example status`
