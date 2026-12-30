@@ -21,6 +21,15 @@ goldens justifiés, écarts, gates avec RC et SHA testé, backlog U7.)
   `To_Latin_1`, octets différents pour une valeur non ASCII) ; correction UTF-8 voulue, scénario bbt non ASCII ajouté
   (finding P2 U6-01 de la revue Terra c7b2b1aa, fix proposé par le relecteur).
 
+- O-U6-3 : correctifs des P2 de la revue S2 (dotenv : clé par `Derive_Env_Name (Long_Name, "")`, dérivation du
+  framework, consigne parent ; stockage à discriminant de longueur sans allocation ; custom_shell / command-shortcuts :
+  remplissage itératif). O-U6-4 : `(<>)` pour le provider dotenv, contrôle `Derived_Name_Fits` dans `Lookup`
+  (absent au lieu d'une violation de `Pre`), `Total + (Count - 1)`, scénario bbt `Format_Output`, commentaire `-gnata`.
+- O-U6-5 : couverture `aclida_docgen-errors.adb` (20 → 21 au gate 9fc14e17) : le TRUE de la garde de `Message_Image`
+  n'était atteint que par la lecture de variante inactive masquée par le `Suppress` retiré ; `Error_Record` public
+  permet légalement `Length > Max_Message` → garde gardée, réduite à une comparaison (les deux étaient équivalentes),
+  test ajouté. Baseline et exemptions inchangées. Avis Astra 9db2980b concordant.
+
 ## Changements de sortie des exemples (goldens)
 - `help_demo` : voir O-U6-1. Les autres exemples de S1 (showcase_app, telemetry_hook, hook_points) : sortie identique
   octet pour octet (captures avant/après du codeur S1).
@@ -42,7 +51,10 @@ goldens justifiés, écarts, gates avec RC et SHA testé, backlog U7.)
   mesure à faire, avec le lot docgen sans Unbounded_String).
 - Lot dédié docgen « stockage sans Unbounded_String » (décision parent P-3 ; destinataire : après U7, lié à l'étude
   « collections non bornées »). `libs/docgen/src` stocke modèle et rendus en `Ada.Strings.Unbounded` (préexistant,
-  sans lien avec anystrings). Inventaire par unité : constraints.adb 4, constraints.ads 2, filename.adb 2, filename.ads 3, json_reader.adb 46, aclida_docgen_main.adb 4,
+  sans lien avec anystrings). Le même lot étudie `Aclida_Docgen.Errors.Error_Record` : record public sans
+  discriminant ni prédicat, qui admet des valeurs hors contrat (`Length > Max_Message`, d'où la garde de
+  `Message_Image`, O-U6-5) ; options : type privé, ou prédicat / précondition, qui rendraient la garde inutile
+  (changement de contrat public → décision humaine) (parent, 2026-12-31). Inventaire par unité : constraints.adb 4, constraints.ads 2, filename.adb 2, filename.ads 3, json_reader.adb 46, aclida_docgen_main.adb 4,
   man_renderer.adb 52, man_renderer.ads 3, markdown.adb 2, markdown.ads 3, markdown_renderer.adb 44, model.adb 12,
   model.ads 92, options.adb 11, options.ads 15, renderer.ads 4, roff.adb 2, roff.ads 3, writer.adb 6, writer.ads 2
   (lignes contenant « Unbounded », `libs/docgen/src/aclida_docgen-*`, mesuré le 2026-12-30 pendant S3). U6 n'en ajoute aucune.

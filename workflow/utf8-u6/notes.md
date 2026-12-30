@@ -37,7 +37,7 @@ Parent : agent `2ccd117a-0b0c-4bbe-9d4a-63a877b453f6` (serveur `srv_tKppX7rQUaTw
   guide : `use-aclida-in-a-crate.md` (4), `design-philosophy.md` (1). Inventaire I0 délégué.
 
 ## Agents en vol
-- (S4b c57bfea6 archivé : fd8cab58, grep-gate RC 0 vérifié par moi.) Runners de clôture : à lancer.
+- (S4b c57bfea6 archivé : fd8cab58, grep-gate RC 0 vérifié par moi.) Runners de clôture (HEAD 79be12c6, ne PAS commiter pendant les runs) : closing tour `6a315117-95ef-416b-8c4c-cf396097cba2` ; ci-local-fast VPS `69f07c3e-c226-438e-a64e-ec3b114784f5`.
 
 ## Décisions
 - P-1 (parent, planification, 2026-12-30) : `docs/tech-specs` et `docs/requirements` (StrictDoc historique) hors U6 →
@@ -173,5 +173,47 @@ P-2 : exception de LIGNE (pas du fichier) dans le script, retrait en U7 (rapport
 P-4 (parent) : exception de LIGNE README.md:235 OK (P-2), retrait U7, au rapport. Clôture : `closing` sur la TOUR,
 `ci-local-fast` sur le VPS (docker + act installés là ; rien à installer sur la tour).
 
+## Clôture r1 — closing tour (runner 6a315117, archivé) : run `9fc14e175b53454bb794382b68f836e6`, HEAD 79be12c6,
+state=failed gate_rc=1. 25/26 étapes RC 0 (builds, test-cli, test, check-client, 3 sondes, e2e, prove 602 s,
+prove-diff ×7 = baselines (common 8, style 8, cli 65, autres 0 ; 0 NEW), flow, reqs, pot, dco, pre-review sans waiver).
+**coverage RC 2** : `aclida_docgen-errors.adb: non-exempted violations grew 20 -> 21` (ratchet). Baseline = humaine :
+correction par TEST, jamais par baseline. Diagnostic lecture seule délégué (Haiku). Disque tour 13 % → 14 %.
+
+## Diagnostic couverture (Haiku 90929b6c, archivé) : 21e violation = `aclida_docgen-errors.adb:112-113`
+(`Message_Image` : `if E.Length > Max_Message or else E.Length > E.Message'Length then return "";`). Sur 8 rapports
+antérieurs (20) : L112 « no independent influence pair » et L113 exécutée ; à 79be12c6 : L112 « TRUE never exercised »,
+L113 non exécutée → +1. Corps inchangé ; tests inchangés ; seul changement pertinent : retrait du Suppress
+(2cbd62ac). Hypothèse : sur main, un `Message_Image (Get_Error (R))` lisait une variante inactive (octets
+arbitraires → Length hors borne) ; non localisé. Ratchet : tools/check_coverage.py:115-131 (compte par fichier).
+
+## Position Q-U6-2 (couverture Message_Image, écrite AVANT l'avis Astra)
+Le TRUE de L112 n'était atteint sur main QUE par le comportement indéfini que le Suppress masquait : c'est la preuve
+que le retrait a supprimé une lecture erronée, pas une régression de test. Deux voies : (A) test docgen qui construit
+un `Error_Record` hors contrat (`Length := Max_Message + 1`) si les composants sont visibles et qu'aucun prédicat /
+invariant ne l'interdit — alors la garde est un contrôle légitime d'une valeur constructible et le test la couvre, sans
+toucher le code ; (B) retirer la garde si la valeur est inconstructible (SPARK way : pas de code défensif) — changement
+de corps docgen, contrat éventuel = question humaine si public. Je retiens (A) si la valeur est constructible par
+l'API publique, sinon (B) avec question au parent. Baseline jamais touchée.
+
+## Avis Astra 9db2980b (Q-U6-2, aveugle, lu APRÈS ma position) — archivé
+Origine probable : ancien `Render_Ok` évaluait `Message_Image (Get_Error (R))` dans le message d'Assert même sur
+succès (d440b58f^:…renderer_tests.adb:135-138). `Error_Record` public, sans discriminant/prédicat/invariant,
+`Message` = 512 octets, `Length : Natural` visible → `(Length => Max_Message + 1, others => <>)` légal ; retirer la
+garde = Constraint_Error sur une entrée légale ; Pre/borne = contrat public (humain). Recommande : garder `return ""`,
+SIMPLIFIER la garde en une comparaison (`E.Length > E.Message'Length` : les deux actuelles sont équivalentes, MC/DC
+impossible), tester 513. Concorde avec ma voie (A) ; la simplification est interne au corps (privé) → consensus.
+→ **O-U6-5** : test 513 + garde à une comparaison ; baseline et exemption intactes. Correctif : Haiku `9d96361a-5172-4997-a587-6f8a0c445dbd`.
+Puis re-run COMPLET `closing` sur la tour (changement de code docgen après le gate).
+
+## Clôture r1 — ci-local-fast VPS (runner 69f07c3e, archivé) : run `a0a5773445244cbcb247ee8866df3d4d`, HEAD 79be12c6,
+state=ok gate_rc=0, 3525 s (job act `workflow-push`). Disque VPS 51 % stable. À REFAIRE sur la tête finale (code docgen
+change après 79be12c6).
+
+## Correctif couverture (Haiku 9d96361a, archivé) — fa019786 garde `if E.Length > E.Message'Length` ; fcd67e41
+test `Message_Image_Test_Case` (json_reader_tests, REQ-MAN-001 comme les voisins) : nominal + 513 → "". RC annoncés :
+build 0, tests 316/316, e2e docgen 0 ; couverture non mesurée en local (gate distant).
+
 ## Prochaine action
-S4b → runners : closing tour ∥ ci-local-fast VPS (main toujours c95effdc : pas de rebase) → clôture tour (rebase si U5f mergé) → revue groupée S2-fix + S3-fix (Terra neuf, + atteignabilité Format_Output) → S4 → C → runner VPS (prove + prove-diff-docgen + prove-diff-cli) → revue S2-fix → revue S3 + runner VPS (prove + prove-diff-docgen, prove-diff-cli) → S4 (vide ?) → C.
+revue Terra du correctif ∥ closing r2 tour → ci-local-fast r2 VPS ∥ ci-local-fast r2 VPS (même HEAD) → rapport → prêt à merger
+(ancien : diagnostic couverture ∥ ci-local-fast VPS → correctif test docgen → re-run coverage (+ check-coverage) tour → rapport
+(ancien : S4b → runners : closing tour ∥ ci-local-fast VPS (main toujours c95effdc : pas de rebase) → clôture tour (rebase si U5f mergé) → revue groupée S2-fix + S3-fix (Terra neuf, + atteignabilité Format_Output) → S4 → C → runner VPS (prove + prove-diff-docgen + prove-diff-cli) → revue S2-fix → revue S3 + runner VPS (prove + prove-diff-docgen, prove-diff-cli) → S4 (vide ?) → C.
