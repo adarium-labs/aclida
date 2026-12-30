@@ -2074,11 +2074,11 @@ package Aclida.CLI.Commands.Root_Command is
    with
      Pre  =>
        Root /= null
-       and then Doc_Fact_Count (Root) < Max_Doc_Facts
        and then (Is_Registered_Command (Root, Command_Id)
                  or else raise Ada.Assertions.Assertion_Error
                            with "Add_See_Also: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Name'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_See_Also: empty page name"),
+       and then (Name'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_See_Also: empty page name")
+       and then Doc_Fact_Count (Root) < Max_Doc_Facts,
      Post => Doc_Fact_Count (Root) = Doc_Fact_Count (Root)'Old + 1;
 
    --  A file the command reads or writes (FILES): its path and an optional
@@ -2091,11 +2091,11 @@ package Aclida.CLI.Commands.Root_Command is
    with
      Pre  =>
        Root /= null
-       and then Doc_Fact_Count (Root) < Max_Doc_Facts
        and then (Is_Registered_Command (Root, Command_Id)
                  or else raise Ada.Assertions.Assertion_Error
                            with "Add_File: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Path'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_File: empty path"),
+       and then (Path'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_File: empty path")
+       and then Doc_Fact_Count (Root) < Max_Doc_Facts,
      Post => Doc_Fact_Count (Root) = Doc_Fact_Count (Root)'Old + 1;
 
    --  A standard the command conforms to (STANDARDS), one sentence.
@@ -2105,11 +2105,11 @@ package Aclida.CLI.Commands.Root_Command is
    with
      Pre  =>
        Root /= null
-       and then Doc_Fact_Count (Root) < Max_Doc_Facts
        and then (Is_Registered_Command (Root, Command_Id)
                  or else raise Ada.Assertions.Assertion_Error
                            with "Add_Standard: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_Standard: empty text"),
+       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_Standard: empty text")
+       and then Doc_Fact_Count (Root) < Max_Doc_Facts,
      Post => Doc_Fact_Count (Root) = Doc_Fact_Count (Root)'Old + 1;
 
    --  The BUGS text of the command (known defects, how to report one).  A
@@ -2119,12 +2119,12 @@ package Aclida.CLI.Commands.Root_Command is
    with
      Pre  =>
        Root /= null
-       and then (Doc_Fact_Count (Root, Command_Id, Aclida.CLI.Command.Serialization.Fact_Bugs) = 1
-                 or else Doc_Fact_Count (Root) < Max_Doc_Facts)
        and then (Is_Registered_Command (Root, Command_Id)
                  or else raise Ada.Assertions.Assertion_Error
                            with "Set_Bugs: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Bugs: empty text"),
+       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Bugs: empty text")
+       and then (Doc_Fact_Count (Root, Command_Id, Aclida.CLI.Command.Serialization.Fact_Bugs) = 1
+                 or else Doc_Fact_Count (Root) < Max_Doc_Facts),
      Post =>
        Doc_Fact_Count (Root)
        = Doc_Fact_Count (Root)'Old
@@ -2137,12 +2137,12 @@ package Aclida.CLI.Commands.Root_Command is
    with
      Pre  =>
        Root /= null
-       and then (Doc_Fact_Count (Root, Command_Id, Aclida.CLI.Command.Serialization.Fact_History) = 1
-                 or else Doc_Fact_Count (Root) < Max_Doc_Facts)
        and then (Is_Registered_Command (Root, Command_Id)
                  or else raise Ada.Assertions.Assertion_Error
                            with "Set_History: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
-       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_History: empty text"),
+       and then (Text'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Set_History: empty text")
+       and then (Doc_Fact_Count (Root, Command_Id, Aclida.CLI.Command.Serialization.Fact_History) = 1
+                 or else Doc_Fact_Count (Root) < Max_Doc_Facts),
      Post =>
        Doc_Fact_Count (Root)
        = Doc_Fact_Count (Root)'Old
@@ -2158,7 +2158,6 @@ package Aclida.CLI.Commands.Root_Command is
    with
      Pre  =>
        Root /= null
-       and then Doc_Fact_Count (Root) < Max_Doc_Facts
        and then (Is_Registered_Command (Root, Command_Id)
                  or else raise Ada.Assertions.Assertion_Error
                            with
@@ -2166,7 +2165,8 @@ package Aclida.CLI.Commands.Root_Command is
                              & "(use the root or an Id returned by Add_Subcommand)")
        and then (Title'Length > 0 or else raise Ada.Assertions.Assertion_Error with "Add_Custom_Section: empty title")
        and then (Content'Length > 0
-                 or else raise Ada.Assertions.Assertion_Error with "Add_Custom_Section: empty content"),
+                 or else raise Ada.Assertions.Assertion_Error with "Add_Custom_Section: empty content")
+       and then Doc_Fact_Count (Root) < Max_Doc_Facts,
      Post => Doc_Fact_Count (Root) = Doc_Fact_Count (Root)'Old + 1;
 
    ---------------------------------------------------------------------------
