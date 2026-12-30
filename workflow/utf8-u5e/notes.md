@@ -1106,3 +1106,5 @@ Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
   expression — contrat visible plus précis, même sémantique), 6cf1c0eb (api-i18n.md boucle Param). --mode=check 0,
   build 0, test 0 00:42 (cli 3463), spark-mode 0. Risques : prédicat → obligations dans Update_Command/Initialize_Root ;
   commentaire du prédicat trompeur (à corriger). VPS prove + prove-diff ×3 + coverage lancé ; revue Terra en parallèle.
+- Revue Terra réparation preuve 3ebe94b5 (archivé) : SHIPS ; remplacement de la 1re occurrence, ordre conservé ; Has_Handler même résultat ; prédicat jamais violé sur un chemin valide (construction vide, copies, Clear, Link_Subcommand avec Pre). P3 commentaire command.ads:777 → lot de petites corrections avant closing.
+- VPS run 51fddb2f7ec74dd695f239ba9187be35 (runner 656ac614 archivé) sur b765983d : prove 0, prove-diff common 0 / style 0 / cli 0 (65 < 66 baseline : amélioration −1, mise à jour de baseline = décision humaine à la clôture), coverage 0 (91.19 %, none grown). .rc + head VÉRIFIÉS par moi (ssh). PREUVE ET COUVERTURE R-CAP-A..E1 + BI + D1-D2 + AS + G ACQUISES. Disque 60 %.
