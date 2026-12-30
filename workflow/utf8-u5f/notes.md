@@ -119,7 +119,21 @@ liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbound
   Vérifié : /tmp/u5f3-test.rc = `RC=0 2026-12-30T23:01:55Z`, 4 355 / 0 ; arbre 596 ; status propre. Écarts annoncés :
   `Decoded` (option_delimiter) devenu identité et un `with Pre` retiré (gnatformat) ; `Length (X) = 0` →
   `X.Element = ""` ; To_Latin_1 supprimé ; 5 cycles de fix de compilation (> plafond 3). À la revue.
-- Lancés : Terra revue U5f-3 (34b54eaf) ; Haiku fix groupé (P2 script, P3 lexer, unité Bounded_Token).
+- 0e57eff8 (Terra r1 U5f-3, archivé) : revue INCOMPLÈTE (troncature ; 3/9 fichiers complets), 0 finding → pas un
+  refus ; repli Astra 67ff3e52 (archivé) : SHIPS 123/123 hunks des 6 autres fichiers. `Decoded` : contrôle conservé
+  (prédicat Is_Well_Formed du sous-type UTF_8_String, -gnata). P3 : branche morte multi-backend
+  aclida_option_delimiter_tests.adb:464 (`Character'Pos (Character'Last) >= 16#100#` + pragmas Warnings) → garder
+  `Assert (Canonical = '?', …)` seul. U5f-3 : SHIPS.
+- f73842d0 (Haiku, archivé) : 6a47086a (script : NUL détecté par cmp, analysé + signalé ; self-test 21 cas),
+  2f56eabc (P3 commentaires lexer), a103a6cd (borne = points de code : aclida-cli-parsing.ads:82-85,
+  aclida-cli-diagnostic_token_cuts.ads:141-143 → Decode'Length gardé, commentaire précisé). Vérifié : .rc
+  `RC=0 2026-12-30T23:14:39Z`, 4 355 / 0, arbre 596, status propre. Écart : commentaires édités par Edit natif, pas
+  Serena (accepté : commentaires seulement). Petit delta (3 fichiers, +18/−8) → Terra.
+
+## Changement de profil de relecteur (parent 2026-12-31 ; repli, PAS une escalade de codeur)
+Trois revues Terra tronquées sur gros diffs → pour le reste d'U5f, revues de sous-lot directement sur
+`codex/gpt-6.2-astra` thinking high, packet découpé PAR FICHIER dès le départ ; Terra 6.1 seulement pour les petits
+deltas (< ~300 lignes).
 
 ## Prochaine action
 Avis Astra Q-U5f-1 + revue Terra U5f-1 → fix éventuel (Haiku neuf) → U5f-2.
