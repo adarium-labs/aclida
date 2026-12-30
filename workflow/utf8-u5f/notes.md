@@ -88,7 +88,17 @@ liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbound
   Indefinite_Holders, constantes Before). Vérifié par moi : self-test RC 0, arbre 700 findings (+6 révélés par le
   correctif), status propre hors notes/plan. gmake test : 4 355 / 0 échec au journal, RC non capturé (job
   auto-détaché) → couvert par le gate de clôture (runner neuf).
-- 0fc1a1a8 (Terra 6.1, lecture seule) : revue U5f-1 r2 (57d3c947..2aabca09).
+- 0fc1a1a8 (Terra 6.1, archivé) : revue U5f-1 r2 = DO NOT SHIP. P1 : check_no_anystrings.sh:113 parcours via
+  `git ls-files --others --exclude-standard` → fichiers ignorés sautés. P2 : noms cités/échappés par git → sautés.
+  Arbitrage : P2 fondé ; P1 en partie (fichiers ignorés = surtout sorties de build, binder files `with String_Types`
+  → faux positifs) → parcours système de fichiers NUL, extensions sources, exclusion explicite et listée de
+  obj/bin/lib/alire/.alire/config, témoins self-test. Refus U5f-1 : 2 → escalade Sonnet 5.5 neuf (règle 3).
+- 8f4ec94e (Haiku, archivé) : U5f-2 → 03c53d52 (lexer_tests, parser_tests ; 3 autres unités déjà à 0). Vérifié :
+  script famille RC 0, arbre 671 (−29), status propre. gmake test RC 0 daté, 4 355 / 0. Écart : longueur en points
+  de code remplacée par `'Length` sur entrée ASCII (aclida_cli_parsing_parser_tests ~l. 1305).
+- O-U5f-2 (application du précédent U5e report § 8 : `Code_Point_Length` privé → `Wide_Wide_Strings.Decode'Length`,
+  stdlib, déjà employé, ex. help_demo_scenarios.adb:302) : la longueur en points de code d'un test se mesure par
+  `Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (X)'Length`, jamais `'Length` octets. Vérifié par la revue.
 
 ## Prochaine action
 Avis Astra Q-U5f-1 + revue Terra U5f-1 → fix éventuel (Haiku neuf) → U5f-2.

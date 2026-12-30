@@ -44,7 +44,7 @@ Par sous-lot : compilation des tests + `gmake test` (flock, -j2), script restrei
 | # | Famille | Unités | Réf. | Statut |
 |---|---|---|---|---|
 | U5f-1 | helpers partagés + seam terminal + script de gate (adaptateurs temporaires, O-U5f-P1) | 53 f. | — | review |
-| U5f-2 | parsing (`parse*`, lexer, parser) | 6 | 225 | todo |
+| U5f-2 | parsing (`parse*`, lexer, parser) | 5 | 29 lignes | review (03c53d52) |
 | U5f-3 | options, valeurs, délimiteurs, occurrences | 21 | 216 | todo |
 | U5f-4 | types contraints + conversion | 14 | 151 | todo |
 | U5f-5 | i18n + environnement (adaptateur → `Ada.Environment_Variables`) | 11 | 322 | todo |
