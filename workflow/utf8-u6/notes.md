@@ -33,9 +33,8 @@ Parent : agent `2ccd117a-0b0c-4bbe-9d4a-63a877b453f6` (serveur `srv_tKppX7rQUaTw
   guide : `use-aclida-in-a-crate.md` (4), `design-philosophy.md` (1). Inventaire I0 délégué.
 
 ## Agents en vol
-- S3 codeur docgen : Haiku `8302bdaa-a4e9-4f24-b814-685b625b7dcf` (Generate_Help, commentaires, retrait Suppress). Refus S3 : 0.
-  Seul écrivain ; si S2 r1 = DO NOT SHIP, correctif après S3.
-- Commit état : fc133f1b.
+- Revue groupée S2-fix + S3-fix : Terra 6.1, lancée 2026-12-30 (9fb8105c..1a3cbf73).
+- Runner VPS preuve : Haiku `9aa90057-3af7-4ad5-9eb7-66368899c8f3` (prove + prove-diff-docgen + prove-diff-cli, branche).
 
 ## Décisions
 - P-1 (parent, planification, 2026-12-30) : `docs/tech-specs` et `docs/requirements` (StrictDoc historique) hors U6 →
@@ -113,5 +112,27 @@ messages), aucune variante inactive révélée. `gnatprove --mode=check -P aclid
 hors `tools/prove.sh`) → verdict = VPS prove + prove-diff-docgen. AGENTS.md dit 310 tests docgen, réel 314 (U7 docs).
 Unbounded docgen : P-3 (parent) HORS U6, backlog après U7 ; aucune nouvelle référence dans U6 (gate).
 
+## Revue S3 r1 (Terra 6.1 41847af8, archivé) : SHIPS. `.adc` ne contenait que le pragma ; `-gnatVa` gardé ; appels de
+Generate_Help directs ; aucune lecture de variante non gardée. 3 P2 (commentaires) → S3-fix après S2-fix :
+DOCGEN-1 `aclida_docgen.gpr:42` + `src/aclida_docgen-errors.adb:108` (explication périmée des lectures de Get_Error ;
+justifier à part le non-`-gnata`) ; DOCGEN-2 `README.md:145` + `alire.toml:15` (dépendances Aclida inexactes :
+aclida_common + interfaces CLI) ; DOCGEN-3 `src/aclida_docgen-unicode.ads:48`, `.adb:11` (Character_Type). S3 =
+oracle-passed (preuve VPS en cours).
+
+## S2-fix (Haiku 9b19f150, archivé) — 159f5d21 U6-01 `Derive_Env_Name (Long_Name, "")` (corps vérifié par le
+codeur : Case_Map + '-'→'_', préfixe vide = identité ; pas de with/manifeste) ; 72b9788d U6-02/03 discriminant
+`Content_Length : Natural := 0`, `Content : UTF_8_String (1 .. Content_Length)` ; `dotenv_app.ads` contraint
+`Provider` à `Sample_Env'Length` (-gnatwe « too large object ») ; ea0da4c4 U6-04 remplissage en place (custom_shell,
+command-shortcuts). Vérifié : 3 commits signés sans trailer, 5 fichiers. RC annoncés : builds 0, e2e 3 crates 0
+avant/après, grep vide. Non exécuté : U6-01 non ASCII (options de l'exemple toutes ASCII : pas de bbt) ;
+U6-04 `Format_Output` non exercé par un golden (`__complete` 0 candidat) ; défaut `Content_Length = 0`.
+Position (avant revue) : U6-01 sans test (inatteignable sans changer la démo, commentaire suffit) ; U6-04 : ajouter
+un scénario bbt qui exerce Format_Output SI une invocation donne des candidats → question d'atteignabilité au
+relecteur (Terra) à l'aveugle.
+
+## S3-fix (Haiku 163e839b, archivé) — 1a3cbf73 docs(docgen) : 51 lignes, commentaires seulement (vérif. script du
+codeur), build 0, grep vide. `-gnata` : aucune raison écrite hors ancienne note → commentaire historique, backlog
+(rapport). `aclida_terminal` non déclaré dans docgen/alire.toml → backlog U7 (rapport).
+
 ## Prochaine action
-S2-fix (O-U6-3) ∥ revue S3 → runner VPS (prove + prove-diff-docgen + prove-diff-cli) → revue S2-fix → revue S3 + runner VPS (prove + prove-diff-docgen, prove-diff-cli) → S4 (vide ?) → C.
+runner VPS → revue groupée S2-fix + S3-fix (Terra neuf, + atteignabilité Format_Output) → S4 → C → runner VPS (prove + prove-diff-docgen + prove-diff-cli) → revue S2-fix → revue S3 + runner VPS (prove + prove-diff-docgen, prove-diff-cli) → S4 (vide ?) → C.

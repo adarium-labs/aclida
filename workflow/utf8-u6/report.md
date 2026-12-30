@@ -30,6 +30,9 @@ goldens justifiés, écarts, gates avec RC et SHA testé, backlog U7.)
   mentions d'anystrings (pin, tableau des siblings), vraies tant qu'anystrings reste dépendance → U7 (P-2).
 
 ## Backlog hors U7
+- docgen sans `-gnata` : aucune justification écrite hors de l'ancienne note du `.gpr` (lectures de `Get_Error` non
+  gardées, corrigées depuis) ; réactiver les assertions dans `aclida_docgen.gpr` n'a pas été essayé (décision et
+  mesure à faire, avec le lot docgen sans Unbounded_String).
 - Lot dédié docgen « stockage sans Unbounded_String » (décision parent P-3 ; destinataire : après U7, lié à l'étude
   « collections non bornées »). `libs/docgen/src` stocke modèle et rendus en `Ada.Strings.Unbounded` (préexistant,
   sans lien avec anystrings). Inventaire par unité : constraints.adb 4, constraints.ads 2, filename.adb 2, filename.ads 3, json_reader.adb 46, aclida_docgen_main.adb 4,
@@ -38,6 +41,9 @@ goldens justifiés, écarts, gates avec RC et SHA testé, backlog U7.)
   (lignes contenant « Unbounded », `libs/docgen/src/aclida_docgen-*`, mesuré le 2026-12-30 pendant S3). U6 n'en ajoute aucune.
 
 ## Backlog U7
+- `libs/docgen/alire.toml` ne déclare pas `aclida_terminal`, utilisé par `aclida_docgen_main.adb` (arrive
+  transitivement par `aclida_cli`) : à déclarer avec le nettoyage des manifestes (constat S3-fix 1a3cbf73).
+- AGENTS.md annonce 310 tests docgen ; le compte réel est 314 (S3).
 - Mentions anystrings du guide : `docs/guide/explanation/design-philosophy.md:71`,
   `docs/guide/how-to/use-aclida-in-a-crate.md:10,21,28,54` (P-2).
 - Commentaires `String_Types` : `libs/cli/src/aclida-cli-context.adb:28`, `libs/common/src/aclida-utf_8.ads:18` (P-2).
