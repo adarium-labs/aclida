@@ -185,37 +185,78 @@ package body Aclida_Dump_Capacity_Tests is
       Cmd.Initialize_Root (Reg, Cmd.Make_Root_Command ("app", "Capacity fixture"), Root_Id);
    end Fill_Registry;
 
-   --  Feed Input with every feed of the dump at its bound.
-   procedure Fill_Every_Feed (Input : in out Ser.Dump_Input; Root_Id : Cmd.Command_Id) is
-      Status : Ser.Feed_Result;
+   --  Feed Input with every feed of the dump at its bound.  With Check, each call is checked against the count it
+   --  leaves (llr_21_command_ir_json_dump.36, .37 and .39): one entry more for each Add_* call, one more for a
+   --  success of Add_Dump_Arg or Add_Dump_Hook and none for a failure, the number given for each Set_* call.
+   procedure Fill_Every_Feed (Input : in out Ser.Dump_Input; Root_Id : Cmd.Command_Id; Check : Boolean := False) is
+      Status  : Ser.Feed_Result;
+      Outside : constant Cmd.Command_Id := 99;  --  not a command of the one-command registry
+
+      procedure Expect (Count : Natural; Expected : Natural; Name : String) is
+      begin
+         if Check then
+            Assert (Count = Expected, Name & ": the feed count is" & Count'Image & ", expected" & Expected'Image);
+         end if;
+      end Expect;
+
+      procedure Expect_Ok (Name : String; Ok : Boolean) is
+      begin
+         if Check then
+            Assert (Ok, Name);
+         end if;
+      end Expect_Ok;
    begin
+      Ser.Add_Dump_Arg (Input, Outside, Left, Status);
+      Expect_Ok ("an argument owned outside the tree is a failure", not Ser.Feed_Results.Is_Ok (Status));
+      Expect (Ser.Arg_Count (Input), 0, "a failed Add_Dump_Arg adds nothing");
       for I in 1 .. Ser.Max_Registry_Args loop
          Ser.Add_Dump_Arg (Input, Cmd.No_Command, Strs.Create_Option (Long_Name => "opt", Description => "O"), Status);
+         Expect_Ok ("a root-scoped argument is a success", Ser.Feed_Results.Is_Ok (Status));
+         Expect (Ser.Arg_Count (Input), I, "a successful Add_Dump_Arg adds one entry");
       end loop;
       for I in 1 .. Ser.Max_Dump_Examples loop
          Ser.Add_Dump_Example (Input, Root_Id, "app run", "Run");
+         Expect (Ser.Example_Count (Input), I, "Add_Dump_Example adds one entry");
       end loop;
       for I in 1 .. Ser.Max_Dump_Metadata loop
          Ser.Add_Dump_Metadata (Input, "key" & Integer'Image (I), "value");
+         Expect (Ser.Metadata_Count (Input), I, "Add_Dump_Metadata adds one entry");
       end loop;
+      Ser.Add_Dump_Hook (Input, Hks.On_Pre_Handler, 0, Outside, Status);
+      Expect_Ok ("a hook owned outside the tree is a failure", not Ser.Feed_Results.Is_Ok (Status));
+      Expect (Ser.Hook_Count (Input), 0, "a failed Add_Dump_Hook adds nothing");
       for I in 1 .. Ser.Max_Dump_Hooks loop
          Ser.Add_Dump_Hook (Input, Hks.On_Pre_Handler, I, Cmd.No_Command, Status);
+         Expect_Ok ("a global hook is a success", Ser.Feed_Results.Is_Ok (Status));
+         Expect (Ser.Hook_Count (Input), I, "a successful Add_Dump_Hook adds one entry");
       end loop;
       for I in 1 .. Ser.Max_Dump_Value_Providers loop
          Ser.Add_Dump_Value_Provider (Input, Quiet'Access);
+         Expect (Ser.Value_Provider_Count (Input), I, "Add_Dump_Value_Provider adds one entry");
       end loop;
       for I in 1 .. Ser.Max_Dump_Shortcut_Providers loop
          Ser.Add_Dump_Shortcut_Provider (Input, Fixed'Access);
+         Expect (Ser.Shortcut_Provider_Count (Input), I, "Add_Dump_Shortcut_Provider adds one entry");
       end loop;
       for I in 1 .. Ser.Max_Dump_Constraints loop
          Ser.Add_Dump_Constraint (Input, TR.Requires (Left, Right));
+         Expect (Ser.Constraint_Count (Input), I, "Add_Dump_Constraint adds one entry");
       end loop;
       for I in 1 .. Ser.Max_Dump_Doc_Facts loop
          Ser.Add_Doc_Fact (Input, (Command_Id => Root_Id, Kind => Ser.Fact_File, Texts => <>, Section => 0));
+         Expect (Ser.Doc_Fact_Count (Input), I, "Add_Doc_Fact adds one entry");
       end loop;
+      Ser.Set_Authors (Input, Words (2));
+      Expect (Ser.Author_Count (Input), 2, "Set_Authors holds the authors given");
       Ser.Set_Authors (Input, Words (Ser.Max_Authors));
-      for I in 1 .. Ser.Max_Dump_Environment_Entities loop
+      Expect (Ser.Author_Count (Input), Ser.Max_Authors, "Set_Authors replaces the feed whatever its count before");
+      Ser.Add_Environment_Entity (Input, Environment_Item);
+      Expect (Ser.Environment_Entity_Count (Input), 1, "Add_Environment_Entity adds one entry");
+      Ser.Set_Environment_Entities (Input, [1 .. 2 => Environment_Item]);
+      Expect (Ser.Environment_Entity_Count (Input), 2, "Set_Environment_Entities replaces the feed by the given ones");
+      for I in 3 .. Ser.Max_Dump_Environment_Entities loop
          Ser.Add_Environment_Entity (Input, Environment_Item);
+         Expect (Ser.Environment_Entity_Count (Input), I, "Add_Environment_Entity adds one entry");
       end loop;
    end Fill_Every_Feed;
 
@@ -242,7 +283,8 @@ package body Aclida_Dump_Capacity_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Feeds_Refuse_At_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.30
+      --@covers llr_21_command_ir_json_dump.30, llr_21_command_ir_json_dump.36, llr_21_command_ir_json_dump.37
+      --@covers llr_21_command_ir_json_dump.38, llr_21_command_ir_json_dump.39
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
@@ -256,7 +298,7 @@ package body Aclida_Dump_Capacity_Tests is
    begin
       Fill_Registry (Reg, Root_Id);
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
-      Fill_Every_Feed (Input, Root_Id);
+      Fill_Every_Feed (Input, Root_Id, Check => True);
 
       --  Arguments
       Assert (Ser.Arg_Count (Input) = Ser.Max_Registry_Args, "the argument feed is full");
@@ -386,7 +428,7 @@ package body Aclida_Dump_Capacity_Tests is
    end Test_Feeds_Refuse_At_Capacity;
 
    procedure Test_Hook_Options_Refuse_Past_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.31
+      --@covers llr_21_command_ir_json_dump.31, llr_21_command_ir_json_dump.40
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
@@ -413,7 +455,7 @@ package body Aclida_Dump_Capacity_Tests is
    end Test_Hook_Options_Refuse_Past_Capacity;
 
    procedure Test_Full_Dump_Serializes (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.33
+      --@covers llr_21_command_ir_json_dump.43
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
@@ -431,7 +473,7 @@ package body Aclida_Dump_Capacity_Tests is
    end Test_Full_Dump_Serializes;
 
    procedure Test_Root_At_Metadata_Bound_Dumps (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.35
+      --@covers llr_21_command_ir_json_dump.33
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Aclida_Occurrence_Test_Support.New_App;
    begin
@@ -523,7 +565,7 @@ package body Aclida_Dump_Capacity_Tests is
    end Test_Root_Every_Feed_Full_Dumps;
 
    procedure Test_Builtin_Feed_Refuses_At_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.32
+      --@covers llr_21_command_ir_json_dump.32, llr_21_command_ir_json_dump.41, llr_21_command_ir_json_dump.42
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
@@ -591,6 +633,10 @@ package body Aclida_Dump_Capacity_Tests is
             Assert
               (Ada.Strings.Fixed.Index (Node, """x-aclida-builtin-role"": """ & Role & """") > 0,
                "the command " & Name & " has the " & Role & " role: " & Node);
+         else
+            Assert
+              (Ada.Strings.Fixed.Index (Node, "x-aclida-builtin-role") = 0,
+               "the command " & Name & " carries no role: " & Node);
          end if;
       end Assert_Builtin;
    begin

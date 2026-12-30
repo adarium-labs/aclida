@@ -388,7 +388,8 @@ package body Aclida_Root_Command_Tests is
    end Authors_Of;
 
    procedure Test_Author_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_21_command_ir_json_dump.34
+      --@covers llr_21_command_ir_json_dump.34, llr_21_command_ir_json_dump.44, llr_21_command_ir_json_dump.45
+      --@covers llr_21_command_ir_json_dump.46
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
@@ -435,7 +436,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Author_Capacity;
 
    procedure Test_Metadata_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_21_command_ir_json_dump.35
+      --@covers llr_21_command_ir_json_dump.35, llr_21_command_ir_json_dump.47, llr_21_command_ir_json_dump.48
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
@@ -478,7 +479,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Metadata_Capacity;
 
    procedure Test_Environment_Variable_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_17_env.52
+      --@covers llr_17_env.52, llr_17_env.53
       pragma Unreferenced (T);
       --  No release: the root has no release operation and owns no argument handle before KI-051 K8 (ADR-0044);
       --  like every other test of this suite, the root and its handles live until the process ends.
@@ -515,7 +516,11 @@ package body Aclida_Root_Command_Tests is
    begin
       Assert (Root.Get_Env_Entity_Count (R) = 0, "A new root has no environment entity");
       for I in 1 .. Root.Max_Environment_Variables loop
-         Root.Add_Environment_Variable (R, Fresh (I));
+         if I mod 2 = 0 then
+            Root.Add_Environment_Variable (R, Fresh (I));
+         else
+            Root.Add_Environment_Variable (R, Root_Id, Fresh (I));
+         end if;
          Assert (Root.Get_Env_Entity_Count (R) = I, "Each registration adds exactly one entity");
       end loop;
       Refused ("Add_Environment_Variable (root)", Add_On_Root'Access);
@@ -523,7 +528,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Environment_Variable_Capacity;
 
    procedure Test_Constraint_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_9_val.40
+      --@covers llr_9_val.40, llr_9_val.43
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (R);
@@ -579,7 +584,7 @@ package body Aclida_Root_Command_Tests is
    end Replacement_Handler;
 
    procedure Test_Subcommand_Handler_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_1_cmd.67, llr_1_cmd.69
+      --@covers llr_1_cmd.67, llr_1_cmd.70, llr_1_cmd.71, llr_1_cmd.72, llr_1_cmd.69, llr_1_cmd.73
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Root_Id  : constant Cmd.Command_Id := Root.Get_Command_Id (R);
@@ -756,7 +761,7 @@ package body Aclida_Root_Command_Tests is
    end Check_Run_Help_At_Capacity;
 
    procedure Test_Run_At_Direct_Child_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_1_cmd.69
+      --@covers llr_1_cmd.69, llr_1_cmd.73
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Limit : constant := Cmd.Max_Subcommands - Root.Builtin_Command_Reserve;
@@ -775,7 +780,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Run_At_Direct_Child_Capacity;
 
    procedure Test_Run_At_Command_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_1_cmd.69
+      --@covers llr_1_cmd.69, llr_1_cmd.73
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Parents : array (1 .. 8) of Cmd.Command_Id;
@@ -810,7 +815,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Run_At_Command_Capacity;
 
    procedure Test_Run_Then_Application_Child (T : in out Root_Command_Test) is
-      --@covers llr_1_cmd.69
+      --@covers llr_1_cmd.69, llr_1_cmd.73, llr_1_cmd.74
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Before : Natural;
@@ -891,7 +896,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Add_Subcommand_Counts;
 
    procedure Test_Exit_Code_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_7_exit_codes.21
+      --@covers llr_7_exit_codes.21, llr_7_exit_codes.22, llr_7_exit_codes.23
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Sub     : Cmd.Command := Cmd.Make_Command ("sub", "");
@@ -971,7 +976,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Exit_Code_Capacity;
 
    procedure Test_Section_Order_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_12_help.34
+      --@covers llr_12_help.34, llr_12_help.36
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Full     : constant Root.Section_Order_Array (1 .. Root.Max_Section_Order) :=
@@ -992,10 +997,19 @@ package body Aclida_Root_Command_Tests is
       Root.Set_Section_Order (R, Full);
       Assert (Root.Has_Section_Order (R), "An order of Max_Section_Order kinds is accepted");
       Assert (Root.Get_Section_Order_Array (R) = Full, "The accepted order is returned unchanged");
+      begin
+         Root.Set_Section_Order (R, Too_Long);
+         Assert (False, "An order past Max_Section_Order must fail the precondition on a root that has one");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert (Root.Has_Section_Order (R), "A refused order leaves the root with its previous order");
+      Assert (Root.Get_Section_Order_Array (R) = Full, "A refused order keeps the previous order unchanged");
    end Test_Section_Order_Capacity;
 
    procedure Test_Category_Priority_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_12_help.35
+      --@covers llr_12_help.35, llr_12_help.37, llr_12_help.38
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
 
@@ -1038,13 +1052,16 @@ package body Aclida_Root_Command_Tests is
       end Refuse_Option;
    begin
       Root.Set_Command_Category_Display_Priority (R, Accented, 5);
+      Assert (Root.Command_Category_Priority_Count (R) = 1, "A first command category adds exactly one entry");
       for I in 2 .. Root.Max_Command_Category_Priorities loop
          Root.Set_Command_Category_Display_Priority (R, "category " & Number_Text (I), I);
          Assert (Root.Command_Category_Priority_Count (R) = I, "A new category adds exactly one entry");
       end loop;
       Root.Set_Option_Category_Display_Priority (R, Accented, 5);
+      Assert (Root.Option_Category_Priority_Count (R) = 1, "A first option category adds exactly one entry");
       for I in 2 .. Root.Max_Option_Category_Priorities loop
          Root.Set_Option_Category_Display_Priority (R, "category " & Number_Text (I), I);
+         Assert (Root.Option_Category_Priority_Count (R) = I, "A new option category adds exactly one entry");
       end loop;
       Assert (Root.Option_Category_Priority_Count (R) = Root.Max_Option_Category_Priorities, "Option categories full");
 
@@ -1068,6 +1085,7 @@ package body Aclida_Root_Command_Tests is
       Assert
         (Root.Option_Category_Priority_Count (R) = Root.Max_Option_Category_Priorities,
          "Replacing keeps the option category count");
+      Assert (Root.Get_Option_Category_Display_Priority (R, "category 2") = 0, "Option priority 0 is stored");
       Assert (Root.Get_Option_Category_Display_Priority (R, "category 3") = 3, "Other option categories are untouched");
    end Test_Category_Priority_Capacity;
 

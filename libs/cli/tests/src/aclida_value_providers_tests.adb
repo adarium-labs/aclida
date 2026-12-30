@@ -409,7 +409,7 @@ package body Aclida_Value_Providers_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Value_Provider_Capacity (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.63
+      --@covers llr_20_shell.63, llr_20_shell.72
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       P : aliased Stub_Provider := (VP.Value_Provider with Id => 1, others => <>);

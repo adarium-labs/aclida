@@ -789,7 +789,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Register_Shortcut_Provider_Success;
 
    procedure Test_Shortcut_Provider_Capacity (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.64
+      --@covers llr_20_shell.64, llr_20_shell.73
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Sub_Cmd   : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
@@ -841,7 +841,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Shortcut_Provider_Capacity;
 
    procedure Test_Token_Vector_Capacity (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.65
+      --@covers llr_20_shell.65, llr_20_shell.74
       pragma Unreferenced (T);
       E_Acute : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#A9#);
       Exp     : SC.Token_Vector := SC.Empty_Tokens;
@@ -1609,7 +1609,7 @@ package body Aclida_Shortcuts_Tests is
    end Check_Full_Provider;
 
    procedure Test_Minimal_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.66
+      --@covers llr_20_shell.66, llr_20_shell.75, llr_20_shell.77
       pragma Unreferenced (T);
       P : Minimal_Provider;
    begin
@@ -1620,7 +1620,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Minimal_Provider_Entries_Capacity;
 
    procedure Test_Static_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.66
+      --@covers llr_20_shell.66, llr_20_shell.75, llr_20_shell.76, llr_20_shell.77
       pragma Unreferenced (T);
       P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Result : SC.Result_Type;
@@ -1628,6 +1628,8 @@ package body Aclida_Shortcuts_Tests is
       for I in 1 .. SC.Max_Shortcut_Entries loop
          SC.Shortcut_Provider'Class (P).Add (Fill_Token (I), One_Token_Expansion ("first"), Result);
          Assert (SC.Is_Success (Result), "Adding a token below the bound succeeds");
+         Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = I, "A success for a new token adds one pair");
+         Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count (Fill_Token (I)) = 1, "The added token is held");
       end loop;
       Check_Full_Provider (P, "static");
    end Test_Static_Provider_Entries_Capacity;
@@ -1663,7 +1665,7 @@ package body Aclida_Shortcuts_Tests is
    end Filled_Root;
 
    procedure Test_Register_Builtin_At_Capacity (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.67
+      --@covers llr_20_shell.67, llr_20_shell.80, llr_20_shell.81, llr_20_shell.82, llr_1_cmd.69, llr_1_cmd.73
       pragma Unreferenced (T);
       Reserve : constant := Root.Builtin_Command_Reserve;
 
@@ -1704,7 +1706,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Register_Builtin_At_Capacity;
 
    procedure Test_Shortcut_Capacity_Per_Counter (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.67
+      --@covers llr_20_shell.80
       --  The handlers cannot be the only counter to miss a place: every handler belongs to a command, and
       --  Max_Handlers equals Max_Commands, so the registry misses its place first.
       pragma Unreferenced (T);
@@ -1780,7 +1782,7 @@ package body Aclida_Shortcuts_Tests is
    end Dup_Load_With_Other;
 
    procedure Test_File_Remove_Drops_Loaded_Duplicates (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.68, llr_20_shell.69, llr_20_shell.71
+      --@covers llr_20_shell.69, llr_20_shell.71, llr_20_shell.83
       pragma Unreferenced (T);
       P        : SC.File_Shortcut_Provider :=
         SC.Create (Path => "config/shortcuts.toml", Load => Dup_Load_With_Other'Access, Save => Test_Save'Access);
@@ -1821,7 +1823,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_File_Remove_Drops_Loaded_Duplicates;
 
    procedure Test_File_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.66
+      --@covers llr_20_shell.66, llr_20_shell.75, llr_20_shell.76, llr_20_shell.77
       pragma Unreferenced (T);
       Before : Natural;
       P      : SC.File_Shortcut_Provider :=
@@ -1859,7 +1861,7 @@ package body Aclida_Shortcuts_Tests is
    end Duplicate_Load;
 
    procedure Test_File_Add_Wins_Over_Loaded_Duplicates (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.68, llr_20_shell.71
+      --@covers llr_20_shell.68, llr_20_shell.71, llr_20_shell.75, llr_20_shell.83
       pragma Unreferenced (T);
       P      : SC.File_Shortcut_Provider :=
         SC.Create (Path => "config/shortcuts.toml", Load => Duplicate_Load'Access, Save => Test_Save'Access);
@@ -1909,7 +1911,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_File_Load_At_Raw_Bound_Drops_Duplicates;
 
    procedure Test_Entries_Append_Capacity (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.66
+      --@covers llr_20_shell.78, llr_20_shell.79
       pragma Unreferenced (T);
       E       : SC.Entries := SC.Empty_Entries;
       Refused : Boolean := False;
@@ -1948,7 +1950,7 @@ package body Aclida_Shortcuts_Tests is
    end Run_Capture;
 
    procedure Test_Builtin_Add_At_Full_Provider (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.70
+      --@covers llr_20_shell.70, llr_20_shell.84, llr_20_shell.75
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       P        : aliased Minimal_Provider;

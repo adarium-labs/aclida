@@ -335,7 +335,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    is ("alias_" & Ada.Strings.Fixed.Trim (Natural'Image (Index), Ada.Strings.Left));
 
    procedure Test_Compatible_Redeclaration_Keeps_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.9
+      --@covers llr_11_constrained_enumerations.12
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Case_Enums.Create_Environment_Variable (Name => "ALIAS_REDECLARE");
       Before : Natural;
@@ -349,7 +349,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    end Test_Compatible_Redeclaration_Keeps_Count;
 
    procedure Test_Conflicting_Alias_Refused_By_Precondition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.9
+      --@covers llr_11_constrained_enumerations.11
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Conflict_Enums.Create_Environment_Variable (Name => "ALIAS_CONFLICT");
    begin
@@ -366,7 +366,8 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    end Test_Conflicting_Alias_Refused_By_Precondition;
 
    procedure Test_Alias_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.9
+      --@covers llr_11_constrained_enumerations.9, llr_11_constrained_enumerations.12
+      --@covers llr_11_constrained_enumerations.13
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Full_Enums.Create_Environment_Variable (Name => "ALIAS_CAPACITY");
    begin
@@ -385,7 +386,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    end Test_Alias_Capacity;
 
    procedure Test_Alias_Case_Folding_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.9
+      --@covers llr_11_constrained_enumerations.12
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Shade_Enums.Create_Environment_Variable (Name => "ALIAS_FOLD_COUNT");
       Before : Natural;
@@ -411,6 +412,20 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       Assert
         (Shell_Args.Shell_Enums.Is_Alias_Compatible ("PWSH", Aclida.CLI.Completion.Shells.Powershell),
          "the catalog alias is held for its shell");
+      for Kind in Aclida.CLI.Completion.Shells.Shell_Kind loop
+         declare
+            Aliases : constant Aclida.CLI.Completion.Shells.Shell_Name_Array :=
+              Aclida.CLI.Completion.Shells.Kind_Aliases (Kind);
+         begin
+            for Position in 1 .. Natural (Aclida.Containers.String_Vectors.Length (Aliases)) loop
+               Assert
+                 (Shell_Args.Shell_Enums.Is_Alias_Compatible
+                    (Aclida.Containers.String_Vectors.Element (Aliases, Position), Kind),
+                  "every catalog alias is held for its shell: "
+                  & Aclida.Containers.String_Vectors.Element (Aliases, Position));
+            end loop;
+         end;
+      end loop;
       Shell_Args.Register_Catalog_Aliases (Entity);
       Assert (Shell_Args.Shell_Enums.Alias_Count = Before, "registering the catalog twice keeps the count");
    end Test_Register_Catalog_Aliases_Idempotent;

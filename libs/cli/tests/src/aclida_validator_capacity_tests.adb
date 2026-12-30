@@ -175,7 +175,7 @@ package body Aclida_Validator_Capacity_Tests is
    end Name;
 
    procedure Test_Refuses_At_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.41
+      --@covers llr_9_val.41, llr_9_val.44
       pragma Unreferenced (T);
    begin
       Check_Port ("integers");

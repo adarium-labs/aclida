@@ -355,7 +355,7 @@ package body Aclida_Doc_Facts_Tests is
    --  setters still replace.
    --  @relation(FUNC-DOCF-003)
    procedure Test_Doc_Fact_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_14_doc_facts.5
+      --@covers llr_14_doc_facts.3, llr_14_doc_facts.5, llr_14_doc_facts.6, llr_14_doc_facts.7
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (App);
@@ -418,11 +418,121 @@ package body Aclida_Doc_Facts_Tests is
       begin
          Root.Set_History (App, Sub_Id, "text");
       end Sub_History;
+
+      --  A call at full budget that also breaks a named check (unknown Command_Id or empty text): the named
+      --  message is the one raised, whatever the number of facts held (llr_14_doc_facts.3).
+      function Message_Of (Add : not null access procedure) return String is
+      begin
+         Add.all;
+         return "";
+      exception
+         when E : Ada.Assertions.Assertion_Error =>
+            return Ada.Exceptions.Exception_Message (E);
+      end Message_Of;
+
+      procedure Named (Name : String; Add : not null access procedure; Expected : String) is
+      begin
+         Assert (Root.Doc_Fact_Count (App) = Root.Max_Doc_Facts, Name & ": the budget is full before the call");
+         declare
+            Message : constant String := Message_Of (Add);
+         begin
+            Assert (Has (Message, Expected), Name & ": the named message at full budget, got [" & Message & "]");
+         end;
+         Assert (Root.Doc_Fact_Count (App) = Root.Max_Doc_Facts, Name & ": the total is unchanged");
+      end Named;
+
+      Unknown : constant Cmd.Command_Id := Cmd.Command_Id'Last;
+
+      procedure See_Also_Unknown is
+      begin
+         Root.Add_See_Also (App, Unknown, "page");
+      end See_Also_Unknown;
+
+      procedure See_Also_Empty is
+      begin
+         Root.Add_See_Also (App, Root_Id, "");
+      end See_Also_Empty;
+
+      procedure File_Unknown is
+      begin
+         Root.Add_File (App, Unknown, "/etc/x");
+      end File_Unknown;
+
+      procedure File_Empty is
+      begin
+         Root.Add_File (App, Root_Id, "");
+      end File_Empty;
+
+      procedure Standard_Unknown is
+      begin
+         Root.Add_Standard (App, Unknown, "POSIX");
+      end Standard_Unknown;
+
+      procedure Standard_Empty is
+      begin
+         Root.Add_Standard (App, Root_Id, "");
+      end Standard_Empty;
+
+      procedure Bugs_Unknown is
+      begin
+         Root.Set_Bugs (App, Unknown, "text");
+      end Bugs_Unknown;
+
+      procedure Bugs_Empty is
+      begin
+         Root.Set_Bugs (App, Sub_Id, "");
+      end Bugs_Empty;
+
+      procedure History_Unknown is
+      begin
+         Root.Set_History (App, Unknown, "text");
+      end History_Unknown;
+
+      procedure History_Empty is
+      begin
+         Root.Set_History (App, Sub_Id, "");
+      end History_Empty;
+
+      procedure Section_Unknown is
+      begin
+         Root.Add_Custom_Section (App, Unknown, "NOTES", "text");
+      end Section_Unknown;
+
+      procedure Section_Empty_Title is
+      begin
+         Root.Add_Custom_Section (App, Root_Id, "", "text");
+      end Section_Empty_Title;
+
+      procedure Section_Empty_Content is
+      begin
+         Root.Add_Custom_Section (App, Root_Id, "NOTES", "");
+      end Section_Empty_Content;
+      --  One call of an adder or setter: the total grows by Added.
+      procedure Counted (Name : String; Add : not null access procedure; Added : Natural) is
+         Total : constant Natural := Root.Doc_Fact_Count (App);
+      begin
+         Add.all;
+         Assert (Root.Doc_Fact_Count (App) = Total + Added, Name & ": the total grows by" & Added'Image);
+      end Counted;
+
+      procedure Root_Bugs is
+      begin
+         Root.Set_Bugs (App, Root_Id, "report it");
+      end Root_Bugs;
+
+      procedure Root_History is
+      begin
+         Root.Set_History (App, Root_Id, "first history");
+      end Root_History;
    begin
-      Root.Set_Bugs (App, Root_Id, "report it");
+      Counted ("first Set_Bugs", Root_Bugs'Access, 1);
       Assert (Root.Doc_Fact_Count (App, Root_Id, Bugs) = 1, "A first Set_Bugs adds one fact");
-      Root.Set_History (App, Root_Id, "first history");
+      Counted ("first Set_History", Root_History'Access, 1);
       Assert (Root.Doc_Fact_Count (App, Root_Id, History) = 1, "A first Set_History adds one fact");
+      Counted ("Add_File", File'Access, 1);
+      Counted ("Add_Standard", Standard_Text'Access, 1);
+      Counted ("Add_Custom_Section", Section'Access, 1);
+      Counted ("Add_See_Also", See_Also'Access, 1);
       Before := Root.Doc_Fact_Count (App);
       Root.Set_Bugs (App, Root_Id, "report it again");
       Assert (Root.Doc_Fact_Count (App) = Before, "A second Set_Bugs replaces: the total is unchanged");
@@ -442,6 +552,10 @@ package body Aclida_Doc_Facts_Tests is
       begin
          Assert (Has (Text, "replaced history"), "The replaced history text is emitted");
          Assert (not Has (Text, "first history"), "The first history text is gone");
+         Assert
+           (Has (Text, """x-aclida-bugs"": ""replaced at full budget""") and then Count (Text, """x-aclida-bugs""") = 1,
+            "The replaced bugs text is the only one emitted");
+         Assert (not Has (Text, "report it again"), "The previous bugs text is gone");
       end;
       Refused ("Set_Bugs (new command)", Sub_Bugs'Access, Sub_Id, Bugs, True);
       Refused ("Set_History (new command)", Sub_History'Access, Sub_Id, History, True);
@@ -450,6 +564,20 @@ package body Aclida_Doc_Facts_Tests is
       Refused ("Add_Standard", Standard_Text'Access, Root_Id, Aclida.CLI.Command.Serialization.Fact_Standard, False);
       Refused
         ("Add_Custom_Section", Section'Access, Root_Id, Aclida.CLI.Command.Serialization.Fact_Custom_Section, False);
+
+      Named ("Add_See_Also (unknown)", See_Also_Unknown'Access, "Add_See_Also: unknown Command_Id");
+      Named ("Add_See_Also (empty)", See_Also_Empty'Access, "Add_See_Also: empty page name");
+      Named ("Add_File (unknown)", File_Unknown'Access, "Add_File: unknown Command_Id");
+      Named ("Add_File (empty)", File_Empty'Access, "Add_File: empty path");
+      Named ("Add_Standard (unknown)", Standard_Unknown'Access, "Add_Standard: unknown Command_Id");
+      Named ("Add_Standard (empty)", Standard_Empty'Access, "Add_Standard: empty text");
+      Named ("Set_Bugs (unknown)", Bugs_Unknown'Access, "Set_Bugs: unknown Command_Id");
+      Named ("Set_Bugs (empty)", Bugs_Empty'Access, "Set_Bugs: empty text");
+      Named ("Set_History (unknown)", History_Unknown'Access, "Set_History: unknown Command_Id");
+      Named ("Set_History (empty)", History_Empty'Access, "Set_History: empty text");
+      Named ("Add_Custom_Section (unknown)", Section_Unknown'Access, "Add_Custom_Section: unknown Command_Id");
+      Named ("Add_Custom_Section (empty title)", Section_Empty_Title'Access, "Add_Custom_Section: empty title");
+      Named ("Add_Custom_Section (empty content)", Section_Empty_Content'Access, "Add_Custom_Section: empty content");
    end Test_Doc_Fact_Capacity;
 
    --  The --help output does not show the documentation facts.
