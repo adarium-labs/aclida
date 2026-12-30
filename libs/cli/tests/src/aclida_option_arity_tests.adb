@@ -17,7 +17,7 @@ with Ada.Assertions;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
+with Ada.Containers.Indefinite_Holders;
 
 with Aclida.CLI.Arity;
 with Aclida.CLI.I18n;
@@ -54,14 +54,14 @@ package body Aclida_Option_Arity_Tests is
    use type Root.Exit_Code;
    use type VS.Value_Source;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
    ---------------------------------------------------------------------------
    --  Stub value provider (per-name canned value list)
    ---------------------------------------------------------------------------
 
    type List_Provider is new VP.Value_Provider with record
-      Match_Name : String_Type := +"";
+      Match_Name : Text_Holders.Holder := Text_Holders.To_Holder ("");
       Values     : VP.Value_Vector := VP.Empty_Values;
    end record;
 
@@ -84,7 +84,7 @@ package body Aclida_Option_Arity_Tests is
    is
       pragma Unreferenced (Path);
    begin
-      if String_Types.To_UTF_8 (Self.Match_Name) /= Long_Name then
+      if Self.Match_Name.Element /= Long_Name then
          return VP.Make_Skipped;
       end if;
       return VP.Make_Found (Self.Values);
@@ -913,7 +913,7 @@ package body Aclida_Option_Arity_Tests is
          App : constant Root.Root_Command_Access := New_App;
          P   : aliased List_Provider;
       begin
-         P.Match_Name := +"pair";
+         P.Match_Name.Replace_Element ("pair");
          VP.Append (P.Values, "a");
          Root.Add_Option (App, New_Opt ("pair", Arity_In => Ari.Exactly (2), Policy => Occ.Single));
          Root.Register_Value_Provider (App, P'Unchecked_Access);
@@ -925,7 +925,7 @@ package body Aclida_Option_Arity_Tests is
          Pair : constant Args.Argument_Access := New_Opt ("pair", Arity_In => Ari.Exactly (2), Policy => Occ.Single);
          P    : aliased List_Provider;
       begin
-         P.Match_Name := +"pair";
+         P.Match_Name.Replace_Element ("pair");
          VP.Append (P.Values, "a");
          VP.Append (P.Values, "b");
          Root.Add_Option (App, Pair);
@@ -961,7 +961,7 @@ package body Aclida_Option_Arity_Tests is
          Tag : constant Args.Argument_Access := New_Opt ("tag", Policy => Occ.Repeatable);
          P   : aliased List_Provider;
       begin
-         P.Match_Name := +"tag";
+         P.Match_Name.Replace_Element ("tag");
          VP.Append (P.Values, "a");
          VP.Append (P.Values, "b");
          VP.Append (P.Values, "c");
@@ -1033,7 +1033,7 @@ package body Aclida_Option_Arity_Tests is
       Output : constant Args.Argument_Access := New_Output;
       P      : aliased List_Provider;
    begin
-      P.Match_Name := +"output";
+      P.Match_Name.Replace_Element ("output");
       VP.Append (P.Values, "z");
       Root.Set_Env_Prefix (App, ENV_PREFIX);
       Root.Add_Option (App, Output);

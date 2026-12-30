@@ -11,7 +11,8 @@
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
+with Ada.Containers.Indefinite_Holders;
+with Aclida.UTF_8;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
@@ -33,6 +34,7 @@ package body Aclida_Static_Default_Value_Tests is
    package VS renames Aclida.CLI.Value_Source;
 
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
    type Port_Number is range 0 .. 65_535;
    package Int_Args is new Aclida.CLI.Types.Constrained.Integers (T => Port_Number);
@@ -40,8 +42,6 @@ package body Aclida_Static_Default_Value_Tests is
    use type Args.Nullable_Argument_Access;
    use type Root.Exit_Code;
    use type VS.Value_Source;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    ---------------------------------------------------------------------------
    --  Captured handles and what the handler observed through them
@@ -56,10 +56,10 @@ package body Aclida_Static_Default_Value_Tests is
 
    Handler_Runs     : Natural := 0;
    Option_Set       : Boolean := False;
-   Option_Value     : String_Type := +"";
+   Option_Value     : Text_Holders.Holder := Text_Holders.To_Holder ("");
    Option_Source    : VS.Value_Source := VS.Unset;
    Positional_Set   : Boolean := False;
-   Positional_Value : String_Type := +"";
+   Positional_Value : Text_Holders.Holder := Text_Holders.To_Holder ("");
    Int_Option_Set   : Boolean := False;
    Int_Option_Value : Port_Number := 0;
 
@@ -70,10 +70,10 @@ package body Aclida_Static_Default_Value_Tests is
       Int_Option_Handle := null;
       Handler_Runs := 0;
       Option_Set := False;
-      Option_Value := +"";
+      Option_Value.Replace_Element ("");
       Option_Source := VS.Unset;
       Positional_Set := False;
-      Positional_Value := +"";
+      Positional_Value.Replace_Element ("");
       Int_Option_Set := False;
       Int_Option_Value := 0;
    end Reset_Handler_State;
@@ -88,7 +88,7 @@ package body Aclida_Static_Default_Value_Tests is
       if Option_Handle /= null then
          Option_Set := Option_Handle.Is_Set;
          if Option_Set then
-            Option_Value := To_String_Type (String_Args.Get_Value (Option_Handle));
+            Option_Value.Replace_Element (String_Args.Get_Value (Option_Handle));
             Option_Source := Args.Get_Value_Source (Option_Handle);
          end if;
       end if;
@@ -96,7 +96,7 @@ package body Aclida_Static_Default_Value_Tests is
       if Positional_Handle /= null then
          Positional_Set := Positional_Handle.Is_Set;
          if Positional_Set then
-            Positional_Value := To_String_Type (String_Args.Get_Value (Positional_Handle));
+            Positional_Value.Replace_Element (String_Args.Get_Value (Positional_Handle));
          end if;
       end if;
 
@@ -164,8 +164,8 @@ package body Aclida_Static_Default_Value_Tests is
       Assert (Handler_Runs = 1, "the handler must run once");
       Assert (Option_Set, "the handler must read the option as set from its declared default");
       Assert
-        (To_Latin_1 (Option_Value) = "dflt",
-         "the handler must read the declared default 'dflt', got '" & To_Latin_1 (Option_Value) & "'");
+        (Option_Value.Element = "dflt",
+         "the handler must read the declared default 'dflt', got '" & Option_Value.Element & "'");
       Assert (Option_Source = VS.Default, "the value source must be Default, got " & Option_Source'Image);
    end Test_Option_Default_Applied;
 
@@ -193,9 +193,7 @@ package body Aclida_Static_Default_Value_Tests is
 
       Assert (Handler_Runs = 1, "the handler must run once");
       Assert (Option_Set, "the handler must read the explicit value");
-      Assert
-        (To_Latin_1 (Option_Value) = "explicit",
-         "the explicit value must win, got '" & To_Latin_1 (Option_Value) & "'");
+      Assert (Option_Value.Element = "explicit", "the explicit value must win, got '" & Option_Value.Element & "'");
       Assert (Option_Source = VS.CLI, "the value source must be CLI, got " & Option_Source'Image);
    end Test_Option_Explicit_Beats_Default;
 
@@ -224,8 +222,8 @@ package body Aclida_Static_Default_Value_Tests is
       Assert (Handler_Runs = 1, "the handler must run once");
       Assert (Positional_Set, "the handler must read the positional as set from its declared default");
       Assert
-        (To_Latin_1 (Positional_Value) = "stdin",
-         "the handler must read the declared default 'stdin', got '" & To_Latin_1 (Positional_Value) & "'");
+        (Positional_Value.Element = "stdin",
+         "the handler must read the declared default 'stdin', got '" & Positional_Value.Element & "'");
    end Test_Positional_Default_Applied;
 
    ---------------------------------------------------------------------------
@@ -252,8 +250,8 @@ package body Aclida_Static_Default_Value_Tests is
       Assert (Handler_Runs = 1, "the handler must run once");
       Assert (Positional_Set, "the handler must read the explicit positional");
       Assert
-        (To_Latin_1 (Positional_Value) = "file.txt",
-         "the explicit positional must win, got '" & To_Latin_1 (Positional_Value) & "'");
+        (Positional_Value.Element = "file.txt",
+         "the explicit positional must win, got '" & Positional_Value.Element & "'");
    end Test_Positional_Explicit_Beats_Default;
 
    ---------------------------------------------------------------------------

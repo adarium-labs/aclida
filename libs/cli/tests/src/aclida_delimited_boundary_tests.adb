@@ -17,7 +17,6 @@ with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Lexer.Test_Seam;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.Containers.String_Vectors;
-with String_Types; use String_Types;
 
 with Aclida_Parse_Support;
 
@@ -27,22 +26,24 @@ package body Aclida_Delimited_Boundary_Tests is
    use type Ada.Containers.Count_Type;
 
    --  The arity layer takes UTF-8 text and gives its fields as UTF-8 (A-U5e-7.2);
-   --  these adapters convert the String_Type inputs and read the fields (test-only).
-   function Utf8 (Text : String_Type) return Aclida.UTF_8.UTF_8_String
-   is (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)));
+   --  these adapters convert the Aclida.UTF_8.UTF_8_String inputs and read the fields (test-only).
+   function Utf8 (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8.Substitution.To_Well_Formed (Text));
 
    function Split_Text
-     (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Aclida.CLI.Arity.Delimited_Split
+     (Raw : Aclida.UTF_8.UTF_8_String; Delimiters : Aclida.UTF_8.UTF_8_String; Limit : Positive)
+      return Aclida.CLI.Arity.Delimited_Split
    is (Aclida.CLI.Arity.Split_Delimited (Utf8 (Raw), Utf8 (Delimiters), Limit));
 
-   function Count_Text (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Positive
+   function Count_Text
+     (Raw : Aclida.UTF_8.UTF_8_String; Delimiters : Aclida.UTF_8.UTF_8_String; Limit : Positive) return Positive
    is (Aclida.CLI.Arity.Field_Count_Up_To (Utf8 (Raw), Utf8 (Delimiters), Limit));
 
    function Span (Field : Aclida.CLI.Arity.Delimited_Field) return Aclida.CLI.Arity.Field_Span
    is (Aclida.CLI.Arity.Delimited_Fields.Span_Of (Field));
 
-   function Value (Field : Aclida.CLI.Arity.Delimited_Field) return String_Type
-   is (To_String_Type (Aclida.CLI.Arity.Delimited_Fields.Value_Of (Field)));
+   function Value (Field : Aclida.CLI.Arity.Delimited_Field) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Arity.Delimited_Fields.Value_Of (Field));
 
    package Ari renames Aclida.CLI.Arity;
    package AST renames Aclida.CLI.Parsing.AST;
@@ -55,7 +56,7 @@ package body Aclida_Delimited_Boundary_Tests is
 
    type Boundary_Test is new AUnit.Test_Fixtures.Test_Fixture with null record;
 
-   Comma : constant String_Type := To_String_Type (",");
+   Comma : constant Aclida.UTF_8.UTF_8_String := ",";
 
    --  Max_Values of the continuation tests (the 255, 256, 257 of KI-046 7.3).
    Include_Max : constant Positive := 256;
@@ -71,9 +72,9 @@ package body Aclida_Delimited_Boundary_Tests is
    end Min;
 
    --  "a,a,...,a" with Count fields, each field the single character a.
-   function Unit_Fields (Count : Positive) return String_Type is
+   function Unit_Fields (Count : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type ("a" & Ada.Strings.Fixed."*" (Count - 1, ",a"));
+      return "a" & Ada.Strings.Fixed."*" (Count - 1, ",a");
    end Unit_Fields;
 
    --  The field counts of the limit boundaries: Total = M, M + 1, M + 2, 2M + 5.
@@ -105,7 +106,7 @@ package body Aclida_Delimited_Boundary_Tests is
          for Index in 1 .. 4 loop
             declare
                Total : constant Positive := Total_At (M, Index);
-               Raw   : constant String_Type := Unit_Fields (Total);
+               Raw   : constant Aclida.UTF_8.UTF_8_String := Unit_Fields (Total);
                Split : constant Ari.Delimited_Split := Split_Text (Raw, Comma, Limit => M);
                Label : constant String := "M=" & Positive'Image (M) & " Total=" & Positive'Image (Total);
             begin
@@ -150,7 +151,7 @@ package body Aclida_Delimited_Boundary_Tests is
                           & " field"
                           & Positive'Image (Probe);
                      begin
-                        Assert (Value (F) = To_String_Type ("a"), Label & ": value is a");
+                        Assert (Value (F) = "a", Label & ": value is a");
                         Assert (Span (F).First = 2 * Probe - 1, Label & ": span starts at 2I-1");
                         Assert (Span (F).Last = 2 * Probe - 1, Label & ": span ends at 2I-1");
                      end;
@@ -166,9 +167,9 @@ package body Aclida_Delimited_Boundary_Tests is
    procedure Test_Single_Field_Paths (T : in out Boundary_Test) is
       --@covers llr_8_parse.18
       pragma Unreferenced (T);
-      Raw   : constant String_Type := To_String_Type ("abc");
-      Split : constant Ari.Delimited_Split := Split_Text (Raw, Empty_String, Limit => 1);
-      Empty : constant Ari.Delimited_Split := Split_Text (Empty_String, Empty_String, Limit => 1);
+      Raw   : constant Aclida.UTF_8.UTF_8_String := "abc";
+      Split : constant Ari.Delimited_Split := Split_Text (Raw, "", Limit => 1);
+      Empty : constant Ari.Delimited_Split := Split_Text ("", "", Limit => 1);
       Field : constant Ari.Delimited_Field := Ari.Delimited_Field_Vectors.Element (Split.Fields, 1);
       Blank : constant Ari.Delimited_Field := Ari.Delimited_Field_Vectors.Element (Empty.Fields, 1);
    begin
@@ -176,30 +177,30 @@ package body Aclida_Delimited_Boundary_Tests is
       Assert (not Split.Truncated, "no delimiter: not truncated");
       Assert (Value (Field) = Raw, "no delimiter: the field is Raw");
       Assert (Span (Field).First = 1 and then Span (Field).Last = 3, "no delimiter: span is 1 .. 3");
-      Assert (Count_Text (Raw, Empty_String, 5) = 1, "no delimiter: count is 1");
+      Assert (Count_Text (Raw, "", 5) = 1, "no delimiter: count is 1");
       Assert (Ari.Delimited_Field_Vectors.Length (Empty.Fields) = 1, "empty Raw, no delimiter: one field");
-      Assert (Value (Blank) = Empty_String, "empty Raw: the field is empty");
+      Assert (Value (Blank) = "", "empty Raw: the field is empty");
       Assert (Span (Blank).First > Span (Blank).Last, "empty Raw: the span is empty");
-      Assert (Count_Text (Empty_String, Comma, 5) = 1, "empty Raw with a delimiter: count is 1");
+      Assert (Count_Text ("", Comma, 5) = 1, "empty Raw with a delimiter: count is 1");
    end Test_Single_Field_Paths;
 
    --  Consecutive delimiters give an empty field whose span is empty.
    procedure Test_Empty_Field_Span (T : in out Boundary_Test) is
       --@covers llr_8_parse.18
       pragma Unreferenced (T);
-      Split  : constant Ari.Delimited_Split := Split_Text (To_String_Type ("a,,b"), Comma, Limit => Positive'Last);
+      Split  : constant Ari.Delimited_Split := Split_Text ("a,,b", Comma, Limit => Positive'Last);
       Middle : constant Ari.Delimited_Field := Ari.Delimited_Field_Vectors.Element (Split.Fields, 2);
       Last   : constant Ari.Delimited_Field := Ari.Delimited_Field_Vectors.Element (Split.Fields, 3);
    begin
       Assert (Ari.Delimited_Field_Vectors.Length (Split.Fields) = 3, "a,,b has three fields");
-      Assert (Value (Middle) = Empty_String, "the middle field is empty");
+      Assert (Value (Middle) = "", "the middle field is empty");
       Assert (Span (Middle).First = 3 and then Span (Middle).Last = 2, "the empty field span is 3 .. 2");
       Assert (Span (Last).First = 4 and then Span (Last).Last = 4, "the last field span is 4 .. 4");
       --  The equality of the fields is the text and the span.
       Assert (Ari.Delimited_Fields."=" (Middle, Middle), "a field equals itself");
       Assert (not Ari.Delimited_Fields."=" (Middle, Last), "other text, other span: not equal");
       declare
-         Twin  : constant Ari.Delimited_Split := Split_Text (To_String_Type ("a,a"), Comma, Limit => Positive'Last);
+         Twin  : constant Ari.Delimited_Split := Split_Text ("a,a", Comma, Limit => Positive'Last);
          First : constant Ari.Delimited_Field := Ari.Delimited_Field_Vectors.Element (Twin.Fields, 1);
          Next  : constant Ari.Delimited_Field := Ari.Delimited_Field_Vectors.Element (Twin.Fields, 2);
       begin
@@ -212,13 +213,12 @@ package body Aclida_Delimited_Boundary_Tests is
    procedure Test_Limit_One_Truncated (T : in out Boundary_Test) is
       --@covers llr_8_parse.54
       pragma Unreferenced (T);
-      Raw   : constant String_Type := To_String_Type ("a,b");
+      Raw   : constant Aclida.UTF_8.UTF_8_String := "a,b";
       Split : constant Ari.Delimited_Split := Split_Text (Raw, Comma, Limit => 1);
    begin
       Assert (Ari.Delimited_Field_Vectors.Length (Split.Fields) = 1, "Limit 1 keeps one field");
       Assert (Split.Truncated, "Limit 1 of two fields is truncated");
-      Assert
-        (Value (Ari.Delimited_Field_Vectors.Element (Split.Fields, 1)) = To_String_Type ("a"), "the kept field is a");
+      Assert (Value (Ari.Delimited_Field_Vectors.Element (Split.Fields, 1)) = "a", "the kept field is a");
       Assert (Count_Text (Raw, Comma, 1) = 1, "Field_Count_Up_To (Limit 1) is 1");
    end Test_Limit_One_Truncated;
 
@@ -260,10 +260,10 @@ package body Aclida_Delimited_Boundary_Tests is
       Par.Option_Vectors.Append
         (Options,
          Aclida_Parse_Support.Def_Long_Option
-           ("include", Is_Variadic => True, Max_Values => Include_Max, Delimiters => String_Types.To_UTF_8 (Comma)));
+           ("include", Is_Variadic => True, Max_Values => Include_Max, Delimiters => Comma));
       SV.Append_String (Args, Aclida.UTF_8.Substitution.To_Well_Formed (("--include")));
       for Size of Sizes loop
-         SV.Append_String (Args, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Unit_Fields (Size))));
+         SV.Append_String (Args, Aclida.UTF_8.Substitution.To_Well_Formed (Unit_Fields (Size)));
       end loop;
 
       declare

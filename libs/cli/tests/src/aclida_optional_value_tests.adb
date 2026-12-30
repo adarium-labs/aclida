@@ -19,9 +19,6 @@ with Ada.Assertions;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with Aclida_UTF8_Test_Text;
-with String_Types; use String_Types;
-
 with Aclida.CLI.Arity;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
@@ -72,8 +69,6 @@ package body Aclida_Optional_Value_Tests is
    use type Root.Exit_Code;
    use type VS.Value_Source;
 
-   function "+" (S : String) return String renames Aclida_UTF8_Test_Text.To_String_Type;
-
    ---------------------------------------------------------------------------
    --  Fixtures
    ---------------------------------------------------------------------------
@@ -100,9 +95,9 @@ package body Aclida_Optional_Value_Tests is
    function Str_Values (First : String; Second : String := "") return String_Args.Value_Vector is
       V : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
    begin
-      String_Args.Value_Vectors.Append (V, +First);
+      String_Args.Value_Vectors.Append (V, First);
       if Second'Length > 0 then
-         String_Args.Value_Vectors.Append (V, +Second);
+         String_Args.Value_Vectors.Append (V, Second);
       end if;
       return V;
    end Str_Values;
@@ -284,9 +279,9 @@ package body Aclida_Optional_Value_Tests is
       pragma Unreferenced (T);
       A : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name => "name", Implicit_Value => +"x", Default_Hint => "the user name");
+          (Long_Name => "name", Implicit_Value => "x", Default_Hint => "the user name");
       B : constant Args.Argument_Access :=
-        String_Args.Create_Optional_Value_Option (Long_Name => "name", Implicit_Value => +"x", Default => +"d");
+        String_Args.Create_Optional_Value_Option (Long_Name => "name", Implicit_Value => "x", Default => "d");
       C : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
           (Long_Name       => "tags",
@@ -489,8 +484,8 @@ package body Aclida_Optional_Value_Tests is
       function Pair_Of (First, Second : String) return String_Args.Value_Vector is
          V : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
       begin
-         String_Args.Value_Vectors.Append (V, +First);
-         String_Args.Value_Vectors.Append (V, +Second);
+         String_Args.Value_Vectors.Append (V, First);
+         String_Args.Value_Vectors.Append (V, Second);
          return V;
       end Pair_Of;
 
@@ -661,7 +656,7 @@ package body Aclida_Optional_Value_Tests is
         & Character'Val (16#93#);
       Hinted     : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name => "name", Implicit_Value => +CAFE_CHECK, Default_Hint => Args.Hint (CAFE_CHECK));
+          (Long_Name => "name", Implicit_Value => CAFE_CHECK, Default_Hint => Args.Hint (CAFE_CHECK));
       Joined     : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
           (Long_Name       => "tags",
@@ -686,7 +681,7 @@ package body Aclida_Optional_Value_Tests is
       Tags   : constant Args.Argument_Access := New_Tags;
       Ranged : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name => "span", Arity_In => Ari.In_Range (1, 3), Delimiters => ",", Implicit_Value => +"a");
+          (Long_Name => "span", Arity_In => Ari.In_Range (1, 3), Delimiters => ",", Implicit_Value => "a");
       Greedy : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "files", Arity_In => Ari.One_Plus);
    begin
@@ -760,9 +755,9 @@ package body Aclida_Optional_Value_Tests is
          (Long_Name => "color", Arity_In => Ari.Exactly (2), Implicit_Value => Always, Default => Auto));
    function Make_Pair_Single_Implicit return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name => "pair", Arity_In => Ari.Exactly (2), Delimiters => ",", Implicit_Value => +"a"));
+         (Long_Name => "pair", Arity_In => Ari.Exactly (2), Delimiters => ",", Implicit_Value => "a"));
    function Make_Delimiters_Max_One return Args.Argument_Access
-   is (String_Args.Create_Optional_Value_Option (Long_Name => "name", Delimiters => ",", Implicit_Value => +"a"));
+   is (String_Args.Create_Optional_Value_Option (Long_Name => "name", Delimiters => ",", Implicit_Value => "a"));
    function Make_Required_With_Hint return Args.Argument_Access
    is (Color_Args.Create_Optional_Value_Option
          (Long_Name => "color", Implicit_Value => Always, Required => True, Default_Hint => "auto"));
@@ -1000,7 +995,7 @@ package body Aclida_Optional_Value_Tests is
          begin
             Assert (Opt.Has_Value, "029: " & Line & " carries a value");
             Assert
-              (Sup.Value_Text (Opt) = +Expected,
+              (Sup.Value_Text (Opt) = Expected,
                "029: " & Line & " carries '" & Expected & "', got '" & Sup.Value_Text (Opt) & "'");
          end;
          Assert (Result.Tree.Option_Count = 1, "029: " & Line & ": one option node");
@@ -1115,12 +1110,12 @@ package body Aclida_Optional_Value_Tests is
    procedure Test_Parser_Same_Element_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.46
       pragma Unreferenced (T);
-      Eacute  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
-      Decoded : constant UTF_8_Decode_Result := From_UTF_8 (String'("-") & Eacute);
-      V       : Str_Vec.Vector := Text_Argv ("--color");
+      Eacute      : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Dash_Eacute : constant Aclida.UTF_8.UTF_8_String := "-" & Eacute;
+      V           : Str_Vec.Vector := Text_Argv ("--color");
    begin
-      Assert (Is_Ok (Decoded), "test fixture UTF-8 must decode");
-      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Get_Value (Decoded))));
+      Assert (Aclida.UTF_8.Is_Well_Formed (Dash_Eacute), "test fixture UTF-8 must be well-formed");
+      Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (Dash_Eacute));
       declare
          Result : constant Par.Parse_Result := Parse_Argv (V);
       begin

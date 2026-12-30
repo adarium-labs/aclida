@@ -20,7 +20,7 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with String_Types; use String_Types;
+with Ada.Containers.Indefinite_Holders;
 with Aclida.Errors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types;
@@ -112,17 +112,19 @@ package body Aclida_Value_Providers_Tests is
    --  a single canned Found value for any long name, but it can be configured
    --  to Absent / Skipped / Failed, or to match only a specific long name.
 
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
    type Stub_Provider is new VP.Value_Provider with record
       Id             : Natural := 0;
       Outcome        : VP.Lookup_Status := VP.Found;
-      Match_Name     : String_Type := To_String_Type ("");     --  empty = match any
-      Canned_Value   : String_Type := To_String_Type ("from-provider");
+      Match_Name     : Text_Holders.Holder := Text_Holders.To_Holder ("");     --  empty = match any
+      Canned_Value   : Text_Holders.Holder := Text_Holders.To_Holder ("from-provider");
       Sensitive      : Boolean := False;
       --  A provider is allowed to return an empty public Name (no
       --  non-empty contract); Name_Empty exercises that supported case.
       Name_Empty     : Boolean := False;
       --  A80: the Failed outcome's error text and its sensitivity flag.
-      Failed_Message : String_Type := To_String_Type ("stub provider failure");
+      Failed_Message : Text_Holders.Holder := Text_Holders.To_Holder ("stub provider failure");
    end record;
 
    overriding
@@ -146,8 +148,7 @@ package body Aclida_Value_Providers_Tests is
      (Self : Stub_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
    is
       pragma Unreferenced (Path);
-      Matches : constant Boolean :=
-        Length (Self.Match_Name) = 0 or else String_Types.To_UTF_8 (Self.Match_Name) = Long_Name;
+      Matches : constant Boolean := Self.Match_Name.Element = "" or else Self.Match_Name.Element = Long_Name;
    begin
       if not Matches then
          return VP.Make_Skipped;
@@ -158,7 +159,7 @@ package body Aclida_Value_Providers_Tests is
             declare
                Values : VP.Value_Vector := VP.Empty_Values;
             begin
-               VP.Append (Values, String_Types.To_UTF_8 (Self.Canned_Value));
+               VP.Append (Values, Self.Canned_Value.Element);
                return VP.Make_Found (Values, Self.Sensitive);
             end;
 
@@ -171,7 +172,7 @@ package body Aclida_Value_Providers_Tests is
          when VP.Failed  =>
             return
               VP.Make_Failed
-                (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Self.Failed_Message))),
+                (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (Self.Failed_Message.Element)),
                  Self.Sensitive);
       end case;
    end Lookup;
@@ -214,9 +215,9 @@ package body Aclida_Value_Providers_Tests is
       begin
          Assert (VP.Is_Found (R), "Multi-value result must be Found");
          Assert (VP.Length (Vals) = 3, "Found result must carry 3 values");
-         Assert (To_Latin_1 (To_String_Type (VP.Element (Vals, 1))) = "alpha", "Element 1 round-trip");
-         Assert (To_Latin_1 (To_String_Type (VP.Element (Vals, 2))) = "beta", "Element 2 round-trip");
-         Assert (To_Latin_1 (To_String_Type (VP.Element (Vals, 3))) = "gamma", "Element 3 round-trip");
+         Assert (VP.Element (Vals, 1) = "alpha", "Element 1 round-trip");
+         Assert (VP.Element (Vals, 2) = "beta", "Element 2 round-trip");
+         Assert (VP.Element (Vals, 3) = "gamma", "Element 3 round-trip");
       end;
    end Test_Make_Found_Multi_Value;
 
@@ -344,8 +345,8 @@ package body Aclida_Value_Providers_Tests is
       P := VP.Append_Segment (P, "remote");
       P := VP.Append_Segment (P, "add");
       Assert (VP.Length (P) = 2, "Path must have 2 segments");
-      Assert (To_Latin_1 (To_String_Type (VP.Segment (P, 1))) = "remote", "Segment 1 (outermost) must be 'remote'");
-      Assert (To_Latin_1 (To_String_Type (VP.Segment (P, 2))) = "add", "Segment 2 (innermost) must be 'add'");
+      Assert (VP.Segment (P, 1) = "remote", "Segment 1 (outermost) must be 'remote'");
+      Assert (VP.Segment (P, 2) = "add", "Segment 2 (innermost) must be 'add'");
    end Test_Segment_Preserves_Order;
 
    ---------------------------------------------------------------------------
@@ -379,9 +380,9 @@ package body Aclida_Value_Providers_Tests is
       VP.Append (V, "first");
       VP.Append (V, "second");
       VP.Append (V, "third");
-      Assert (To_Latin_1 (To_String_Type (VP.Element (V, 1))) = "first", "Element 1 preserves order");
-      Assert (To_Latin_1 (To_String_Type (VP.Element (V, 2))) = "second", "Element 2 preserves order");
-      Assert (To_Latin_1 (To_String_Type (VP.Element (V, 3))) = "third", "Element 3 preserves order");
+      Assert (VP.Element (V, 1) = "first", "Element 1 preserves order");
+      Assert (VP.Element (V, 2) = "second", "Element 2 preserves order");
+      Assert (VP.Element (V, 3) = "third", "Element 3 preserves order");
    end Test_Element_Preserves_Order;
 
    --  The equality of two Value_Vector compares their texts element by element (Same_Text).
@@ -446,13 +447,25 @@ package body Aclida_Value_Providers_Tests is
         String_Args.Create_Option (Long_Name => "name", Description => "A name", Default => "declared-default");
       P1   : aliased Stub_Provider :=
         (VP.Value_Provider
-         with Id => 1, Match_Name => To_String_Type ("name"), Canned_Value => To_String_Type ("first"), others => <>);
+         with
+           Id           => 1,
+           Match_Name   => Text_Holders.To_Holder ("name"),
+           Canned_Value => Text_Holders.To_Holder ("first"),
+           others       => <>);
       P2   : aliased Stub_Provider :=
         (VP.Value_Provider
-         with Id => 2, Match_Name => To_String_Type ("name"), Canned_Value => To_String_Type ("second"), others => <>);
+         with
+           Id           => 2,
+           Match_Name   => Text_Holders.To_Holder ("name"),
+           Canned_Value => Text_Holders.To_Holder ("second"),
+           others       => <>);
       P3   : aliased Stub_Provider :=
         (VP.Value_Provider
-         with Id => 3, Match_Name => To_String_Type ("name"), Canned_Value => To_String_Type ("third"), others => <>);
+         with
+           Id           => 3,
+           Match_Name   => Text_Holders.To_Holder ("name"),
+           Canned_Value => Text_Holders.To_Holder ("third"),
+           others       => <>);
       Code : Root.Exit_Code;
    begin
       --  Registration is observable through the binding phase: three providers
@@ -479,23 +492,19 @@ package body Aclida_Value_Providers_Tests is
       pragma Unreferenced (T);
       P : constant Stub_Provider := (VP.Value_Provider with Id => 7, others => <>);
    begin
-      Assert
-        (Contains (To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name)), "stub-"),
-         "Stub provider Name must carry the 'stub-' prefix");
+      Assert (Contains (VP.Value_Provider'Class (P).Name, "stub-"), "Stub provider Name must carry the 'stub-' prefix");
    end Test_Stub_Provider_Name;
 
    procedure Test_Stub_Provider_Lookup_Found (T : in out Value_Providers_Test) is
       --@covers none: the provider Lookup primitive is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       P : constant Stub_Provider :=
-        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type ("hello"), others => <>);
+        (VP.Value_Provider with Id => 1, Canned_Value => Text_Holders.To_Holder ("hello"), others => <>);
       R : constant VP.Lookup_Result := VP.Value_Provider'Class (P).Lookup ("anything", VP.Empty_Path);
    begin
       Assert (VP.Is_Found (R), "Default stub Lookup must return Found");
       Assert (VP.Length (VP.Values (R)) = 1, "Found result must carry one canned value");
-      Assert
-        (To_Latin_1 (To_String_Type (VP.Element (VP.Values (R), 1))) = "hello",
-         "Canned value must round-trip through Lookup");
+      Assert (VP.Element (VP.Values (R), 1) = "hello", "Canned value must round-trip through Lookup");
    end Test_Stub_Provider_Lookup_Found;
 
    ---------------------------------------------------------------------------
@@ -567,7 +576,7 @@ package body Aclida_Value_Providers_Tests is
       Opt  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "token", Description => "Auth token");
       P    : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type ("from-provider"), others => <>);
+        (VP.Value_Provider with Id => 1, Canned_Value => Text_Holders.To_Holder ("from-provider"), others => <>);
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (R, Opt);
@@ -589,7 +598,7 @@ package body Aclida_Value_Providers_Tests is
       Opt  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "name", Description => "A name", Default => "default-name");
       P    : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type ("provider-name"), others => <>);
+        (VP.Value_Provider with Id => 1, Canned_Value => Text_Holders.To_Holder ("provider-name"), others => <>);
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (R, Opt);
@@ -632,9 +641,9 @@ package body Aclida_Value_Providers_Tests is
       Opt      : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "name", Description => "A name");
       P_First  : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type ("winner"), others => <>);
+        (VP.Value_Provider with Id => 1, Canned_Value => Text_Holders.To_Holder ("winner"), others => <>);
       P_Second : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 2, Canned_Value => To_String_Type ("loser"), others => <>);
+        (VP.Value_Provider with Id => 2, Canned_Value => Text_Holders.To_Holder ("loser"), others => <>);
       Code     : Root.Exit_Code;
    begin
       Root.Add_Option (R, Opt);
@@ -658,7 +667,7 @@ package body Aclida_Value_Providers_Tests is
         String_Args.Create_Option (Long_Name => "name", Description => "A name");
       P_Fail  : aliased Stub_Provider := (VP.Value_Provider with Id => 1, Outcome => VP.Failed, others => <>);
       P_Found : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 2, Canned_Value => To_String_Type ("recovered"), others => <>);
+        (VP.Value_Provider with Id => 2, Canned_Value => Text_Holders.To_Holder ("recovered"), others => <>);
       Code    : Root.Exit_Code;
    begin
       Root.Add_Option (R, Opt);
@@ -689,8 +698,8 @@ package body Aclida_Value_Providers_Tests is
         (VP.Value_Provider
          with
            Id           => 1,
-           Match_Name   => To_String_Type ("token"),
-           Canned_Value => To_String_Type ("from-provider"),
+           Match_Name   => Text_Holders.To_Holder ("token"),
+           Canned_Value => Text_Holders.To_Holder ("from-provider"),
            others       => <>);
    begin
       Root.Add_Option (R, Opt);
@@ -717,8 +726,8 @@ package body Aclida_Value_Providers_Tests is
         (VP.Value_Provider
          with
            Id           => 1,
-           Match_Name   => To_String_Type ("token"),
-           Canned_Value => To_String_Type ("from-provider"),
+           Match_Name   => Text_Holders.To_Holder ("token"),
+           Canned_Value => Text_Holders.To_Holder ("from-provider"),
            others       => <>);
       Code : Root.Exit_Code;
    begin
@@ -754,15 +763,15 @@ package body Aclida_Value_Providers_Tests is
         (VP.Value_Provider
          with
            Id           => 1,
-           Match_Name   => To_String_Type ("port"),
-           Canned_Value => To_String_Type ("not-a-number"),
+           Match_Name   => Text_Holders.To_Holder ("port"),
+           Canned_Value => Text_Holders.To_Holder ("not-a-number"),
            others       => <>);
    begin
       Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
          Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
+         P_Name : constant String := VP.Value_Provider'Class (P).Name;
       begin
          Assert
            (Run.Code = Root.Exit_Usage_Error, "a provider value that fails integer coercion must be a usage error");
@@ -783,7 +792,11 @@ package body Aclida_Value_Providers_Tests is
       Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P   : aliased Stub_Provider :=
         (VP.Value_Provider
-         with Id => 1, Match_Name => To_String_Type ("port"), Canned_Value => To_String_Type ("12345"), others => <>);
+         with
+           Id           => 1,
+           Match_Name   => Text_Holders.To_Holder ("port"),
+           Canned_Value => Text_Holders.To_Holder ("12345"),
+           others       => <>);
    begin
       Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
       Port_Handler_Runs := 0;
@@ -791,7 +804,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
          Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
+         P_Name : constant String := VP.Value_Provider'Class (P).Name;
       begin
          Assert
            (Run.Code = Root.Exit_Usage_Error,
@@ -814,7 +827,11 @@ package body Aclida_Value_Providers_Tests is
       Opt  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => "port", Description => "A port");
       P    : aliased Stub_Provider :=
         (VP.Value_Provider
-         with Id => 1, Match_Name => To_String_Type ("port"), Canned_Value => To_String_Type ("8080"), others => <>);
+         with
+           Id           => 1,
+           Match_Name   => Text_Holders.To_Holder ("port"),
+           Canned_Value => Text_Holders.To_Holder ("8080"),
+           others       => <>);
       Code : Root.Exit_Code;
    begin
       Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
@@ -849,7 +866,7 @@ package body Aclida_Value_Providers_Tests is
       R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Opt  : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => "text", Description => "Text");
       P    : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type (Utf8_Sample), others => <>);
+        (VP.Value_Provider with Id => 1, Canned_Value => Text_Holders.To_Holder (Utf8_Sample), others => <>);
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (R, Opt);
@@ -915,7 +932,7 @@ package body Aclida_Value_Providers_Tests is
       Opt      : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "text", Description => "Text");
       P        : aliased Stub_Provider :=
-        (VP.Value_Provider with Id => 1, Canned_Value => To_String_Type ("abcdefghi"), others => <>);
+        (VP.Value_Provider with Id => 1, Canned_Value => Text_Holders.To_Holder ("abcdefghi"), others => <>);
       Argv     : Aclida.CLI.Native_Vectors.Vector;
       Out_Sink : aliased Aclida_Test_Terminal.Terminal :=
         Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
@@ -947,8 +964,8 @@ package body Aclida_Value_Providers_Tests is
         (VP.Value_Provider
          with
            Id           => 1,
-           Match_Name   => To_String_Type ("port"),
-           Canned_Value => To_String_Type ("s3cr3t-not-a-number"),
+           Match_Name   => Text_Holders.To_Holder ("port"),
+           Canned_Value => Text_Holders.To_Holder ("s3cr3t-not-a-number"),
            Sensitive    => True,
            others       => <>);
    begin
@@ -956,7 +973,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
          Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
+         P_Name : constant String := VP.Value_Provider'Class (P).Name;
       begin
          Assert
            (Run.Code = Root.Exit_Usage_Error, "a sensitive provider value that fails coercion must be a usage error");
@@ -985,8 +1002,8 @@ package body Aclida_Value_Providers_Tests is
         (VP.Value_Provider
          with
            Id           => 1,
-           Match_Name   => To_String_Type ("port"),
-           Canned_Value => To_String_Type ("12345"),
+           Match_Name   => Text_Holders.To_Holder ("port"),
+           Canned_Value => Text_Holders.To_Holder ("12345"),
            Sensitive    => True,
            others       => <>);
    begin
@@ -995,7 +1012,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
          Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
+         P_Name : constant String := VP.Value_Provider'Class (P).Name;
       begin
          Assert
            (Run.Code = Root.Exit_Usage_Error,
@@ -1023,8 +1040,8 @@ package body Aclida_Value_Providers_Tests is
         (VP.Value_Provider
          with
            Id           => 1,
-           Match_Name   => To_String_Type ("port"),
-           Canned_Value => To_String_Type ("12345"),
+           Match_Name   => Text_Holders.To_Holder ("port"),
+           Canned_Value => Text_Holders.To_Holder ("12345"),
            Sensitive    => True,
            Name_Empty   => True,
            others       => <>);
@@ -1060,8 +1077,8 @@ package body Aclida_Value_Providers_Tests is
         (VP.Value_Provider
          with
            Id           => 1,
-           Match_Name   => To_String_Type ("port"),
-           Canned_Value => To_String_Type ("12345"),
+           Match_Name   => Text_Holders.To_Holder ("port"),
+           Canned_Value => Text_Holders.To_Holder ("12345"),
            Sensitive    => True,
            others       => <>);
    begin
@@ -1109,8 +1126,8 @@ package body Aclida_Value_Providers_Tests is
         (VP.Value_Provider
          with
            Id           => 1,
-           Match_Name   => To_String_Type ("port"),
-           Canned_Value => To_String_Type ("12345"),
+           Match_Name   => Text_Holders.To_Holder ("port"),
+           Canned_Value => Text_Holders.To_Holder ("12345"),
            Sensitive    => False,
            others       => <>);
    begin
@@ -1166,9 +1183,7 @@ package body Aclida_Value_Providers_Tests is
       Found_Sensitive  : constant VP.Lookup_Result := VP.Make_Found ("v", Sensitive => True);
       Found_Plain      : constant VP.Lookup_Result := VP.Make_Found ("v");
       Failed_Sensitive : constant VP.Lookup_Result :=
-        VP.Make_Failed
-          (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (To_String_Type ("boom")))),
-           Sensitive => True);
+        VP.Make_Failed (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed ("boom")), Sensitive => True);
       Failed_Plain     : constant VP.Lookup_Result :=
         VP.Make_Failed (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed ("boom")));
       Absent_Result    : constant VP.Lookup_Result := VP.Make_Absent;
@@ -1196,9 +1211,9 @@ package body Aclida_Value_Providers_Tests is
         (VP.Value_Provider
          with
            Id             => 1,
-           Match_Name     => To_String_Type ("token"),
+           Match_Name     => Text_Holders.To_Holder ("token"),
            Outcome        => VP.Failed,
-           Failed_Message => To_String_Type ("secret s3cr3t-failed-value rejected"),
+           Failed_Message => Text_Holders.To_Holder ("secret s3cr3t-failed-value rejected"),
            Sensitive      => True,
            others         => <>);
    begin
@@ -1206,7 +1221,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
          Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
+         P_Name : constant String := VP.Value_Provider'Class (P).Name;
       begin
          Assert
            (Contains (Run.Stderr, "the configuration provider '" & P_Name & "' failed for '--token'"),
@@ -1229,9 +1244,9 @@ package body Aclida_Value_Providers_Tests is
         (VP.Value_Provider
          with
            Id             => 1,
-           Match_Name     => To_String_Type ("token"),
+           Match_Name     => Text_Holders.To_Holder ("token"),
            Outcome        => VP.Failed,
-           Failed_Message => To_String_Type ("provider backend unreachable"),
+           Failed_Message => Text_Holders.To_Holder ("provider backend unreachable"),
            Sensitive      => False,
            others         => <>);
    begin
@@ -1240,7 +1255,7 @@ package body Aclida_Value_Providers_Tests is
       declare
          Run         : constant Aclida_Integration_Support.Captured_Run :=
            Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name      : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
+         P_Name      : constant String := VP.Value_Provider'Class (P).Name;
          --  The F2 finding: assert the promised unchanged rendering is the
          --  generic provider-failure line followed by the payload as a note,
          --  in that order — not merely the payload substring.
@@ -1510,7 +1525,7 @@ package body Aclida_Value_Providers_Tests is
    --  What an On_Finalize hook observes of the run (llr_20_shell.57).
    Finalize_Error_Seen : Boolean := False;
    Finalize_Exit       : Integer := 0;
-   Finalize_Message    : String_Type := To_String_Type ("");
+   Finalize_Message    : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
    procedure Observe_Finalize
      (Context  : in out Aclida.CLI.Context.Execution_Context;
@@ -1521,7 +1536,7 @@ package body Aclida_Value_Providers_Tests is
    begin
       Finalize_Error_Seen := Aclida.CLI.Context.Has_Error (Context);
       Finalize_Exit := Aclida.CLI.Context.Get_Exit_Code (Context);
-      Finalize_Message := To_String_Type (Aclida.CLI.Context.Get_Error_Message (Context));
+      Finalize_Message.Replace_Element (Aclida.CLI.Context.Get_Error_Message (Context));
       Result := Hks.Hook_Types.Hook_Continue;
    end Observe_Finalize;
 
@@ -1544,7 +1559,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Global_Hook (R, Hks.On_Finalize, Observe_Finalize'Access);
       Finalize_Error_Seen := False;
       Finalize_Exit := 0;
-      Finalize_Message := To_String_Type ("");
+      Finalize_Message.Replace_Element ("");
       declare
          Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
       begin
@@ -1558,7 +1573,7 @@ package body Aclida_Value_Providers_Tests is
          Assert (Mentions (Run.Stderr, "lookup boom"), "stderr carries the exception message: " & Run.Stderr);
          Assert (Finalize_Error_Seen, "the finalizer observes the callback error");
          Assert (Finalize_Exit = Integer (Root.Exit_Internal), "the finalizer observes exit code 3");
-         Assert (Mentions (As_UTF_8 (Finalize_Message), "lookup boom"), "the finalizer observes the message");
+         Assert (Mentions (Finalize_Message.Element, "lookup boom"), "the finalizer observes the message");
       end;
    end Test_Raising_Lookup_Exits_3;
 
@@ -2226,7 +2241,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result, Reg_Outcome);
       Assert (CO.Is_Ok (Reg_Outcome), "the Lookup-raising provider registers without a raise");
 
-      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (To_String_Type ("ci"))));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("ci"));
       declare
          Binding   : constant Root.Shortcut_Binding := Root.Bind_Shortcuts (R, Argv, Errs);
          Outcome   : constant CO.Outcome := Root.Outcome_Of (Binding);
@@ -2267,7 +2282,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result, Reg_Outcome);
       Assert (CO.Is_Ok (Reg_Outcome), "the static provider registers without a raise");
 
-      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (To_String_Type ("ci"))));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("ci"));
       declare
          Binding   : constant Root.Shortcut_Binding := Root.Bind_Shortcuts (R, Argv, Errs);
          Outcome   : constant CO.Outcome := Root.Outcome_Of (Binding);
@@ -2348,8 +2363,8 @@ package body Aclida_Value_Providers_Tests is
         (VP.Value_Provider
          with
            Id           => 1,
-           Match_Name   => To_String_Type ("port"),
-           Canned_Value => To_String_Type ("12345"),
+           Match_Name   => Text_Holders.To_Holder ("port"),
+           Canned_Value => Text_Holders.To_Holder ("12345"),
            Sensitive    => False,
            others       => <>);
    begin
@@ -2358,7 +2373,7 @@ package body Aclida_Value_Providers_Tests is
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
          Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
-         P_Name : constant String := To_Latin_1 (To_String_Type (VP.Value_Provider'Class (P).Name));
+         P_Name : constant String := VP.Value_Provider'Class (P).Name;
       begin
          Assert
            (not Contains (Run.Stderr, "port 12345 is not allowed"),
@@ -2459,8 +2474,8 @@ package body Aclida_Value_Providers_Tests is
         (VP.Value_Provider
          with
            Id           => 1,
-           Match_Name   => To_String_Type ("port"),
-           Canned_Value => To_String_Type ("12345"),
+           Match_Name   => Text_Holders.To_Holder ("port"),
+           Canned_Value => Text_Holders.To_Holder ("12345"),
            Sensitive    => True,
            others       => <>);
    begin
@@ -2540,7 +2555,7 @@ package body Aclida_Value_Providers_Tests is
 
    --  A provider returning a canned list of elements for one long name.
    type List_Provider is new VP.Value_Provider with record
-      Match_Name : String_Type := To_String_Type ("");
+      Match_Name : Text_Holders.Holder := Text_Holders.To_Holder ("");
       Elements   : VP.Value_Vector := VP.Empty_Values;
    end record;
 
@@ -2564,7 +2579,7 @@ package body Aclida_Value_Providers_Tests is
    is
       pragma Unreferenced (Path);
    begin
-      if String_Types.To_UTF_8 (Self.Match_Name) /= Long_Name then
+      if Self.Match_Name.Element /= Long_Name then
          return VP.Make_Skipped;
       end if;
       return VP.Make_Found (Self.Elements);
@@ -2587,15 +2602,15 @@ package body Aclida_Value_Providers_Tests is
 
    --  The values bound to a string handle joined with ", ".
    function Joined_Values (Opt : Args.Argument_Access) return String is
-      Result : String_Type := To_String_Type ("");
+      Result : Text_Holders.Holder := Text_Holders.To_Holder ("");
    begin
       for I in 1 .. String_Args.Value_Count (Opt) loop
          if I > 1 then
-            Result := Result & String'(", ");
+            Result.Replace_Element (Result.Element & ", ");
          end if;
-         Result := Result & String_Args.Get_Value_At (Opt, I);
+         Result.Replace_Element (Result.Element & String_Args.Get_Value_At (Opt, I));
       end loop;
-      return To_Latin_1 (Result);
+      return Result.Element;
    end Joined_Values;
 
    --  FUNC-SHELL-003-F AC1: elements 'a,b' and 'c' for a Repeatable option
@@ -2616,7 +2631,7 @@ package body Aclida_Value_Providers_Tests is
       P    : aliased List_Provider;
       Code : Root.Exit_Code;
    begin
-      P.Match_Name := To_String_Type ("tags");
+      P.Match_Name.Replace_Element ("tags");
       VP.Append (P.Elements, "a,b");
       VP.Append (P.Elements, "c");
       Root.Add_Option (R, Opt);
@@ -2649,7 +2664,7 @@ package body Aclida_Value_Providers_Tests is
            Occurrences => Args.Single);
       P   : aliased List_Provider;
    begin
-      P.Match_Name := To_String_Type ("pair");
+      P.Match_Name.Replace_Element ("pair");
       VP.Append (P.Elements, "a,b,c");
       Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
@@ -2679,7 +2694,7 @@ package body Aclida_Value_Providers_Tests is
       P    : aliased List_Provider;
       Code : Root.Exit_Code;
    begin
-      P.Match_Name := To_String_Type ("tags");
+      P.Match_Name.Replace_Element ("tags");
       VP.Append (P.Elements, "a,b");
       Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);

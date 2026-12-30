@@ -14,7 +14,7 @@ with Aclida_Registry_Test_Support;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with String_Types; use String_Types;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Parsing.Parser;
@@ -40,9 +40,9 @@ package body Aclida_Command_Options_Tests is
    --  Test Cases - Option Creation
    ---------------------------------------------------------------------------
 
-   --  The UTF-8 text of a String_Type value (test helper)
-   function To_Text (Item : String_Type) return Aclida.UTF_8.UTF_8_String
-   is (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Item)));
+   --  The well-formed UTF-8 text of an UTF-8 value (test helper)
+   function To_Text (Item : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8.Substitution.To_Well_Formed (Item));
 
    procedure Test_Make_Flag (T : in out Options_Test) is
       --@covers llr_8_parse.12
@@ -823,10 +823,16 @@ package body Aclida_Command_Options_Tests is
    begin
       Opt.Extended_Option_Vectors.Append
         (Opts,
-         Opt.Make_Flag ('e', To_Text (From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute))), "Summer"));
+         Opt.Make_Flag
+           ('e',
+            To_Text (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (Wide_Wide_String'(E_Acute & "t" & E_Acute))),
+            "Summer"));
 
       Assert
-        (Opt.Find_By_Long (Opts, To_Text (From_Wide_Wide_String (Wide_Wide_String'(C_Acute & "T" & C_Acute)))) = 1,
+        (Opt.Find_By_Long
+           (Opts,
+            To_Text (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (Wide_Wide_String'(C_Acute & "T" & C_Acute))))
+         = 1,
          "the capitals of a non-ASCII long name shall find the option");
       Assert (Opt.Find_By_Long (Opts, "ete") = 0, "a plain ASCII look-alike shall not find it");
    end Test_Find_By_Long_Non_ASCII_Case_Insensitive;
@@ -841,13 +847,23 @@ package body Aclida_Command_Options_Tests is
    begin
       Opt.Extended_Option_Vectors.Append
         (Opts,
-         Opt.Make_Flag ('s', To_Text (From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e"))), "Street"));
+         Opt.Make_Flag
+           ('s',
+            To_Text (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (Wide_Wide_String'("stra" & Sharp_S & "e"))),
+            "Street"));
 
       Assert
-        (Opt.Find_By_Long (Opts, To_Text (From_Wide_Wide_String (Wide_Wide_String'("STRA" & Sharp_S & "E")))) = 1,
+        (Opt.Find_By_Long
+           (Opts,
+            To_Text (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (Wide_Wide_String'("STRA" & Sharp_S & "E"))))
+         = 1,
          "the capitals with the sharp s kept shall find the option");
       Assert
-        (Opt.Find_By_Long (Opts, To_Text (From_Wide_Wide_String (Wide_Wide_String'("S" & "tra" & Sharp_S & "e")))) = 1,
+        (Opt.Find_By_Long
+           (Opts,
+            To_Text
+              (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (Wide_Wide_String'("S" & "tra" & Sharp_S & "e"))))
+         = 1,
          "the mixed-case spelling with the sharp s kept shall find the option");
       Assert
         (Opt.Find_By_Long (Opts, "STRASSE") = 0,

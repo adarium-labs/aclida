@@ -12,7 +12,6 @@ with Ada.Assertions;
 with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
 with Aclida.CLI.Arity; use Aclida.CLI.Arity;
 with Aclida.CLI.Validation;
 with Aclida.UTF_8.Substitution;
@@ -22,24 +21,24 @@ package body Aclida_Arity_Tests is
 
    ---------------------------------------------------------------------------
    --  Test adapters: the arity API reads and takes UTF-8 text (A-U5e-7.2);
-   --  these read and build the String_Type texts the tests compare with.
+   --  these read and build the Aclida.UTF_8.UTF_8_String texts the tests compare with.
    --  Test-only, one line each, at the call.
    ---------------------------------------------------------------------------
 
    function Is_Valid (Result : Arity_Result) return Boolean
    is (Is_Valid_Of (Result));
 
-   function Error_Message (Result : Arity_Result) return String_Type
-   is (To_String_Type (Error_Message_Of (Result)));
+   function Error_Message (Result : Arity_Result) return Aclida.UTF_8.UTF_8_String
+   is (Error_Message_Of (Result));
 
-   function Get_Value (List : Value_List; Index : Positive) return String_Type
-   is (To_String_Type (Aclida.CLI.Arity.Get_Value (List, Index)));
+   function Get_Value (List : Value_List; Index : Positive) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Arity.Get_Value (List, Index));
 
-   function Describe_Arity (Spec : Arity) return String_Type
-   is (To_String_Type (Aclida.CLI.Arity.Describe_Arity (Spec)));
+   function Describe_Arity (Spec : Arity) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.CLI.Arity.Describe_Arity (Spec));
 
-   function Split_By_Delimiter (Input : String_Type; Spec : Delimiter_Spec) return Value_List
-   is (Aclida.CLI.Arity.Split_By_Delimiter (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Input)), Spec));
+   function Split_By_Delimiter (Input : Aclida.UTF_8.UTF_8_String; Spec : Delimiter_Spec) return Value_List
+   is (Aclida.CLI.Arity.Split_By_Delimiter (Aclida.UTF_8.Substitution.To_Well_Formed (Input), Spec));
 
    ---------------------------------------------------------------------------
    --  Test Case: Arity Constructors
@@ -176,8 +175,10 @@ package body Aclida_Arity_Tests is
       Result : constant Arity_Result := Validate_Arity (Spec, 1);
    begin
       Assert (not Is_Valid (Result), "Exactly(2) should reject 1 value");
-      Assert (Index (Error_Message (Result), String'("exactly 2")) > 0, "Error should mention 'exactly 2'");
-      Assert (Index (Error_Message (Result), String'("got 1")) > 0, "Error should mention 'got 1'");
+      Assert
+        (Ada.Strings.Fixed.Index (Error_Message (Result), String'("exactly 2")) > 0,
+         "Error should mention 'exactly 2'");
+      Assert (Ada.Strings.Fixed.Index (Error_Message (Result), String'("got 1")) > 0, "Error should mention 'got 1'");
    end Test_Exactly_Too_Few;
 
    procedure Test_Exactly_Too_Many (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -187,7 +188,7 @@ package body Aclida_Arity_Tests is
       Result : constant Arity_Result := Validate_Arity (Spec, 3);
    begin
       Assert (not Is_Valid (Result), "Exactly(2) should reject 3 values");
-      Assert (Index (Error_Message (Result), String'("got 3")) > 0, "Error should mention 'got 3'");
+      Assert (Ada.Strings.Fixed.Index (Error_Message (Result), String'("got 3")) > 0, "Error should mention 'got 3'");
    end Test_Exactly_Too_Many;
 
    procedure Test_Exactly_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -198,7 +199,7 @@ package body Aclida_Arity_Tests is
    begin
       Assert (not Is_Valid (Result), "Exactly(1) should reject 0 values");
       Assert
-        (Index (Error_Message (Result), String'("exactly 1 value")) > 0,
+        (Ada.Strings.Fixed.Index (Error_Message (Result), String'("exactly 1 value")) > 0,
          "Error should mention 'exactly 1 value' (singular)");
    end Test_Exactly_One;
 
@@ -259,7 +260,9 @@ package body Aclida_Arity_Tests is
       Result : constant Arity_Result := Validate_Arity (Spec, 1);
    begin
       Assert (not Is_Valid (Result), "At_Least(2) should reject 1 value");
-      Assert (Index (Error_Message (Result), String'("at least 2")) > 0, "Error should mention 'at least 2'");
+      Assert
+        (Ada.Strings.Fixed.Index (Error_Message (Result), String'("at least 2")) > 0,
+         "Error should mention 'at least 2'");
    end Test_At_Least_Below_Min;
 
    procedure Test_At_Least_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -270,7 +273,8 @@ package body Aclida_Arity_Tests is
    begin
       Assert (not Is_Valid (Result), "At_Least(1) should reject 0 values");
       Assert
-        (Index (Error_Message (Result), String'("at least 1 value")) > 0, "Error should mention 'at least 1 value'");
+        (Ada.Strings.Fixed.Index (Error_Message (Result), String'("at least 1 value")) > 0,
+         "Error should mention 'at least 1 value'");
    end Test_At_Least_One;
 
    ---------------------------------------------------------------------------
@@ -339,8 +343,10 @@ package body Aclida_Arity_Tests is
       Result : constant Arity_Result := Validate_Arity (Spec, 5);
    begin
       Assert (not Is_Valid (Result), "At_Most(3) should reject 5 values");
-      Assert (Index (Error_Message (Result), String'("at most 3")) > 0, "Error should mention 'at most 3'");
-      Assert (Index (Error_Message (Result), String'("got 5")) > 0, "Error should mention 'got 5'");
+      Assert
+        (Ada.Strings.Fixed.Index (Error_Message (Result), String'("at most 3")) > 0,
+         "Error should mention 'at most 3'");
+      Assert (Ada.Strings.Fixed.Index (Error_Message (Result), String'("got 5")) > 0, "Error should mention 'got 5'");
    end Test_At_Most_Exceeded;
 
    ---------------------------------------------------------------------------
@@ -411,7 +417,7 @@ package body Aclida_Arity_Tests is
       Result : constant Arity_Result := Validate_Arity (Spec, 0);
    begin
       Assert (not Is_Valid (Result), "Range(2,5) should reject 0 values");
-      Assert (Index (Error_Message (Result), String'("2 to 5")) > 0, "Error should mention '2 to 5'");
+      Assert (Ada.Strings.Fixed.Index (Error_Message (Result), String'("2 to 5")) > 0, "Error should mention '2 to 5'");
    end Test_Range_Below;
 
    procedure Test_Range_Above (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -492,14 +498,14 @@ package body Aclida_Arity_Tests is
       --@covers llr_8_parse.16
       pragma Unreferenced (T);
    begin
-      Assert (As_UTF_8 (Describe_Arity (Arity'(Exactly (1)))) = "exactly 1", "Exactly(1) description");
-      Assert (As_UTF_8 (Describe_Arity (Arity'(Exactly (3)))) = "exactly 3", "Exactly(3) description");
-      Assert (As_UTF_8 (Describe_Arity (Arity'(At_Least (2)))) = "at least 2", "At_Least(2) description");
-      Assert (As_UTF_8 (Describe_Arity (At_Most (5))) = "at most 5", "At_Most(5) description");
-      Assert (As_UTF_8 (Describe_Arity (Arity'(In_Range (1, 4)))) = "1 to 4", "Range description");
-      Assert (As_UTF_8 (Describe_Arity (Optional)) = "0 or 1", "Optional description");
-      Assert (As_UTF_8 (Describe_Arity (Any_Count)) = "any number", "Any_Count description");
-      Assert (As_UTF_8 (Describe_Arity (Arity'(One_Plus))) = "1 or more", "One_Plus description");
+      Assert (Describe_Arity (Arity'(Exactly (1))) = "exactly 1", "Exactly(1) description");
+      Assert (Describe_Arity (Arity'(Exactly (3))) = "exactly 3", "Exactly(3) description");
+      Assert (Describe_Arity (Arity'(At_Least (2))) = "at least 2", "At_Least(2) description");
+      Assert (Describe_Arity (At_Most (5)) = "at most 5", "At_Most(5) description");
+      Assert (Describe_Arity (Arity'(In_Range (1, 4))) = "1 to 4", "Range description");
+      Assert (Describe_Arity (Optional) = "0 or 1", "Optional description");
+      Assert (Describe_Arity (Any_Count) = "any number", "Any_Count description");
+      Assert (Describe_Arity (Arity'(One_Plus)) = "1 or more", "One_Plus description");
    end Test_Describe_Arity;
 
    procedure Test_Satisfies_Arity (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -567,8 +573,8 @@ package body Aclida_Arity_Tests is
    end Register_Tests;
 
    --  Count comma-separated fields, "a,a,...,a".
-   function Fields (Count : Positive) return String_Type
-   is (To_String_Type ("a" & Ada.Strings.Fixed."*" (Count - 1, ",a")));
+   function Fields (Count : Positive) return Aclida.UTF_8.UTF_8_String
+   is ("a" & Ada.Strings.Fixed."*" (Count - 1, ",a"));
 
    procedure Test_Split_Capacity_Minus_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.54
@@ -600,29 +606,28 @@ package body Aclida_Arity_Tests is
    procedure Test_Comma_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.18
       pragma Unreferenced (T);
-      Result : constant Value_List := Split_By_Delimiter (To_String_Type ("a.txt,b.txt,c.txt"), Comma_Delimiter);
+      Result : constant Value_List := Split_By_Delimiter ("a.txt,b.txt,c.txt", Comma_Delimiter);
    begin
       Assert (Value_Count (Result) = 3, "Should have 3 values");
-      Assert (To_Latin_1 (Get_Value (Result, 1)) = "a.txt", "First = a.txt");
-      Assert (To_Latin_1 (Get_Value (Result, 2)) = "b.txt", "Second = b.txt");
-      Assert (To_Latin_1 (Get_Value (Result, 3)) = "c.txt", "Third = c.txt");
+      Assert (Get_Value (Result, 1) = "a.txt", "First = a.txt");
+      Assert (Get_Value (Result, 2) = "b.txt", "Second = b.txt");
+      Assert (Get_Value (Result, 3) = "c.txt", "Third = c.txt");
    end Test_Comma_Delimiter;
 
    procedure Test_Colon_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.18
       pragma Unreferenced (T);
-      Result : constant Value_List :=
-        Split_By_Delimiter (To_String_Type ("/usr/bin:/bin:/usr/local/bin"), Colon_Delimiter);
+      Result : constant Value_List := Split_By_Delimiter ("/usr/bin:/bin:/usr/local/bin", Colon_Delimiter);
    begin
       Assert (Value_Count (Result) = 3, "Should have 3 paths");
-      Assert (To_Latin_1 (Get_Value (Result, 1)) = "/usr/bin", "First path");
-      Assert (To_Latin_1 (Get_Value (Result, 2)) = "/bin", "Second path");
+      Assert (Get_Value (Result, 1) = "/usr/bin", "First path");
+      Assert (Get_Value (Result, 2) = "/bin", "Second path");
    end Test_Colon_Delimiter;
 
    procedure Test_Semicolon_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.18
       pragma Unreferenced (T);
-      Result : constant Value_List := Split_By_Delimiter (To_String_Type ("red;green;blue"), Semi_Delimiter);
+      Result : constant Value_List := Split_By_Delimiter ("red;green;blue", Semi_Delimiter);
    begin
       Assert (Value_Count (Result) = 3, "Should have 3 colors");
    end Test_Semicolon_Delimiter;
@@ -630,7 +635,7 @@ package body Aclida_Arity_Tests is
    procedure Test_Pipe_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.18
       pragma Unreferenced (T);
-      Result : constant Value_List := Split_By_Delimiter (To_String_Type ("opt1|opt2"), Pipe_Delimiter);
+      Result : constant Value_List := Split_By_Delimiter ("opt1|opt2", Pipe_Delimiter);
    begin
       Assert (Value_Count (Result) = 2, "Should have 2 options");
    end Test_Pipe_Delimiter;
@@ -639,38 +644,38 @@ package body Aclida_Arity_Tests is
       --@covers llr_8_parse.18
       pragma Unreferenced (T);
       Custom : constant Delimiter_Spec := Custom_Delimiter ('#');
-      Result : constant Value_List := Split_By_Delimiter (To_String_Type ("a#b#c#d"), Custom);
+      Result : constant Value_List := Split_By_Delimiter ("a#b#c#d", Custom);
    begin
       Assert (Value_Count (Result) = 4, "Should have 4 values");
-      Assert (To_Latin_1 (Get_Value (Result, 4)) = "d", "Fourth = d");
+      Assert (Get_Value (Result, 4) = "d", "Fourth = d");
    end Test_Custom_Delimiter;
 
    procedure Test_No_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: No_Split keeps the word whole; llr_8_parse.18 is about splitting a delimited option
       pragma Unreferenced (T);
-      Result : constant Value_List := Split_By_Delimiter (To_String_Type ("single,value"), No_Split);
+      Result : constant Value_List := Split_By_Delimiter ("single,value", No_Split);
    begin
       Assert (Value_Count (Result) = 1, "Should have 1 value (no splitting)");
-      Assert (To_Latin_1 (Get_Value (Result, 1)) = "single,value", "Keep original");
+      Assert (Get_Value (Result, 1) = "single,value", "Keep original");
    end Test_No_Delimiter;
 
    procedure Test_Empty_Segments (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.18
       pragma Unreferenced (T);
-      Result : constant Value_List := Split_By_Delimiter (To_String_Type ("a,,b"), Comma_Delimiter);
+      Result : constant Value_List := Split_By_Delimiter ("a,,b", Comma_Delimiter);
    begin
       Assert (Value_Count (Result) = 3, "Should have 3 values including empty");
-      Assert (To_Latin_1 (Get_Value (Result, 2)) = "", "Middle is empty");
+      Assert (Get_Value (Result, 2) = "", "Middle is empty");
    end Test_Empty_Segments;
 
    procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.49
       pragma Unreferenced (T);
-      Result : constant Value_List := Split_By_Delimiter (Empty_String, Comma_Delimiter);
+      Result : constant Value_List := Split_By_Delimiter ("", Comma_Delimiter);
    begin
       Assert (Value_Count (Result) = 1, "Empty input produces one empty value");
       Assert (not Is_Empty (Result), "one empty value is still a value");
-      Assert (To_Latin_1 (Get_Value (Result, 1)) = "", "The single value is empty");
+      Assert (Get_Value (Result, 1) = "", "The single value is empty");
    end Test_Empty_Input;
 
    --  llr_8_parse.49: an empty raw value counts toward the arity as ONE empty
@@ -686,7 +691,7 @@ package body Aclida_Arity_Tests is
       Assert
         (Value_Count (Values) = 1,
          "llr_8_parse.49: an empty raw value SHALL split to one empty value, got" & Value_Count (Values)'Image);
-      Assert (To_Latin_1 (Get_Value (Values, 1)) = "", "llr_8_parse.49: the single value SHALL be empty");
+      Assert (Get_Value (Values, 1) = "", "llr_8_parse.49: the single value SHALL be empty");
       Assert (Is_Valid (Result), "llr_8_parse.49: one empty value SHALL satisfy a One_Or_More arity");
    end Test_Empty_Raw_Counts_One_Value;
 
@@ -752,7 +757,7 @@ package body Aclida_Arity_Tests is
         Parse_And_Validate
           (Input => "a,b,c,d,e,f", Delim => Comma_Delimiter, Arity_Spec => At_Most (3), Values => Values);
       Assert (not Is_Valid (Result), "Should fail validation");
-      Assert (Index (Error_Message (Result), To_String_Type ("at most 3")) > 0, "Error should mention limit");
+      Assert (Ada.Strings.Fixed.Index (Error_Message (Result), "at most 3") > 0, "Error should mention limit");
    end Test_Parse_And_Validate_Failure;
 
    procedure Test_Value_List_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -896,7 +901,7 @@ package body Aclida_Arity_Tests is
       Assert (Satisfies_Arity (Two_Four, 3), "inherited Satisfies_Arity (3 in 2..4)");
       Assert (not Satisfies_Arity (Two_Four, 5), "inherited Satisfies_Arity (5 not in 2..4)");
       Assert (not Is_Valid (Validate_Arity (Two_Four, 1)), "inherited Validate_Arity rejects 1 value");
-      Assert (As_UTF_8 (Describe_Arity (Arity (Two_Four))) = "2 to 4", "inherited Describe_Arity");
+      Assert (Describe_Arity (Arity (Two_Four)) = "2 to 4", "inherited Describe_Arity");
    end Test_Option_Arity_Inherited_Queries;
 
    --  AC2 (second sentence): an option arity whose minimum is 0 fails the

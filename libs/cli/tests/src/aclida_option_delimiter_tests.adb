@@ -17,9 +17,8 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with Aclida_UTF8_Test_Text;
 with Aclida.UTF_8.Substitution;
-with String_Types; use String_Types;
+with Ada.Containers.Indefinite_Holders;
 
 with Aclida.CLI.Arity;
 with Aclida.CLI.I18n;
@@ -79,36 +78,35 @@ package body Aclida_Option_Delimiter_Tests is
    use type Ari.Word_Capture_Mode;
    use type Root.Exit_Code;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-   function "+" (S : String) return String renames Aclida_UTF8_Test_Text.To_String_Type;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
    --  Field helpers over the Aclida.CLI.Arity field API.  Positive'Last keeps
    --  every field, so Index addresses the same field as the field-by-index
    --  helpers this file used before Split_Delimited (KI-046 L2).
    --  The arity layer takes and gives UTF-8 text (A-U5e-7.2); these adapters
-   --  convert the String_Type texts of the tests (test-only).
-   function Utf8 (Text : String_Type) return Aclida.UTF_8.UTF_8_String
-   is (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)));
+   --  convert the Aclida.UTF_8.UTF_8_String texts of the tests (test-only).
+   function Utf8 (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8.Substitution.To_Well_Formed (Text));
 
-   function Split_Text (Raw, Delimiters : String_Type; Limit : Positive) return Ari.Delimited_Split
+   function Split_Text (Raw, Delimiters : Aclida.UTF_8.UTF_8_String; Limit : Positive) return Ari.Delimited_Split
    is (Ari.Split_Delimited (Utf8 (Raw), Utf8 (Delimiters), Limit));
 
-   function Count_Text (Raw, Delimiters : String_Type; Limit : Positive) return Positive
+   function Count_Text (Raw, Delimiters : Aclida.UTF_8.UTF_8_String; Limit : Positive) return Positive
    is (Ari.Field_Count_Up_To (Utf8 (Raw), Utf8 (Delimiters), Limit));
 
-   function Text_Of_Field (Field : Ari.Delimited_Field) return String_Type
-   is (To_String_Type (Ari.Delimited_Fields.Value_Of (Field)));
+   function Text_Of_Field (Field : Ari.Delimited_Field) return Aclida.UTF_8.UTF_8_String
+   is (Ari.Delimited_Fields.Value_Of (Field));
 
    function Span_Of_Field (Field : Ari.Delimited_Field) return Ari.Field_Span
    is (Ari.Delimited_Fields.Span_Of (Field));
 
-   function Field_Count (Raw, Delimiters : String_Type) return Positive
+   function Field_Count (Raw, Delimiters : Aclida.UTF_8.UTF_8_String) return Positive
    is (Count_Text (Raw, Delimiters, Positive'Last));
 
-   function Field_Of (Raw, Delimiters : String_Type; Index : Positive) return String_Type
+   function Field_Of (Raw, Delimiters : Aclida.UTF_8.UTF_8_String; Index : Positive) return Aclida.UTF_8.UTF_8_String
    is (Text_Of_Field (Ari.Delimited_Field_Vectors.Element (Split_Text (Raw, Delimiters, Positive'Last).Fields, Index)));
 
-   function Span_Of (Raw, Delimiters : String_Type; Index : Positive) return Ari.Field_Span
+   function Span_Of (Raw, Delimiters : Aclida.UTF_8.UTF_8_String; Index : Positive) return Ari.Field_Span
    is (Span_Of_Field (Ari.Delimited_Field_Vectors.Element (Split_Text (Raw, Delimiters, Positive'Last).Fields, Index)));
 
    --  Plain String search (no anystrings overload involved).
@@ -124,8 +122,10 @@ package body Aclida_Option_Delimiter_Tests is
    --  U+00E9 LATIN SMALL LETTER E WITH ACUTE
    E_ACUTE_UTF_8    : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
 
-   function Decoded (Bytes : String) return String_Type
-   is (String_Types.Get_Value (String_Types.From_UTF_8 (Bytes)));
+   function Decoded (Bytes : String) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Bytes;
+   end Decoded;
 
    ---------------------------------------------------------------------------
    --  Local fixtures
@@ -143,7 +143,7 @@ package body Aclida_Option_Delimiter_Tests is
           Short_Name   => 't',
           Description  => "tag",
           Arity_In     => Arity_In,
-          Delimiters   => Args.Delimiters (+Delims),
+          Delimiters   => Args.Delimiters (Delims),
           Word_Capture => Capture,
           Occurrences  => Policy));
 
@@ -162,7 +162,7 @@ package body Aclida_Option_Delimiter_Tests is
 
    --  Parse a command line against option definitions (flat parser).
    function Parse_With (Line : String; Defs : Par.Option_Vector) return AST.Parse_Tree is
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (+Line);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Line);
    begin
       Assert (Lex.Is_Success (Lex_Result), "lexer must succeed for: " & Line);
       declare
@@ -207,30 +207,30 @@ package body Aclida_Option_Delimiter_Tests is
 
    --  The elements of a string vector joined with " | " (diagnostic image).
    function Image (V : Vec.Vector) return String is
-      Result : String_Type := Empty_String;
+      Result : Text_Holders.Holder := Text_Holders.To_Holder ("");
    begin
       for I in 1 .. Natural (Vec.Length (V)) loop
          if I > 1 then
-            Result := Result & String'(" | ");
+            Result.Replace_Element (Result.Element & " | ");
          end if;
-         Result := Result & To_String_Type (Vec.Element (V, I));
+         Result.Replace_Element (Result.Element & Vec.Element (V, I));
       end loop;
-      return To_UTF_8 (Result);
+      return Result.Element;
    end Image;
 
    --  The integer values of a port handle joined with ", ".
    function Ports_Image (Arg : Args.Argument_Access) return String is
-      Result : String_Type := Empty_String;
+      Result : Text_Holders.Holder := Text_Holders.To_Holder ("");
    begin
       for I in 1 .. Port_Args.Value_Count (Arg) loop
          if I > 1 then
-            Result := Result & String'(", ");
+            Result.Replace_Element (Result.Element & ", ");
          end if;
-         Result :=
-           Result
-           & String'(Ada.Strings.Fixed.Trim (Port_Number'Image (Port_Args.Get_Value_At (Arg, I)), Ada.Strings.Left));
+         Result.Replace_Element
+           (Result.Element
+            & Ada.Strings.Fixed.Trim (Port_Number'Image (Port_Args.Get_Value_At (Arg, I)), Ada.Strings.Left));
       end loop;
-      return To_Latin_1 (Result);
+      return Result.Element;
    end Ports_Image;
 
    procedure Assert_Ok (Code : Root.Exit_Code; Label : String) is
@@ -312,23 +312,23 @@ package body Aclida_Option_Delimiter_Tests is
    procedure Test_Field_Count_And_Empty_Fields (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.18 llr_8_parse.49
       pragma Unreferenced (T);
-      Comma : constant String_Type := To_String_Type (",");
+      Comma : constant Aclida.UTF_8.UTF_8_String := ",";
    begin
-      Assert (Field_Count (Empty_String, Comma) = 1, "015: '' has one field");
-      Assert (Field_Of (Empty_String, Comma, 1) = Empty_String, "015: the field of '' is ''");
+      Assert (Field_Count ("", Comma) = 1, "015: '' has one field");
+      Assert (Field_Of ("", Comma, 1) = "", "015: the field of '' is ''");
 
-      Assert (Field_Count (+"a,", Comma) = 2, "015-AC3: 'a,' has two fields");
-      Assert (Field_Of (+"a,", Comma, 1) = To_String_Type ("a"), "015: 'a,' field 1 is 'a'");
-      Assert (Field_Of (+"a,", Comma, 2) = Empty_String, "015: 'a,' field 2 is ''");
+      Assert (Field_Count ("a,", Comma) = 2, "015-AC3: 'a,' has two fields");
+      Assert (Field_Of ("a,", Comma, 1) = "a", "015: 'a,' field 1 is 'a'");
+      Assert (Field_Of ("a,", Comma, 2) = "", "015: 'a,' field 2 is ''");
 
-      Assert (Field_Count (+",", Comma) = 2, "015: ',' has two fields");
-      Assert (Field_Of (+",", Comma, 1) = Empty_String, "015: ',' field 1 is ''");
-      Assert (Field_Of (+",", Comma, 2) = Empty_String, "015: ',' field 2 is ''");
+      Assert (Field_Count (",", Comma) = 2, "015: ',' has two fields");
+      Assert (Field_Of (",", Comma, 1) = "", "015: ',' field 1 is ''");
+      Assert (Field_Of (",", Comma, 2) = "", "015: ',' field 2 is ''");
 
-      Assert (Field_Count (+"a,,b", Comma) = 3, "015-AC3: 'a,,b' has three fields");
-      Assert (Field_Of (+"a,,b", Comma, 1) = To_String_Type ("a"), "015-AC3: 'a,,b' field 1 is 'a'");
-      Assert (Field_Of (+"a,,b", Comma, 2) = Empty_String, "015-AC3: 'a,,b' field 2 is ''");
-      Assert (Field_Of (+"a,,b", Comma, 3) = To_String_Type ("b"), "015-AC3: 'a,,b' field 3 is 'b'");
+      Assert (Field_Count ("a,,b", Comma) = 3, "015-AC3: 'a,,b' has three fields");
+      Assert (Field_Of ("a,,b", Comma, 1) = "a", "015-AC3: 'a,,b' field 1 is 'a'");
+      Assert (Field_Of ("a,,b", Comma, 2) = "", "015-AC3: 'a,,b' field 2 is ''");
+      Assert (Field_Of ("a,,b", Comma, 3) = "b", "015-AC3: 'a,,b' field 3 is 'b'");
    end Test_Field_Count_And_Empty_Fields;
 
    --  An empty delimiter set never splits; a multi-character set splits on
@@ -337,18 +337,18 @@ package body Aclida_Option_Delimiter_Tests is
    procedure Test_Field_Delimiter_Sets (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
-      Both : constant String_Type := To_String_Type (",;");
+      Both : constant Aclida.UTF_8.UTF_8_String := ",;";
    begin
-      Assert (Field_Count (+"a,b;c", Empty_String) = 1, "015: no delimiter, one field");
-      Assert (Field_Of (+"a,b;c", Empty_String, 1) = To_String_Type ("a,b;c"), "015: no delimiter, the field is Raw");
-      Assert (Field_Count (Empty_String, Empty_String) = 1, "015: '' without delimiter, one field");
+      Assert (Field_Count ("a,b;c", "") = 1, "015: no delimiter, one field");
+      Assert (Field_Of ("a,b;c", "", 1) = "a,b;c", "015: no delimiter, the field is Raw");
+      Assert (Field_Count ("", "") = 1, "015: '' without delimiter, one field");
 
-      Assert (Field_Count (+"a,b;c", Both) = 3, "015-AC1: 'a,b;c' on ',;' has three fields");
-      Assert (Field_Of (+"a,b;c", Both, 1) = To_String_Type ("a"), "015-AC1: field 1 'a'");
-      Assert (Field_Of (+"a,b;c", Both, 2) = To_String_Type ("b"), "015-AC1: field 2 'b'");
-      Assert (Field_Of (+"a,b;c", Both, 3) = To_String_Type ("c"), "015-AC1: field 3 'c'");
-      Assert (Field_Count (+"a;,b", Both) = 3, "015: ';,' in a row gives an empty field");
-      Assert (Field_Of (+"a;,b", Both, 2) = Empty_String, "015: the field between ';' and ',' is ''");
+      Assert (Field_Count ("a,b;c", Both) = 3, "015-AC1: 'a,b;c' on ',;' has three fields");
+      Assert (Field_Of ("a,b;c", Both, 1) = "a", "015-AC1: field 1 'a'");
+      Assert (Field_Of ("a,b;c", Both, 2) = "b", "015-AC1: field 2 'b'");
+      Assert (Field_Of ("a,b;c", Both, 3) = "c", "015-AC1: field 3 'c'");
+      Assert (Field_Count ("a;,b", Both) = 3, "015: ';,' in a row gives an empty field");
+      Assert (Field_Of ("a;,b", Both, 2) = "", "015: the field between ';' and ',' is ''");
    end Test_Field_Delimiter_Sets;
 
    --  Spans are code-point ranges in Raw; First > Last for an empty field.
@@ -356,27 +356,27 @@ package body Aclida_Option_Delimiter_Tests is
    procedure Test_Field_Spans (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: field-span bookkeeping is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
-      Comma : constant String_Type := To_String_Type (",");
+      Comma : constant Aclida.UTF_8.UTF_8_String := ",";
       S     : Ari.Field_Span;
    begin
-      S := Span_Of (+"80,x", Comma, 1);
+      S := Span_Of ("80,x", Comma, 1);
       Assert (S.First = 1 and then S.Last = 2, "015: '80,x' field 1 spans 1 .. 2");
-      S := Span_Of (+"80,x", Comma, 2);
+      S := Span_Of ("80,x", Comma, 2);
       Assert (S.First = 4 and then S.Last = 4, "015-AC8: '80,x' field 2 ('x') spans 4 .. 4");
 
-      S := Span_Of (+"a,,b", Comma, 1);
+      S := Span_Of ("a,,b", Comma, 1);
       Assert (S.First = 1 and then S.Last = 1, "015: 'a,,b' field 1 spans 1 .. 1");
-      S := Span_Of (+"a,,b", Comma, 2);
+      S := Span_Of ("a,,b", Comma, 2);
       Assert (S.First > S.Last, "015: the empty field of 'a,,b' has First > Last");
-      S := Span_Of (+"a,,b", Comma, 3);
+      S := Span_Of ("a,,b", Comma, 3);
       Assert (S.First = 4 and then S.Last = 4, "015: 'a,,b' field 3 spans 4 .. 4");
 
-      S := Span_Of (Empty_String, Comma, 1);
+      S := Span_Of ("", Comma, 1);
       Assert (S.First > S.Last, "015: the empty field of '' has First > Last");
-      S := Span_Of (+"a,", Comma, 2);
+      S := Span_Of ("a,", Comma, 2);
       Assert (S.First > S.Last, "015: the trailing empty field of 'a,' has First > Last");
 
-      S := Span_Of (+"abc", Empty_String, 1);
+      S := Span_Of ("abc", "", 1);
       Assert (S.First = 1 and then S.Last = 3, "015: no delimiter, the field spans the whole value");
    end Test_Field_Spans;
 
@@ -386,22 +386,22 @@ package body Aclida_Option_Delimiter_Tests is
    procedure Test_Field_Non_ASCII_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.18
       pragma Unreferenced (T);
-      Dot     : constant String_Type := Decoded (MIDDLE_DOT_UTF_8);
-      E_Acute : constant String_Type := Decoded (E_ACUTE_UTF_8);
+      Dot     : constant Aclida.UTF_8.UTF_8_String := Decoded (MIDDLE_DOT_UTF_8);
+      E_Acute : constant Aclida.UTF_8.UTF_8_String := Decoded (E_ACUTE_UTF_8);
       --  "é·b·é" (5 code points)
-      Raw     : constant String_Type :=
+      Raw     : constant Aclida.UTF_8.UTF_8_String :=
         Decoded (E_ACUTE_UTF_8 & MIDDLE_DOT_UTF_8 & "b" & MIDDLE_DOT_UTF_8 & E_ACUTE_UTF_8);
       S       : Ari.Field_Span;
    begin
       Assert (Field_Count (Raw, Dot) = 3, "015: 'e-acute . b . e-acute' on U+00B7 has three fields");
       Assert (Field_Of (Raw, Dot, 1) = E_Acute, "015: field 1 is e-acute");
-      Assert (Field_Of (Raw, Dot, 2) = To_String_Type ("b"), "015: field 2 is 'b'");
+      Assert (Field_Of (Raw, Dot, 2) = "b", "015: field 2 is 'b'");
       Assert (Field_Of (Raw, Dot, 3) = E_Acute, "015: field 3 is e-acute");
       S := Span_Of (Raw, Dot, 2);
       Assert (S.First = 3 and then S.Last = 3, "015: field 2 spans code point 3 .. 3");
       S := Span_Of (Raw, Dot, 3);
       Assert (S.First = 5 and then S.Last = 5, "015: field 3 spans code point 5 .. 5");
-      Assert (Field_Count (Raw, +",") = 1, "015: a ',' set does not split on U+00B7");
+      Assert (Field_Count (Raw, ",") = 1, "015: a ',' set does not split on U+00B7");
    end Test_Field_Non_ASCII_Delimiter;
 
    ---------------------------------------------------------------------------
@@ -421,16 +421,14 @@ package body Aclida_Option_Delimiter_Tests is
       Pos   : constant Args.Argument_Access := New_Variadic_Pos ("rest");
       Dot   : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name  => "dot",
-           Arity_In   => Ari.One_Plus,
-           Delimiters => Args.Delimiters (As_UTF_8 (Decoded (MIDDLE_DOT_UTF_8))));
+          (Long_Name => "dot", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MIDDLE_DOT_UTF_8)));
    begin
       Assert (Args.Get_Delimiters (Tag) = ",;", "015: the set is stored as declared, order kept");
       Assert (Args.Has_Delimiters (Tag), "015: Has_Delimiters on a delimited option");
       Assert (Args.Canonical_Delimiter (Tag) = ',', "015: the first declared character is canonical");
       Assert (Args.Canonical_Delimiter (Semi) = ';', "015: ';,' has the canonical delimiter ';'");
       Assert
-        (Character_Type'Pos (Args.Canonical_Delimiter (Dot)) = 16#B7#,
+        (Character'Pos (Args.Canonical_Delimiter (Dot)) = 16#B7#,
          "015: a non-ASCII canonical delimiter is its code point (U+00B7)");
       Assert (Args.Get_Word_Capture (Tag) = Args.One_Word, "015: One_Word is the default capture");
       Assert (Args.Get_Word_Capture (Vari) = Args.Variadic, "015: Word_Capture => Variadic is stored");
@@ -450,29 +448,27 @@ package body Aclida_Option_Delimiter_Tests is
       Assert (Args.Get_Word_Capture (Tag) = Args.Variadic, "015: Set_Word_Capture is stored");
    end Test_Delimiter_Accessors;
 
-   --  Canonical_Delimiter of a code point above Character_Type'Last: the
+   --  Canonical_Delimiter of a code point above Character'Last: the
    --  character itself where the backend holds it, else '?'. U+0100 is above
    --  the 8-bit Character of the standard backend.
    procedure Test_Canonical_Delimiter_Beyond_Character (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: backlog llr_8_parse.17 (canonical delimiter above Character_Type'Last)
+      --@covers none: backlog llr_8_parse.17 (canonical delimiter above Character'Last)
       pragma Unreferenced (T);
       MACRON_A_UTF_8 : constant String := Character'Val (16#C4#) & Character'Val (16#80#);
       Macron         : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name  => "macron",
-           Arity_In   => Ari.One_Plus,
-           Delimiters => Args.Delimiters (As_UTF_8 (Decoded (MACRON_A_UTF_8))));
+          (Long_Name => "macron", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MACRON_A_UTF_8)));
       Above_Last     : constant Natural := 16#100#;
-      Canonical      : constant Character_Type := Args.Canonical_Delimiter (Macron);
+      Canonical      : constant Character := Args.Canonical_Delimiter (Macron);
    begin
-      --  The test is static under the backends whose Character_Type holds U+0100 (GNAT flags it).
+      --  The test is static under the backends whose Character holds U+0100 (GNAT flags it).
       pragma Warnings (Off);
-      if Character_Type'Pos (Character_Type'Last) >= Above_Last then
+      if Character'Pos (Character'Last) >= Above_Last then
          Assert
-           (Character_Type'Pos (Canonical) = Above_Last,
+           (Character'Pos (Canonical) = Above_Last,
             "015: a backend holding U+0100 gives it as the canonical delimiter");
       else
-         Assert (Canonical = '?', "015: a delimiter above Character_Type'Last gives '?'");
+         Assert (Canonical = '?', "015: a delimiter above Character'Last gives '?'");
       end if;
       pragma Warnings (On);
    end Test_Canonical_Delimiter_Beyond_Character;
@@ -487,32 +483,31 @@ package body Aclida_Option_Delimiter_Tests is
       Tag   : constant Args.Argument_Access := New_Tag;
       Dot   : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name  => "dot",
-           Arity_In   => Ari.One_Plus,
-           Delimiters => Args.Delimiters (As_UTF_8 (Decoded (MIDDLE_DOT_UTF_8))));
+          (Long_Name => "dot", Arity_In => Ari.One_Plus, Delimiters => Args.Delimiters (Decoded (MIDDLE_DOT_UTF_8)));
 
-      procedure Check (Arg : Args.Argument_Access; Raw : String_Type; Expected : String; Label : String) is
-         Got : constant String := Image (Args.Split_Option_Value (Arg, As_UTF_8 (Raw)));
+      procedure Check (Arg : Args.Argument_Access; Raw : Aclida.UTF_8.UTF_8_String; Expected : String; Label : String)
+      is
+         Got : constant String := Image (Args.Split_Option_Value (Arg, Raw));
       begin
          Assert (Got = Expected, Label & ": expected [" & Expected & "], got [" & Got & "]");
       end Check;
    begin
-      Check (Plain, +"a,b", "a,b", "015-AC5 no delimiter");
-      Check (Plain, Empty_String, "", "030 no delimiter ''");
+      Check (Plain, "a,b", "a,b", "015-AC5 no delimiter");
+      Check (Plain, "", "", "030 no delimiter ''");
       Assert
         (Natural (Vec.Length (Args.Split_Option_Value (Plain, ""))) = 1, "030: '' gives exactly one (empty) value");
-      Check (Tag, +"a,b;c", "a | b | c", "015-AC1");
-      Check (Tag, +"a,,b", "a |  | b", "015-AC3");
-      Check (Tag, +"a,", "a | ", "015 trailing");
+      Check (Tag, "a,b;c", "a | b | c", "015-AC1");
+      Check (Tag, "a,,b", "a |  | b", "015-AC3");
+      Check (Tag, "a,", "a | ", "015 trailing");
       Assert
         (Natural (Vec.Length (Args.Split_Option_Value (Tag, ""))) = 1,
          "015/030: '' on a delimited option gives one empty value");
       declare
          Fields : constant Vec.Vector :=
-           Args.Split_Option_Value (Dot, As_UTF_8 (Decoded (E_ACUTE_UTF_8 & MIDDLE_DOT_UTF_8 & "b")));
+           Args.Split_Option_Value (Dot, Decoded (E_ACUTE_UTF_8 & MIDDLE_DOT_UTF_8 & "b"));
       begin
          Assert (Natural (Vec.Length (Fields)) = 2, "015: U+00B7 splits a non-ASCII value in two");
-         Assert (Vec.Element (Fields, 1) = As_UTF_8 (Decoded (E_ACUTE_UTF_8)), "015: field 1 is e-acute");
+         Assert (Vec.Element (Fields, 1) = Decoded (E_ACUTE_UTF_8), "015: field 1 is e-acute");
          Assert (Vec.Element (Fields, 2) = "b", "015: field 2 is 'b'");
       end;
    end Test_Split_Option_Value;
@@ -529,7 +524,7 @@ package body Aclida_Option_Delimiter_Tests is
       Pos       : constant Args.Argument_Access := New_Variadic_Pos ("rest");
       Opt_Val   : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
-          (Long_Name => "colors", Arity_In => Ari.One_Plus, Delimiters => ",", Implicit_Value => +"all");
+          (Long_Name => "colors", Arity_In => Ari.One_Plus, Delimiters => ",", Implicit_Value => "all");
    begin
       Assert (not Args.Captures_Following_Words (Single), "015/024: maximum 1: no capture");
       Assert (Args.Captures_Following_Words (Multi), "024: maximum > 1 without delimiter: captures");
@@ -724,7 +719,7 @@ package body Aclida_Option_Delimiter_Tests is
            Arity_In     => Ari.One_Plus,
            Delimiters   => "|",
            Word_Capture => Args.Variadic,
-           Default      => +"x");
+           Default      => "x");
    begin
       Assert (Args.Get_Delimiters (Int_Opt) = ",", "015: integers: Delimiters stored");
       Assert (Args.Get_Word_Capture (Int_Opt) = Args.Variadic, "015: integers: Word_Capture stored");
@@ -1091,13 +1086,13 @@ package body Aclida_Option_Delimiter_Tests is
 
    --  The text of Count fields "a,a,...,a" (Count >= 1): field K is at code
    --  point 2 * K - 1.
-   function Csv (Count : Positive) return String_Type is
+   function Csv (Count : Positive) return Aclida.UTF_8.UTF_8_String is
       Text : String (1 .. 2 * Count - 1) := [others => ','];
    begin
       for I in 1 .. Count loop
          Text (2 * I - 1) := 'a';
       end loop;
-      return +Text;
+      return Text;
    end Csv;
 
    --  Number of fields kept by a split.
@@ -1110,30 +1105,30 @@ package body Aclida_Option_Delimiter_Tests is
    procedure Test_Split_Limit_Keeps_First_Fields (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.54
       pragma Unreferenced (T);
-      Comma  : constant String_Type := To_String_Type (",");
+      Comma  : constant Aclida.UTF_8.UTF_8_String := ",";
       Pieces : Ari.Delimited_Split;
    begin
-      Pieces := Split_Text (+"a,b,c", Comma, 2);
+      Pieces := Split_Text ("a,b,c", Comma, 2);
       Assert (Kept (Pieces) = 2 and then Pieces.Truncated, "054: 'a,b,c' limit 2 keeps 2 and truncates");
       Assert
-        (Text_Of_Field (Ari.Delimited_Field_Vectors.Element (Pieces.Fields, 2)) = To_String_Type ("b"),
+        (Text_Of_Field (Ari.Delimited_Field_Vectors.Element (Pieces.Fields, 2)) = "b",
          "054: the second kept field is 'b'");
 
-      Pieces := Split_Text (+"a,b", Comma, 2);
+      Pieces := Split_Text ("a,b", Comma, 2);
       Assert (Kept (Pieces) = 2 and then not Pieces.Truncated, "054: 'a,b' limit 2 keeps 2, no truncation");
 
-      Pieces := Split_Text (+"a,b,c", Empty_String, 1);
+      Pieces := Split_Text ("a,b,c", "", 1);
       Assert
         (Kept (Pieces) = 1
          and then not Pieces.Truncated
-         and then Text_Of_Field (Ari.Delimited_Field_Vectors.Element (Pieces.Fields, 1)) = To_String_Type ("a,b,c"),
+         and then Text_Of_Field (Ari.Delimited_Field_Vectors.Element (Pieces.Fields, 1)) = "a,b,c",
          "015: no delimiter set gives one field, Raw, no truncation");
 
-      Assert (Count_Text (+"a,b,c,d", Comma, 2) = 2, "054: count capped at the limit");
-      Assert (Count_Text (+"a,b", Comma, 5) = 2, "054: count below the limit is exact");
-      Assert (Count_Text (+"a,,,", Comma, 3) = 3, "054: 'a,,,' (4 fields) capped at 3");
-      Assert (Count_Text (Empty_String, Comma, 4) = 1, "054: '' counts one field");
-      Assert (Count_Text (+"a,b,c", Empty_String, 4) = 1, "015: no delimiter set counts one field");
+      Assert (Count_Text ("a,b,c,d", Comma, 2) = 2, "054: count capped at the limit");
+      Assert (Count_Text ("a,b", Comma, 5) = 2, "054: count below the limit is exact");
+      Assert (Count_Text ("a,,,", Comma, 3) = 3, "054: 'a,,,' (4 fields) capped at 3");
+      Assert (Count_Text ("", Comma, 4) = 1, "054: '' counts one field");
+      Assert (Count_Text ("a,b,c", "", 4) = 1, "015: no delimiter set counts one field");
    end Test_Split_Limit_Keeps_First_Fields;
 
    --  For every limit L in the list and counts L - 1, L, L + 1, 2 * L + 3:
@@ -1144,7 +1139,7 @@ package body Aclida_Option_Delimiter_Tests is
    procedure Test_Split_Limit_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.54
       pragma Unreferenced (T);
-      Comma  : constant String_Type := To_String_Type (",");
+      Comma  : constant Aclida.UTF_8.UTF_8_String := ",";
       Limits : constant Count_List := [2, 3, 65, 513];
    begin
       for Limit of Limits loop
@@ -1153,7 +1148,7 @@ package body Aclida_Option_Delimiter_Tests is
          begin
             for Count of Counts loop
                declare
-                  Raw    : constant String_Type := Csv (Count);
+                  Raw    : constant Aclida.UTF_8.UTF_8_String := Csv (Count);
                   Pieces : constant Ari.Delimited_Split := Split_Text (Raw, Comma, Limit);
                   Expect : constant Natural := (if Count < Limit then Count else Limit);
                begin
@@ -1188,7 +1183,7 @@ package body Aclida_Option_Delimiter_Tests is
    procedure Test_Count_Up_To_Max_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.54
       pragma Unreferenced (T);
-      Comma : constant String_Type := To_String_Type (",");
+      Comma : constant Aclida.UTF_8.UTF_8_String := ",";
    begin
       Assert (Count_Text (Csv (255), Comma, Ari.Max_Values) = 255, "054: 255 fields below the bound");
       Assert (Count_Text (Csv (256), Comma, Ari.Max_Values) = 256, "054: 256 fields at the bound");
@@ -1232,7 +1227,7 @@ package body Aclida_Option_Delimiter_Tests is
       Add_Routine
         (T,
          (Test_Canonical_Delimiter_Beyond_Character'Access,
-          AUnit.Format ("015: Canonical_Delimiter above Character_Type'Last")));
+          AUnit.Format ("015: Canonical_Delimiter above Character'Last")));
       Add_Routine (T, (Test_Split_Option_Value'Access, AUnit.Format ("015: Split_Option_Value")));
       Add_Routine
         (T, (Test_Captures_Following_Words'Access, AUnit.Format ("015: Captures_Following_Words, every branch")));

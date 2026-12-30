@@ -15,7 +15,9 @@ with Aclida_Registry_Test_Support;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
+with Ada.Containers.Indefinite_Holders;
+with Ada.Strings;
+with Ada.Strings.Fixed;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
@@ -72,8 +74,6 @@ package body Aclida_Delimiter_Dispatch_Tests is
    use type Root.Exit_Code;
    use type Root.Early_Exit_Kind;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    UNEXPECTED_MSGID      : constant String := "unexpected argument '{0}'";
    UNKNOWN_COMMAND_MSGID : constant String := "unknown command '{0}'";
    SUGGESTION_ONE_MSGID  : constant String := "a similar command exists: '{0}'";
@@ -124,13 +124,15 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  msgid, ctxt and params of each diagnostic).
    ---------------------------------------------------------------------------
 
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
    Spy_Unexpected_Calls       : Natural := 0;
-   Spy_Unexpected_Param       : String_Type := +"";
-   Spy_Unexpected_Ctxt        : String_Type := +"";
+   Spy_Unexpected_Param       : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Spy_Unexpected_Ctxt        : Text_Holders.Holder := Text_Holders.To_Holder ("");
    Spy_Unexpected_Param_Count : Natural := 0;
    Spy_Unknown_Command_Calls  : Natural := 0;
-   Spy_Unknown_Command_Param  : String_Type := +"";
-   Spy_Suggestions            : String_Type := +"";
+   Spy_Unknown_Command_Param  : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Spy_Suggestions            : Text_Holders.Holder := Text_Holders.To_Holder ("");
    Spy_Rewrite                : Boolean := False;
 
    procedure Reset_Spies is
@@ -141,12 +143,12 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Grp_Ran := False;
       Handler_Unknown_Count := Natural'Last;
       Spy_Unexpected_Calls := 0;
-      Spy_Unexpected_Param := +"";
-      Spy_Unexpected_Ctxt := +"";
+      Spy_Unexpected_Param.Replace_Element ("");
+      Spy_Unexpected_Ctxt.Replace_Element ("");
       Spy_Unexpected_Param_Count := 0;
       Spy_Unknown_Command_Calls := 0;
-      Spy_Unknown_Command_Param := +"";
-      Spy_Suggestions := +"";
+      Spy_Unknown_Command_Param.Replace_Element ("");
+      Spy_Suggestions.Replace_Element ("");
       Spy_Rewrite := False;
    end Reset_Spies;
 
@@ -154,10 +156,10 @@ package body Aclida_Delimiter_Dispatch_Tests is
    begin
       if I18n.Msgid (Request) = UNEXPECTED_MSGID then
          Spy_Unexpected_Calls := Spy_Unexpected_Calls + 1;
-         Spy_Unexpected_Ctxt := To_String_Type (I18n.Msgctxt (Request));
+         Spy_Unexpected_Ctxt.Replace_Element (I18n.Msgctxt (Request));
          Spy_Unexpected_Param_Count := I18n.Param_Count (Request);
          if I18n.Param_Count (Request) >= 1 then
-            Spy_Unexpected_Param := To_String_Type (I18n.Param (Request, 1));
+            Spy_Unexpected_Param.Replace_Element (I18n.Param (Request, 1));
          end if;
          if Spy_Rewrite then
             return REWRITTEN_TEXT;
@@ -165,11 +167,11 @@ package body Aclida_Delimiter_Dispatch_Tests is
       elsif I18n.Msgid (Request) = UNKNOWN_COMMAND_MSGID then
          Spy_Unknown_Command_Calls := Spy_Unknown_Command_Calls + 1;
          if I18n.Param_Count (Request) >= 1 then
-            Spy_Unknown_Command_Param := To_String_Type (I18n.Param (Request, 1));
+            Spy_Unknown_Command_Param.Replace_Element (I18n.Param (Request, 1));
          end if;
       elsif I18n.Msgid (Request) = SUGGESTION_ONE_MSGID or else I18n.Msgid (Request) = SUGGESTION_MANY_MSGID then
          if I18n.Param_Count (Request) >= 1 then
-            Spy_Suggestions := Spy_Suggestions & I18n.Param (Request, 1) & String'(" ");
+            Spy_Suggestions.Replace_Element (Spy_Suggestions.Element & I18n.Param (Request, 1) & String'(" "));
          end if;
       end if;
       return I18n.Msgid (Request);
@@ -220,13 +222,13 @@ package body Aclida_Delimiter_Dispatch_Tests is
       for I in Line'Range loop
          if Line (I) = ' ' then
             if I > First then
-               Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+Line (First .. I - 1))));
+               Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (Line (First .. I - 1)));
             end if;
             First := I + 1;
          end if;
       end loop;
       if First <= Line'Last then
-         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+Line (First .. Line'Last))));
+         Str_Vec.Append (V, Aclida.UTF_8.Substitution.To_Well_Formed (Line (First .. Line'Last)));
       end if;
       return V;
    end Text_Argv;
@@ -250,11 +252,10 @@ package body Aclida_Delimiter_Dispatch_Tests is
       return V;
    end Argv;
 
-   function Cafe return String_Type is
-      Decoded : constant UTF_8_Decode_Result := From_UTF_8 (CAFE_UTF_8);
+   function Cafe return Aclida.UTF_8.UTF_8_String is
    begin
-      Assert (Is_Ok (Decoded), "fixture: ""café"" must decode on every backend");
-      return Get_Value (Decoded);
+      Assert (Aclida.UTF_8.Is_Well_Formed (CAFE_UTF_8), "fixture: ""café"" must be well-formed UTF-8");
+      return CAFE_UTF_8;
    end Cafe;
 
    --  Parse an argv through the Tokenize_Args path (the one Run uses).
@@ -308,7 +309,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    end Add_Nested;
 
    --  Common assertions for the usage-error path of FUNC-PARSE-023.
-   procedure Assert_Unexpected (Code : Root.Exit_Code; Token : String_Type; Label : String) is
+   procedure Assert_Unexpected (Code : Root.Exit_Code; Token : Aclida.UTF_8.UTF_8_String; Label : String) is
    begin
       Assert (Code = Root.Exit_Usage_Error, Label & ": exit code must be Exit_Usage_Error");
       Assert
@@ -317,13 +318,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
          & ": the 'Unexpected argument' msgid must be emitted exactly once, got"
          & Natural'Image (Spy_Unexpected_Calls));
       Assert
-        (Spy_Unexpected_Param = Token,
-         Label
-         & ": the diagnostic must name '"
-         & As_UTF_8 (Token)
-         & "', got '"
-         & As_UTF_8 (Spy_Unexpected_Param)
-         & "'");
+        (Spy_Unexpected_Param.Element = Token,
+         Label & ": the diagnostic must name '" & Token & "', got '" & Spy_Unexpected_Param.Element & "'");
       Assert (Spy_Unknown_Command_Calls = 0, Label & ": 'Unknown command' must NOT be reported");
    end Assert_Unexpected;
 
@@ -607,7 +603,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       pragma Unreferenced (Sub_Id);
    begin
       Code := Root.Run (App, Argv ("-- foo"));
-      Assert_Unexpected (Code, +"foo", "app -- foo");
+      Assert_Unexpected (Code, "foo", "app -- foo");
       Assert_No_Handler_Ran ("app -- foo");
    end Test_Delimiter_Operand_Without_Positional_Is_Unexpected;
 
@@ -804,7 +800,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Code := Root.Run (App, Argv ("y"));
          Assert (Code = Root.Exit_Usage_Error, "cmd-mode app y must be a usage error");
          Assert
-           (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"y",
+           (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param.Element = "y",
             "cmd-mode app y must report Unknown command 'y'");
          Assert_No_Handler_Ran ("cmd-mode app y");
          Assert (not String_Args.Has_Value (Pos), "cmd-mode app y must not bind 'y'");
@@ -860,7 +856,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       pragma Unreferenced (Sub_Id);
    begin
       Code := Root.Run (App, Argv ("sub extra"));
-      Assert_Unexpected (Code, +"extra", "app sub extra");
+      Assert_Unexpected (Code, "extra", "app sub extra");
       Assert_No_Handler_Ran ("app sub extra");
    end Test_Leaf_Sub_Extra_Is_Unexpected;
 
@@ -876,7 +872,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Root.Set_Direct_Mode (App);
       Root.Add_Argument (App, Pos);
       Code := Root.Run (App, Argv ("a b"));
-      Assert_Unexpected (Code, +"b", "direct app a b");
+      Assert_Unexpected (Code, "b", "direct app a b");
       Assert_No_Handler_Ran ("direct app a b");
    end Test_Direct_Surplus_Is_Unexpected;
 
@@ -892,7 +888,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    begin
       Root.Add_Argument (App, Sub_Id, Pos);
       Code := Root.Run (App, Argv ("sub a -- b c"));
-      Assert_Unexpected (Code, +"b", "app sub a -- b c");
+      Assert_Unexpected (Code, "b", "app sub a -- b c");
       Assert_No_Handler_Ran ("app sub a -- b c");
    end Test_Surplus_After_Delimiter_Reports_First_Only;
 
@@ -906,7 +902,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code : Root.Exit_Code;
    begin
       Code := Root.Run (App, Argv ("foo"));
-      Assert_Unexpected (Code, +"foo", "app foo (built-ins only)");
+      Assert_Unexpected (Code, "foo", "app foo (built-ins only)");
       Assert (Spy_Unknown_Command_Calls = 0, "app foo must NOT report Unknown command");
       Assert_No_Handler_Ran ("app foo");
    end Test_Unknown_Command_On_Builtins_Only_Root;
@@ -1063,12 +1059,12 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert (Code = Root.Exit_Usage_Error, "rewritten diagnostic: still a usage error");
       Assert (Spy_Unexpected_Calls = 1, "the callback must receive the 'Unexpected argument' msgid");
       Assert
-        (Spy_Unexpected_Ctxt = +"error",
-         "the msgid must travel with ctxt 'error', got '" & As_UTF_8 (Spy_Unexpected_Ctxt) & "'");
+        (Spy_Unexpected_Ctxt.Element = "error",
+         "the msgid must travel with ctxt 'error', got '" & Spy_Unexpected_Ctxt.Element & "'");
       Assert
         (Spy_Unexpected_Param_Count = 1,
          "the msgid must carry exactly one parameter, got" & Spy_Unexpected_Param_Count'Image);
-      Assert (Spy_Unexpected_Param = +"foo", "parameter {0} must be the token 'foo'");
+      Assert (Spy_Unexpected_Param.Element = "foo", "parameter {0} must be the token 'foo'");
       Assert_No_Handler_Ran ("rewritten diagnostic");
    end Test_Unexpected_Msgid_Routed_Through_Callback;
 
@@ -1084,7 +1080,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       pragma Unreferenced (Sub_Id);
    begin
       Aclida.CLI.Native_Vectors.Append (V, "--");
-      Aclida.CLI.Native_Vectors.Append (V, To_UTF_8 (Cafe));
+      Aclida.CLI.Native_Vectors.Append (V, Cafe);
       Code := Root.Run (App, V);
       Assert_Unexpected (Code, Cafe, "app -- café");
    end Test_Unexpected_Argument_Non_ASCII_Token;
@@ -1109,7 +1105,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Code := Root.Run (App, Argv ("foo"));
          Assert (Code = Root.Exit_Usage_Error, "cmd-mode app foo must be a usage error");
          Assert
-           (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"foo",
+           (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param.Element = "foo",
             "cmd-mode app foo must report Unknown command 'foo'");
          Assert (Spy_Unexpected_Calls = 0, "cmd-mode app foo must NOT report Unexpected argument");
          Assert_No_Handler_Ran ("cmd-mode app foo");
@@ -1171,7 +1167,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code := Root.Run (App, Argv ("foo"));
       Assert (Code = Root.Exit_Usage_Error, "hybrid app foo (no positional) must be a usage error");
       Assert
-        (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"foo",
+        (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param.Element = "foo",
          "hybrid app foo (no positional) must report Unknown command 'foo'");
       Assert (Spy_Unexpected_Calls = 0, "hybrid app foo (no positional) must NOT report Unexpected argument");
       Assert_No_Handler_Ran ("hybrid app foo (no positional)");
@@ -1192,12 +1188,12 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code := Root.Run (App, Argv ("grp statu"));
       Assert (Code = Root.Exit_Usage_Error, "app grp statu must be a usage error");
       Assert
-        (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"statu",
+        (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param.Element = "statu",
          "app grp statu must report Unknown command 'statu'");
       Assert (Spy_Unexpected_Calls = 0, "app grp statu must NOT report Unexpected argument");
       Assert
-        (Index (Spy_Suggestions, String'("status")) > 0,
-         "the suggestions must come from grp's sub-commands ('status'), got '" & As_UTF_8 (Spy_Suggestions) & "'");
+        (Ada.Strings.Fixed.Index (Spy_Suggestions.Element, String'("status")) > 0,
+         "the suggestions must come from grp's sub-commands ('status'), got '" & Spy_Suggestions.Element & "'");
       Assert_No_Handler_Ran ("app grp statu");
    end Test_Nested_Group_Reports_Unknown_Command;
 
@@ -1215,7 +1211,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code := Root.Run (App, Argv ("grp foo"));
       Assert (Code = Root.Exit_Usage_Error, "app grp foo must be a usage error");
       Assert
-        (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"foo",
+        (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param.Element = "foo",
          "app grp foo must report Unknown command 'foo'");
       Assert (Spy_Unexpected_Calls = 0, "app grp foo must NOT report Unexpected argument");
       Assert_No_Handler_Ran ("app grp foo");
