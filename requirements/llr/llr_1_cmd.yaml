@@ -1535,9 +1535,10 @@ description:
 
   76:
     text: |-
-      When Run runs on a root whose completion is enabled and on which Run has not installed
-      completion yet, the framework shall install completion and __complete as direct children of the
-      root, whether or not the root holds a command of the application.
+      When a call of Run that is not nested in another Run, and whose arguments each fit the argument
+      length limit of the ingress, runs on a root whose completion is enabled and on which Run has not
+      installed completion yet, the framework shall install completion and __complete as direct
+      children of the root, whether or not the root holds a command of the application.
     parent_req:
       - hlr_1_cli_commands.2
     verification: test
@@ -1548,13 +1549,14 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.74 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): the completion pair is installed only when the completion is enabled, one obligation per clause."
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.74 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): the completion pair is installed only when the completion is enabled, one obligation per clause; restricted by the U5e bounded LLR correction (2026-12-30, CMD-RUN-INSTALLATION): a nested Run or an argument above the ingress length limit returns before the installation (Run_With_Argv, Run_Ingress), so the clause holds for a Run that reaches it."
 
   77:
     text: |-
-      When Run runs on a root whose completion is disabled, the framework shall install neither
-      completion nor __complete, so that their two places stay counted by Remaining_Builtin_Reserve
-      (Root).
+      When Run runs on a root whose completion is disabled and on which Run has not installed
+      completion yet, as when Disable_Completion was called before the first Run, the framework shall
+      install neither completion nor __complete, so that their two places stay counted by
+      Remaining_Builtin_Reserve (Root).
     parent_req:
       - hlr_1_cli_commands.2
     verification: test
@@ -1566,13 +1568,14 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.74 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): a disabled completion keeps its places reserved, one obligation per clause."
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.74 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): a disabled completion keeps its places reserved, one obligation per clause; restricted by the U5e bounded LLR correction (2026-12-30, CMD-77-RESERVE): Disable_Completion only clears Completion_Enabled and the reserve follows Completion_Installed, so a completion disabled after its installation frees no place."
 
   78:
     text: |-
-      When Run runs on a root on which Run has not installed __dump-registry yet, the framework shall
-      install __dump-registry as a direct child of the root, whether or not the completion is enabled and
-      whether or not the root holds a command of the application.
+      When a call of Run that is not nested in another Run, and whose arguments each fit the argument
+      length limit of the ingress, runs on a root on which Run has not installed __dump-registry yet,
+      the framework shall install __dump-registry as a direct child of the root, whether or not the
+      completion is enabled and whether or not the root holds a command of the application.
     parent_req:
       - hlr_1_cli_commands.2
     verification: test
@@ -1583,13 +1586,15 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.74 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): one obligation per clause."
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.74 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): one obligation per clause; restricted by the U5e bounded LLR correction (2026-12-30, CMD-RUN-INSTALLATION): a nested Run or an argument above the ingress length limit returns before the installation (Run_With_Argv, Run_Ingress), so the clause holds for a Run that reaches it."
 
   79:
     text: |-
-      When Run runs on a root that holds a command of the application and on which Run has not
-      installed help and version yet, as after a first Run on the root while it held no command of the
-      application, the framework shall install help and version as direct children of the root.
+      When a call of Run that is not nested in another Run, and whose arguments each fit the argument
+      length limit of the ingress, runs on a root that holds a command of the application and on which
+      Run has not installed help and version yet, as after a first Run on the root while it held no
+      command of the application, the framework shall install help and version as direct children of
+      the root.
     parent_req:
       - hlr_1_cli_commands.2
     verification: test
@@ -1600,4 +1605,4 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.74 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): the deferred installation of help and version is a separate obligation."
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.74 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): the deferred installation of help and version is a separate obligation; restricted by the U5e bounded LLR correction (2026-12-30, CMD-RUN-INSTALLATION): a nested Run or an argument above the ingress length limit returns before the installation (Run_With_Argv, Run_Ingress), so the clause holds for a Run that reaches it."

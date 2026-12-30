@@ -1989,7 +1989,8 @@ description:
 
   84:
     text: |-
-      When the built-in shortcut add is given a token that the provider holds while the provider holds
+      When the handler of the built-in shortcut add runs with a token followed by at least one
+      expansion word, the token being one that the provider holds while the provider holds
       Max_Shortcut_Entries pairs, the framework shall call Add of the provider once, with that token
       and the expansion given.
     parent_req:
@@ -2002,7 +2003,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_20_shell.70, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); corrected by the U5e LLR r3 review (2026-12-30, lot B1, F84): the success of Add does not bound the whole run, the handler writes are llr_20_shell.96."
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_20_shell.70, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); corrected by the U5e LLR r3 review (2026-12-30, lot B1, F84): the success of Add does not bound the whole run, the handler writes are llr_20_shell.96; restricted by the U5e bounded LLR correction (2026-12-30, F84-ARITE): with a token alone the handler reports the usage error and returns before Add, so the clause requires the expansion."
 
   85:
     text: |-
@@ -2039,10 +2040,10 @@ description:
 
   87:
     text: |-
-      When the built-in shortcut add is given a token that the provider does not hold while the
-      provider holds Max_Shortcut_Entries pairs, the framework shall write on standard error the
-      shortcut-error diagnostic naming the shortcut, with the note that the shortcut provider is
-      full.
+      When the handler of the built-in shortcut add runs with a token followed by at least one
+      expansion word, the token being one that the provider does not hold while the provider holds
+      Max_Shortcut_Entries pairs, the framework shall write on standard error the shortcut-error
+      diagnostic naming the shortcut, with the note that the shortcut provider is full.
     parent_req:
       - hlr_7_cli_shell.2
     verification: test
@@ -2053,7 +2054,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of the shortcut add at a full provider (sub-lot R-CAP-C); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); rewritten by the U5e sub-lot L escalation (2026-12-30, R-CAP review): one obligation per clause, every other precondition stated, verified against the full Pre and Post; split from llr_20_shell.70 by the U5e LLR r3 review (2026-12-30, lot B1, F-ATOMICITE): one obligation per clause."
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of the shortcut add at a full provider (sub-lot R-CAP-C); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); rewritten by the U5e sub-lot L escalation (2026-12-30, R-CAP review): one obligation per clause, every other precondition stated, verified against the full Pre and Post; split from llr_20_shell.70 by the U5e LLR r3 review (2026-12-30, lot B1, F-ATOMICITE): one obligation per clause; restricted by the U5e bounded LLR correction (2026-12-30, F87-ARITE): with a token alone the handler reports the usage error and returns before the capacity check, so the clause requires the expansion."
 
   88:
     text: |-
