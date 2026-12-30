@@ -23,6 +23,10 @@ Parent : agent `2ccd117a-0b0c-4bbe-9d4a-63a877b453f6` (serveur `srv_tKppX7rQUaTw
   `codex/gpt-6.2-astra` high si la revue revient incomplète.
 - (parent 2026-12-30, OOM constaté par U5f) Tout build/test LOCAL via gmake : `ACLIDA_CI_BUILD_SWITCHES="-s -m -m2 -j2"`
   + flock (le Makefile passe -j0 à gprbuild) ; builds d'exemples `alr build -- -j2` sous flock. À mettre dans chaque packet.
+- (parent 2026-12-30) Tour `pc-amd@pc-amd-wsl` de retour (bare + clone main = c95effdc, 32 threads, ~3× VPS, disque
+  13 %) : gates suivants ET clôture sur la tour (`REMOTE_ARGS="pc-amd@pc-amd-wsl <branche> <étapes>"`, même flux
+  DETACH=1 / remote-gate-wait). Le run VPS en cours (9aa90057) finit sur le VPS. U5f utilise aussi la tour (un job lourd
+  par machine, flock) : si nos gates tombent en même temps, se répartir VPS/tour et PRÉVENIR le parent.
 - Si U5f merge avant la clôture : rebase avant le gate final.
 - Remplacement vers ~800k de contexte : HANDOFF ici.
 
@@ -33,8 +37,7 @@ Parent : agent `2ccd117a-0b0c-4bbe-9d4a-63a877b453f6` (serveur `srv_tKppX7rQUaTw
   guide : `use-aclida-in-a-crate.md` (4), `design-philosophy.md` (1). Inventaire I0 délégué.
 
 ## Agents en vol
-- Revue groupée S2-fix + S3-fix : Terra 6.1, lancée 2026-12-30 (9fb8105c..1a3cbf73).
-- Runner VPS preuve : Haiku `9aa90057-3af7-4ad5-9eb7-66368899c8f3` (prove + prove-diff-docgen + prove-diff-cli, branche).
+- (S4b c57bfea6 archivé : fd8cab58, grep-gate RC 0 vérifié par moi.) Runners de clôture : à lancer.
 
 ## Décisions
 - P-1 (parent, planification, 2026-12-30) : `docs/tech-specs` et `docs/requirements` (StrictDoc historique) hors U6 →
@@ -134,5 +137,41 @@ relecteur (Terra) à l'aveugle.
 codeur), build 0, grep vide. `-gnata` : aucune raison écrite hors ancienne note → commentaire historique, backlog
 (rapport). `aclida_terminal` non déclaré dans docgen/alire.toml → backlog U7 (rapport).
 
+## Revue S2-fix+S3-fix r1 (Terra 6.1 48b333a5, archivé) : SHIPS. Derive_Env_Name (…, "") = dérivation exacte du
+framework ; Pre satisfaite pour les noms de l'appli, PAS pour un `Lookup` public au `Long_Name` arbitraire. Joined
+déjà exercé à plusieurs éléments (command_shortcuts.md:10). Format_Output ATTEIGNABLE :
+`ACLIDA_COMPLETE_SHELL=nu custom_shell __complete -- --help` → `--help` TAB `Display help for this command` LF.
+P2 : U6-R1 `dotenv_provider.ads:72` objet `(Content_Length => 1)` sans Make non initialisé ; U6-R2
+`command_shortcuts.adb:72` `Total + Count - 1` débordement intermédiaire ; U6-R3 `aclida_docgen.gpr:54` garantie
+non établie. → **O-U6-4** (consensus orchestrateur + fixes du relecteur ; position écrite avant la revue confirmée
+pour Format_Output) : R1 `(<>)` sinon défaut explicite valide ; contrôle d'entrée `Derived_Name_Fits` dans `Lookup`
+→ non trouvé (diagnostic ordinaire au point d'entrée, pas une garde défensive) ; R2 `Total + (Count - 1)` ; bbt
+Format_Output ; R3 commentaire limité. U6-01 sans bbt (options de l'appli ASCII).
+
+## fix2 (Haiku 38edae66, archivé) — 0283eaff R1 `(<>)` (Make seule voie ; `Provider : aliased … := Make
+(Sample_Env)`, taille par l'initialisation : forme préférée d'O-U6-4, pas de nouvelle question) ; e3e3e1bb `Fits :=
+Derived_Name_Fits (Case_Length (Long_Name, True), 0)` sinon `Make_Absent` ; 12f06d42 R2 ; f2e865f6 bbt nu
+`__complete -- --help` → réel `--help<TAB>Display this help message and exit` (la revue prévoyait un autre texte ; TAB
+non asserté par bbt) ; 58789d19 R3. Vérifié : 5 commits signés sans trailer, 6 fichiers +34/−10. RC annoncés :
+builds 0, e2e 3 crates 0, grep vide.
+
+## Revue fix2 r1 (Terra 6.1 21195884, archivé) : SHIPS, 0 finding. Contrôle = mêmes arguments que la Pre (préfixe
+0) ; `(<>)` impose l'initialisation ; bbt vérifie candidat + description (pas la TAB). S2/S3 et leurs correctifs :
+tous oracle-passed côté revue.
+
+## Preuve VPS (runner 9aa90057, archivé) : run `129e45695907453fb8561a5186cb59a7`, state=ok gate_rc=0, tested HEAD
+9fb8105c (inclut S3 docgen ; après : exemples + commentaire .gpr seulement). prove 0 (3016 s, froid), prove-diff-docgen
+0 (0 finding, 0 baseline), prove-diff-cli 0 (65 = baseline 65, 0 NEW, 0 FIXED). Disque VPS 47 % → 51 %.
+
+## S4 (Haiku 56c325fe, archivé) — 7f75508d grep-gate.sh. RC : grep-gate 1 (README.md:235, liste des dépendances
+externes « `anystrings`, `functional`, … ») ; check_readme_example.sh 0 ; `gmake e2e` complet (préfixe flock +
+ACLIDA_CI_BUILD_SWITCHES) 0, 36 scénarios (29 cli, 5 style, 1 reflow, 1 docgen) ; tests docgen 314/314. 1er run e2e
+coupé (job ctx_shell détaché tué), relancé, pas de conclusion du 1er.
+README:235 = même statut que les mentions du guide (P-2 : vrai tant qu'anystrings reste dépendance) → application de
+P-2 : exception de LIGNE (pas du fichier) dans le script, retrait en U7 (rapport, parent informé).
+
+P-4 (parent) : exception de LIGNE README.md:235 OK (P-2), retrait U7, au rapport. Clôture : `closing` sur la TOUR,
+`ci-local-fast` sur le VPS (docker + act installés là ; rien à installer sur la tour).
+
 ## Prochaine action
-runner VPS → revue groupée S2-fix + S3-fix (Terra neuf, + atteignabilité Format_Output) → S4 → C → runner VPS (prove + prove-diff-docgen + prove-diff-cli) → revue S2-fix → revue S3 + runner VPS (prove + prove-diff-docgen, prove-diff-cli) → S4 (vide ?) → C.
+S4b → runners : closing tour ∥ ci-local-fast VPS (main toujours c95effdc : pas de rebase) → clôture tour (rebase si U5f mergé) → revue groupée S2-fix + S3-fix (Terra neuf, + atteignabilité Format_Output) → S4 → C → runner VPS (prove + prove-diff-docgen + prove-diff-cli) → revue S2-fix → revue S3 + runner VPS (prove + prove-diff-docgen, prove-diff-cli) → S4 (vide ?) → C.

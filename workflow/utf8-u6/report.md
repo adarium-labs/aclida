@@ -25,6 +25,13 @@ goldens justifiés, écarts, gates avec RC et SHA testé, backlog U7.)
 - `help_demo` : voir O-U6-1. Les autres exemples de S1 (showcase_app, telemetry_hook, hook_points) : sortie identique
   octet pour octet (captures avant/après du codeur S1).
 
+## Gates intermédiaires
+| Run | Hôte | SHA testé | Étape | RC | Verdict |
+|---|---|---|---|---|---|
+| 129e45695907453fb8561a5186cb59a7 | paseo-agents | 9fb8105c | prove (froid, 3016 s) | 0 | common 8, style 8, cli 65 non prouvés |
+| idem | idem | idem | prove-diff-docgen | 0 | 0 finding, baseline 0 |
+| idem | idem | idem | prove-diff-cli | 0 | 65 = baseline 65, 0 NEW, 0 FIXED |
+
 ## Sous-lot S4 (README, guide)
 - Probablement vide : README, `readme_quickstart`, `tools/check_readme_example.sh` sans site ; le guide n'a que des
   mentions d'anystrings (pin, tableau des siblings), vraies tant qu'anystrings reste dépendance → U7 (P-2).
@@ -46,6 +53,8 @@ goldens justifiés, écarts, gates avec RC et SHA testé, backlog U7.)
 - AGENTS.md annonce 310 tests docgen ; le compte réel est 314 (S3).
 - Mentions anystrings du guide : `docs/guide/explanation/design-philosophy.md:71`,
   `docs/guide/how-to/use-aclida-in-a-crate.md:10,21,28,54` (P-2).
+- `README.md:235` : liste des dépendances externes (« `anystrings`, `functional`, … ») — exception de ligne du
+  grep de gate (application de P-2), à retirer avec la dépendance.
 - Commentaires `String_Types` : `libs/cli/src/aclida-cli-context.adb:28`, `libs/common/src/aclida-utf_8.ads:18` (P-2).
 - `docs/tech-specs/**` et `docs/requirements/**` (StrictDoc historique) qui citent anystrings/String_Type : hors U6,
   à traiter avec les docs projet en U7 (décision parent P-1).
