@@ -1152,3 +1152,9 @@ Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
 - (parent) décision L : A avec repli B automatique — Opus neuf borné (4 P1 + P2, R3-01) ; revue Astra bornée ; SHIPS → appliqué ; encore un P1 sur une clause → SUPPRIMER la clause (tests à none), lister au rapport (backlog traçabilité), sans retour parent. Clôture préparée en parallèle (diffs ratchet KI-052 et baseline cli 66→65 pour accord humain AVANT commit).
 - Préparation clôture (Sonnet b574f130, archivé) : diffs workflow/utf8-u5e/closing-ratchet-ki052.diff (−2 : numeric_conversions .ads/.adb FIXED) et closing-baseline-cli.diff (−1 : command.adb « loop … mention Cmd », corrigé par 7cf2563c) ; accord humain demandé au parent (diff 2 conditionné au closing = 65).
 - Opus L final cc0daaae (archivé) : f9dd4581 (llr_1_cmd .76-.79 avec conditions d'atteinte : Run non imbriqué, arguments sous la limite d'ingress ; .77 complétion désactivée avant le 1er Run ; llr_20_shell .84/.87 avec condition d'arité jeton + expansion), 515d30cd (tests : .69 liste complète, citations de llr_1_cmd.69 restreintes, R3-01 ordre marqueur < rôle). Aucune clause supprimée. validate-reqs 0, trace-check 0, test 0 07:05 (cli 3471). → revue Astra bornée finale.
+- .pot régénéré (Haiku 219fb65c, archivé) : 2d984fff, seules les références #: (90/90), aucun msgid ; script réel tools/i18n_extract/scripts/regen_pot.sh, --check 0.
+- Revue bornée Astra L final 7f453fbc (archivé) : SHIPS, 7/7 corrigés, 0 finding ; .70/.88/.89 confirmées sans
+  expansion. SOUS-LOT L SHIPS (aucune clause supprimée). Base : main = origin/main = b8fae578 = base de branche
+  (pas de rebase). → CLÔTURE : closing + ci-local-fast au VPS sur la branche ; baselines (ratchet −2, cli −1) en
+  attente d'accord humain : si accordées après le closing, commit dédié puis re-run court des étapes qui lisent les
+  baselines (prove-diff-*, check-spark-mode/ci-local-fast) sur la tête finale, documenté au rapport.
