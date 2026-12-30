@@ -181,8 +181,8 @@ package Aclida.CLI.Shortcuts is
 
    --  Register or replace a shortcut mapping.  Empty Token or empty
    --  Expansion must return Failure.  Duplicate-token policy is
-   --  concrete-provider-specific: framework-shipped providers replace
-   --  the existing entry so the later Expansion wins.  Providers that
+   --  concrete-provider-specific: framework-shipped providers hold a token
+   --  once, and Add replaces its entry by the Expansion given.  Providers that
    --  do not support mutation (e.g. read-only user-defined ones) shall
    --  return a Failure result naming the unsupported operation.
    --  A provider holding Max_Shortcut_Entries pairs accepts only a Token it
@@ -247,7 +247,7 @@ package Aclida.CLI.Shortcuts is
 
    --  Register or replace a shortcut mapping.  Empty Token or empty
    --  Expansion returns Failure.  Duplicate policy: existing entry for
-   --  the same Token is replaced (later Expansion wins).  Cross-provider
+   --  the same Token is replaced by the Expansion given.  Cross-provider
    --  collision detection is performed at Register_Shortcut_Provider
    --  time, not here.
    overriding
@@ -275,8 +275,11 @@ package Aclida.CLI.Shortcuts is
    --  cache.  Save is called after every successful Add/Remove; a Save
    --  failure rolls back the in-memory mutation.  The framework
    --  bundles no format parser -- TOML/JSON/INI/etc. are entirely the
-   --  developer's concern (ADR-0017 stance).  Load fills the cache through the public
-   --  Entries.Append, so Load keeps the cache within Max_Shortcut_Entries pairs.
+   --  developer's concern (ADR-0017 stance).  Load fills its entries through the public
+   --  Entries.Append: Load may return at most Max_Shortcut_Entries entries, duplicates
+   --  included; duplicates are then dropped, first wins.  Create keeps the first entry of
+   --  each token, so the cache holds every token once, and Lookup, Shortcut_Count, Add
+   --  and Remove act on that single entry (A-U5e-27).
    function Create
      (Path : Aclida.UTF_8.UTF_8_String; Load : Load_Callback; Save : Save_Callback) return File_Shortcut_Provider
    with Pre => Path'Length <= Natural'Last - 5;  --  the diagnostic name is "file:" & Path
@@ -301,7 +304,7 @@ package Aclida.CLI.Shortcuts is
    --  snapshot and the Save failure is propagated.  Empty Token or
    --  empty Expansion returns Failure without touching the Cache or
    --  invoking Save.  Duplicate policy mirrors Static_Shortcut_Provider:
-   --  an existing entry for the same Token is replaced.
+   --  the entry the cache holds for the same Token is replaced by Add.
    overriding
    procedure Add
      (Self      : in out File_Shortcut_Provider;
@@ -309,7 +312,7 @@ package Aclida.CLI.Shortcuts is
       Expansion : Token_Vector;
       Result    : out Result_Type);
 
-   --  Remove deletes the matching entry from the Cache and invokes Save.
+   --  Remove deletes the single entry of the Token from the Cache and invokes Save.
    --  On Save failure the Cache is rolled back.  Returns Failure if
    --  Token is not registered.
    overriding

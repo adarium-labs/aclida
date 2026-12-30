@@ -283,10 +283,29 @@ package body Aclida.CLI.Shortcuts is
          FP.Load := Load;
          FP.Save := Save;
          declare
-            Ignored : constant Result_Type := Load (Path, FP.Cache);
+            Loaded  : Entries;
+            Ignored : constant Result_Type := Load (Path, Loaded);
             pragma Unreferenced (Ignored);
          begin
-            null;
+            --  A token that Load supplied more than once keeps its first entry (A-U5e-27), so
+            --  the cache holds each token once from here on.  Load returns at most
+            --  Max_Shortcut_Entries entries, duplicates included.
+            for I in 1 .. Length (Loaded) loop
+               declare
+                  Loaded_Token : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.Shortcuts.Token (Loaded, I);
+                  Seen         : Boolean := False;
+               begin
+                  for J in 1 .. Length (FP.Cache) loop
+                     if Aclida.CLI.Shortcuts.Token (FP.Cache, J) = Loaded_Token then
+                        Seen := True;
+                        exit;
+                     end if;
+                  end loop;
+                  if not Seen then
+                     Append (FP.Cache, Loaded_Token, Expansion (Loaded, I));
+                  end if;
+               end;
+            end loop;
          end;
       end return;
    end Create;
@@ -301,9 +320,8 @@ package body Aclida.CLI.Shortcuts is
    function Lookup (Self : File_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return Lookup_Result is
       Count : constant Natural := Length (Self.Cache);
    begin
-      --  The last entry of a token wins: Add appends the new expansion, and a
-      --  duplicate that Load supplied stays before it (the documented policy).
-      for I in reverse 1 .. Count loop
+      --  The cache holds each token once (Create drops the later duplicates of Load).
+      for I in 1 .. Count loop
          if Aclida.CLI.Shortcuts.Token (Self.Cache, I) = Token then
             return Make_Found (Expansion (Self.Cache, I));
          end if;
@@ -390,12 +408,12 @@ package body Aclida.CLI.Shortcuts is
       Snapshot : constant Entries := Self.Cache;
       Found    : Boolean := False;
    begin
-      --  Load may have supplied the token more than once: every occurrence goes, so that
-      --  Shortcut_Count (Self, Token) is 0 afterwards, as Lookup finds none.
-      for I in reverse 1 .. Length (Self.Cache) loop
+      --  The cache holds each token once (Create drops the later duplicates of Load).
+      for I in 1 .. Length (Self.Cache) loop
          if Aclida.CLI.Shortcuts.Token (Self.Cache, I) = Token then
             Entry_Pair_Vectors.Delete (Self.Cache.Pairs, I);
             Found := True;
+            exit;
          end if;
       end loop;
       if Found then
