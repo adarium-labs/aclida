@@ -18,13 +18,13 @@ pinned (KI-020): only single, correct lines are checked.
 - And the output contains `=== Scenario 4: Custom Section Renderer (ASCII box for Description)`
 - And the output contains `=== Scenario 5: Group Display Priority (Output before Connection)`
 - And the output contains `=== Scenario 6: Width Variation (40 vs 120 columns)`
-- And the output contains `=== Scenario 7: String_Type Generate_Help Output`
+- And the output contains `=== Scenario 7: UTF-8 Generate_Help Output`
 
 ## Scenario: arguments are ignored
 
 - When I run `./bin/help_demo --bogus`
 - Then I get no error
-- And the output contains `=== Scenario 7: String_Type Generate_Help Output`
+- And the output contains `=== Scenario 7: UTF-8 Generate_Help Output`
 
 ## Scenario: the default rendering shows the demo application help
 
@@ -137,10 +137,10 @@ lowers Output's priority, so its category must render first.
 - And the output contains `--- Width 120 ---`
 - And the output contains `-p, --port <PORT>  TCP port to listen on  [default: 8080]  Allowed: [1 .. 65535]`
 
-## Scenario: the String_Type output reports its length
+## Scenario: the UTF-8 output reports its length
 
 - When I run `./bin/help_demo`
-- Then the output contains `(String_Type length:`
+- Then the output contains `(UTF-8 length:`
 
 ## Scenario: colour is off when the output is not a terminal
 

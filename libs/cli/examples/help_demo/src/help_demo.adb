@@ -20,7 +20,7 @@
 --    4. Custom renderer -- ASCII-box around Section_Description
 --    5. Group display priority -- option category ordering
 --    6. Width variation -- render at 40 and 120 chars
---    7. String_Type output -- Generate_Help at the resolved terminal width
+--    7. UTF-8 output -- Generate_Help at the resolved terminal width
 --
 --  Requirements Coverage:
 --    @relation(FUNC-HELP-001)

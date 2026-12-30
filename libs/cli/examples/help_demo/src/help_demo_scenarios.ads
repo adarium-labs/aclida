@@ -23,7 +23,7 @@
 --                                                               @relation(FUNC-HELP-004)
 --    * Scenario 5 -- Group display priority (option categories) @relation(FUNC-HELP-009)
 --    * Scenario 6 -- Width variation (40 vs 120)               @relation(FUNC-HELP-001)
---    * Scenario 7 -- String_Type Generate_Help at the resolved terminal width
+--    * Scenario 7 -- UTF-8 Generate_Help at the resolved terminal width
 --                                                               @relation(FUNC-HELP-001)
 --
 --  Design Notes:

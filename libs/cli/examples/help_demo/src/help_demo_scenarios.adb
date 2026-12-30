@@ -53,7 +53,7 @@ package body Help_Demo_Scenarios is
    procedure Scenario_4_Custom_Section_Renderer;
    procedure Scenario_5_Group_Display_Priority;
    procedure Scenario_6_Width_Variation;
-   procedure Scenario_7_String_Type_Output;
+   procedure Scenario_7_UTF_8_Output;
 
    Separator : constant String := "======================================================================";
 
@@ -290,19 +290,19 @@ package body Help_Demo_Scenarios is
       IO.Put_Line (Root.Generate_Help (App, Width => 120));
    end Scenario_6_Width_Variation;
 
-   procedure Scenario_7_String_Type_Output is
+   procedure Scenario_7_UTF_8_Output is
       package Enc renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
       App         : constant Root.Root_Command_Access := Build_Demo_App;
       Help_String : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (App);
    begin
-      Print_Banner ("Scenario 7: String_Type Generate_Help Output");
+      Print_Banner ("Scenario 7: UTF-8 Generate_Help Output");
       --  Length in code points, as before the UTF-8 migration.
       IO.Put_Line
-        ("(String_Type length: "
+        ("(UTF-8 length: "
          & Ada.Strings.Fixed.Trim (Natural'Image (Enc.Decode (Help_String)'Length), Ada.Strings.Left)
          & " chars)");
       IO.Put_Line (Help_String);
-   end Scenario_7_String_Type_Output;
+   end Scenario_7_UTF_8_Output;
 
    procedure Run_All_Scenarios is
    begin
@@ -312,7 +312,7 @@ package body Help_Demo_Scenarios is
       Scenario_4_Custom_Section_Renderer;
       Scenario_5_Group_Display_Priority;
       Scenario_6_Width_Variation;
-      Scenario_7_String_Type_Output;
+      Scenario_7_UTF_8_Output;
    end Run_All_Scenarios;
 
 end Help_Demo_Scenarios;
