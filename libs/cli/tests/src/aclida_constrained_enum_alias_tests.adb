@@ -8,6 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-CE-001)
 
+with Ada.Assertions;
 with AUnit.Test_Cases;
 with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
@@ -348,6 +349,23 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       Assert (Case_Enums.Alias_Count ("inf") = 1, "the alias is still held once");
    end Test_Compatible_Redeclaration_Keeps_Count;
 
+   --  Add_Alias_For of Spelling for Err, while "attention" is held for Warn: the call fails its precondition and
+   --  leaves the total count, the count of the alias and its bound value unchanged.
+   procedure Refuse_Conflict (Entity : Args.Argument_Access; Spelling : Aclida.UTF_8.UTF_8_String) is
+   begin
+      begin
+         Conflict_Enums.Add_Alias_For (Entity, Err, Spelling);
+         Assert (False, "an alias held for another value must fail the precondition: " & Spelling);
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert (Conflict_Enums.Alias_Count = 1, "the refused alias leaves the total count unchanged: " & Spelling);
+      Assert (Conflict_Enums.Alias_Count ("attention") = 1, "the refused alias is still held once: " & Spelling);
+      Assert (Conflict_Enums.Is_Alias_Compatible ("attention", Warn), "the alias is still bound to Warn: " & Spelling);
+      Assert (not Conflict_Enums.Is_Alias_Compatible ("attention", Err), "the alias is not bound to Err: " & Spelling);
+   end Refuse_Conflict;
+
    procedure Test_Conflicting_Alias_Refused_By_Precondition (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.11
       pragma Unreferenced (T);
@@ -361,9 +379,29 @@ package body Aclida_Constrained_Enum_Alias_Tests is
               or else (Conflict_Enums.Alias_Count ("attention") = 0
                        and then Conflict_Enums.Alias_Count < Conflict_Enums.Max_Aliases)),
          "the precondition is false for an alias held for another value");
-      Assert (Conflict_Enums.Alias_Count = 1, "the refused alias leaves the count unchanged");
-      Assert (Conflict_Enums.Is_Alias_Compatible ("attention", Warn), "the alias is still held for Warn");
+      Refuse_Conflict (Entity, "attention");
+      Refuse_Conflict (Entity, "ATTENTION");
    end Test_Conflicting_Alias_Refused_By_Precondition;
+
+   --  Add_Alias_For of a new Alias on a full table: the call fails its precondition and leaves the total count,
+   --  the absence of the alias and the binding of the first alias unchanged.
+   procedure Refuse_At_Capacity (Entity : Args.Argument_Access; Value : Test_Level; Alias : Aclida.UTF_8.UTF_8_String)
+   is
+   begin
+      Assert (Full_Enums.Alias_Count = Full_Enums.Max_Aliases, "the table is full before the call: " & Alias);
+      Assert (Full_Enums.Alias_Count (Alias) = 0, "the alias is new before the call: " & Alias);
+      begin
+         Full_Enums.Add_Alias_For (Entity, Value, Alias);
+         Assert (False, "a new alias on a full table must fail the precondition: " & Alias);
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert (Full_Enums.Alias_Count = Full_Enums.Max_Aliases, "the refusal leaves the total unchanged: " & Alias);
+      Assert (Full_Enums.Alias_Count (Alias) = 0, "the refused alias is still absent: " & Alias);
+      Assert (not Full_Enums.Is_Alias_Compatible (Alias, Value), "the refused alias is bound to nothing: " & Alias);
+      Assert (Full_Enums.Is_Alias_Compatible (Numbered_Alias (1), Trace), "the first alias is still bound to Trace");
+   end Refuse_At_Capacity;
 
    procedure Test_Alias_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.9, llr_11_constrained_enumerations.12
@@ -381,6 +419,8 @@ package body Aclida_Constrained_Enum_Alias_Tests is
               or else (Full_Enums.Alias_Count (Numbered_Alias (65)) = 0
                        and then Full_Enums.Alias_Count < Full_Enums.Max_Aliases)),
          "the 65th alias is outside the precondition");
+      Refuse_At_Capacity (Entity, Trace, Numbered_Alias (65));
+      Refuse_At_Capacity (Entity, Debug, "another new alias");
       Full_Enums.Add_Alias_For (Entity, Trace, Numbered_Alias (1));
       Assert (Full_Enums.Alias_Count = Full_Enums.Max_Aliases, "a redeclaration is accepted at capacity");
    end Test_Alias_Capacity;
