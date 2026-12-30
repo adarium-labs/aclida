@@ -92,26 +92,40 @@ package body Custom_Shell_Handler is
    overriding
    function Format_Output (Self : Nu_Backend; Result : Completion.Completion_Result) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
-      --  One line per item, built by recursion: a String accumulator cannot be
-      --  reassigned, since its length is fixed at its first assignment.
-      function Item_Text (Index : Positive) return Aclida.UTF_8.UTF_8_String is
+      Count : constant Natural := Completion.Item_Count (Result);
+
+      --  One line per item: the value, then a tab and the description when there is one.
+      function Line_Of (Index : Positive) return String is
+         Item : constant Completion.Completion_Item := Completion.Completion_Item_Vectors.Element (Result.Items, Index);
       begin
-         if Index > Completion.Item_Count (Result) then
-            return "";
-         end if;
-         declare
-            Item : constant Completion.Completion_Item :=
-              Completion.Completion_Item_Vectors.Element (Result.Items, Index);
-            Line : constant String :=
-              Completion.Value_Of (Item)
-              & (if Completion.Description_Of (Item)'Length > 0 then Tab & Completion.Description_Of (Item) else "")
-              & New_Line;
-         begin
-            return Line & Item_Text (Index + 1);
-         end;
-      end Item_Text;
+         return
+           Completion.Value_Of (Item)
+           & (if Completion.Description_Of (Item)'Length > 0 then Tab & Completion.Description_Of (Item) else "")
+           & New_Line;
+      end Line_Of;
+
+      --  The size is computed first: a String result cannot be reassigned, so the output is filled in
+      --  place, line after line, without a recursion per item.
+      Total : Natural := 0;
    begin
-      return Item_Text (1);
+      for Index in 1 .. Count loop
+         Total := Total + Line_Of (Index)'Length;
+      end loop;
+
+      declare
+         Text : String (1 .. Total);
+         Pos  : Natural := 0;
+      begin
+         for Index in 1 .. Count loop
+            declare
+               Line : constant String := Line_Of (Index);
+            begin
+               Text (Pos + 1 .. Pos + Line'Length) := Line;
+               Pos := Pos + Line'Length;
+            end;
+         end loop;
+         return Text;
+      end;
    end Format_Output;
 
    ---------------------------------------------------------------------------

@@ -51,24 +51,43 @@ procedure Command_Shortcuts is
    function Image (N : Natural) return String
    is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
 
-   --  The tokens of V from position I on, separated by one space. A
-   --  String accumulator is not reassigned here: each call returns its tail.
-   function Joined_From (V : Vec.Vector; I : Positive) return String is
-      Count : constant Natural := Natural (Vec.Length (V));
-   begin
-      if I > Count then
-         return "";
-      elsif I = Count then
-         return Vec.Element (V, I);
-      else
-         return Vec.Element (V, I) & " " & Joined_From (V, I + 1);
-      end if;
-   end Joined_From;
-
-   --  The tokens of V separated by one space.
+   --  The tokens of V separated by one space. The size is computed first, then the text is filled in
+   --  place: a String accumulator cannot be reassigned, and a recursion per token grows the stack.
    function Joined (V : Vec.Vector) return String is
+      Count : constant Natural := Natural (Vec.Length (V));
+      Total : Natural := 0;
    begin
-      return Joined_From (V, 1);
+      if Count = 0 then
+         return "";
+      end if;
+
+      for I in 1 .. Count loop
+         declare
+            Token : constant String := Vec.Element (V, I);
+         begin
+            Total := Total + Token'Length;
+         end;
+      end loop;
+      Total := Total + Count - 1;
+
+      declare
+         Text : String (1 .. Total);
+         Pos  : Natural := 0;
+      begin
+         for I in 1 .. Count loop
+            declare
+               Token : constant String := Vec.Element (V, I);
+            begin
+               if I > 1 then
+                  Pos := Pos + 1;
+                  Text (Pos) := ' ';
+               end if;
+               Text (Pos + 1 .. Pos + Token'Length) := Token;
+               Pos := Pos + Token'Length;
+            end;
+         end loop;
+         return Text;
+      end;
    end Joined;
 
    App : constant Root.Root_Command_Access :=
