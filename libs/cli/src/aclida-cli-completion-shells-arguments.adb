@@ -7,8 +7,6 @@
 --    @relation(FUNC-SHELL-004)
 --    @relation(FUNC-SHELL-009)
 
-with Aclida.Containers.String_Vectors;
-
 package body Aclida.CLI.Completion.Shells.Arguments is
 
    ---------------------------------------------------------------------------
