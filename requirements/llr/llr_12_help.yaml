@@ -959,3 +959,43 @@ description:
       status: implemented
       origin: synthesized
       decision: "human decision 2026-11-24, Q7 and Q3 (validate and return a Result at the public entry points of Off units): the explicit Assertion_Error and the precondition of Set_Options_Format_Config are replaced by an error result. Q3 is answered by Q7; the query Is_Valid_Options_Format_Config stays public."
+
+  34:
+    text: |-
+      When an application sets a section order of more than Max_Section_Order kinds, the
+      framework shall refuse Set_Section_Order by precondition and leave the root without a
+      section order; an order of at most Max_Section_Order kinds is stored as given and
+      returned unchanged by Get_Section_Order_Array.
+    parent_req:
+      - hlr_4_cli_help.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Set_Section_Order
+      - Aclida.CLI.Commands.Root_Command.Has_Section_Order
+      - Aclida.CLI.Commands.Root_Command.Get_Section_Order_Array
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of Set_Section_Order on Max_Section_Order (sub-lot R-CAP-B); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  35:
+    text: |-
+      When the root holds Max_Command_Category_Priorities command categories or
+      Max_Option_Category_Priorities option categories with a display priority, the framework
+      shall refuse by precondition the call that sets the priority of a category not yet set,
+      leave the count unchanged, and still replace the priority of a category already set
+      (priority 0 included); categories are compared case-sensitively by their octets.
+    parent_req:
+      - hlr_4_cli_help.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Set_Command_Category_Display_Priority
+      - Aclida.CLI.Commands.Root_Command.Set_Option_Category_Display_Priority
+      - Aclida.CLI.Commands.Root_Command.Command_Category_Priority_Count
+      - Aclida.CLI.Commands.Root_Command.Option_Category_Priority_Count
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of the category display priorities (sub-lot R-CAP-A); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."

@@ -1050,3 +1050,21 @@ description:
         non-empty unchanged (ADR-0019). libs/style reads no NO_COLOR: its colour gate is Termicap's, which reads
         NO_COLOR itself with presence semantics, outside Aclida (human-only sibling lib). Test:
         capture_tests Test_NO_COLOR_Presence_Rule, without a TTY the absent-to-colour case is verified by W4.
+
+  52:
+    text: |-
+      When the root holds Max_Environment_Variables standalone environment variable entities,
+      the framework shall refuse Add_Environment_Variable by precondition, on the root or on a
+      command, and leave Get_Env_Entity_Count unchanged; below that bound each call adds
+      exactly one entity.
+    parent_req:
+      - hlr_6_cli_env_config.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Add_Environment_Variable
+      - Aclida.CLI.Commands.Root_Command.Get_Env_Entity_Count
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of Add_Environment_Variable on Max_Environment_Variables (sub-lot R-CAP-B); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."

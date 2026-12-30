@@ -1306,3 +1306,126 @@ description:
         rule of llr_21.27 and llr_21.28.  Verified by the refusal tests of the command
         serialization suite (Test_Dump_Options_Refuses_Owner_Outside_Tree) and the constructor
         tests.
+
+  30:
+    text: |-
+      When a feed of a dump request holds the maximum of its bound (Max_Registry_Args,
+      Max_Dump_Examples, Max_Dump_Metadata, Max_Dump_Hooks, Max_Dump_Value_Providers,
+      Max_Dump_Shortcut_Providers, Max_Dump_Constraints, Max_Dump_Doc_Facts,
+      Max_Dump_Environment_Entities, Max_Authors), the framework shall refuse by precondition
+      the Add_* builder of that feed, or the Set_* builder given more than that bound, and
+      leave the count of the feed unchanged; below the bound each Add_* builder adds exactly
+      one entry.
+    parent_req:
+      - hlr_8_cli_ir_dump.13
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Serialization.Add_Dump_Arg
+      - Aclida.CLI.Command.Serialization.Add_Dump_Example
+      - Aclida.CLI.Command.Serialization.Add_Dump_Metadata
+      - Aclida.CLI.Command.Serialization.Add_Dump_Hook
+      - Aclida.CLI.Command.Serialization.Add_Dump_Value_Provider
+      - Aclida.CLI.Command.Serialization.Add_Dump_Shortcut_Provider
+      - Aclida.CLI.Command.Serialization.Add_Dump_Constraint
+      - Aclida.CLI.Command.Serialization.Add_Doc_Fact
+      - Aclida.CLI.Command.Serialization.Add_Environment_Entity
+      - Aclida.CLI.Command.Serialization.Set_Environment_Entities
+      - Aclida.CLI.Command.Serialization.Set_Authors
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U5e-21 (dump bounds 1024 / 4096 / 1024 / 1024, authors 64); U5e sub-lot L (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  31:
+    text: |-
+      When Make_Dump_Input is given options whose hook feed holds more than Max_Dump_Hooks
+      entries, the framework shall refuse it by precondition; a feed of exactly Max_Dump_Hooks
+      entries is copied whole.
+    parent_req:
+      - hlr_8_cli_ir_dump.13
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Serialization.Make_Dump_Input
+      - Aclida.CLI.Command.Serialization.Max_Dump_Hooks
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U5e-21; U5e sub-lot L (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  32:
+    text: |-
+      When the built-in feed of a dump request holds Max_Builtin_Commands commands, or
+      Max_Builtin_Roles roles, the framework shall refuse Add_Builtin_Command by precondition
+      for a further command, or for a call with a role, and leave both counts unchanged; a call
+      without a role adds one command and no role.
+    parent_req:
+      - hlr_8_cli_ir_dump.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Serialization.Add_Builtin_Command
+      - Aclida.CLI.Command.Serialization.Builtin_Command_Count
+      - Aclida.CLI.Command.Serialization.Builtin_Role_Count
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of Add_Builtin_Command on Max_Builtin_Commands and Max_Builtin_Roles (sub-lot BI); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  33:
+    text: |-
+      When every feed of a dump request, or of a root, holds the maximum of its bound, the
+      framework shall serialize the document successfully; __dump-registry of such a root exits
+      with status 0 and writes the last entry of each feed in the document, every constraint
+      of the feed included.
+    parent_req:
+      - hlr_8_cli_ir_dump.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Serialization.Serialize_To_JSON
+      - Aclida.CLI.Commands.Root_Command.Add_Builtin_Dump_Subcommand
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U5e-21; U5e sub-lot L (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  34:
+    text: |-
+      When the root holds Max_Authors authors, the framework shall refuse Add_Author by
+      precondition; Set_Authors accepts at most Max_Authors authors, replaces the list whatever
+      its count before, keeps the octets of each author, and a longer list is refused by
+      precondition and leaves the list unchanged.
+    parent_req:
+      - hlr_8_cli_ir_dump.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Add_Author
+      - Aclida.CLI.Commands.Root_Command.Set_Authors
+      - Aclida.CLI.Commands.Root_Command.Author_Count
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U5e-21 (authors 64); U5e sub-lot L (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  35:
+    text: |-
+      When the root holds Max_Metadata metadata keys, the framework shall refuse Set_Metadata
+      by precondition for a key not yet held, keys being compared case-sensitively by their
+      octets, and leave Metadata_Count unchanged; Set_Metadata of a key already held replaces
+      its value and keeps the count, and __dump-registry of a root at that bound exits with
+      status 0.
+    parent_req:
+      - hlr_8_cli_ir_dump.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Set_Metadata
+      - Aclida.CLI.Commands.Root_Command.Metadata_Count
+      - Aclida.CLI.Commands.Root_Command.Has_Metadata
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U5e-21 (metadata 1024); U5e sub-lot L (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."

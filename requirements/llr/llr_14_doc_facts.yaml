@@ -69,7 +69,7 @@ description:
       its own. Each call fails its precondition, with a message naming the call,
       when `Command_Id` is not registered or a required text (name, path, text,
       title or content) is empty. The facts are kept in registration order
-      without bound and belong to the page of their command only, with no
+      up to the budget Max_Doc_Facts (llr_14_doc_facts.5) and belong to the page of their command only, with no
       inheritance by sub-commands, and the `--help` output is unchanged. The
       declared facts reach the machine-readable description on the declaring
       command's node only, as llr_21_command_ir_json_dump.25 states.
@@ -107,3 +107,27 @@ description:
       priority: should
       status: implemented
       legacy_parent: [REQ-IRJSON-022]
+
+  5:
+    text: |-
+      When the root holds Max_Doc_Facts documentation facts, all six kinds together, the
+      framework shall refuse by precondition each adder of a fact (Add_See_Also, Add_File,
+      Add_Standard, Add_Custom_Section, and Set_Bugs or Set_History on a command that holds no
+      fact of that kind) and leave the total count unchanged; Set_Bugs and Set_History on a
+      command that already holds a fact of that kind replace its text and keep the count.
+    parent_req:
+      - hlr_4_cli_help.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Doc_Fact_Count
+      - Aclida.CLI.Commands.Root_Command.Add_See_Also
+      - Aclida.CLI.Commands.Root_Command.Add_File
+      - Aclida.CLI.Commands.Root_Command.Add_Standard
+      - Aclida.CLI.Commands.Root_Command.Add_Custom_Section
+      - Aclida.CLI.Commands.Root_Command.Set_Bugs
+      - Aclida.CLI.Commands.Root_Command.Set_History
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of the shared budget Max_Doc_Facts (sub-lot R-CAP-A); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."

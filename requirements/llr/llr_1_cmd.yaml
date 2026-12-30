@@ -1367,3 +1367,64 @@ description:
       status: implemented
       origin: synthesized
       decision: "O-U5c, revue Terra r1 S2a: the unknown command name is read back from the result as UTF-8 for the diagnostic; the accessor is total and empty outside Resolution_Unknown_Cmd."
+
+  67:
+    text: |-
+      When the registry holds Max_Commands minus Remaining_Builtin_Reserve commands, the root
+      holds Max_Subcommands minus Remaining_Builtin_Reserve direct children, or the engine
+      holds Max_Handlers minus Remaining_Builtin_Reserve handlers, the framework shall refuse
+      each Add_Subcommand overload that would add a command beyond that count, by its
+      precondition, and leave the command, subcommand and handler counts unchanged; the
+      reserve applies to the direct children of the root only, a handler is counted only for
+      an overload that attaches one, and Set_Handler replaces the handler of a command that
+      already holds one at full capacity without changing Handler_Count.
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Add_Subcommand
+      - Aclida.CLI.Commands.Root_Command.Set_Handler
+      - Aclida.CLI.Commands.Root_Command.Remaining_Builtin_Reserve
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of Add_Subcommand and Set_Handler on Max_Commands, Max_Subcommands and Max_Handlers (sub-lots BI and R-CAP-C); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  68:
+    text: |-
+      When Add_Subcommand succeeds, the framework shall add exactly one command to the registry
+      and exactly one subcommand to the parent given, that is the root for the overloads
+      without a Parent_Id, and leave the subcommand count of the root unchanged when the
+      parent is another command.
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Add_Subcommand
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of the Post of Add_Subcommand (sub-lot R-CAP-C); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  69:
+    text: |-
+      When Run installs its built-in commands, the framework shall take their places from the
+      Builtin_Command_Reserve places that the preconditions of the application leave free in the
+      registry, in the direct children of the root and in the handlers, so that Run succeeds on
+      a root filled up to those preconditions; Remaining_Builtin_Reserve counts the places of
+      the built-ins not installed yet, and a built-in that Run does not install on the root
+      (help and version on a root with no command of its own) keeps its place reserved until
+      a command of the application is added and a later Run installs it.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Builtin_Command_Reserve
+      - Aclida.CLI.Commands.Root_Command.Remaining_Builtin_Reserve
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of Builtin_Command_Reserve and Remaining_Builtin_Reserve (sub-lot BI); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."

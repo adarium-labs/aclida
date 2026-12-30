@@ -1601,3 +1601,162 @@ description:
         1d94edd9 review F2: the directive line had no LLR. Traced here; the
         unconditional leading-space trim is in the four Format_Output bodies, and
         the directive golden tests cite this LLR.
+
+  63:
+    text: |-
+      When the root holds Max_Value_Providers value providers, the framework shall refuse
+      Register_Value_Provider by precondition, in its access and in-out forms, and leave
+      Value_Provider_Count unchanged; below that bound each call adds exactly one provider.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Register_Value_Provider
+      - Aclida.CLI.Commands.Root_Command.Value_Provider_Count
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of Register_Value_Provider on Max_Value_Providers (sub-lot R-CAP-B); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  64:
+    text: |-
+      When the root holds Max_Shortcut_Providers shortcut providers, the framework shall refuse
+      Register_Shortcut_Provider by precondition, in its access and in-out forms, and leave
+      Shortcut_Provider_Count unchanged; below that bound a call adds one provider when the
+      registration succeeds and none when it fails, as for a token that collides with a
+      subcommand name.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Register_Shortcut_Provider
+      - Aclida.CLI.Commands.Root_Command.Shortcut_Provider_Count
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of Register_Shortcut_Provider on Max_Shortcut_Providers (sub-lot R-CAP-B); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  65:
+    text: |-
+      When a Token_Vector holds Max_Shortcut_Tokens tokens, the framework shall refuse
+      Append by precondition and leave the vector unchanged; below that bound each Append adds
+      exactly one token, stored with the octets given.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Shortcuts.Append
+      - Aclida.CLI.Shortcuts.Max_Shortcut_Tokens
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of Token_Vector.Append on Max_Shortcut_Tokens (sub-lot R-CAP-C); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  66:
+    text: |-
+      When a shortcut provider holds Max_Shortcut_Entries pairs, the framework shall refuse by
+      precondition the Add of a token the provider does not hold, and replace the pair of a
+      token it holds, in the static provider, the file provider and any provider that
+      conforms to the class-wide contract of Add; Shortcut_Count (P) is the number of pairs
+      held, Shortcut_Count (P, Token) is 1 when the token is held, byte for byte and case
+      included, and 0 otherwise, and Entries.Append refuses a pair beyond Max_Shortcut_Entries
+      by precondition.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Shortcuts.Add
+      - Aclida.CLI.Shortcuts.Shortcut_Count
+      - Aclida.CLI.Shortcuts.Append
+      - Aclida.CLI.Shortcuts.Max_Shortcut_Entries
+      - Aclida.CLI.Shortcuts.Static_Shortcut_Provider
+      - Aclida.CLI.Shortcuts.File_Shortcut_Provider
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U5e-22 (sub-lot C2: Entries.Append, Shortcut_Count and the class-wide Pre and Post of Add); U5e sub-lot L (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  67:
+    text: |-
+      When Register_Builtin_Shortcut_Command is called, the framework shall require by
+      precondition that Has_Shortcut_Command_Capacity holds: it is true when the root
+      already holds the shortcut tree, or when the registry, the direct children of the root
+      and the handlers each hold room for the Shortcut_Tree_Command_Count commands, the
+      Shortcut_Tree_Root_Children child and the Shortcut_Tree_Handler_Count handlers on top of
+      Remaining_Builtin_Reserve, and it is false as soon as one of the three counters misses
+      a place; the installed tree leaves the reserve of Run untouched.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Has_Shortcut_Command_Capacity
+      - Aclida.CLI.Commands.Root_Command.Register_Builtin_Shortcut_Command
+      - Aclida.CLI.Commands.Root_Command.Shortcut_Tree_Command_Count
+      - Aclida.CLI.Commands.Root_Command.Shortcut_Tree_Root_Children
+      - Aclida.CLI.Commands.Root_Command.Shortcut_Tree_Handler_Count
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of Has_Shortcut_Command_Capacity (sub-lot BI); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  68:
+    text: |-
+      When Add succeeds on a File_Shortcut_Provider whose Load supplied a token more than once,
+      the framework shall make Lookup of that token return the expansion given; when
+      Remove succeeds, no occurrence of the token remains, so that Shortcut_Count (Token)
+      is 0, whatever Load supplied.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Shortcuts.File_Shortcut_Provider
+      - Aclida.CLI.Shortcuts.Add
+      - Aclida.CLI.Shortcuts.Remove
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of the mutation policy of the file provider (sub-lot C2); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  69:
+    text: |-
+      If the Save callback of a File_Shortcut_Provider fails after Add or Remove, then the
+      framework shall restore the pairs the provider held before the call, in their order and
+      at any count up to Max_Shortcut_Entries, and propagate the failure.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Shortcuts.File_Shortcut_Provider
+      - Aclida.CLI.Shortcuts.Add
+      - Aclida.CLI.Shortcuts.Remove
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of the rollback of the file provider (sub-lot C2); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  70:
+    text: |-
+      When the built-in shortcut add is given a token that the provider does not hold and the
+      provider holds Max_Shortcut_Entries pairs, the framework shall write the shortcut-error
+      diagnostic naming the shortcut, with the note that the shortcut provider is full, on
+      standard error, write nothing on standard output, exit with status 1 and not call Add;
+      for a token the provider holds, the built-in add calls Add once, replaces the pair and
+      exits with status 0.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Register_Builtin_Shortcut_Command
+      - Aclida.CLI.Shortcuts.Max_Shortcut_Entries
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of the shortcut add at a full provider (sub-lot R-CAP-C); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."

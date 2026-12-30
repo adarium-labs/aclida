@@ -911,3 +911,58 @@ description:
       status: implemented
       origin: synthesized
       decision: "derived (U5c S5b, backlog U5b): LLR with no legacy UID for the collection cap of Validate_All (A-U5b-53-15, crate validation_truncation); states the behaviour of the body, no new behaviour; ADR-0030 collection rule"
+
+  40:
+    text: |-
+      When the root holds Max_Constraints constraint rules, the framework shall refuse
+      by precondition each Add_Constraint overload, on the root or on a command, and leave
+      Constraint_Count unchanged; below that bound each call adds exactly one rule.
+    parent_req:
+      - hlr_3_cli_validation.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Add_Constraint
+      - Aclida.CLI.Commands.Root_Command.Constraint_Count
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of Add_Constraint on Max_Constraints (sub-lot R-CAP-B); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  41:
+    text: |-
+      When an argument already holds Max_Validators validators, the framework shall refuse
+      its Add_Validator by precondition, for the integer, modular, float, fixed-point,
+      enumeration and string instantiations, and leave the validator count unchanged; below
+      that bound the count of the argument grows by one.
+    parent_req:
+      - hlr_3_cli_validation.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Types.Constrained.Modular
+      - Aclida.CLI.Types.Constrained.Floats
+      - Aclida.CLI.Types.Constrained.Fixed_Point
+      - Aclida.CLI.Types.Constrained.Enumerations
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U5e-17 (human, validators bounded by Max_Validators); U5e sub-lot L (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  42:
+    text: |-
+      When Add_Validator of one instantiation receives a handle of another instantiation,
+      the framework shall leave the validator count of that handle unchanged.
+    parent_req:
+      - hlr_3_cli_validation.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "A-U5e-17 (Post of Add_Validator); U5e sub-lot L (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."

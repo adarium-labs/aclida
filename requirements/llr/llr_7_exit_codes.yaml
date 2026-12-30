@@ -563,3 +563,20 @@ description:
       status: implemented
       origin: synthesized
       decision: "human decision 2026-11-24 (study § B.5): the drain of the translator records has no handler on a normal return and is protected on an exceptional exit (test Test_Drain_Failure_Keeps_Primary, Test_Normal_Return_Drain_Failure_Propagates); public trigger: the probe argument's Is_Sensitive, 2026-11-26. T3-11 H.Q1, H.Q3, H.Q9, H.Q10, 2026-11-17: translator failure is a numbered callback-error with exit 3, decided by number; parse and validation numbers reserved before their text; emission-order writing of the report, no buffering. Implemented by the T3-11 lot 4 run lifecycle; traced by the run tests of lot 6 (--@covers). Lot 2, 2026-11-20: binding and handler failures carry their reserved number (Recording.Set_Sequence); the seam is armed after Recording.Start_Run."
+
+  21:
+    text: |-
+      When a command already holds Max_Exit_Codes exit codes, the framework shall refuse by
+      precondition each Add_Exit_Code overload without a Status whose Code is not yet declared
+      on that command, leave its exit-code count unchanged, and still replace the description
+      of a code already declared, whose count stays Max_Exit_Codes.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Add_Exit_Code
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of Add_Exit_Code on Max_Exit_Codes (sub-lot R-CAP-B); the Status overloads of llr_7_exit_codes.16 report Rejected_Capacity instead; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
