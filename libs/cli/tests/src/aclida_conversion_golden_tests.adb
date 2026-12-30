@@ -16,7 +16,7 @@ with Ada.Streams;
 with Ada.Streams.Stream_IO;
 with Ada.Strings.Fixed;
 with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
-with Ada.Strings.Unbounded;
+with Ada.Containers.Indefinite_Holders;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
@@ -29,7 +29,6 @@ with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types; use String_Types;
 with Termicap.Capabilities;
 with Termicap.Color;
 
@@ -44,7 +43,13 @@ package body Aclida_Conversion_Golden_Tests is
    package Render renames Aclida.CLI.Diagnostics.Rendering;
    package Calls renames Aclida.CLI.I18n.Call_Sites;
    package Term renames Aclida_Test_Terminal;
-   package UB renames Ada.Strings.Unbounded;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
+   --  The text accumulator of the goldens: a cell holding the text, appended in place.
+   procedure Append_Text (Target : in out Text_Holders.Holder; Item : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Target.Replace_Element (Target.Element & Item);
+   end Append_Text;
    package Enc renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
    package Args renames Aclida.CLI.Arguments;
    package Root renames Aclida.CLI.Commands.Root_Command;
@@ -62,7 +67,7 @@ package body Aclida_Conversion_Golden_Tests is
    Capture_Variable : constant String := "ACLIDA_GOLDEN_CAPTURE";
 
    --  Inputs are code points, so the same text reaches every back end
-   --  (String_Type is built from code points, never from UTF-8 bytes).
+   --  (the text is built from code points, never from UTF-8 bytes).
    subtype WWS is Wide_Wide_String;
 
    function Cp (Code : Natural) return WWS
@@ -76,14 +81,14 @@ package body Aclida_Conversion_Golden_Tests is
    REPL  : constant WWS := Cp (16#FFFD#);   --  the replacement character
    BOM   : constant WWS := Cp (16#FEFF#);
 
-   function Str (S : WWS) return String_Type
-   is (From_Wide_Wide_String (S));
+   function Str (S : WWS) return Aclida.UTF_8.UTF_8_String
+   is (Enc.Encode (S));
 
    function Utf (S : WWS) return Aclida.UTF_8.UTF_8_String
-   is (String_Types.To_UTF_8 (Str (S)));
+   is (Str (S));
 
    function Text (S : WWS) return Diag.Translated_Text
-   is (Calls.App_Text (Aclida_Parse_Support.To_UTF (String_Types.To_UTF_8 (From_Wide_Wide_String (S)))));
+   is (Calls.App_Text (Aclida_Parse_Support.To_UTF (Str (S))));
 
    function Img (N : Natural) return String
    is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
@@ -161,23 +166,23 @@ package body Aclida_Conversion_Golden_Tests is
    --  Splitting and parsing dumps
    ---------------------------------------------------------------------------
 
-   --  The arity layer takes UTF-8 text: the String_Type input of a golden is converted here (test-only).
-   function Utf8_Of (Text : String_Type) return Aclida.UTF_8.UTF_8_String
-   is (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)));
+   --  The arity layer takes UTF-8 text: the input of a golden is made well formed here (test-only).
+   function Utf8_Of (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Aclida.UTF_8.Substitution.To_Well_Formed (Text));
 
-   procedure Put_Values (Out_Text : in out UB.Unbounded_String; Values : Ari.Value_List) is
+   procedure Put_Values (Out_Text : in out Text_Holders.Holder; Values : Ari.Value_List) is
    begin
       for I in 1 .. Ari.Value_Count (Values) loop
-         UB.Append
-           (Out_Text, "  [" & Enc.Encode (To_Wide_Wide_String (To_String_Type (Ari.Get_Value (Values, I)))) & "]" & LF);
+         Append_Text
+           (Out_Text, "  [" & Aclida.UTF_8.Substitution.To_Well_Formed (Ari.Get_Value (Values, I)) & "]" & LF);
       end loop;
    end Put_Values;
 
-   procedure Dump_Split (Out_Text : in out UB.Unbounded_String; Label : String; Input : WWS; Spec : Ari.Delimiter_Spec)
+   procedure Dump_Split (Out_Text : in out Text_Holders.Holder; Label : String; Input : WWS; Spec : Ari.Delimiter_Spec)
    is
       Parsed : constant Ari.Value_List := Ari.Split_By_Delimiter (Utf8_Of (Str (Input)), Spec);
    begin
-      UB.Append
+      Append_Text
         (Out_Text,
          "split "
          & Label
@@ -190,19 +195,19 @@ package body Aclida_Conversion_Golden_Tests is
    end Dump_Split;
 
    procedure Dump_Parse
-     (Out_Text : in out UB.Unbounded_String; Label : String; Input : WWS; Delim : Ari.Delimiter_Spec; Spec : Ari.Arity)
+     (Out_Text : in out Text_Holders.Holder; Label : String; Input : WWS; Delim : Ari.Delimiter_Spec; Spec : Ari.Arity)
    is
       Parsed : Ari.Value_List;
       Result : constant Ari.Arity_Result := Ari.Parse_And_Validate (Utf8_Of (Str (Input)), Delim, Spec, Parsed);
    begin
-      UB.Append
+      Append_Text
         (Out_Text,
          "parse "
          & Label
          & " valid="
          & Boolean'Image (Ari.Is_Valid_Of (Result))
          & " error=["
-         & Enc.Encode (To_Wide_Wide_String (To_String_Type (Ari.Error_Message_Of (Result))))
+         & Aclida.UTF_8.Substitution.To_Well_Formed (Ari.Error_Message_Of (Result))
          & "]"
          & " count="
          & Img (Ari.Value_Count (Parsed))
@@ -225,7 +230,7 @@ package body Aclida_Conversion_Golden_Tests is
    procedure Test_Split_Parse_Golden (T : in out Golden_Test) is
       --@covers llr_8_parse.49 llr_8_parse.54
       pragma Unreferenced (T);
-      Out_Text : UB.Unbounded_String;
+      Out_Text : Text_Holders.Holder := Text_Holders.To_Holder ("");
    begin
       Dump_Split (Out_Text, "comma-plain", "a,b,c", Ari.Comma_Delimiter);
       Dump_Split (Out_Text, "empty-input", "", Ari.Comma_Delimiter);
@@ -249,7 +254,7 @@ package body Aclida_Conversion_Golden_Tests is
       Dump_Parse (Out_Text, "any-semicolon", ALPHA & ";" & BETA, Ari.Semi_Delimiter, Ari.Any_Count);
       Dump_Parse (Out_Text, "any-truncated", Fields (300), Ari.Comma_Delimiter, Ari.Any_Count);
 
-      Check_Golden ("split_parse.golden", UB.To_String (Out_Text));
+      Check_Golden ("split_parse.golden", Out_Text.Element);
    end Test_Split_Parse_Golden;
 
    ---------------------------------------------------------------------------
@@ -263,11 +268,11 @@ package body Aclida_Conversion_Golden_Tests is
    begin
       for K in Words'Range loop
          if Words (K) = ' ' then
-            Result.Append (Ada.Strings.Unbounded.To_String (Str (Words (Start .. K - 1))));
+            Result.Append (Str (Words (Start .. K - 1)));
             Start := K + 1;
          end if;
       end loop;
-      Result.Append (Ada.Strings.Unbounded.To_String (Str (Words (Start .. Words'Last))));
+      Result.Append (Str (Words (Start .. Words'Last)));
       return Result;
    end Argv;
 
@@ -288,26 +293,24 @@ package body Aclida_Conversion_Golden_Tests is
    end Caps;
 
    function Plain_Text (B : Term.Terminal_Buffer) return String
-   is (Enc.Encode
-         (To_Wide_Wide_String
-            (String_Types.To_String_Type
-               (Term.Render_To_String_Type
-                  (B, Caps (Termicap.Color.None), Term.Resolve_Background_Mode (B, Caps (Termicap.Color.None)))))));
+   is (Aclida.UTF_8.Substitution.To_Well_Formed
+         (Term.Render_To_String_Type
+            (B, Caps (Termicap.Color.None), Term.Resolve_Background_Mode (B, Caps (Termicap.Color.None)))));
 
    --  A span over the code points First .. Last of the token Token.
    function Chars (Kind : Diag.Span_Kind; Token : Natural; First, Last : Natural; Label : WWS) return Diag.Span
    is ((Kind => Kind, Token => Token, First => First, Last => Last, Insertion => False, Label => Text (Label)));
 
-   procedure Put_Render (Out_Text : in out UB.Unbounded_String; Label : String; D : Diag.Diagnostic) is
+   procedure Put_Render (Out_Text : in out Text_Holders.Holder; Label : String; D : Diag.Diagnostic) is
    begin
-      UB.Append (Out_Text, "render " & Label & LF);
-      UB.Append (Out_Text, Plain_Text (Render.Render (D)));
+      Append_Text (Out_Text, "render " & Label & LF);
+      Append_Text (Out_Text, Plain_Text (Render.Render (D)));
    end Put_Render;
 
    procedure Test_Diagnostics_Golden (T : in out Golden_Test) is
       --@covers none: layout stated by review-verified llr_15_diagnostics.2 and llr_15_diagnostics.3
       pragma Unreferenced (T);
-      Out_Text : UB.Unbounded_String;
+      Out_Text : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
       --  Token 1 is "--color=" then the code points e-acute, euro, grin;
       --  token 2 is the replacement character; token 3 a plain word.
@@ -323,8 +326,7 @@ package body Aclida_Conversion_Golden_Tests is
       Diag.Add_Span (Multi, Chars (Diag.Primary, 1, 10, 11, "euro and grin"));
       Diag.Add_Span (Multi, Chars (Diag.Secondary, 1, 9, 9, "accent"));
       Diag.Add_Span (Multi, Diag.Token_Span (2, Diag.Secondary, Text ("replacement")));
-      Diag.Add_Highlight
-        (Multi, Ada.Strings.Unbounded.To_String (Str ("'" & ACUTE & EURO & "'")), Diag.Highlight_Invalid);
+      Diag.Add_Highlight (Multi, Str ("'" & ACUTE & EURO & "'"), Diag.Highlight_Invalid);
       Diag.Add_Help (Multi, Text ("the value must be ASCII"));
       Diag.Add_Note (Multi, Text ("code points: " & ACUTE & EURO & GRIN));
       Put_Render (Out_Text, "multibyte", Multi);
@@ -340,38 +342,38 @@ package body Aclida_Conversion_Golden_Tests is
       Diag.Add_Span (Many, Diag.Token_Span (1, Diag.Secondary, Text ("whole token")));
       Put_Render (Out_Text, "many-spans", Many);
 
-      Check_Golden ("diagnostics.golden", UB.To_String (Out_Text));
+      Check_Golden ("diagnostics.golden", Out_Text.Element);
    end Test_Diagnostics_Golden;
 
    ---------------------------------------------------------------------------
    --  Custom delimiters are code points (KI-046 L5, review P2-1).  The
-   --  delimiter is one Character_Type, so the cases use Latin-1 characters
-   --  (standard's Character_Type is Latin-1 only); they are not goldens: on
+   --  delimiter is one Character, so the cases use Latin-1 characters
+   --  (standard's Character is Latin-1 only); they are not goldens: on
    --  standard the old byte-level split gave other results for them.
    ---------------------------------------------------------------------------
 
    --  The fields of Input split on Delim, joined with '|', as code points.
-   procedure Check_Custom_Split (Label : String; Input : WWS; Delim : Character_Type; Expected : WWS) is
+   procedure Check_Custom_Split (Label : String; Input : WWS; Delim : Character; Expected : WWS) is
       Parsed : constant Ari.Value_List := Ari.Split_By_Delimiter (Utf8_Of (Str (Input)), Ari.Custom_Delimiter (Delim));
-      Acc    : UB.Unbounded_String;
+      Acc    : Text_Holders.Holder := Text_Holders.To_Holder ("");
    begin
       for I in 1 .. Ari.Value_Count (Parsed) loop
          if I > 1 then
-            UB.Append (Acc, '|');
+            Append_Text (Acc, "|");
          end if;
-         UB.Append (Acc, Enc.Encode (To_Wide_Wide_String (To_String_Type (Ari.Get_Value (Parsed, I)))));
+         Append_Text (Acc, Aclida.UTF_8.Substitution.To_Well_Formed (Ari.Get_Value (Parsed, I)));
       end loop;
       Assert
-        (UB.To_String (Acc) = Enc.Encode (Expected),
-         Label & ": expected fields " & Enc.Encode (Expected) & ", got " & UB.To_String (Acc));
+        (Acc.Element = Enc.Encode (Expected),
+         Label & ": expected fields " & Enc.Encode (Expected) & ", got " & Acc.Element);
    end Check_Custom_Split;
 
    procedure Test_Custom_Delimiter_Code_Points (T : in out Golden_Test) is
       --@covers none: stated by review-verified llr_8_parse.17 (delimiter sets) and llr_8_parse.49 (values)
       pragma Unreferenced (T);
-      Acute_Delim : constant Character_Type := Character_Type'Val (16#E9#);
-      Yuml_Delim  : constant Character_Type := Character_Type'Val (16#FF#);
-      Lead_Delim  : constant Character_Type := Character_Type'Val (16#C3#);
+      Acute_Delim : constant Character := Character'Val (16#E9#);
+      Yuml_Delim  : constant Character := Character'Val (16#FF#);
+      Lead_Delim  : constant Character := Character'Val (16#C3#);
    begin
       Check_Custom_Split ("e-acute between two fields", "a" & ACUTE & "bc", Acute_Delim, "a|bc");
       Check_Custom_Split ("leading e-acute", ACUTE & "a", Acute_Delim, "|a");
@@ -385,24 +387,24 @@ package body Aclida_Conversion_Golden_Tests is
       Check_Custom_Split ("y-diaeresis splits", "x" & Cp (16#FF#) & "y", Yuml_Delim, "x|y");
    end Test_Custom_Delimiter_Code_Points;
 
-   --  The Character_Type value with code point N, and the largest code point
-   --  of Character_Type, both at run time: a static out-of-range value does not
+   --  The Character value with code point N, and the largest code point
+   --  of Character, both at run time: a static out-of-range value does not
    --  compile on standard, and a static guard would warn (-gnatwe).
-   function As_Character (N : Natural) return Character_Type is
+   function As_Character (N : Natural) return Character is
    begin
-      return Character_Type'Val (N);
+      return Character'Val (N);
    end As_Character;
    pragma No_Inline (As_Character);
 
    function Largest_Code return Natural is
    begin
-      return Character_Type'Pos (Character_Type'Last);
+      return Character'Pos (Character'Last);
    end Largest_Code;
    pragma No_Inline (Largest_Code);
 
    --  Delimiters above Latin-1 (KI-046 round 3, decision 3b).  Standard has
-   --  Character_Type = Character (Latin-1 only): there U+2192 is not a
-   --  delimiter and the cases are skipped.  wide_string has Character_Type =
+   --  Character = Character (Latin-1 only): there U+2192 is not a
+   --  delimiter and the cases are skipped.  wide_string has Character =
    --  Wide_Character (the BMP): U+1F600 is not a delimiter there and is skipped.
    --  wide_wide_string, vss and uxstring hold every code point.
    procedure Test_Unicode_Delimiters (T : in out Golden_Test) is
@@ -441,11 +443,11 @@ package body Aclida_Conversion_Golden_Tests is
    begin
       for K in Words'Range loop
          if Words (K) = ' ' then
-            Aclida.CLI.Native_Vectors.Append (Result, To_UTF_8 (Str (Words (Start .. K - 1))));
+            Aclida.CLI.Native_Vectors.Append (Result, Str (Words (Start .. K - 1)));
             Start := K + 1;
          end if;
       end loop;
-      Aclida.CLI.Native_Vectors.Append (Result, To_UTF_8 (Str (Words (Start .. Words'Last))));
+      Aclida.CLI.Native_Vectors.Append (Result, Str (Words (Start .. Words'Last)));
       return Result;
    end Argv_Of;
 
@@ -475,34 +477,30 @@ package body Aclida_Conversion_Golden_Tests is
    end Root_With_Option;
 
    procedure Put_Run
-     (Out_Text : in out UB.Unbounded_String; Label : String; App : Root.Root_Command_Access; Words : WWS)
+     (Out_Text : in out Text_Holders.Holder; Label : String; App : Root.Root_Command_Access; Words : WWS)
    is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : constant Root.Exit_Code := Root.Run (App, Argv_Of (Words), Out_Sink, Err_Sink);
    begin
-      UB.Append
+      Append_Text
         (Out_Text,
          "run " & Label & " exit=" & Ada.Strings.Fixed.Trim (Root.Exit_Code'Image (Code), Ada.Strings.Left) & LF);
-      UB.Append
-        (Out_Text,
-         "stdout:" & LF & Enc.Encode (To_Wide_Wide_String (String_Types.To_String_Type (Term.Captured (Out_Sink)))));
-      UB.Append
-        (Out_Text,
-         "stderr:" & LF & Enc.Encode (To_Wide_Wide_String (String_Types.To_String_Type (Term.Captured (Err_Sink)))));
+      Append_Text (Out_Text, "stdout:" & LF & Aclida.UTF_8.Substitution.To_Well_Formed (Term.Captured (Out_Sink)));
+      Append_Text (Out_Text, "stderr:" & LF & Aclida.UTF_8.Substitution.To_Well_Formed (Term.Captured (Err_Sink)));
    end Put_Run;
 
    procedure Test_Root_Run_Golden (T : in out Golden_Test) is
       --@covers none: wording stated by review-verified llr_15_diagnostics.2 and llr_15_diagnostics.12
       pragma Unreferenced (T);
-      Out_Text : UB.Unbounded_String;
+      Out_Text : Text_Holders.Holder := Text_Holders.To_Holder ("");
       Exact    : constant Root.Root_Command_Access := Root_With_Option (GROESSE, Args.Exactly (2), False);
       Old      : constant Root.Root_Command_Access := Root_With_Option (GROESSE, Args.Single_Value_Arity, True);
    begin
       Put_Run (Out_Text, "arity-multibyte-long", Exact, "--" & GROESSE & "=x");
       Put_Run (Out_Text, "deprecated-multibyte-long", Old, "--" & GROESSE & "=x");
       Put_Run (Out_Text, "deprecated-multibyte-value", Old, "--" & GROESSE & "=" & EURO & GRIN);
-      Check_Golden ("root_run.golden", UB.To_String (Out_Text));
+      Check_Golden ("root_run.golden", Out_Text.Element);
    end Test_Root_Run_Golden;
 
    package Caller is new AUnit.Test_Caller (Golden_Test);

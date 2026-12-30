@@ -17,11 +17,13 @@ with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.Errors;
-with String_Types;          use String_Types;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 
 with Aclida_Value_Support;
 
 package body Aclida_Types_Constrained_Enumerations_Tests is
+
+   package Enc renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 
    use Aclida.CLI.Types;
 
@@ -316,7 +318,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
             By_Rep       : Boolean := False;
             Option       : constant Args.Argument_Access := Args.Create_Option (Long_Name => "x");
             Message      : constant String :=
-              Aclida_Value_Support.Rejection_Message (Option.all'Access, To_UTF_8 (From_Wide_Wide_String (Text)));
+              Aclida_Value_Support.Rejection_Message (Option.all'Access, Enc.Encode (Text));
          begin
             begin
                Attribute := E'Wide_Wide_Value (Text);
@@ -413,20 +415,21 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Literal_Simple_Folding_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      K_Sign : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#212A#);
-      Kelvin : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'(K_Sign & "ILO"));
-      Upper  : constant Scale_Args.Argument_Access := Scale_Args.Create_Option (Long_Name => "upper");
-      Folded : constant Scale_Args.Argument_Access := Scale_Args.Create_Option (Long_Name => "folded");
+      K_Sign      : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#212A#);
+      Kelvin      : constant Aclida.UTF_8.UTF_8_String := Enc.Encode (Wide_Wide_String'(K_Sign & "ILO"));
+      Sign_Octets : constant String := Enc.Encode (Wide_Wide_String'(1 => K_Sign));
+      Upper       : constant Scale_Args.Argument_Access := Scale_Args.Create_Option (Long_Name => "upper");
+      Folded      : constant Scale_Args.Argument_Access := Scale_Args.Create_Option (Long_Name => "folded");
    begin
       Aclida_Value_Support.Add_Accepted (Upper.all, "KILO");
       Assert (Scale_Args.Get_Value (Upper) = Kilo, "the ASCII spelling shall parse to Kilo");
 
-      if Length (From_Wide_Wide_String (Wide_Wide_String'(1 => K_Sign))) = 1 then
-         Aclida_Value_Support.Add_Accepted (Folded.all, To_UTF_8 (Kelvin));
+      if Sign_Octets'Length = 1 then
+         Aclida_Value_Support.Add_Accepted (Folded.all, Kelvin);
          Assert (Scale_Args.Get_Value (Folded) = Kilo, "the folded spelling shall parse to Kilo");
       else
          Assert
-           (Aclida_Value_Support.Rejection_Message (Folded.all'Access, To_UTF_8 (Kelvin)) /= "",
+           (Aclida_Value_Support.Rejection_Message (Folded.all'Access, Kelvin) /= "",
             "standard back end: the KELVIN SIGN is not folded and the spelling is rejected");
       end if;
    end Test_Literal_Simple_Folding_Non_ASCII;
@@ -706,9 +709,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Valid_Values_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Valid_Values_Description is non-empty; no help output (llr_12_help.5) is rendered
       pragma Unreferenced (T);
-      Desc : constant String_Type := To_String_Type (Format_Args.Valid_Values_Description);
+      Desc : constant Aclida.UTF_8.UTF_8_String := Format_Args.Valid_Values_Description;
    begin
-      Assert (Length (Desc) > 0, "Valid values description should not be empty");
+      Assert (Desc'Length > 0, "Valid values description should not be empty");
    end Test_Valid_Values_Description;
 
    procedure Test_Underscore_Enum (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -732,7 +735,6 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       --@covers none: representation prefix/suffix configuration is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Protocol_Opt : constant Protocol_Args.Argument_Access := Protocol_Args.Create_Option (Long_Name => "protocol");
-      Desc         : String_Type;
    begin
       Protocol_Args.Reset_Representation_Configuration;
       Protocol_Args.Configure_Representation (Prefix => "proto_", Suffix => "_enum_t");
@@ -740,8 +742,8 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Aclida_Value_Support.Add_Accepted (Protocol_Opt.all, "grpc");
       Assert (Protocol_Args.Get_Value (Protocol_Opt) = Proto_GRPC_Enum_T, "Should parse trimmed representation");
 
-      Desc := To_String_Type (Protocol_Args.Valid_Values_Description);
-      Assert (Desc = To_String_Type ("http, grpc, udp"), "Description should use trimmed representations");
+      Assert
+        (Protocol_Args.Valid_Values_Description = "http, grpc, udp", "Description should use trimmed representations");
 
       Protocol_Args.Reset_Representation_Configuration;
    end Test_Prefix_And_Suffix_Are_Removed;
@@ -758,7 +760,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Assert
         (Format_Args.Get_Value (Format_Opt) = Plain_Text, "Underscore separator should be accepted when configured");
       Assert
-        (To_String_Type (Format_Args.Valid_Values_Description) = To_String_Type ("json, xml, csv, plain_text"),
+        (Format_Args.Valid_Values_Description = "json, xml, csv, plain_text",
          "Description should preserve underscore separator when configured");
 
       Format_Args.Reset_Representation_Configuration;
@@ -814,7 +816,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
         (Aclida.CLI.Arguments.Get_Default_Value_As_String (Comp_Opt) = "gz",
          "Default string should use explicit representation");
       Assert
-        (To_String_Type (Comp_Args.Valid_Values_Description) = To_String_Type ("off, gz, bz2, lzma2"),
+        (Comp_Args.Valid_Values_Description = "off, gz, bz2, lzma2",
          "Allowed values should use explicit representations");
 
       Comp_Args.Reset_Representation_Configuration;

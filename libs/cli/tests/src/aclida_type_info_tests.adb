@@ -9,11 +9,10 @@ with Aclida.Containers.String_Vectors;
 --  Requirements Verification:
 --    @relation(FUNC-HELP-007)
 
+with Ada.Containers.Indefinite_Holders;
 with Aclida.UTF_8;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-
-with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types;
@@ -31,8 +30,6 @@ package body Aclida_Type_Info_Tests is
    package Bools renames Aclida.CLI.Types.Constrained.Booleans;
 
    use type Args.Value_Type_Kind;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    type Port is range 1 .. 65_535;
    package Port_Args is new Aclida.CLI.Types.Constrained.Integers (T => Port);
@@ -77,22 +74,24 @@ package body Aclida_Type_Info_Tests is
    function Info (A : Args.Argument_Access) return Args.Type_Info
    is (Args.Get_Type_Info (A.all));
 
-   function Img (S : String_Type) return String
-   is (To_UTF_8 (S));
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
-   function Txt (I : Aclida.CLI.Arguments.Type_Info; F : Aclida.CLI.Arguments.Type_Info_Text.Field) return String_Type
-   is (To_String_Type (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, F)));
+   function Img (S : String) return String
+   is (S);
+
+   function Txt (I : Aclida.CLI.Arguments.Type_Info; F : Aclida.CLI.Arguments.Type_Info_Text.Field) return String
+   is (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, F));
 
    function Texts (V : Aclida.Containers.String_Vectors.Vector) return String is
-      Result : String_Type := +"";
+      Result : Text_Holders.Holder := Text_Holders.To_Holder ("");
    begin
       for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (V)) loop
          if I > 1 then
-            Result := Result & String'(",");
+            Result.Replace_Element (Result.Element & ",");
          end if;
-         Result := Result & To_String_Type (Aclida.Containers.String_Vectors.Element (V, I));
+         Result.Replace_Element (Result.Element & Aclida.Containers.String_Vectors.Element (V, I));
       end loop;
-      return To_UTF_8 (Result);
+      return Result.Element;
    end Texts;
 
    type Type_Info_Test is new AUnit.Test_Cases.Test_Case with null record;
@@ -139,26 +138,16 @@ package body Aclida_Type_Info_Tests is
       begin
          Assert (I.Kind = Args.Kind_Integer, "integer kind");
          Assert
-           (Img
-              (To_String_Type
-                 (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Minimum)))
-            = "1"
+           (Img (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Minimum)) = "1"
             and then Img
-                       (To_String_Type
-                          (Aclida.CLI.Arguments.Type_Info_Text.Text
-                             (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Maximum)))
+                       (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Maximum))
                      = "65535",
             "bounds 1 .. 65535: "
-            & Img
-                (To_String_Type
-                   (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Maximum))));
+            & Img (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Maximum)));
          Assert (I.Accepts_Radix, "radix literals");
          Assert (I.Validator_Count = 2 and then I.Has_Type_Validator, "two validators and a type validator");
          Assert
-           (Length
-              (To_String_Type
-                 (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Modulus)))
-            = 0
+           (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Modulus)'Length = 0
             and then I.Float_Digits = 1,
             "no modular / float facts");
       end;
@@ -258,21 +247,19 @@ package body Aclida_Type_Info_Tests is
       Assert (I.Kind = Args.Kind_Enumeration and then I.Case_Insensitive, "enumeration, case-insensitive");
       Assert (Natural (Args.Enumeration_Value_Info_Vectors.Length (I.Values)) = 3, "three values");
       Assert
-        (Img (To_String_Type (Aclida.CLI.Arguments.Value_Of (Value (1)))) = "json"
-         and then Img (To_String_Type (Aclida.CLI.Arguments.Image_Of (Value (1)))) = "JSON",
+        (Img (Aclida.CLI.Arguments.Value_Of (Value (1))) = "json"
+         and then Img (Aclida.CLI.Arguments.Image_Of (Value (1))) = "JSON",
          "json / JSON");
-      Assert
-        (Img (To_String_Type (Aclida.CLI.Arguments.Description_Of (Value (1)))) = "JavaScript Object Notation",
-         "json description");
+      Assert (Img (Aclida.CLI.Arguments.Description_Of (Value (1))) = "JavaScript Object Notation", "json description");
       Assert
         (Texts (Aclida.CLI.Arguments.Aliases_Of (Value (2))) = "yml",
          "yaml alias: " & Texts (Aclida.CLI.Arguments.Aliases_Of (Value (2))));
       Assert (Texts (Aclida.CLI.Arguments.Aliases_Of (Value (1))) = "", "json: no alias");
       Assert
-        (Img (To_String_Type (Aclida.CLI.Arguments.Value_Of (Value (3)))) = "plain-text"
-         and then Img (To_String_Type (Aclida.CLI.Arguments.Image_Of (Value (3)))) = "PLAIN_TEXT",
-         "plain-text / PLAIN_TEXT: " & Img (To_String_Type (Aclida.CLI.Arguments.Value_Of (Value (3)))));
-      Assert (Length (To_String_Type (Aclida.CLI.Arguments.Description_Of (Value (3)))) = 0, "no description");
+        (Img (Aclida.CLI.Arguments.Value_Of (Value (3))) = "plain-text"
+         and then Img (Aclida.CLI.Arguments.Image_Of (Value (3))) = "PLAIN_TEXT",
+         "plain-text / PLAIN_TEXT: " & Img (Aclida.CLI.Arguments.Value_Of (Value (3))));
+      Assert (Aclida.CLI.Arguments.Description_Of (Value (3))'Length = 0, "no description");
       Assert
         (Natural
            (Args.Enumeration_Value_Info_Vectors.Length
@@ -312,40 +299,29 @@ package body Aclida_Type_Info_Tests is
       Assert (I.Non_Empty, "non-empty");
       Assert
         (I.Has_Charset
-         and then Img
-                    (To_String_Type
-                       (Aclida.CLI.Arguments.Type_Info_Text.Text
-                          (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Charset)))
+         and then Img (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Charset))
                   = "abc",
          "charset");
       Assert
         (I.Has_Forbidden_Charset
          and then Img
-                    (To_String_Type
-                       (Aclida.CLI.Arguments.Type_Info_Text.Text
-                          (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Forbidden_Charset)))
+                    (Aclida.CLI.Arguments.Type_Info_Text.Text
+                       (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Forbidden_Charset))
                   = "!",
          "forbidden charset");
       Assert
         (I.Has_Prefix
-         and then Img
-                    (To_String_Type
-                       (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Prefix)))
+         and then Img (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Prefix))
                   = "p-",
          "prefix");
       Assert
         (I.Has_Suffix
-         and then Img
-                    (To_String_Type
-                       (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Suffix)))
+         and then Img (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Suffix))
                   = "-s",
          "suffix");
       Assert
         (I.Has_Contains
-         and then Img
-                    (To_String_Type
-                       (Aclida.CLI.Arguments.Type_Info_Text.Text
-                          (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Contains)))
+         and then Img (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Contains))
                   = "mid",
          "contains");
       Assert

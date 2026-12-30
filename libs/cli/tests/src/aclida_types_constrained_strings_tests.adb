@@ -5,7 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with String_Types;     use String_Types;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Containers;
@@ -98,10 +97,10 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  Replace the captured handle's typed value (reset first, so a prior
    --  value never lingers).
-   procedure Set_Value (Arg : String_Args.Argument_Access; Value : String_Type) is
+   procedure Set_Value (Arg : String_Args.Argument_Access; Value : Aclida.UTF_8.UTF_8_String) is
    begin
       Aclida.CLI.Arguments.Reset (Arg.all);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Value));
+      Aclida_Value_Support.Add_Accepted (Arg.all, Value);
    end Set_Value;
 
    procedure Clear_Value (Arg : String_Args.Argument_Access) is
@@ -133,20 +132,20 @@ package body Aclida_Types_Constrained_Strings_Tests is
    --  Helper: build a small Value_Vector
    ---------------------------------------------------------------------------
 
-   function Make_Vector (A, B : String_Type) return String_Args.Value_Vector is
+   function Make_Vector (A, B : Aclida.UTF_8.UTF_8_String) return String_Args.Value_Vector is
       V : String_Args.Value_Vector;
    begin
-      String_Args.Value_Vectors.Append (V, String_Types.To_UTF_8 (A));
-      String_Args.Value_Vectors.Append (V, String_Types.To_UTF_8 (B));
+      String_Args.Value_Vectors.Append (V, A);
+      String_Args.Value_Vectors.Append (V, B);
       return V;
    end Make_Vector;
 
-   function Make_Vector_3 (A, B, C : String_Type) return String_Args.Value_Vector is
+   function Make_Vector_3 (A, B, C : Aclida.UTF_8.UTF_8_String) return String_Args.Value_Vector is
       V : String_Args.Value_Vector;
    begin
-      String_Args.Value_Vectors.Append (V, String_Types.To_UTF_8 (A));
-      String_Args.Value_Vectors.Append (V, String_Types.To_UTF_8 (B));
-      String_Args.Value_Vectors.Append (V, String_Types.To_UTF_8 (C));
+      String_Args.Value_Vectors.Append (V, A);
+      String_Args.Value_Vectors.Append (V, B);
+      String_Args.Value_Vectors.Append (V, C);
       return V;
    end Make_Vector_3;
 
@@ -520,7 +519,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
-      Defaults : constant String_Args.Value_Vector := Make_Vector (To_String_Type ("debug"), To_String_Type ("info"));
+      Defaults : constant String_Args.Value_Vector := Make_Vector ("debug", "info");
       Arg      : constant String_Args.Argument_Access :=
         String_Args.Create_Argument (Name => "levels", Defaults => Defaults);
    begin
@@ -545,8 +544,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
-      Defaults : constant String_Args.Value_Vector :=
-        Make_Vector_3 (To_String_Type ("json"), To_String_Type ("yaml"), To_String_Type ("toml"));
+      Defaults : constant String_Args.Value_Vector := Make_Vector_3 ("json", "yaml", "toml");
       Opt      : constant String_Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => "formats", Defaults => Defaults);
    begin
@@ -575,11 +573,10 @@ package body Aclida_Types_Constrained_Strings_Tests is
    end Test_Get_Value_With_Default;
 
    --  The backend text of a UTF-8 literal: decoded, not converted octet by octet.
-   function Text_Of (Octets : String) return String_Type is
-      Decoded : constant UTF_8_Decode_Result := From_UTF_8 (Octets);
+   function Text_Of (Octets : String) return Aclida.UTF_8.UTF_8_String is
    begin
-      Assert (Is_Ok (Decoded), "fixture must be well-formed UTF-8");
-      return Get_Value (Decoded);
+      Assert (Aclida.UTF_8.Is_Well_Formed (Octets), "fixture must be well-formed UTF-8");
+      return Octets;
    end Text_Of;
 
    --  A non-ASCII default is stored as Stored_String and comes back octet for octet (A-T2-2).
@@ -588,7 +585,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
       Cafe_UTF_8 : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
       Arg        : constant String_Args.Argument_Access :=
-        String_Args.Create_Argument (Name => "city", Default => String_Types.To_UTF_8 (Text_Of (Cafe_UTF_8)));
+        String_Args.Create_Argument (Name => "city", Default => Text_Of (Cafe_UTF_8));
    begin
       Assert (String_Args.Get_Value (Arg) = Cafe_UTF_8, "a non-ASCII default must round-trip exactly");
       Assert (String_Args.Get_Value (Arg)'First = 1, "Get_Value must have lower bound 1");
@@ -612,8 +609,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
       --  "caf" followed by a lone lead octet E9: a maximal ill-formed subpart of one octet.
       Bad      : constant String := "caf" & Character'Val (16#E9#);
-      Input    : constant String_Type := To_String_Type (Bad);
-      Octets   : constant String := To_UTF_8 (Input);
+      Input    : constant String := Bad;
+      Octets   : constant String := Input;
       Expected : constant String := Aclida.UTF_8.Substitution.To_Well_Formed (Octets);
       Arg      : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "city");
    begin
@@ -629,12 +626,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (String_Args.Get_Value (Arg) = Expected,
          "the stored value must be the U+FFFD substitution of the input octets");
       --  On the standard backend the input octets are the bytes of Bad, so the exact result is known.
-      if Octets = Bad then
-         Assert
-           (String_Args.Get_Value (Arg)
-            = "caf" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#),
-            "the ill-formed E9 must become one U+FFFD");
-      end if;
+      Assert
+        (String_Args.Get_Value (Arg) = "caf" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#),
+         "the ill-formed E9 must become one U+FFFD");
    end Test_Ill_Formed_Value_Is_Replaced;
 
    --  The argument-level raw value (Aclida.CLI.Arguments.Get_Raw_Value on an Argument_Access) keeps the
@@ -643,8 +637,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --@covers llr_8_parse.58
       pragma Unreferenced (T);
       Bad     : constant String := "caf" & Character'Val (16#E9#) & ".txt";
-      Input   : constant String_Type := To_String_Type (Bad);
-      Octets  : constant String := To_UTF_8 (Input);
+      Input   : constant String := Bad;
+      Octets  : constant String := Input;
       Handle  : constant Aclida.CLI.Arguments.Argument_Access := new Aclida.CLI.Arguments.Argument;
       Outcome : Aclida.CLI.Types.Validation_Result;
    begin
@@ -679,8 +673,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
       --  "caf" followed by a lone lead octet E9, then ".txt": the octets of argv (63 61 66 E9 2E 74 78 74).
       Bad      : constant String := "caf" & Character'Val (16#E9#) & ".txt";
-      Input    : constant String_Type := To_String_Type (Bad);
-      Octets   : constant String := To_UTF_8 (Input);
+      Input    : constant String := Bad;
+      Octets   : constant String := Input;
       Arg      : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "file");
       Replaced : constant String :=
         "caf" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & ".txt";
@@ -699,13 +693,11 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Assert (String_Args.Get_Raw_Value (Arg)'First = 1, "Get_Raw_Value must have lower bound 1");
       Assert (String_Args.Get_Raw_Value_At (Arg, 1) = Octets, "Get_Raw_Value_At must return the native octets");
       --  On the standard backend the input octets are the bytes of Bad, so the exact octets are known
-      --  (a wide backend decodes the E9 of To_String_Type as U+00E9, so nothing is replaced there).
-      if Octets = Bad then
-         Assert (String_Args.Get_Value (Arg) = Replaced, "the ill-formed E9 must become one U+FFFD");
-         Assert
-           (String_Args.Get_Raw_Value (Arg) = "caf" & Character'Val (16#E9#) & ".txt",
-            "the raw value must keep the lone E9 octet");
-      end if;
+      --  (a wide backend decodes the E9 of the literal as U+00E9, so nothing is replaced there).
+      Assert (String_Args.Get_Value (Arg) = Replaced, "the ill-formed E9 must become one U+FFFD");
+      Assert
+        (String_Args.Get_Raw_Value (Arg) = "caf" & Character'Val (16#E9#) & ".txt",
+         "the raw value must keep the lone E9 octet");
    end Test_Raw_Value_Keeps_Native_Octets;
 
    --  A well-formed value has no replacement, so its raw value is its text (ADR-0045 section 4).
@@ -739,7 +731,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Assert (String_Args.Get_Raw_Value_At (Arg, 1) = "alpha", "Index 1 raw value must be 'alpha'");
       Assert (String_Args.Get_Raw_Value_At (Arg, 3) = "gamma", "Index 3 raw value must be 'gamma'");
       Assert
-        (String_Args.Get_Raw_Value_At (Arg, 2) = To_UTF_8 (To_String_Type (Bad)),
+        (String_Args.Get_Raw_Value_At (Arg, 2) = Bad,
          "Index 2 raw value must be the native octets the backend received");
    end Test_Raw_Value_At_Index;
 
@@ -1243,15 +1235,14 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Assert (Validation_Fails (Arg), "Value 'short' (5 chars) must fail Length_In_Range(8, 32)");
    end Test_Length_In_Range_Rejects_Out_Of_Range;
 
-   --  "été" (U+00E9 = C3 A9): 3 code points, 5 bytes on standard. Decoded
-   --  with From_UTF_8, so every back end carries the same value (KI-046 H).
-   function Ete return String_Type is
-      Raw     : constant String :=
+   --  "été" (U+00E9 = C3 A9): 3 code points, 5 bytes on standard. Its octets are
+   --  checked as well-formed UTF-8, so every back end carries the same value (KI-046 H).
+   function Ete return Aclida.UTF_8.UTF_8_String is
+      Raw : constant String :=
         Character'Val (16#C3#) & Character'Val (16#A9#) & "t" & Character'Val (16#C3#) & Character'Val (16#A9#);
-      Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
    begin
-      Assert (String_Types.Is_Ok (Decoded), "fixture: été must decode on every back end");
-      return String_Types.Get_Value (Decoded);
+      Assert (Aclida.UTF_8.Is_Well_Formed (Raw), "fixture: été must decode on every back end");
+      return Raw;
    end Ete;
 
    --  Length bounds count code points, not storage units (KI-046 H,
@@ -1263,7 +1254,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "word");
    begin
       String_Args.Length_In_Range (Arg, Min => 3, Max => 3);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Ete));
+      Aclida_Value_Support.Add_Accepted (Arg.all, Ete);
       Assert
         (not Validation_Fails (Arg),
          "KI-046 H: 'été' (3 code points) must pass Length_In_Range(3, 3) on every back end");
@@ -1276,7 +1267,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "word");
    begin
       String_Args.Length_At_Most (Arg, 3);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Ete));
+      Aclida_Value_Support.Add_Accepted (Arg.all, Ete);
       Assert (not Validation_Fails (Arg), "KI-046 H: 'été' (3 code points) must pass Length_At_Most(3)");
    end Test_Length_Counts_Code_Points_At_Most;
 
@@ -1287,7 +1278,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "word");
    begin
       String_Args.Length_At_Least (Arg, 4);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Ete));
+      Aclida_Value_Support.Add_Accepted (Arg.all, Ete);
       Assert (Validation_Fails (Arg), "KI-046 H: 'été' (3 code points) must fail Length_At_Least(4)");
    end Test_Length_Counts_Code_Points_At_Least;
 
@@ -1298,10 +1289,10 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Max_Length (To_UTF_8 (Ete), 3)),
+        (Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Max_Length (Ete, 3)),
          "KI-046 H: 'été' (3 code points) must pass Max_Length(3) on every back end");
       Assert
-        (not Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Max_Length (To_UTF_8 (Ete), 2)),
+        (not Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Max_Length (Ete, 2)),
          "KI-046 H: 'été' (3 code points) must fail Max_Length(2)");
    end Test_Max_Length_Validator_Counts_Code_Points;
 
@@ -1310,22 +1301,21 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Min_Length (To_UTF_8 (Ete), 3)),
+        (Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Min_Length (Ete, 3)),
          "KI-046 H: 'été' (3 code points) must pass Min_Length(3) on every back end");
       Assert
-        (not Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Min_Length (To_UTF_8 (Ete), 4)),
+        (not Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Min_Length (Ete, 4)),
          "KI-046 H: 'été' (3 code points) must fail Min_Length(4)");
    end Test_Min_Length_Validator_Counts_Code_Points;
 
    --  U+1F600 (F0 9F 98 80): 1 code point, 4 bytes on standard, 2 UTF-16 units
    --  on wide_string (KI-046 H).
-   function Smile return String_Type is
-      Raw     : constant String :=
+   function Smile return Aclida.UTF_8.UTF_8_String is
+      Raw : constant String :=
         Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
-      Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
    begin
-      Assert (String_Types.Is_Ok (Decoded), "fixture: U+1F600 must decode on every back end");
-      return String_Types.Get_Value (Decoded);
+      Assert (Aclida.UTF_8.Is_Well_Formed (Raw), "fixture: U+1F600 must decode on every back end");
+      return Raw;
    end Smile;
 
    --  The relationship tests evaluate their rule with this presence callback:
@@ -1339,11 +1329,13 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  True when a When_Length_In_Range_Requires rule over Value succeeds with
    --  its requirement absent: the rule is not triggered.
-   function In_Range_Requires_Succeeds (Value : String_Type; Min : Positive; Max : Positive) return Boolean is
+   function In_Range_Requires_Succeeds
+     (Value : Aclida.UTF_8.UTF_8_String; Min : Positive; Max : Positive) return Boolean
+   is
       Extra : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "extra");
    begin
       Rel_Option := String_Args.Create_Argument (Name => "word");
-      Aclida_Value_Support.Add_Accepted (Rel_Option.all, To_UTF_8 (Value));
+      Aclida_Value_Support.Add_Accepted (Rel_Option.all, Value);
       return
         Aclida.CLI.Validation.Single_Results.Is_Success
           (Aclida.CLI.Validation.Typed_Rules.Evaluate
@@ -1351,11 +1343,11 @@ package body Aclida_Types_Constrained_Strings_Tests is
    end In_Range_Requires_Succeeds;
 
    --  The same for When_Length_Greater_Than_Requires.
-   function Greater_Than_Requires_Succeeds (Value : String_Type; Threshold : Positive) return Boolean is
+   function Greater_Than_Requires_Succeeds (Value : Aclida.UTF_8.UTF_8_String; Threshold : Positive) return Boolean is
       Extra : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "extra");
    begin
       Rel_Option := String_Args.Create_Argument (Name => "word");
-      Aclida_Value_Support.Add_Accepted (Rel_Option.all, To_UTF_8 (Value));
+      Aclida_Value_Support.Add_Accepted (Rel_Option.all, Value);
       return
         Aclida.CLI.Validation.Single_Results.Is_Success
           (Aclida.CLI.Validation.Typed_Rules.Evaluate
@@ -1369,7 +1361,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "emoji");
    begin
       String_Args.Length_In_Range (Arg, Min => 1, Max => 1);
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Smile));
+      Aclida_Value_Support.Add_Accepted (Arg.all, Smile);
       Assert
         (not Validation_Fails (Arg),
          "KI-046 H: U+1F600 (1 code point, 4 bytes, 2 UTF-16 units) must pass Length_In_Range(1, 1)");
@@ -1384,7 +1376,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (not In_Range_Requires_Succeeds (Ete, 3, 3),
          "KI-046 H: 'été' (3 code points) is in 3 .. 3, so the absent requirement must fail");
       Assert
-        (In_Range_Requires_Succeeds (To_String_Type ("ab"), 3, 3),
+        (In_Range_Requires_Succeeds ("ab", 3, 3),
          "KI-046 H: 'ab' (2 code points) is not in 3 .. 3, so the rule is not triggered");
    end Test_When_Length_In_Range_Requires_Counts_Code_Points;
 
@@ -1397,7 +1389,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (Greater_Than_Requires_Succeeds (Ete, 3),
          "KI-046 H: 'été' (3 code points) is not greater than 3, so the rule is not triggered");
       Assert
-        (not Greater_Than_Requires_Succeeds (To_String_Type ("abcd"), 3),
+        (not Greater_Than_Requires_Succeeds ("abcd", 3),
          "KI-046 H: 'abcd' (4 code points) is greater than 3, so the absent requirement must fail");
    end Test_When_Length_Greater_Than_Requires_Counts_Code_Points;
 
@@ -1413,42 +1405,41 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  A value built from UTF-8 bytes, so every back end carries the same
    --  code points (KI-046 H).
-   function Value_From_Bytes (Raw : String) return String_Type is
-      Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
+   function Value_From_Bytes (Raw : String) return Aclida.UTF_8.UTF_8_String is
    begin
-      Assert (String_Types.Is_Ok (Decoded), "fixture: the bytes must decode on every back end");
-      return String_Types.Get_Value (Decoded);
+      Assert (Aclida.UTF_8.Is_Well_Formed (Raw), "fixture: the bytes must decode on every back end");
+      return Raw;
    end Value_From_Bytes;
 
    --  U+00E9 (C3 A9), U+00E0 (C3 A0), U+00E1 (C3 A1), U+00A1 (C2 A1).  On
    --  standard these share lead and continuation bytes, so a byte-wise set
    --  test confuses them.
-   function E_Acute return String_Type
+   function E_Acute return Aclida.UTF_8.UTF_8_String
    is (Value_From_Bytes ([Character'Val (16#C3#), Character'Val (16#A9#)]));
 
-   function A_Grave return String_Type
+   function A_Grave return Aclida.UTF_8.UTF_8_String
    is (Value_From_Bytes ([Character'Val (16#C3#), Character'Val (16#A0#)]));
 
-   function A_Acute return String_Type
+   function A_Acute return Aclida.UTF_8.UTF_8_String
    is (Value_From_Bytes ([Character'Val (16#C3#), Character'Val (16#A1#)]));
 
-   function Inverted_Bang return String_Type
+   function Inverted_Bang return Aclida.UTF_8.UTF_8_String
    is (Value_From_Bytes ([Character'Val (16#C2#), Character'Val (16#A1#)]));
 
    --  Each check builds its own argument: one set, one value, one verdict.
-   function Allow_Only_Fails (Allowed, Value : String_Type) return Boolean is
+   function Allow_Only_Fails (Allowed, Value : Aclida.UTF_8.UTF_8_String) return Boolean is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "word");
    begin
-      String_Args.Allow_Only_Characters (Arg, String_Types.To_UTF_8 (Allowed));
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Value));
+      String_Args.Allow_Only_Characters (Arg, Allowed);
+      Aclida_Value_Support.Add_Accepted (Arg.all, Value);
       return Validation_Fails (Arg);
    end Allow_Only_Fails;
 
-   function Forbid_Fails (Forbidden, Value : String_Type) return Boolean is
+   function Forbid_Fails (Forbidden, Value : Aclida.UTF_8.UTF_8_String) return Boolean is
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "word");
    begin
-      String_Args.Forbid_Characters (Arg, String_Types.To_UTF_8 (Forbidden));
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (Value));
+      String_Args.Forbid_Characters (Arg, Forbidden);
+      Aclida_Value_Support.Add_Accepted (Arg.all, Value);
       return Validation_Fails (Arg);
    end Forbid_Fails;
 
@@ -1458,7 +1449,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
       --  The set holds U+00E9 and U+00A1; U+00E1 is neither, though its two
       --  standard bytes (C3, A1) come one from each member.
-      Set : constant String_Type := E_Acute & Inverted_Bang;
+      Set : constant Aclida.UTF_8.UTF_8_String := E_Acute & Inverted_Bang;
    begin
       Assert (not Allow_Only_Fails (Set, E_Acute), "KI-046 H: U+00E9 is in the allowed set");
       Assert (not Allow_Only_Fails (Set, Inverted_Bang & E_Acute), "KI-046 H: U+00A1 U+00E9 are in the allowed set");
@@ -1475,9 +1466,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --  U+00E0 shares its lead byte with the forbidden U+00E9: it must pass.
       Assert (not Forbid_Fails (E_Acute, A_Grave), "KI-046 H: U+00E0 is not forbidden when only U+00E9 is");
       Assert (Forbid_Fails (E_Acute, E_Acute), "KI-046 H: U+00E9 is forbidden");
-      Assert
-        (Forbid_Fails (E_Acute, To_String_Type ("a") & E_Acute), "KI-046 H: U+00E9 is forbidden in a longer value");
-      Assert (Forbid_Fails (Smile, To_String_Type ("a") & Smile), "KI-046 H: U+1F600 is forbidden in a longer value");
+      Assert (Forbid_Fails (E_Acute, "a" & E_Acute), "KI-046 H: U+00E9 is forbidden in a longer value");
+      Assert (Forbid_Fails (Smile, "a" & Smile), "KI-046 H: U+1F600 is forbidden in a longer value");
       Assert (not Forbid_Fails (Smile, E_Acute), "KI-046 H: U+00E9 is not forbidden when only U+1F600 is");
    end Test_Forbid_Characters_Counts_Code_Points;
 
@@ -1487,19 +1477,19 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
       Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "word");
    begin
-      String_Args.Allow_Only_Characters (Arg, String_Types.To_UTF_8 (E_Acute & Smile));
-      Aclida_Value_Support.Add_Accepted (Arg.all, To_UTF_8 (A_Grave));
+      String_Args.Allow_Only_Characters (Arg, E_Acute & Smile);
+      Aclida_Value_Support.Add_Accepted (Arg.all, A_Grave);
       declare
          Message : constant String := Validation_Error_Message (Arg);
       begin
          Assert
-           (Contains (Message, "'" & String_Types.To_UTF_8 (A_Grave) & "'"),
+           (Contains (Message, "'" & A_Grave & "'"),
             "KI-046 H: the message names the rejected U+00E0 as one character: " & Message);
          Assert
-           (Contains (Message, "'" & String_Types.To_UTF_8 (E_Acute) & "'"),
+           (Contains (Message, "'" & E_Acute & "'"),
             "KI-046 H: the message lists the allowed U+00E9 as one character: " & Message);
          Assert
-           (Contains (Message, "'" & String_Types.To_UTF_8 (Smile) & "'"),
+           (Contains (Message, "'" & Smile & "'"),
             "KI-046 H: the message lists the allowed U+1F600 as one character: " & Message);
       end;
    end Test_Character_Set_Message_Shows_Whole_Characters;
@@ -1520,8 +1510,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg     : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "format");
-      Allowed : constant String_Args.Value_Vector :=
-        Make_Vector_3 (To_String_Type ("json"), To_String_Type ("yaml"), To_String_Type ("toml"));
+      Allowed : constant String_Args.Value_Vector := Make_Vector_3 ("json", "yaml", "toml");
    begin
       String_Args.Allow_Values (Arg, Allowed);
       Aclida_Value_Support.Add_Accepted (Arg.all, "json");
@@ -1533,8 +1522,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg     : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "format");
-      Allowed : constant String_Args.Value_Vector :=
-        Make_Vector_3 (To_String_Type ("json"), To_String_Type ("yaml"), To_String_Type ("toml"));
+      Allowed : constant String_Args.Value_Vector := Make_Vector_3 ("json", "yaml", "toml");
    begin
       String_Args.Allow_Values (Arg, Allowed);
       Aclida_Value_Support.Add_Accepted (Arg.all, "xml");
@@ -1546,8 +1534,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg       : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "env");
-      Forbidden : constant String_Args.Value_Vector :=
-        Make_Vector (To_String_Type ("prod"), To_String_Type ("production"));
+      Forbidden : constant String_Args.Value_Vector := Make_Vector ("prod", "production");
    begin
       String_Args.Forbid_Values (Arg, Forbidden);
       Aclida_Value_Support.Add_Accepted (Arg.all, "staging");
@@ -1559,8 +1546,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg       : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "env");
-      Forbidden : constant String_Args.Value_Vector :=
-        Make_Vector (To_String_Type ("prod"), To_String_Type ("production"));
+      Forbidden : constant String_Args.Value_Vector := Make_Vector ("prod", "production");
    begin
       String_Args.Forbid_Values (Arg, Forbidden);
       Aclida_Value_Support.Add_Accepted (Arg.all, "prod");
@@ -1705,8 +1691,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg     : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => "format");
-      Allowed : constant String_Args.Value_Vector :=
-        Make_Vector_3 (To_String_Type ("json"), To_String_Type ("yaml"), To_String_Type ("toml"));
+      Allowed : constant String_Args.Value_Vector := Make_Vector_3 ("json", "yaml", "toml");
    begin
       String_Args.Allow_Values (Arg, Allowed);
       Aclida_Value_Support.Add_Accepted (Arg.all, "xml");
@@ -2440,9 +2425,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
         String_Args.Constraints (Opt).Equals ("json");
    begin
       Assert (Cond /= null, "Constraint_Builder.Equals must produce a condition");
-      Set_Value (Opt, To_String_Type ("json"));
+      Set_Value (Opt, "json");
       Assert (Condition_True (Cond), "Equals must be satisfied by the matching value");
-      Set_Value (Opt, To_String_Type ("yaml"));
+      Set_Value (Opt, "yaml");
       Assert (not Condition_True (Cond), "Equals must not be satisfied by a different value");
       Clear_Value (Opt);
       Assert (not Condition_True (Cond), "Equals must not be satisfied when the option is absent");
@@ -2457,9 +2442,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
         String_Args.Constraints (Opt).Not_Equals ("disabled");
    begin
       Assert (Cond /= null, "Constraint_Builder.Not_Equals must produce a condition");
-      Set_Value (Opt, To_String_Type ("enabled"));
+      Set_Value (Opt, "enabled");
       Assert (Condition_True (Cond), "Not_Equals must be satisfied by a different value");
-      Set_Value (Opt, To_String_Type ("disabled"));
+      Set_Value (Opt, "disabled");
       Assert (not Condition_True (Cond), "Not_Equals must not be satisfied by the equal value");
       Clear_Value (Opt);
       Assert (not Condition_True (Cond), "Not_Equals must not be satisfied when the option is absent");
@@ -2470,17 +2455,17 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --@covers llr_10_constrained_strings.8
       pragma Unreferenced (T);
       Opt      : constant String_Args.Argument_Access := Make_Option ("format");
-      Allowed  : constant String_Args.Value_Vector := Make_Vector (To_String_Type ("json"), To_String_Type ("yaml"));
+      Allowed  : constant String_Args.Value_Vector := Make_Vector ("json", "yaml");
       Cond_In  : constant Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref :=
         String_Args.Constraints (Opt).One_Of (Allowed);
       Cond_Out : constant Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref :=
         String_Args.Constraints (Opt).Not_One_Of (Allowed);
    begin
       Assert (Cond_In /= null and then Cond_Out /= null, "One_Of / Not_One_Of must produce conditions");
-      Set_Value (Opt, To_String_Type ("json"));
+      Set_Value (Opt, "json");
       Assert (Condition_True (Cond_In), "One_Of must accept a member");
       Assert (not Condition_True (Cond_Out), "Not_One_Of must reject a member");
-      Set_Value (Opt, To_String_Type ("xml"));
+      Set_Value (Opt, "xml");
       Assert (not Condition_True (Cond_In), "One_Of must reject a non-member");
       Assert (Condition_True (Cond_Out), "Not_One_Of must accept a non-member");
    end Test_Builder_One_Of;
@@ -2501,13 +2486,13 @@ package body Aclida_Types_Constrained_Strings_Tests is
       C_Range : constant Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref :=
         String_Args.Constraints (Opt).Length_In_Range (3, 5);
    begin
-      Set_Value (Opt, To_String_Type ("abcd"));
+      Set_Value (Opt, "abcd");
       Assert (Condition_True (C_Lt), "Length_Less_Than(5) is satisfied at length 4");
       Assert (Condition_True (C_Le), "Length_Less_Or_Equal(5) is satisfied at length 4");
       Assert (not Condition_True (C_Gt), "Length_Greater_Than(5) is not satisfied at length 4");
       Assert (not Condition_True (C_Ge), "Length_Greater_Or_Equal(5) is not satisfied at length 4");
       Assert (Condition_True (C_Range), "Length_In_Range(3, 5) is satisfied at length 4");
-      Set_Value (Opt, To_String_Type ("abcdef"));
+      Set_Value (Opt, "abcdef");
       Assert (not Condition_True (C_Lt), "Length_Less_Than(5) is not satisfied at length 6");
       Assert (not Condition_True (C_Le), "Length_Less_Or_Equal(5) is not satisfied at length 6");
       Assert (Condition_True (C_Gt), "Length_Greater_Than(5) is satisfied at length 6");
@@ -2527,15 +2512,15 @@ package body Aclida_Types_Constrained_Strings_Tests is
       C_Cont   : constant Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref :=
         String_Args.Constraints (Opt).Contains ("src");
    begin
-      Set_Value (Opt, To_String_Type ("/usr/src/"));
+      Set_Value (Opt, "/usr/src/");
       Assert (Condition_True (C_Starts), "Starts_With('/') is satisfied by '/usr/src/'");
       Assert (Condition_True (C_Ends), "Ends_With('/') is satisfied by '/usr/src/'");
       Assert (Condition_True (C_Cont), "Contains('src') is satisfied by '/usr/src/'");
-      Set_Value (Opt, To_String_Type ("/usr/bin/"));
+      Set_Value (Opt, "/usr/bin/");
       Assert (Condition_True (C_Starts), "Starts_With('/') is satisfied by '/usr/bin/'");
       Assert (Condition_True (C_Ends), "Ends_With('/') is satisfied by '/usr/bin/'");
       Assert (not Condition_True (C_Cont), "Contains('src') is not satisfied by '/usr/bin/'");
-      Set_Value (Opt, To_String_Type ("usr/src"));
+      Set_Value (Opt, "usr/src");
       Assert (not Condition_True (C_Starts), "Starts_With('/') is not satisfied by 'usr/src'");
       Assert (not Condition_True (C_Ends), "Ends_With('/') is not satisfied by 'usr/src'");
       Assert (Condition_True (C_Cont), "Contains('src') is satisfied by 'usr/src'");
@@ -2551,10 +2536,10 @@ package body Aclida_Types_Constrained_Strings_Tests is
       C_Without : constant Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref :=
         String_Args.Constraints (Opt).Without_Characters (" ");
    begin
-      Set_Value (Opt, To_String_Type ("my-service"));
+      Set_Value (Opt, "my-service");
       Assert (Condition_True (C_Only), "Only_Characters accepts a value within the set");
       Assert (Condition_True (C_Without), "Without_Characters accepts a value without forbidden characters");
-      Set_Value (Opt, To_String_Type ("My Service"));
+      Set_Value (Opt, "My Service");
       Assert (not Condition_True (C_Only), "Only_Characters rejects a value outside the set");
       Assert (not Condition_True (C_Without), "Without_Characters rejects a value with a forbidden character");
    end Test_Builder_Character_Conditions;
@@ -2566,9 +2551,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
       Opt       : constant String_Args.Argument_Access := Make_Option ("slug");
       C_Only    : constant Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref :=
-        String_Args.Constraints (Opt).Only_Characters (String_Types.To_UTF_8 (E_Acute & Inverted_Bang));
+        String_Args.Constraints (Opt).Only_Characters (E_Acute & Inverted_Bang);
       C_Without : constant Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref :=
-        String_Args.Constraints (Opt).Without_Characters (String_Types.To_UTF_8 (E_Acute));
+        String_Args.Constraints (Opt).Without_Characters (E_Acute);
    begin
       Set_Value (Opt, E_Acute & Inverted_Bang);
       Assert (Condition_True (C_Only), "Only_Characters accepts U+00E9 U+00A1 from {U+00E9, U+00A1}");
@@ -2642,12 +2627,12 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Rule    : constant String_Args.Typed_Rule :=
         String_Args.When_Value_Requires (Option_Instance => Source, Expected => "json", Required_Args => Targets);
    begin
-      Set_Value (Source, To_String_Type ("json"));
-      Set_Value (Target, To_String_Type ("out.txt"));
+      Set_Value (Source, "json");
+      Set_Value (Target, "out.txt");
       Assert (Rule_Succeeds (Rule), "When_Value_Requires satisfied when source matches and target present");
       Clear_Value (Target);
       Assert (Rule_Fails (Rule), "When_Value_Requires violated when source matches and target missing");
-      Set_Value (Source, To_String_Type ("yaml"));
+      Set_Value (Source, "yaml");
       Assert (Rule_Succeeds (Rule), "When_Value_Requires does not apply when source differs");
    end Test_When_Value_Requires;
 
@@ -2661,12 +2646,12 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Rule    : constant String_Args.Typed_Rule :=
         String_Args.When_Value_Forbids (Option_Instance => Source, Expected => "dry-run", Forbidden_Args => Targets);
    begin
-      Set_Value (Source, To_String_Type ("dry-run"));
+      Set_Value (Source, "dry-run");
       Clear_Value (Target);
       Assert (Rule_Succeeds (Rule), "When_Value_Forbids satisfied when source matches and target absent");
-      Set_Value (Target, To_String_Type ("out.txt"));
+      Set_Value (Target, "out.txt");
       Assert (Rule_Fails (Rule), "When_Value_Forbids violated when source matches and target present");
-      Set_Value (Source, To_String_Type ("apply"));
+      Set_Value (Source, "apply");
       Assert (Rule_Succeeds (Rule), "When_Value_Forbids does not apply when source differs");
    end Test_When_Value_Forbids;
 
@@ -2682,17 +2667,17 @@ package body Aclida_Types_Constrained_Strings_Tests is
       R2      : constant String_Args.Typed_Rule :=
         String_Args.When_Not_Value_Forbids (Option_Instance => Source, Expected => "none", Forbidden_Args => Targets);
    begin
-      Set_Value (Source, To_String_Type ("custom"));
+      Set_Value (Source, "custom");
       Clear_Value (Target);
       Assert (Rule_Fails (R1), "When_Not_Value_Requires violated when source differs and target missing");
       Assert (Rule_Succeeds (R2), "When_Not_Value_Forbids satisfied when source differs and target absent");
-      Set_Value (Target, To_String_Type ("out.txt"));
+      Set_Value (Target, "out.txt");
       Assert (Rule_Succeeds (R1), "When_Not_Value_Requires satisfied when source differs and target present");
       Assert (Rule_Fails (R2), "When_Not_Value_Forbids violated when source differs and target present");
-      Set_Value (Source, To_String_Type ("none"));
+      Set_Value (Source, "none");
       Clear_Value (Target);
       Assert (Rule_Succeeds (R1), "When_Not_Value_Requires does not apply when source equals expected");
-      Set_Value (Target, To_String_Type ("out.txt"));
+      Set_Value (Target, "out.txt");
       Assert (Rule_Succeeds (R2), "When_Not_Value_Forbids does not apply when source equals expected");
    end Test_When_Not_Value_Helpers;
 
@@ -2702,7 +2687,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       pragma Unreferenced (T);
       Source     : constant String_Args.Argument_Access := Make_Option ("format");
       Target     : constant String_Args.Argument_Access := Make_Option ("compress");
-      Candidates : constant String_Args.Value_Vector := Make_Vector (To_String_Type ("json"), To_String_Type ("xml"));
+      Candidates : constant String_Args.Value_Vector := Make_Vector ("json", "xml");
       Targets    : constant String_Args.Argument_Access_Array := [1 => Target];
       R1         : constant String_Args.Typed_Rule :=
         String_Args.When_One_Of_Requires
@@ -2711,15 +2696,15 @@ package body Aclida_Types_Constrained_Strings_Tests is
         String_Args.When_One_Of_Forbids
           (Option_Instance => Source, Candidates => Candidates, Forbidden_Args => Targets);
    begin
-      Set_Value (Source, To_String_Type ("json"));
-      Set_Value (Target, To_String_Type ("out.txt"));
+      Set_Value (Source, "json");
+      Set_Value (Target, "out.txt");
       Assert (Rule_Succeeds (R1), "When_One_Of_Requires satisfied when source in candidates and target present");
       Assert (Rule_Fails (R2), "When_One_Of_Forbids violated when source in candidates and target present");
       Clear_Value (Target);
       Assert (Rule_Fails (R1), "When_One_Of_Requires violated when source in candidates and target missing");
       Assert (Rule_Succeeds (R2), "When_One_Of_Forbids satisfied when source in candidates and target absent");
-      Set_Value (Source, To_String_Type ("yaml"));
-      Set_Value (Target, To_String_Type ("out.txt"));
+      Set_Value (Source, "yaml");
+      Set_Value (Target, "out.txt");
       Assert (Rule_Succeeds (R1), "When_One_Of_Requires does not apply outside the candidate set");
       Assert (Rule_Succeeds (R2), "When_One_Of_Forbids does not apply outside the candidate set");
    end Test_When_One_Of_Helpers;
@@ -2742,8 +2727,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
         String_Args.When_Length_In_Range_Forbids
           (Option_Instance => Source, Min_Length => 3, Max_Length => 5, Forbidden_Args => Targets);
    begin
-      Set_Value (Source, To_String_Type ("abcd"));
-      Set_Value (Target, To_String_Type ("out.txt"));
+      Set_Value (Source, "abcd");
+      Set_Value (Target, "out.txt");
       Assert (Rule_Succeeds (R_Lt_R), "When_Length_Less_Than_Requires satisfied (length 4 < 5, present)");
       Assert (Rule_Fails (R_Lt_F), "When_Length_Less_Than_Forbids violated (length 4 < 5, present)");
       Assert (Rule_Succeeds (R_Gt_R), "When_Length_Greater_Than_Requires does not apply (length 4 not > 5)");
@@ -2755,8 +2740,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Assert (Rule_Succeeds (R_Lt_F), "When_Length_Less_Than_Forbids satisfied (length 4 < 5, absent)");
       Assert (Rule_Fails (R_Rg_R), "When_Length_In_Range_Requires violated (length 4 in 3..5, missing)");
       Assert (Rule_Succeeds (R_Rg_F), "When_Length_In_Range_Forbids satisfied (length 4 in 3..5, absent)");
-      Set_Value (Source, To_String_Type ("abcdef"));
-      Set_Value (Target, To_String_Type ("out.txt"));
+      Set_Value (Source, "abcdef");
+      Set_Value (Target, "out.txt");
       Assert (Rule_Succeeds (R_Gt_R), "When_Length_Greater_Than_Requires satisfied (length 6 > 5, present)");
       Assert (Rule_Fails (R_Gt_F), "When_Length_Greater_Than_Forbids violated (length 6 > 5, present)");
       Clear_Value (Target);
@@ -2774,15 +2759,15 @@ package body Aclida_Types_Constrained_Strings_Tests is
       R1      : constant String_Args.Typed_Rule := String_Args.When_Starts_With_Requires (Source, "svc-", Targets);
       R2      : constant String_Args.Typed_Rule := String_Args.When_Starts_With_Forbids (Source, "svc-", Targets);
    begin
-      Set_Value (Source, To_String_Type ("svc-auth"));
-      Set_Value (Target, To_String_Type ("ns"));
+      Set_Value (Source, "svc-auth");
+      Set_Value (Target, "ns");
       Assert (Rule_Succeeds (R1), "When_Starts_With_Requires satisfied when prefix present and target present");
       Assert (Rule_Fails (R2), "When_Starts_With_Forbids violated when prefix present and target present");
       Clear_Value (Target);
       Assert (Rule_Fails (R1), "When_Starts_With_Requires violated when prefix present and target missing");
       Assert (Rule_Succeeds (R2), "When_Starts_With_Forbids satisfied when prefix present and target absent");
-      Set_Value (Source, To_String_Type ("auth-service"));
-      Set_Value (Target, To_String_Type ("ns"));
+      Set_Value (Source, "auth-service");
+      Set_Value (Target, "ns");
       Assert (Rule_Succeeds (R1), "When_Starts_With_Requires does not apply when prefix absent");
       Assert (Rule_Succeeds (R2), "When_Starts_With_Forbids does not apply when prefix absent");
    end Test_When_Starts_With_Helpers;
@@ -2797,15 +2782,15 @@ package body Aclida_Types_Constrained_Strings_Tests is
       R1      : constant String_Args.Typed_Rule := String_Args.When_Ends_With_Requires (Source, ".json", Targets);
       R2      : constant String_Args.Typed_Rule := String_Args.When_Ends_With_Forbids (Source, ".json", Targets);
    begin
-      Set_Value (Source, To_String_Type ("config.json"));
-      Set_Value (Target, To_String_Type ("out.txt"));
+      Set_Value (Source, "config.json");
+      Set_Value (Target, "out.txt");
       Assert (Rule_Succeeds (R1), "When_Ends_With_Requires satisfied when suffix present and target present");
       Assert (Rule_Fails (R2), "When_Ends_With_Forbids violated when suffix present and target present");
       Clear_Value (Target);
       Assert (Rule_Fails (R1), "When_Ends_With_Requires violated when suffix present and target missing");
       Assert (Rule_Succeeds (R2), "When_Ends_With_Forbids satisfied when suffix present and target absent");
-      Set_Value (Source, To_String_Type ("config.yaml"));
-      Set_Value (Target, To_String_Type ("out.txt"));
+      Set_Value (Source, "config.yaml");
+      Set_Value (Target, "out.txt");
       Assert (Rule_Succeeds (R1), "When_Ends_With_Requires does not apply when suffix absent");
       Assert (Rule_Succeeds (R2), "When_Ends_With_Forbids does not apply when suffix absent");
    end Test_When_Ends_With_Helpers;
@@ -2820,15 +2805,15 @@ package body Aclida_Types_Constrained_Strings_Tests is
       R1      : constant String_Args.Typed_Rule := String_Args.When_Contains_Requires (Source, "://", Targets);
       R2      : constant String_Args.Typed_Rule := String_Args.When_Contains_Forbids (Source, "://", Targets);
    begin
-      Set_Value (Source, To_String_Type ("https://example.com"));
-      Set_Value (Target, To_String_Type ("tls"));
+      Set_Value (Source, "https://example.com");
+      Set_Value (Target, "tls");
       Assert (Rule_Succeeds (R1), "When_Contains_Requires satisfied when substring present and target present");
       Assert (Rule_Fails (R2), "When_Contains_Forbids violated when substring present and target present");
       Clear_Value (Target);
       Assert (Rule_Fails (R1), "When_Contains_Requires violated when substring present and target missing");
       Assert (Rule_Succeeds (R2), "When_Contains_Forbids satisfied when substring present and target absent");
-      Set_Value (Source, To_String_Type ("example.com"));
-      Set_Value (Target, To_String_Type ("tls"));
+      Set_Value (Source, "example.com");
+      Set_Value (Target, "tls");
       Assert (Rule_Succeeds (R1), "When_Contains_Requires does not apply when substring absent");
       Assert (Rule_Succeeds (R2), "When_Contains_Forbids does not apply when substring absent");
    end Test_When_Contains_Helpers;
@@ -2953,8 +2938,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --@covers llr_10_constrained_strings.11
       pragma Unreferenced (T);
       Arg     : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => "format");
-      Allowed : constant String_Args.Value_Vector :=
-        Make_Vector_3 (To_String_Type ("json"), To_String_Type ("yaml"), To_String_Type ("toml"));
+      Allowed : constant String_Args.Value_Vector := Make_Vector_3 ("json", "yaml", "toml");
    begin
       String_Args.Allow_Values (Arg, Allowed);
       declare
@@ -3061,14 +3045,14 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Rule    : constant String_Args.Typed_Rule :=
         String_Args.When_Value_Requires (Option_Instance => Mode, Expected => "json", Required_Args => Targets);
    begin
-      Set_Value (Mode, To_String_Type ("json"));
+      Set_Value (Mode, "json");
       Assert (String_Args.Has_Typed_Value (Mode), "A set environment variable carries a typed value");
       Assert
         (String_Args.Get_Typed_Value (Mode) = "json",
          "The typed value of a set environment variable is its ingress value");
       Clear_Value (Target);
       Assert (Rule_Fails (Rule), "When_Value_Requires applies to a set environment variable and its target is missing");
-      Set_Value (Target, To_String_Type ("out.txt"));
+      Set_Value (Target, "out.txt");
       Assert (Rule_Succeeds (Rule), "When_Value_Requires is satisfied once the target is present");
    end Test_Typed_Constraint_Reads_Set_Environment_Variable;
 

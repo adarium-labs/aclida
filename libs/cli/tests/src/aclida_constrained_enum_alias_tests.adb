@@ -13,7 +13,7 @@ with AUnit.Test_Cases;
 with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Booleans;
@@ -28,6 +28,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    package Args renames Aclida.CLI.Arguments;
    package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
    package Bool_Enums renames Aclida.CLI.Types.Constrained.Booleans.Bool_Enums;
+   package Enc renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 
    ---------------------------------------------------------------------------
    --  Generic instantiations — two separate instantiations of same enum type
@@ -247,9 +248,8 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       C_Acute : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#C9#);
       Entity  : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_NON_ASCII_CASE");
    begin
-      Enum_A.Add_Alias_For (Entity, Err, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute))));
-      Aclida_Value_Support.Add_Accepted
-        (Entity.all, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'(C_Acute & "T" & C_Acute))));
+      Enum_A.Add_Alias_For (Entity, Err, Enc.Encode (Wide_Wide_String'(E_Acute & "t" & E_Acute)));
+      Aclida_Value_Support.Add_Accepted (Entity.all, Enc.Encode (Wide_Wide_String'(C_Acute & "T" & C_Acute)));
       Assert (Enum_A.Has_Value (Entity), "the capitals of a non-ASCII alias shall resolve to it");
       Assert (Enum_A.Get_Value (Entity) = Err, "the non-ASCII alias shall resolve to its value");
    end Test_Alias_Lookup_Non_ASCII_Case_Insensitive;
@@ -264,14 +264,12 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       Doubled : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_SHARP_S_DOUBLED");
       Mixed   : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => "ALIAS_SHARP_S_MIXED");
    begin
-      Enum_A.Add_Alias_For (Kept, Err, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e"))));
-      Enum_A.Add_Alias_For (Doubled, Err, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e"))));
-      Enum_A.Add_Alias_For (Mixed, Err, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e"))));
-      Aclida_Value_Support.Add_Accepted
-        (Kept.all, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'("STRA" & Sharp_S & "E"))));
+      Enum_A.Add_Alias_For (Kept, Err, Enc.Encode (Wide_Wide_String'("stra" & Sharp_S & "e")));
+      Enum_A.Add_Alias_For (Doubled, Err, Enc.Encode (Wide_Wide_String'("stra" & Sharp_S & "e")));
+      Enum_A.Add_Alias_For (Mixed, Err, Enc.Encode (Wide_Wide_String'("stra" & Sharp_S & "e")));
+      Aclida_Value_Support.Add_Accepted (Kept.all, Enc.Encode (Wide_Wide_String'("STRA" & Sharp_S & "E")));
       Assert (Enum_A.Get_Value (Kept) = Err, "the capitals with the sharp s kept shall resolve to the alias");
-      Aclida_Value_Support.Add_Accepted
-        (Mixed.all, To_UTF_8 (From_Wide_Wide_String (Wide_Wide_String'("S" & "tra" & Sharp_S & "e"))));
+      Aclida_Value_Support.Add_Accepted (Mixed.all, Enc.Encode (Wide_Wide_String'("S" & "tra" & Sharp_S & "e")));
       Assert
         (Enum_A.Get_Value (Mixed) = Err, "the mixed-case spelling with the sharp s kept shall resolve to the alias");
       Assert
