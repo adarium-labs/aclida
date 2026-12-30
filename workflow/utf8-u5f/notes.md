@@ -99,6 +99,15 @@ liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbound
 - O-U5f-2 (application du précédent U5e report § 8 : `Code_Point_Length` privé → `Wide_Wide_Strings.Decode'Length`,
   stdlib, déjà employé, ex. help_demo_scenarios.adb:302) : la longueur en points de code d'un test se mesure par
   `Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (X)'Length`, jamais `'Length` octets. Vérifié par la revue.
+  (parent) Écart à la règle 1 accepté (une expression de test, précédent écrit) : à lister au rapport comme ÉCART.
+  Vérifié : pas de compteur public dans libs/common (seul `Code_Point_Length`, aclida-utf_8-vendored_sparklib-
+  unicode-utf_8.ads:264, sous `private package Aclida.UTF_8.Vendored_SPARKlib`) → Decode'Length.
+- 81d7a535 (Sonnet, archivé ; escalade U5f-1) : fa7ec9df (script : find -print0, exclusions obj/obj-negative/bin/
+  bin-negative/lib/alire/.alire/config listées sur stderr, arg absent RC 2, self-test 20 cas, shellcheck 0,
+  CHECK_NO_ANYSTRINGS_ROOT pour l'auto-test), e725aebc (O-U5f-2). Vérifié : self-test 0, arbre 667 (−4 :
+  libs/cli/examples/help_demo/tests/help_demo.md attrapé à tort par l'ancien filtre), status propre. gmake test :
+  4 355 / 0 au journal, RC non capturé (détaché) → gate de clôture.
+- Terra r3 lancée : 503d3efc..e725aebc + 03c53d52 (U5f-2).
 
 ## Prochaine action
 Avis Astra Q-U5f-1 + revue Terra U5f-1 → fix éventuel (Haiku neuf) → U5f-2.
