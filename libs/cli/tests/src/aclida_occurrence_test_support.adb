@@ -11,40 +11,36 @@ with Ada.Environment_Variables;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Command.Options;
 
-with Ada.Containers.Indefinite_Vectors;
+with Ada.Containers.Indefinite_Holders;
 
 package body Aclida_Occurrence_Test_Support is
 
-   package Text_Holders is new Ada.Containers.Indefinite_Vectors (Positive, Aclida.UTF_8.UTF_8_String);
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
-   procedure Store (Holder : in out Text_Holders.Vector; Item : Aclida.UTF_8.UTF_8_String) is
+   procedure Store (Holder : in out Text_Holders.Holder; Item : Aclida.UTF_8.UTF_8_String) is
    begin
-      Holder.Clear;
-      Holder.Append (Item);
+      Holder.Replace_Element (Item);
    end Store;
 
-   function Load (Holder : Text_Holders.Vector) return Aclida.UTF_8.UTF_8_String is
+   function Load (Holder : Text_Holders.Holder) return Aclida.UTF_8.UTF_8_String is
    begin
-      if Holder.Is_Empty then
-         return "";
-      end if;
-      return Holder.First_Element;
+      return Holder.Element;
    end Load;
 
-   Handler_Unknown_Name_Holder  : Text_Holders.Vector;
-   Handler_Unknown_Value_Holder : Text_Holders.Vector;
-   View_X_Value_Holder          : Text_Holders.Vector;
-   Local_X_Value_Holder         : Text_Holders.Vector;
-   Root_Level_X_Value_Holder    : Text_Holders.Vector;
-   Repeat_Param_Holder          : Text_Holders.Vector;
-   Repeat_Ctxt_Holder           : Text_Holders.Vector;
-   Unexpected_Param_Holder      : Text_Holders.Vector;
-   Unknown_Option_Param_Holder  : Text_Holders.Vector;
-   Unknown_Option_Ctxt_Holder   : Text_Holders.Vector;
-   Required_Ctxt_Holder         : Text_Holders.Vector;
-   Arity_Msgid_Holder           : Text_Holders.Vector;
-   Arity_Param_1_Holder         : Text_Holders.Vector;
-   Arity_Param_2_Holder         : Text_Holders.Vector;
+   Handler_Unknown_Name_Holder  : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Handler_Unknown_Value_Holder : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   View_X_Value_Holder          : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Local_X_Value_Holder         : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Root_Level_X_Value_Holder    : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Repeat_Param_Holder          : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Repeat_Ctxt_Holder           : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Unexpected_Param_Holder      : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Unknown_Option_Param_Holder  : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Unknown_Option_Ctxt_Holder   : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Required_Ctxt_Holder         : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Arity_Msgid_Holder           : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Arity_Param_1_Holder         : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Arity_Param_2_Holder         : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
    function Handler_Unknown_Name return Aclida.UTF_8.UTF_8_String
    is (Load (Handler_Unknown_Name_Holder));

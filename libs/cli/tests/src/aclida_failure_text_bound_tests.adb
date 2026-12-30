@@ -8,7 +8,6 @@
 
 with AUnit.Assertions; use AUnit.Assertions;
 
-with Ada.Containers.Indefinite_Vectors;
 with Ada.Strings.Fixed;
 
 with Aclida.CLI.Command;
@@ -16,17 +15,6 @@ with Aclida.CLI.Context;
 with Aclida.UTF_8;
 
 package body Aclida_Failure_Text_Bound_Tests is
-
-   package Text_Holders is new Ada.Containers.Indefinite_Vectors (Positive, Aclida.UTF_8.UTF_8_String);
-
-   procedure Save (Holder : in out Text_Holders.Vector; Item : Aclida.UTF_8.UTF_8_String) is
-   begin
-      Holder.Clear;
-      Holder.Append (Item);
-   end Save;
-
-   function Saved (Holder : Text_Holders.Vector) return Aclida.UTF_8.UTF_8_String
-   is (Holder.First_Element);
 
    function Length (Text : Aclida.UTF_8.UTF_8_String) return Natural
    is (Text'Length);
@@ -113,7 +101,6 @@ package body Aclida_Failure_Text_Bound_Tests is
       --@covers llr_1_cmd.51
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Make_Context;
-      Before  : Text_Holders.Vector;
    begin
       Ctx.Set_Error (Context, "first");
 
@@ -124,18 +111,16 @@ package body Aclida_Failure_Text_Bound_Tests is
       Ctx.Append_Failure_Text (Context, Filler_UTF_8 (1_000, 'y'));
 
       declare
-         Message : constant Aclida.UTF_8.UTF_8_String := Ctx.Get_Error_Message (Context);
+         Before : constant Aclida.UTF_8.UTF_8_String := Ctx.Get_Error_Message (Context);
       begin
          Assert
-           (Length (Message) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH,
+           (Length (Before) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH,
             "the later texts fill the message to the bound, after ""first; """);
          Assert
-           (Ends_With (Message, "y" & Ctx.TRUNCATION_MARKER), "the last later text is cut and ends with the marker");
-         Save (Before, Message);
+           (Ends_With (Before, "y" & Ctx.TRUNCATION_MARKER), "the last later text is cut and ends with the marker");
+         Ctx.Append_Failure_Text (Context, "ignored");
+         Assert (Ctx.Get_Error_Message (Context) = Before, "once the message is full, a later text is ignored");
       end;
-
-      Ctx.Append_Failure_Text (Context, "ignored");
-      Assert (Ctx.Get_Error_Message (Context) = Saved (Before), "once the message is full, a later text is ignored");
    end Test_Later_Texts_Fill_The_Message_Then_Are_Ignored;
 
    procedure Test_Joined_Message_Is_At_Most_Twice_The_Bound_Plus_Two (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -311,24 +296,21 @@ package body Aclida_Failure_Text_Bound_Tests is
       --@covers llr_1_cmd.51
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Make_Context;
-      Before  : Text_Holders.Vector;
    begin
       Fill_Later_To_65008 (Context);
       --  One character over the room: the joined message is 65 537 characters.
       Ctx.Append_Failure_Text (Context, Filler_UTF_8 (527, 'y'));
 
       declare
-         Message : constant Aclida.UTF_8.UTF_8_String := Ctx.Get_Error_Message (Context);
+         Before : constant Aclida.UTF_8.UTF_8_String := Ctx.Get_Error_Message (Context);
       begin
-         Assert (Length (Message) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH, "the cut message is exactly the bound");
+         Assert (Length (Before) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH, "the cut message is exactly the bound");
          Assert
-           (Ends_With (Message, "y" & Ctx.TRUNCATION_MARKER), "the longest prefix that fits is followed by the marker");
+           (Ends_With (Before, "y" & Ctx.TRUNCATION_MARKER), "the longest prefix that fits is followed by the marker");
          Assert (Ctx.Is_Later_Truncated (Context.State.Failure), "a cut message is full");
-         Save (Before, Message);
+         Ctx.Append_Failure_Text (Context, "ignored");
+         Assert (Ctx.Get_Error_Message (Context) = Before, "after the marker, a later text is ignored");
       end;
-
-      Ctx.Append_Failure_Text (Context, "ignored");
-      Assert (Ctx.Get_Error_Message (Context) = Saved (Before), "after the marker, a later text is ignored");
    end Test_Later_Text_One_Over_Room_Cut_With_Marker;
 
    procedure Test_Room_Below_Marker_Length_Overwritten_By_Marker (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -384,72 +366,71 @@ package body Aclida_Failure_Text_Bound_Tests is
       --@covers llr_1_cmd.51
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Make_Context;
-      Before  : Text_Holders.Vector;
    begin
       Ctx.Set_Error (Context, "first");
       --  A first later text longer than the bound: stored cut, with the marker, and the message is full.
       Ctx.Append_Failure_Text (Context, Filler_UTF_8 (Ctx.MAX_FAILURE_TEXT_LENGTH + 100, 'y'));
 
       declare
-         Message : constant Aclida.UTF_8.UTF_8_String := Ctx.Get_Error_Message (Context);
+         Before : constant Aclida.UTF_8.UTF_8_String := Ctx.Get_Error_Message (Context);
       begin
          Assert
-           (Length (Message) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH,
+           (Length (Before) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH,
             "the oversized later text is stored cut to the bound");
-         Assert (Ends_With (Message, Marker_Text), "the cut later text ends with the marker");
+         Assert (Ends_With (Before, Marker_Text), "the cut later text ends with the marker");
          Assert (Ctx.Is_Later_Truncated (Context.State.Failure), "a cut later text makes the message full");
-         Save (Before, Message);
+         Ctx.Append_Failure_Text (Context, "zz");
+         Assert
+           (Ctx.Get_Error_Message (Context) = Before,
+            "after a cut later text, a distinct text is ignored and the marker stays intact");
       end;
-
-      Ctx.Append_Failure_Text (Context, "zz");
-      Assert
-        (Ctx.Get_Error_Message (Context) = Saved (Before),
-         "after a cut later text, a distinct text is ignored and the marker stays intact");
    end Test_Oversized_Later_Text_Is_Full_Append;
 
    procedure Test_Oversized_Later_Text_Is_Full_Set_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.51
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Make_Context;
-      Before  : Text_Holders.Vector;
    begin
       Ctx.Set_Error (Context, "first");
       Ctx.Set_Error (Context, Filler_UTF_8 (Ctx.MAX_FAILURE_TEXT_LENGTH + 100, 'y'));
 
-      Save (Before, Ctx.Get_Error_Message (Context));
-      Assert
-        (Length (Saved (Before)) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH
-         and then Ends_With (Saved (Before), Marker_Text)
-         and then Ctx.Is_Later_Truncated (Context.State.Failure),
-         "Set_Error with an oversized later text stores it cut, and the message is full");
-
-      Ctx.Set_Error (Context, "zz");
-      Assert
-        (Ctx.Get_Error_Message (Context) = Saved (Before),
-         "after a cut later text, a distinct Set_Error text is ignored and the marker stays intact");
+      declare
+         Before : constant Aclida.UTF_8.UTF_8_String := Ctx.Get_Error_Message (Context);
+      begin
+         Assert
+           (Length (Before) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH
+            and then Ends_With (Before, Marker_Text)
+            and then Ctx.Is_Later_Truncated (Context.State.Failure),
+            "Set_Error with an oversized later text stores it cut, and the message is full");
+         Ctx.Set_Error (Context, "zz");
+         Assert
+           (Ctx.Get_Error_Message (Context) = Before,
+            "after a cut later text, a distinct Set_Error text is ignored and the marker stays intact");
+      end;
    end Test_Oversized_Later_Text_Is_Full_Set_Error;
 
    procedure Test_Oversized_Later_Text_Is_Full_Record_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.51
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Make_Context;
-      Before  : Text_Holders.Vector;
    begin
       Ctx.Record_Failure (Context, "first", 3);
       Ctx.Record_Failure (Context, Filler_UTF_8 (Ctx.MAX_FAILURE_TEXT_LENGTH + 100, 'y'), 4);
 
-      Save (Before, Ctx.Get_Error_Message (Context));
-      Assert
-        (Length (Saved (Before)) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH
-         and then Ends_With (Saved (Before), Marker_Text)
-         and then Ctx.Is_Later_Truncated (Context.State.Failure),
-         "Record_Failure with an oversized later text stores it cut, and the message is full");
-
-      Ctx.Record_Failure (Context, "zz", 5);
-      Assert
-        (Ctx.Get_Error_Message (Context) = Saved (Before),
-         "after a cut later text, a distinct Record_Failure text is ignored and the marker stays intact");
-      Assert (Ctx.Get_Exit_Code (Context) = 3, "the first exit code is kept");
+      declare
+         Before : constant Aclida.UTF_8.UTF_8_String := Ctx.Get_Error_Message (Context);
+      begin
+         Assert
+           (Length (Before) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH
+            and then Ends_With (Before, Marker_Text)
+            and then Ctx.Is_Later_Truncated (Context.State.Failure),
+            "Record_Failure with an oversized later text stores it cut, and the message is full");
+         Ctx.Record_Failure (Context, "zz", 5);
+         Assert
+           (Ctx.Get_Error_Message (Context) = Before,
+            "after a cut later text, a distinct Record_Failure text is ignored and the marker stays intact");
+         Assert (Ctx.Get_Exit_Code (Context) = 3, "the first exit code is kept");
+      end;
    end Test_Oversized_Later_Text_Is_Full_Record_Failure;
 
    ---------------------------------------------------------------------------
