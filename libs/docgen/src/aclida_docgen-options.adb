@@ -40,8 +40,6 @@
 with Ada.Calendar;
 with Ada.Calendar.Formatting;
 
-with String_Types;
-
 with Aclida.CLI.Native_Vectors;
 with Aclida.UTF_8;
 with Aclida.UTF_8.Substitution;
@@ -437,9 +435,8 @@ is
       declare
          Marshal : Aclida.CLI.Native_Vectors.Vector;
       begin
-         --  argv bytes are UTF-8: decode them (To_String_Type would read
-         --  them as Latin-1 on the wide backends and double-encode every
-         --  non-ASCII path or title on the way back out).
+         --  argv bytes are UTF-8: decode them (a Latin-1 reading would
+         --  double-encode every non-ASCII path or title on the way back out).
          for Index in Arguments'Range loop
             declare
                Text : constant String := To_String (Arguments (Index));
@@ -585,9 +582,8 @@ is
    --  @relation(FUNC-MAN-003)
    --  @relation(REQ-MKDN-006)
    function Usage_Text return String is
-      Framework : constant String_Types.String_Type := Aclida_Docgen.Command.Generate_Help;
    begin
-      return String_Types.To_UTF_8 (Framework);
+      return Aclida_Docgen.Command.Generate_Help;
    end Usage_Text;
 
    ---------------------------------------------------------------------------

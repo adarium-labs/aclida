@@ -39,7 +39,7 @@
 --  SPARK Status: None — string-heavy tool crate; SPARK_Mode (Off).
 
 with Aclida.CLI.Native_Vectors;
-with String_Types;
+with Aclida.UTF_8;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Integers;
@@ -107,7 +107,7 @@ is
      Aclida.CLI.Commands.Root_Command.Exit_Success;
 
    --  Framework-generated help body of the tool's own command surface.
-   function Generate_Help return String_Types.String_Type;
+   function Generate_Help return Aclida.UTF_8.UTF_8_String;
 
    --  Typed values bound at parse time (defaults applied when the option
    --  was not bound, so these are total on a completed run).

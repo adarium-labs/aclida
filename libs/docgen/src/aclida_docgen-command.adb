@@ -11,8 +11,6 @@
 --  point.  See the package spec (aclida_docgen_command.ads) for the
 --  contract; this body only owns marshalling and the current-run globals.
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -319,7 +317,7 @@ is
    function Handler_Did_Run return Boolean
    is (Handlers.Ran);
 
-   function Generate_Help return String_Types.String_Type is
+   function Generate_Help return Aclida.UTF_8.UTF_8_String is
    begin
       --  The tool's parser pre-scans "--help" and returns before any run
       --  (help always wins, even among invalid arguments); make Generate_Help
@@ -328,7 +326,7 @@ is
       if Current.App = null then
          New_Run;
       end if;
-      return String_Types.To_String_Type (Root.Generate_Help (Current.App));
+      return Root.Generate_Help (Current.App);
    end Generate_Help;
 
 begin
