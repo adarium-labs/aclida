@@ -33,7 +33,8 @@ Parent : agent `2ccd117a-0b0c-4bbe-9d4a-63a877b453f6` (serveur `srv_tKppX7rQUaTw
   guide : `use-aclida-in-a-crate.md` (4), `design-philosophy.md` (1). Inventaire I0 délégué.
 
 ## Agents en vol
-- Revue Terra 6.1 S2 r1 : agent lancé 2026-12-30 (diff fc133f1b..d94b4944). Refus S2 : 0.
+- S3 codeur docgen : Haiku `8302bdaa-a4e9-4f24-b814-685b625b7dcf` (Generate_Help, commentaires, retrait Suppress). Refus S3 : 0.
+  Seul écrivain ; si S2 r1 = DO NOT SHIP, correctif après S3.
 - Commit état : fc133f1b.
 
 ## Décisions
@@ -89,5 +90,28 @@ après), diff captures vide (9 crates), e2e --no-build 9 crates 0. Choix à revo
 UTF_8_String` alloué ; `To_Upper` sur octets ; récursion pour accumulateurs (Joined, Format_Output) ; `[1 => …]`.
 Ancienne sortie `préprod` à c95effdc non mesurée (source : `To_Latin_1`) : non nécessaire.
 
+## Revue S2 r1 (Terra 6.1 8c29b02d, archivé) : SHIPS, 4 P2 (non bloquants, règle 21) → correctif S2-fix après S3 :
+- U6-01 `dotenv_provider.adb:17` `To_Upper` sur octets corrompt le non-ASCII (C3 A9 → E3 A9).
+- U6-02 `dotenv_provider.adb:46` copie allouée dans `Make` jamais libérée.
+- U6-03 `dotenv_provider.ads:74` provider par défaut : `Content` null déréférencé dans `Lookup` (« Never raises »).
+- U6-04 `custom_shell_handler.adb:97` + `command_shortcuts` `Joined_From` : récursion par élément (pile ∝ n).
+→ **O-U6-3** (consensus orchestrateur + fixes proposés par le relecteur) : U6-01 = (consigne parent 2026-12-30, remplace la stdlib) reproduire la dérivation
+de nom d'environnement du FRAMEWORK : en priorité `Aclida.CLI.Environment.Derive_Env_Name` si sa sémantique (préfixe
+vide, casse + '-'→'_') correspond, sinon `Aclida.UTF_8.Case_Mapping.Case_Map (S, Upper => True)` (public, libs/common,
+SPARK, majuscule Unicode complète, llr_18 : « straße » → « STRASSE ») ; stdlib seulement à défaut, avec commentaire
+de la différence ; scénario/test non ASCII (ex. straße). À c95effdc : `To_Latin_1 (To_Upper (To_String_Type …))`,
+même corruption d'octets; U6-02/03 = record à discriminant de longueur, composant
+`UTF_8_String (1 .. Length)` contraint (pas d'accès, pas d'état par défaut invalide) ; U6-04 = longueur totale puis
+remplissage itératif d'une chaîne locale. S2 = oracle-passed.
+
+## S3 (Haiku 8302bdaa, archivé) — 7afb08e9 refactor Generate_Help → `Aclida.UTF_8.UTF_8_String` ; aa7ed957 docs
+(commentaires, README, alire.toml) ; 2cbd62ac build : `aclida_docgen.adc` supprimé + 2 `Local_Configuration_Pragmas`.
+RC annoncés : build 0 avant/après ; tests 314/314 avant (binaire d'avant édition) et après ; `tools/run_e2e.sh docgen`
+0 ; grep gate vide ; `+Unbounded` = 0. Suppress (b1b0c6db) = contournement du harnais AUnit (Assert évalue ses
+messages), aucune variante inactive révélée. `gnatprove --mode=check -P aclida_docgen.gpr` direct : RC 1 sur
+`vss-strings.ads:489` (dépendance transitive via anystrings ; non vérifié à c95effdc ; probablement l'appel direct
+hors `tools/prove.sh`) → verdict = VPS prove + prove-diff-docgen. AGENTS.md dit 310 tests docgen, réel 314 (U7 docs).
+Unbounded docgen : P-3 (parent) HORS U6, backlog après U7 ; aucune nouvelle référence dans U6 (gate).
+
 ## Prochaine action
-Revue Terra S2 r1 → S3 docgen.
+S2-fix (O-U6-3) ∥ revue S3 → runner VPS (prove + prove-diff-docgen + prove-diff-cli) → revue S2-fix → revue S3 + runner VPS (prove + prove-diff-docgen, prove-diff-cli) → S4 (vide ?) → C.

@@ -29,6 +29,14 @@ goldens justifiés, écarts, gates avec RC et SHA testé, backlog U7.)
 - Probablement vide : README, `readme_quickstart`, `tools/check_readme_example.sh` sans site ; le guide n'a que des
   mentions d'anystrings (pin, tableau des siblings), vraies tant qu'anystrings reste dépendance → U7 (P-2).
 
+## Backlog hors U7
+- Lot dédié docgen « stockage sans Unbounded_String » (décision parent P-3 ; destinataire : après U7, lié à l'étude
+  « collections non bornées »). `libs/docgen/src` stocke modèle et rendus en `Ada.Strings.Unbounded` (préexistant,
+  sans lien avec anystrings). Inventaire par unité : constraints.adb 4, constraints.ads 2, filename.adb 2, filename.ads 3, json_reader.adb 46, aclida_docgen_main.adb 4,
+  man_renderer.adb 52, man_renderer.ads 3, markdown.adb 2, markdown.ads 3, markdown_renderer.adb 44, model.adb 12,
+  model.ads 92, options.adb 11, options.ads 15, renderer.ads 4, roff.adb 2, roff.ads 3, writer.adb 6, writer.ads 2
+  (lignes contenant « Unbounded », `libs/docgen/src/aclida_docgen-*`, mesuré le 2026-12-30 pendant S3). U6 n'en ajoute aucune.
+
 ## Backlog U7
 - Mentions anystrings du guide : `docs/guide/explanation/design-philosophy.md:71`,
   `docs/guide/how-to/use-aclida-in-a-crate.md:10,21,28,54` (P-2).
