@@ -79,3 +79,13 @@ redirected to a scratch directory inside the example, removed afterwards.
 - And the output contains `exit: 0`
 - And the output contains `installed`
 - And there is no directory `tmp-home`
+
+## Scenario: __complete under nu offers --help with its description
+
+Format_Output writes each candidate as `value<TAB>description` followed by a
+line feed. The scenario pins the observed value and description; bbt matches
+text, so the TAB separator itself is not asserted.
+
+- When I run `sh -c "env ACLIDA_COMPLETE_SHELL=nu ./bin/custom_shell __complete -- --help"`
+- Then the output contains `--help`
+- And the output contains `Display this help message and exit`
