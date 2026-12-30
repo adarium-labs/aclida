@@ -43,12 +43,12 @@ project `aclida_cli_examples.gpr`.
 ### Root_Command Pattern
 ```ada
 App : constant Root.Root_Command_Access := Root.New_Root_Command
-  (Name        => To_String_Type ("myapp"),
-   Description => To_String_Type ("My application"),
+  (Name        => "myapp",
+   Description => "My application",
    Handler     => My_Handler'Access);
 
-Root.Set_Version (App, To_String_Type ("1.0.0"));
-Root.Add_Author (App, To_String_Type ("Author"));
+Root.Set_Version (App, "1.0.0");
+Root.Add_Author (App, "Author");
 Root.Add_Flag (App, Args.New_Flag (...));
 Root.Add_Subcommand (App, My_Cmd, My_Handler'Access);
 Exit_Status := Root.Run (App);
@@ -64,7 +64,7 @@ Key_Arg      : constant Args.Argument_Access := Strings.Create_Argument (...);
 
 procedure Handle_Command (Context : in out Ctx.Execution_Context) is
    Verbose : constant Boolean := Args.Get_Flag (Verbose_Flag);
-   Key     : constant String_Type := Strings.Get_Value (Key_Arg);
+   Key     : constant UTF_8_String := Strings.Get_Value (Key_Arg);
 begin
    --  Handler implementation
 end Handle_Command;
