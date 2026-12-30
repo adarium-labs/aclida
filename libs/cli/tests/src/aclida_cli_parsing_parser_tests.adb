@@ -206,9 +206,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
       Assert (Sup.Option_Present (Result.Tree, "o"), "Should have option 'o'");
-      Assert
-        (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("o")) = To_String_Type ("output.txt"),
-         "Option value should be 'output.txt'");
+      Assert (Occ_Support.First_Option_Value (Result.Tree, "o") = "output.txt", "Option value should be 'output.txt'");
    end Test_Short_Option_With_Value;
 
    procedure Test_Multiple_Short_Flags (T : in out Parser_Test) is
@@ -272,9 +270,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
       Assert (Sup.Option_Present (Result.Tree, "output"), "Should have option 'output'");
-      Assert
-        (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("output")) = To_String_Type ("file.txt"),
-         "Option value should be 'file.txt'");
+      Assert (Occ_Support.First_Option_Value (Result.Tree, "output") = "file.txt", "Option value should be 'file.txt'");
    end Test_Long_Option_With_Equals;
 
    procedure Test_Multiple_Long_Options (T : in out Parser_Test) is
@@ -283,12 +279,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--input=in.txt --output=out.txt");
    begin
       Assert (Result.Tree.Option_Count = 2, "Should have 2 options");
-      Assert
-        (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("input")) = To_String_Type ("in.txt"),
-         "Input value should be 'in.txt'");
-      Assert
-        (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("output")) = To_String_Type ("out.txt"),
-         "Output value should be 'out.txt'");
+      Assert (Occ_Support.First_Option_Value (Result.Tree, "input") = "in.txt", "Input value should be 'in.txt'");
+      Assert (Occ_Support.First_Option_Value (Result.Tree, "output") = "out.txt", "Output value should be 'out.txt'");
    end Test_Multiple_Long_Options;
 
    ---------------------------------------------------------------------------
@@ -308,7 +300,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional argument");
       Assert (Sup.Flag_Present (Result.Tree, "verbose"), "Should have verbose flag");
       Assert
-        (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("o")) = To_String_Type ("output.txt"),
+        (Occ_Support.First_Option_Value (Result.Tree, "o") = "output.txt",
          "Output option value should be 'output.txt'");
       Assert (Sup.Argument_Text (Result.Tree, 1) = "input.txt", "First argument should be 'input.txt'");
    end Test_Mixed_Options_And_Args;
@@ -400,7 +392,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option (output)");
       Assert (Sup.Flag_Present (Result.Tree, "v"), "Should have verbose flag");
       Assert
-        (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("output")) = To_String_Type ("result.txt"),
+        (Occ_Support.First_Option_Value (Result.Tree, "output") = "result.txt",
          "Output option value should be 'result.txt'");
    end Test_Variadic_Sep_Then_Options;
 
@@ -443,9 +435,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Par.Is_Success (Result), "Variadic option with ++ then option should succeed");
          Assert (Result.Tree.Option_Count = 3, "Should have 3 option entries");
          Assert (Result.Tree.Has_Variadic_Sep, "Should have variadic separator marker");
-         Assert
-           (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("port")) = To_String_Type ("3000"),
-            "Port should be 3000");
+         Assert (Occ_Support.First_Option_Value (Result.Tree, "port") = "3000", "Port should be 3000");
       end;
    end Test_Variadic_Option_Sep_Then_Option;
 
@@ -555,9 +545,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Par.Is_Success (Result), "Space-separated --port 3000 should succeed");
          Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
          Assert (Sup.Option_Present (Result.Tree, "port"), "Should have 'port' option");
-         Assert
-           (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("port")) = To_String_Type ("3000"),
-            "Port value should be '3000'");
+         Assert (Occ_Support.First_Option_Value (Result.Tree, "port") = "3000", "Port value should be '3000'");
       end;
    end Test_Space_Separated_Long_Option;
 
@@ -577,8 +565,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Par.Is_Success (Result), "Space-separated -o output.txt should succeed");
          Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
          Assert
-           (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("o")) = To_String_Type ("output.txt"),
-            "Output value should be 'output.txt'");
+           (Occ_Support.First_Option_Value (Result.Tree, "o") = "output.txt", "Output value should be 'output.txt'");
       end;
    end Test_Space_Separated_Short_Option;
 
@@ -598,12 +585,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       begin
          Assert (Par.Is_Success (Result), "Multiple space-separated options should succeed");
          Assert (Result.Tree.Option_Count = 2, "Should have 2 options");
+         Assert (Occ_Support.First_Option_Value (Result.Tree, "port") = "3000", "Port value should be '3000'");
          Assert
-           (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("port")) = To_String_Type ("3000"),
-            "Port value should be '3000'");
-         Assert
-           (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("host")) = To_String_Type ("localhost"),
-            "Host value should be 'localhost'");
+           (Occ_Support.First_Option_Value (Result.Tree, "host") = "localhost", "Host value should be 'localhost'");
       end;
    end Test_Space_Separated_Multiple_Options;
 
@@ -626,10 +610,10 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Result.Tree.Option_Count = 2, "Should have 2 options");
          Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
          Assert
-           (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("port")) = To_String_Type ("3000"),
+           (Occ_Support.First_Option_Value (Result.Tree, "port") = "3000",
             "Port value should be '3000' (space syntax)");
          Assert
-           (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("name")) = To_String_Type ("test"),
+           (Occ_Support.First_Option_Value (Result.Tree, "name") = "test",
             "Name value should be 'test' (equals syntax)");
          Assert (Sup.Flag_Present (Result.Tree, "v"), "Should have verbose flag");
       end;
@@ -721,7 +705,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Par.Is_Success (Result), "Space-separated option with positional args should succeed");
          Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
          Assert
-           (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("output")) = To_String_Type ("result.txt"),
+           (Occ_Support.First_Option_Value (Result.Tree, "output") = "result.txt",
             "Output value should be 'result.txt'");
          Assert (Result.Tree.Argument_Count = 2, "Should have 2 positional arguments");
          Assert (Sup.Argument_Text (Result.Tree, 1) = "input1.txt", "First arg should be 'input1.txt'");
@@ -748,11 +732,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--output=result.txt");
    begin
+      Assert (Occ_Support.First_Option_Value (Result.Tree, "output") = "result.txt", "Option value should match");
       Assert
-        (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("output")) = To_String_Type ("result.txt"),
-         "Option value should match");
-      Assert
-        (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("nonexistent")) = Empty_String,
+        (Occ_Support.First_Option_Value (Result.Tree, "nonexistent") = "",
          "Non-existent option should return empty string");
    end Test_Option_Node_Value_Query;
 
@@ -796,9 +778,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Par.Is_Success (Result), "Variadic option with multiple values should succeed");
          Assert (Result.Tree.Option_Count = 3, "Should have 3 option entries (one per value)");
          Assert (Result.Tree.Argument_Count = 0, "Should have 0 positional arguments");
-         Assert
-           (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("i")) = To_String_Type ("foo"),
-            "First option value should be 'foo'");
+         Assert (Occ_Support.First_Option_Value (Result.Tree, "i") = "foo", "First option value should be 'foo'");
       end;
    end Test_Variadic_Option_Multiple_Values;
 
@@ -1208,9 +1188,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       begin
          Assert (Par.Is_Success (Result), "B8: --name=v on a value option still succeeds");
          Assert (Sup.Option_Present (Result.Tree, "name"), "B8: option name is bound");
-         Assert
-           (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("name")) = To_String_Type ("v"),
-            "B8: the attached value is kept");
+         Assert (Occ_Support.First_Option_Value (Result.Tree, "name") = "v", "B8: the attached value is kept");
       end;
    end Test_Value_Option_Attached_Value_Still_Succeeds;
 

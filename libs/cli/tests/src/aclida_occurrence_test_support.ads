@@ -33,7 +33,6 @@
 --  SPARK Status: Not Applicable (test code).
 
 with Aclida.UTF_8;
-with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
@@ -80,45 +79,45 @@ package Aclida_Occurrence_Test_Support is
 
    --  Unknown parameters seen by the last handler that ran
    Handler_Unknown_Count : Natural := Natural'Last;
-   Handler_Unknown_Name  : String_Type := Empty_String;
-   Handler_Unknown_Value : String_Type := Empty_String;
+   function Handler_Unknown_Name return Aclida.UTF_8.UTF_8_String;
+   function Handler_Unknown_Value return Aclida.UTF_8.UTF_8_String;
 
    --  Level-aware context view of option "x" seen by the last handler
    --  (FUNC-PARSE-005 / FUNC-PARSE-027 AC9)
    View_X_Found       : Boolean := False;
-   View_X_Value       : String_Type := Empty_String;
+   function View_X_Value return Aclida.UTF_8.UTF_8_String;
    Local_X_Found      : Boolean := False;
-   Local_X_Value      : String_Type := Empty_String;
+   function Local_X_Value return Aclida.UTF_8.UTF_8_String;
    Root_Level_X_Found : Boolean := False;
-   Root_Level_X_Value : String_Type := Empty_String;
+   function Root_Level_X_Value return Aclida.UTF_8.UTF_8_String;
 
    --  "Error: Option '{0}' cannot be used more than once."
    Repeat_Calls       : Natural := 0;
-   Repeat_Param       : String_Type := Empty_String;
-   Repeat_Ctxt        : String_Type := Empty_String;
+   function Repeat_Param return Aclida.UTF_8.UTF_8_String;
+   function Repeat_Ctxt return Aclida.UTF_8.UTF_8_String;
    Repeat_Param_Count : Natural := 0;
 
    --  "Error: Unexpected argument '{0}'."
    Unexpected_Calls : Natural := 0;
-   Unexpected_Param : String_Type := Empty_String;
+   function Unexpected_Param return Aclida.UTF_8.UTF_8_String;
 
    --  "Error: Unknown option '{0}'."
    Unknown_Option_Calls : Natural := 0;
-   Unknown_Option_Param : String_Type := Empty_String;
-   Unknown_Option_Ctxt  : String_Type := Empty_String;
+   function Unknown_Option_Param return Aclida.UTF_8.UTF_8_String;
+   function Unknown_Option_Ctxt return Aclida.UTF_8.UTF_8_String;
 
    --  "required option is missing"
    Required_Calls       : Natural := 0;
-   Required_Ctxt        : String_Type := Empty_String;
+   function Required_Ctxt return Aclida.UTF_8.UTF_8_String;
    Required_Param_Count : Natural := 0;
 
    --  Arity-mismatch fragments ("expected exactly ...", "requires at
    --  least ...", "accepts at most ...", "accepts no values ...")
    Arity_Calls       : Natural := 0;
-   Arity_Msgid       : String_Type := Empty_String;
+   function Arity_Msgid return Aclida.UTF_8.UTF_8_String;
    Arity_Param_Count : Natural := 0;
-   Arity_Param_1     : String_Type := Empty_String;
-   Arity_Param_2     : String_Type := Empty_String;
+   function Arity_Param_1 return Aclida.UTF_8.UTF_8_String;
+   function Arity_Param_2 return Aclida.UTF_8.UTF_8_String;
 
    --  When True, the spy returns REWRITTEN_TEXT for the repeat msgid /
    --  the required fragment msgid.
@@ -188,7 +187,8 @@ package Aclida_Occurrence_Test_Support is
    --  The value of the first option node named Name in Tree, or the empty
    --  string when no option node has that name.  A test that needs the
    --  presence of a value reads the node's Has_Value directly.
-   function First_Option_Value (Tree : Aclida.CLI.Parsing.AST.Parse_Tree; Name : String_Type) return String_Type;
+   function First_Option_Value
+     (Tree : Aclida.CLI.Parsing.AST.Parse_Tree; Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
    ---------------------------------------------------------------------------
    --  Environment helpers

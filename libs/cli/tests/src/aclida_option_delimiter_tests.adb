@@ -889,11 +889,9 @@ package body Aclida_Option_Delimiter_Tests is
          Root.Add_Option (App, New_Pair);
          Assert_Arity_Usage_Error (Root.Run (App, Argv ("--pair a,b,c")), "015-AC4 --pair a,b,c");
          Assert
-           (Arity_Msgid = To_String_Type ("expected exactly {0} values, got {1}"),
-            "015-AC4: the existing arity fragment is reused, got '" & To_Latin_1 (Arity_Msgid) & "'");
-         Assert
-           (Arity_Param_1 = To_String_Type ("2") and then Arity_Param_2 = To_String_Type ("3"),
-            "015-AC4: parameters (2, 3)");
+           (Arity_Msgid = "expected exactly {0} values, got {1}",
+            "015-AC4: the existing arity fragment is reused, got '" & Arity_Msgid & "'");
+         Assert (Arity_Param_1 = "2" and then Arity_Param_2 = "3", "015-AC4: parameters (2, 3)");
       end;
    end Test_AC4_Split_Values_Count_Toward_Arity;
 
@@ -1018,8 +1016,7 @@ package body Aclida_Option_Delimiter_Tests is
          Root.Add_Option (App, New_Tag);
          Code := Root.Run (App, Argv ("--tag a,b c"));
          Assert (Code = Root.Exit_Usage_Error, "015-AC9 without positional: usage error");
-         Assert
-           (Unexpected_Calls = 1 and then Unexpected_Param = To_String_Type ("c"), "015-AC9: 'c' is the surplus token");
+         Assert (Unexpected_Calls = 1 and then Unexpected_Param = "c", "015-AC9: 'c' is the surplus token");
          Assert (No_Handler_Ran, "015-AC9: no handler runs");
       end;
       Reset_Spies;
@@ -1081,7 +1078,7 @@ package body Aclida_Option_Delimiter_Tests is
          Root.Add_Option (App, New_Tag (Arity_In => Ari.In_Range (1, 3), Capture => Args.Variadic));
          Root.Add_Argument (App, Rest);
          Assert_Arity_Usage_Error (Root.Run (App, Argv ("--tag a,b c,d")), "015-AC10 --tag a,b c,d");
-         Assert (Arity_Param_2 = To_String_Type ("4"), "015-AC10: four values in the one occurrence");
+         Assert (Arity_Param_2 = "4", "015-AC10: four values in the one occurrence");
          Assert (String_Args.Value_Count (Rest) = 0, "015-AC10: no word is handed to the positional");
       end;
    end Test_AC10_Variadic_Capture;

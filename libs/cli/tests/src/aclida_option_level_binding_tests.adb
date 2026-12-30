@@ -11,8 +11,6 @@
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Arity;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
@@ -27,8 +25,6 @@ package body Aclida_Option_Level_Binding_Tests is
    package Par renames Aclida.CLI.Parsing.Parser;
 
    use type Root.Exit_Code;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    ---------------------------------------------------------------------------
    --  Local fixtures
@@ -55,9 +51,9 @@ package body Aclida_Option_Level_Binding_Tests is
         (Unknown_Option_Calls = 1,
          Label & ": 'Unknown option' must be reported once, got" & Natural'Image (Unknown_Option_Calls));
       Assert
-        (To_Latin_1 (Unknown_Option_Param) = Spelling,
-         Label & ": {0} must be '" & Spelling & "', got '" & To_Latin_1 (Unknown_Option_Param) & "'");
-      Assert (Unknown_Option_Ctxt = +"error", Label & ": ctxt 'error'");
+        (Unknown_Option_Param = Spelling,
+         Label & ": {0} must be '" & Spelling & "', got '" & Unknown_Option_Param & "'");
+      Assert (Unknown_Option_Ctxt = "error", Label & ": ctxt 'error'");
       Assert (No_Handler_Ran, Label & ": no handler may run");
    end Assert_Out_Of_Scope;
 
@@ -126,9 +122,9 @@ package body Aclida_Option_Level_Binding_Tests is
       Assert (Values_Image (App_X) = "a", "027-AC1: the app handle holds 'a', got '" & Values_Image (App_X) & "'");
       Assert (Values_Image (Sub_X) = "b", "027-AC1: the sub handle holds 'b', got '" & Values_Image (Sub_X) & "'");
       --  AC9: Local_Priority view resolves to the sub entry.
-      Assert (View_X_Found and then View_X_Value = +"b", "027-AC9: the Local_Priority view of x is 'b' (sub)");
-      Assert (Local_X_Found and then Local_X_Value = +"b", "027-AC9: the sub-level entry holds 'b'");
-      Assert (Root_Level_X_Found and then Root_Level_X_Value = +"a", "027-AC9: the root-level entry holds 'a'");
+      Assert (View_X_Found and then View_X_Value = "b", "027-AC9: the Local_Priority view of x is 'b' (sub)");
+      Assert (Local_X_Found and then Local_X_Value = "b", "027-AC9: the sub-level entry holds 'b'");
+      Assert (Root_Level_X_Found and then Root_Level_X_Value = "a", "027-AC9: the root-level entry holds 'a'");
    end Test_AC1_AC9_Distinct_Declarations_Bind_Per_Level;
 
    --  AC2: only app declares --x: both occurrences bind to the app handle.
@@ -158,7 +154,7 @@ package body Aclida_Option_Level_Binding_Tests is
          Root.Add_Option (App, New_X (Occ.Single));
          Code := Root.Run (App, Argv ("--x a sub --x b"));
          Assert (Code = Root.Exit_Usage_Error, "027-AC2 Single: two occurrences of one handle -> usage error");
-         Assert (Repeat_Calls = 1 and then Repeat_Param = +"'--x'", "027-AC2 Single: repeat error on '--x'");
+         Assert (Repeat_Calls = 1 and then Repeat_Param = "'--x'", "027-AC2 Single: repeat error on '--x'");
          Assert (No_Handler_Ran, "027-AC2 Single: no handler runs");
       end;
    end Test_AC2_Inherited_Declaration_Receives_Both;
@@ -336,11 +332,11 @@ package body Aclida_Option_Level_Binding_Tests is
          when Par.Mode_Collector  =>
             Assert (Handler_Unknown_Count >= 1, Label & ": the occurrence is collected");
             Assert
-              (To_Latin_1 (Handler_Unknown_Name) = Spelling,
-               Label & ": collected name '" & Spelling & "', got '" & To_Latin_1 (Handler_Unknown_Name) & "'");
+              (Handler_Unknown_Name = Spelling,
+               Label & ": collected name '" & Spelling & "', got '" & Handler_Unknown_Name & "'");
             Assert
-              (To_Latin_1 (Handler_Unknown_Value) = Value,
-               Label & ": collected value '" & Value & "', got '" & To_Latin_1 (Handler_Unknown_Value) & "'");
+              (Handler_Unknown_Value = Value,
+               Label & ": collected value '" & Value & "', got '" & Handler_Unknown_Value & "'");
 
          when Par.Mode_Permissive =>
             Assert (Handler_Unknown_Count = 0, Label & ": the occurrence is ignored (not collected)");

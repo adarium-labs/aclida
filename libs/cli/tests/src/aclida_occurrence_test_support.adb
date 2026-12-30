@@ -11,15 +11,88 @@ with Ada.Environment_Variables;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Command.Options;
 
+with Ada.Containers.Indefinite_Vectors;
+
 package body Aclida_Occurrence_Test_Support is
+
+   package Text_Holders is new Ada.Containers.Indefinite_Vectors (Positive, Aclida.UTF_8.UTF_8_String);
+
+   procedure Store (Holder : in out Text_Holders.Vector; Item : Aclida.UTF_8.UTF_8_String) is
+   begin
+      Holder.Clear;
+      Holder.Append (Item);
+   end Store;
+
+   function Load (Holder : Text_Holders.Vector) return Aclida.UTF_8.UTF_8_String is
+   begin
+      if Holder.Is_Empty then
+         return "";
+      end if;
+      return Holder.First_Element;
+   end Load;
+
+   Handler_Unknown_Name_Holder  : Text_Holders.Vector;
+   Handler_Unknown_Value_Holder : Text_Holders.Vector;
+   View_X_Value_Holder          : Text_Holders.Vector;
+   Local_X_Value_Holder         : Text_Holders.Vector;
+   Root_Level_X_Value_Holder    : Text_Holders.Vector;
+   Repeat_Param_Holder          : Text_Holders.Vector;
+   Repeat_Ctxt_Holder           : Text_Holders.Vector;
+   Unexpected_Param_Holder      : Text_Holders.Vector;
+   Unknown_Option_Param_Holder  : Text_Holders.Vector;
+   Unknown_Option_Ctxt_Holder   : Text_Holders.Vector;
+   Required_Ctxt_Holder         : Text_Holders.Vector;
+   Arity_Msgid_Holder           : Text_Holders.Vector;
+   Arity_Param_1_Holder         : Text_Holders.Vector;
+   Arity_Param_2_Holder         : Text_Holders.Vector;
+
+   function Handler_Unknown_Name return Aclida.UTF_8.UTF_8_String
+   is (Load (Handler_Unknown_Name_Holder));
+
+   function Handler_Unknown_Value return Aclida.UTF_8.UTF_8_String
+   is (Load (Handler_Unknown_Value_Holder));
+
+   function View_X_Value return Aclida.UTF_8.UTF_8_String
+   is (Load (View_X_Value_Holder));
+
+   function Local_X_Value return Aclida.UTF_8.UTF_8_String
+   is (Load (Local_X_Value_Holder));
+
+   function Root_Level_X_Value return Aclida.UTF_8.UTF_8_String
+   is (Load (Root_Level_X_Value_Holder));
+
+   function Repeat_Param return Aclida.UTF_8.UTF_8_String
+   is (Load (Repeat_Param_Holder));
+
+   function Repeat_Ctxt return Aclida.UTF_8.UTF_8_String
+   is (Load (Repeat_Ctxt_Holder));
+
+   function Unexpected_Param return Aclida.UTF_8.UTF_8_String
+   is (Load (Unexpected_Param_Holder));
+
+   function Unknown_Option_Param return Aclida.UTF_8.UTF_8_String
+   is (Load (Unknown_Option_Param_Holder));
+
+   function Unknown_Option_Ctxt return Aclida.UTF_8.UTF_8_String
+   is (Load (Unknown_Option_Ctxt_Holder));
+
+   function Required_Ctxt return Aclida.UTF_8.UTF_8_String
+   is (Load (Required_Ctxt_Holder));
+
+   function Arity_Msgid return Aclida.UTF_8.UTF_8_String
+   is (Load (Arity_Msgid_Holder));
+
+   function Arity_Param_1 return Aclida.UTF_8.UTF_8_String
+   is (Load (Arity_Param_1_Holder));
+
+   function Arity_Param_2 return Aclida.UTF_8.UTF_8_String
+   is (Load (Arity_Param_2_Holder));
 
    package Arity renames Aclida.CLI.Arity;
    package Opts renames Aclida.CLI.Command.Options;
    package AST renames Aclida.CLI.Parsing.AST;
 
    use type AST.AST_Node_Kind;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    ---------------------------------------------------------------------------
    --  Spies
@@ -32,39 +105,39 @@ package body Aclida_Occurrence_Test_Support is
       Sub2_Ran := False;
       Other_Ran := False;
       Handler_Unknown_Count := Natural'Last;
-      Handler_Unknown_Name := +"";
-      Handler_Unknown_Value := +"";
+      Store (Handler_Unknown_Name_Holder, "");
+      Store (Handler_Unknown_Value_Holder, "");
       View_X_Found := False;
-      View_X_Value := +"";
+      Store (View_X_Value_Holder, "");
       Local_X_Found := False;
-      Local_X_Value := +"";
+      Store (Local_X_Value_Holder, "");
       Root_Level_X_Found := False;
-      Root_Level_X_Value := +"";
+      Store (Root_Level_X_Value_Holder, "");
       Repeat_Calls := 0;
-      Repeat_Param := +"";
-      Repeat_Ctxt := +"";
+      Store (Repeat_Param_Holder, "");
+      Store (Repeat_Ctxt_Holder, "");
       Repeat_Param_Count := 0;
       Unexpected_Calls := 0;
-      Unexpected_Param := +"";
+      Store (Unexpected_Param_Holder, "");
       Unknown_Option_Calls := 0;
-      Unknown_Option_Param := +"";
-      Unknown_Option_Ctxt := +"";
+      Store (Unknown_Option_Param_Holder, "");
+      Store (Unknown_Option_Ctxt_Holder, "");
       Required_Calls := 0;
-      Required_Ctxt := +"";
+      Store (Required_Ctxt_Holder, "");
       Required_Param_Count := 0;
       Arity_Calls := 0;
-      Arity_Msgid := +"";
+      Store (Arity_Msgid_Holder, "");
       Arity_Param_Count := 0;
-      Arity_Param_1 := +"";
-      Arity_Param_2 := +"";
+      Store (Arity_Param_1_Holder, "");
+      Store (Arity_Param_2_Holder, "");
       Rewrite_Repeat := False;
       Rewrite_Required := False;
    end Reset_Spies;
 
    --  True when Msgid starts with Prefix (Latin-1 view; every msgid observed
    --  here is ASCII).
-   function Starts (Msgid : String_Type; Prefix : String) return Boolean is
-      Text : constant String := To_Latin_1 (Msgid);
+   function Starts (Msgid : Aclida.UTF_8.UTF_8_String; Prefix : String) return Boolean is
+      Text : constant String := Msgid;
    begin
       return Text'Length >= Prefix'Length and then Text (Text'First .. Text'First + Prefix'Length - 1) = Prefix;
    end Starts;
@@ -73,10 +146,10 @@ package body Aclida_Occurrence_Test_Support is
    begin
       if Aclida.CLI.I18n.Msgid (Request) = REPEAT_MSGID then
          Repeat_Calls := Repeat_Calls + 1;
-         Repeat_Ctxt := To_String_Type (Aclida.CLI.I18n.Msgctxt (Request));
+         Store (Repeat_Ctxt_Holder, Aclida.CLI.I18n.Msgctxt (Request));
          Repeat_Param_Count := Aclida.CLI.I18n.Param_Count (Request);
          if Aclida.CLI.I18n.Param_Count (Request) >= 1 then
-            Repeat_Param := To_String_Type (Aclida.CLI.I18n.Param (Request, 1));
+            Store (Repeat_Param_Holder, Aclida.CLI.I18n.Param (Request, 1));
          end if;
          if Rewrite_Repeat then
             return REWRITTEN_TEXT;
@@ -84,41 +157,41 @@ package body Aclida_Occurrence_Test_Support is
       elsif Aclida.CLI.I18n.Msgid (Request) = UNEXPECTED_MSGID then
          Unexpected_Calls := Unexpected_Calls + 1;
          if Aclida.CLI.I18n.Param_Count (Request) >= 1 then
-            Unexpected_Param := To_String_Type (Aclida.CLI.I18n.Param (Request, 1));
+            Store (Unexpected_Param_Holder, Aclida.CLI.I18n.Param (Request, 1));
          end if;
       elsif Aclida.CLI.I18n.Msgid (Request) = UNKNOWN_OPTION_MSGID then
          Unknown_Option_Calls := Unknown_Option_Calls + 1;
-         Unknown_Option_Ctxt := To_String_Type (Aclida.CLI.I18n.Msgctxt (Request));
+         Store (Unknown_Option_Ctxt_Holder, Aclida.CLI.I18n.Msgctxt (Request));
          if Aclida.CLI.I18n.Param_Count (Request) >= 1 then
-            Unknown_Option_Param := To_String_Type (Aclida.CLI.I18n.Param (Request, 1));
+            Store (Unknown_Option_Param_Holder, Aclida.CLI.I18n.Param (Request, 1));
          end if;
       elsif Aclida.CLI.I18n.Msgid (Request) = REQUIRED_MSGID then
          Required_Calls := Required_Calls + 1;
-         Required_Ctxt := To_String_Type (Aclida.CLI.I18n.Msgctxt (Request));
+         Store (Required_Ctxt_Holder, Aclida.CLI.I18n.Msgctxt (Request));
          Required_Param_Count := Aclida.CLI.I18n.Param_Count (Request);
          if Rewrite_Required then
             return REWRITTEN_TEXT;
          end if;
-      elsif Starts (To_String_Type (Aclida.CLI.I18n.Msgid (Request)), "expected exactly")
-        or else Starts (To_String_Type (Aclida.CLI.I18n.Msgid (Request)), "expected at least")
-        or else Starts (To_String_Type (Aclida.CLI.I18n.Msgid (Request)), "expected at most")
-        or else Starts (To_String_Type (Aclida.CLI.I18n.Msgid (Request)), "expected no value")
-        or else Starts (To_String_Type (Aclida.CLI.I18n.Msgid (Request)), "expected {0} to {1} values")
+      elsif Starts (Aclida.CLI.I18n.Msgid (Request), "expected exactly")
+        or else Starts (Aclida.CLI.I18n.Msgid (Request), "expected at least")
+        or else Starts (Aclida.CLI.I18n.Msgid (Request), "expected at most")
+        or else Starts (Aclida.CLI.I18n.Msgid (Request), "expected no value")
+        or else Starts (Aclida.CLI.I18n.Msgid (Request), "expected {0} to {1} values")
       then
          Arity_Calls := Arity_Calls + 1;
-         Arity_Msgid := To_String_Type (Aclida.CLI.I18n.Msgid (Request));
+         Store (Arity_Msgid_Holder, Aclida.CLI.I18n.Msgid (Request));
          Arity_Param_Count := Aclida.CLI.I18n.Param_Count (Request);
          if Aclida.CLI.I18n.Param_Count (Request) >= 1 then
-            Arity_Param_1 := To_String_Type (Aclida.CLI.I18n.Param (Request, 1));
+            Store (Arity_Param_1_Holder, Aclida.CLI.I18n.Param (Request, 1));
          end if;
          --  Arity_Param_2 is the value count ("got {N}"): the range msgid
          --  "expected {0} to {1} values, got {2}" carries it third.
-         if Starts (To_String_Type (Aclida.CLI.I18n.Msgid (Request)), "expected {0} to {1} values") then
+         if Starts (Aclida.CLI.I18n.Msgid (Request), "expected {0} to {1} values") then
             if Aclida.CLI.I18n.Param_Count (Request) >= 3 then
-               Arity_Param_2 := To_String_Type (Aclida.CLI.I18n.Param (Request, 3));
+               Store (Arity_Param_2_Holder, Aclida.CLI.I18n.Param (Request, 3));
             end if;
          elsif Aclida.CLI.I18n.Param_Count (Request) >= 2 then
-            Arity_Param_2 := To_String_Type (Aclida.CLI.I18n.Param (Request, 2));
+            Store (Arity_Param_2_Holder, Aclida.CLI.I18n.Param (Request, 2));
          end if;
       end if;
       --  llr_16_i18n.4: placeholder substitution happens only when the
@@ -143,21 +216,21 @@ package body Aclida_Occurrence_Test_Support is
          declare
             First : constant AST.Unknown_Parameter := Ctx.Get_Unknown_Parameter (Context, 1);
          begin
-            Handler_Unknown_Name := To_String_Type (AST.Get_Name (First));
-            Handler_Unknown_Value := To_String_Type (AST.Get_Value (First));
+            Store (Handler_Unknown_Name_Holder, AST.Get_Name (First));
+            Store (Handler_Unknown_Value_Holder, AST.Get_Value (First));
          end;
       end if;
       View_X_Found := Ctx.On_Command_Line (View);
       if View_X_Found then
-         View_X_Value := To_String_Type (Ctx.Get_Value (View));
+         Store (View_X_Value_Holder, Ctx.Get_Value (View));
       end if;
       Local_X_Found := Ctx.On_Command_Line (Loc);
       if Local_X_Found then
-         Local_X_Value := To_String_Type (Ctx.Get_Value (Loc));
+         Store (Local_X_Value_Holder, Ctx.Get_Value (Loc));
       end if;
       Root_Level_X_Found := Ctx.On_Command_Line (Top);
       if Root_Level_X_Found then
-         Root_Level_X_Value := To_String_Type (Ctx.Get_Value (Top));
+         Store (Root_Level_X_Value_Holder, Ctx.Get_Value (Top));
       end if;
    end Observe;
 
@@ -268,36 +341,37 @@ package body Aclida_Occurrence_Test_Support is
 
    function Values_Image (Arg : Args.Argument_Access) return String is
       Count : constant Natural := String_Args.Value_Count (Arg);
+
+      --  The values 1 .. Upto joined with ", ". Recursive, not an accumulator:
+      --  a UTF_8_String variable initialised from its first value keeps that length.
+      function Joined (Upto : Positive) return Aclida.UTF_8.UTF_8_String
+      is (if Upto = 1
+          then String_Args.Get_Value_At (Arg, 1)
+          else Joined (Upto - 1) & ", " & String_Args.Get_Value_At (Arg, Upto));
    begin
       if Count = 0 then
          return "";
       end if;
-      declare
-         Result : String_Type := To_String_Type (String_Args.Get_Value_At (Arg, 1));
-      begin
-         for I in 2 .. Count loop
-            Result := Result & String'(", ") & String_Args.Get_Value_At (Arg, I);
-         end loop;
-         return To_Latin_1 (Result);
-      end;
+      return Joined (Count);
    end Values_Image;
 
    ---------------------------------------------------------------------------
    --  Parse-tree reads
    ---------------------------------------------------------------------------
 
-   function First_Option_Value (Tree : AST.Parse_Tree; Name : String_Type) return String_Type is
+   function First_Option_Value
+     (Tree : AST.Parse_Tree; Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
       for I in AST.First_Index (Tree.Nodes) .. AST.Last_Index (Tree.Nodes) loop
          declare
             Node : constant AST.AST_Node := AST.Element (Tree.Nodes, I);
          begin
-            if Node.Kind = AST.Node_Option and then To_String_Type (AST.Get_Name (Node.Option_Data)) = Name then
-               return To_String_Type (AST.Get_Value (Node.Option_Data));
+            if Node.Kind = AST.Node_Option and then AST.Get_Name (Node.Option_Data) = Name then
+               return AST.Get_Value (Node.Option_Data);
             end if;
          end;
       end loop;
-      return +"";
+      return "";
    end First_Option_Value;
 
    ---------------------------------------------------------------------------

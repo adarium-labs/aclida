@@ -1224,7 +1224,7 @@ package body Aclida_Optional_Value_Tests is
          Root.Add_Option (App, New_Color);
          Assert_Usage_Error (Root.Run (App, Argv ("--color never")), "029-AC4 without positional");
          Assert
-           (Unexpected_Calls = 1 and then Unexpected_Param = To_String_Type ("never"),
+           (Unexpected_Calls = 1 and then Unexpected_Param = "never",
             "029-AC4: 'unexpected argument 'never'' is reported once");
       end;
    end Test_AC4_No_Greedy_Capture;
@@ -1244,7 +1244,7 @@ package body Aclida_Optional_Value_Tests is
          Root.Add_Option (App, Opt);
          Assert_Usage_Error (Root.Run (App, Argv ("--opt next")), "029-D16a: 'next' is not a value of a bare --opt");
          Assert
-           (Unexpected_Calls = 1 and then Unexpected_Param = To_String_Type ("next"),
+           (Unexpected_Calls = 1 and then Unexpected_Param = "next",
             "029-D16a: 'next' is reported as an unexpected operand");
       end;
       Reset_Spies;

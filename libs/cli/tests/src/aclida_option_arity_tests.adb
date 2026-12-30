@@ -187,7 +187,7 @@ package body Aclida_Option_Arity_Tests is
       Assert
         (Required_Calls = 1,
          Label & ": 'required option is missing' must be reported once, got" & Natural'Image (Required_Calls));
-      Assert (Required_Ctxt = +"error", Label & ": the fragment travels with ctxt 'error'");
+      Assert (Required_Ctxt = "error", Label & ": the fragment travels with ctxt 'error'");
       Assert (Required_Param_Count = 1, Label & ": the message has one parameter (the option)");
       Assert (No_Handler_Ran, Label & ": no handler may run");
    end Assert_Required_Missing;
@@ -609,9 +609,9 @@ package body Aclida_Option_Arity_Tests is
          Root.Add_Option (App, Pair);
          Assert_Arity_Usage_Error (Root.Run (App, Argv ("--pair a")), "024-AC4 --pair a");
          Assert
-           (Arity_Msgid = +"expected exactly {0} values, got {1}",
-            "024-AC4: the existing arity fragment is reused, got '" & To_Latin_1 (Arity_Msgid) & "'");
-         Assert (Arity_Param_1 = +"2" and then Arity_Param_2 = +"1", "024-AC4: parameters (2, 1)");
+           (Arity_Msgid = "expected exactly {0} values, got {1}",
+            "024-AC4: the existing arity fragment is reused, got '" & Arity_Msgid & "'");
+         Assert (Arity_Param_1 = "2" and then Arity_Param_2 = "1", "024-AC4: parameters (2, 1)");
       end;
    end Test_AC4_Exactly_Two_Per_Occurrence;
 
@@ -676,7 +676,7 @@ package body Aclida_Option_Arity_Tests is
          Root.Add_Option (App, New_Opt ("name"));
          Code := Root.Run (App, Argv ("--name a b"));
          Assert (Code = Root.Exit_Usage_Error, "024-AC7 without positional: usage error");
-         Assert (Unexpected_Calls = 1 and then Unexpected_Param = +"b", "024-AC7: 'b' is a surplus positional");
+         Assert (Unexpected_Calls = 1 and then Unexpected_Param = "b", "024-AC7: 'b' is a surplus positional");
          Assert (No_Handler_Ran, "024-AC7: no handler runs");
       end;
    end Test_AC7_Single_Value_Not_Greedy;
@@ -737,7 +737,7 @@ package body Aclida_Option_Arity_Tests is
          Root.Add_Option (App, Pair);
          Root.Add_Argument (App, Rest);
          Assert_Arity_Usage_Error (Root.Run (App, Argv ("--pair=a b")), "024-AC9 --pair=a b");
-         Assert (Arity_Param_1 = +"2" and then Arity_Param_2 = +"1", "024-AC9: the occurrence carries one value");
+         Assert (Arity_Param_1 = "2" and then Arity_Param_2 = "1", "024-AC9: the occurrence carries one value");
       end;
    end Test_AC9_Attached_Form_Carries_One_Value;
 
@@ -794,8 +794,7 @@ package body Aclida_Option_Arity_Tests is
          Assert_Arity_Usage_Error (Root.Run (App, Argv ("--pair a b --pair c")), "025-AC21");
          Assert (Arity_Calls = 1, "025-AC21: one arity error, got" & Arity_Calls'Image);
          Assert
-           (Arity_Param_1 = +"2" and then Arity_Param_2 = +"1",
-            "025-AC21: expected 2, got 1 (the surviving occurrence)");
+           (Arity_Param_1 = "2" and then Arity_Param_2 = "1", "025-AC21: expected 2, got 1 (the surviving occurrence)");
       end;
       Reset_Spies;
 
@@ -1224,7 +1223,7 @@ package body Aclida_Option_Arity_Tests is
          Root.Set_Env_Prefix (App, ENV_PREFIX);
          Root.Add_Option (App, New_Delimited ("tags", Arity_In => Ari.In_Range (1, 2), Policy => Occ.Single));
          Assert_Arity_Usage_Error (Root.Run (App, Argv ("")), "024-AC14 Single In_Range (1, 2)");
-         Assert (Arity_Param_2 = +"3", "024-AC14: three values in the one occurrence");
+         Assert (Arity_Param_2 = "3", "024-AC14: three values in the one occurrence");
       end;
       Clear_Env ("APP_TAGS");
    end Test_AC14_Env_Delimited_Elements;
@@ -1346,7 +1345,7 @@ package body Aclida_Option_Arity_Tests is
          Assert
            (Root.Run (App, Argv_Then_Empty ("")) = Root.Exit_Usage_Error, "030-AC5 without positional: usage error");
          Assert (Unexpected_Calls = 1, "030-AC5: 'unexpected argument' is reported once");
-         Assert (Unexpected_Param = +"", "030-AC5: the surplus token is ''");
+         Assert (Unexpected_Param = "", "030-AC5: the surplus token is ''");
          Assert (No_Handler_Ran, "030-AC5: no handler runs");
       end;
    end Test_030_AC5_Empty_Positional_Value;

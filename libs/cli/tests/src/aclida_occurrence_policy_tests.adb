@@ -15,8 +15,6 @@ with Aclida_Registry_Test_Support;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Engine;
@@ -49,8 +47,6 @@ package body Aclida_Occurrence_Policy_Tests is
 
    use type Occ.Occurrence_Declaration;
    use type Root.Exit_Code;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    ---------------------------------------------------------------------------
    --  Local fixtures
@@ -88,8 +84,8 @@ package body Aclida_Occurrence_Policy_Tests is
         (Repeat_Calls = 1,
          Label & ": the repeat msgid must be emitted exactly once, got" & Natural'Image (Repeat_Calls));
       Assert
-        (Starts_With_Quoted (To_Latin_1 (Repeat_Param), Spelling),
-         Label & ": {0} must start with '" & Spelling & "', got " & To_Latin_1 (Repeat_Param));
+        (Starts_With_Quoted (Repeat_Param, Spelling),
+         Label & ": {0} must start with '" & Spelling & "', got " & Repeat_Param);
       Assert (No_Handler_Ran, Label & ": no handler may run");
    end Assert_Repeat_Error;
 
@@ -342,7 +338,7 @@ package body Aclida_Occurrence_Policy_Tests is
    begin
       Root.Add_Option (App, New_Name);
       Assert_Repeat_Error (Root.Run (App, Argv ("--name a --name b")), "--name", "AC1 --name a --name b");
-      Assert (Repeat_Ctxt = +"error", "AC1: the repeat msgid travels with ctxt 'error'");
+      Assert (Repeat_Ctxt = "error", "AC1: the repeat msgid travels with ctxt 'error'");
       Assert (Repeat_Param_Count = 1, "AC1: the repeat msgid carries exactly one parameter");
    end Test_AC1_Long_Repeat_Is_Usage_Error;
 
@@ -691,9 +687,9 @@ package body Aclida_Occurrence_Policy_Tests is
       Code := Root.Run (App, Argv ("--name a -n b"));
       Assert (Code = Root.Exit_Usage_Error, "AC14: a rewritten diagnostic is still a usage error");
       Assert (Repeat_Calls = 1, "AC14: the callback receives the repeat msgid once");
-      Assert (Repeat_Ctxt = +"error", "AC14: ctxt 'error'");
+      Assert (Repeat_Ctxt = "error", "AC14: ctxt 'error'");
       Assert (Repeat_Param_Count = 1, "AC14: exactly one parameter");
-      Assert (Repeat_Param = +"'-n' ('--name')", "AC14: the parameter is the spelling '-n' and the long name");
+      Assert (Repeat_Param = "'-n' ('--name')", "AC14: the parameter is the spelling '-n' and the long name");
       Assert (No_Handler_Ran, "AC14: no handler runs");
    end Test_AC14_Repeat_Msgid_Routed_Through_Callback;
 
@@ -709,7 +705,7 @@ package body Aclida_Occurrence_Policy_Tests is
       Root.Add_Option (App, New_Name);
       Code := Root.Run (App, Argv ("extra --name a --name b"));
       Assert (Code = Root.Exit_Usage_Error, "AC15: usage error");
-      Assert (Unexpected_Calls = 1 and then Unexpected_Param = +"extra", "AC15: Unexpected argument 'extra'");
+      Assert (Unexpected_Calls = 1 and then Unexpected_Param = "extra", "AC15: Unexpected argument 'extra'");
       Assert (Repeat_Calls = 0, "AC15: the repeat error is not reported (surplus first)");
       Assert (No_Handler_Ran, "AC15: no handler runs");
    end Test_AC15_Surplus_Reported_First;
