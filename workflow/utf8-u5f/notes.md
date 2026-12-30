@@ -38,11 +38,57 @@ Règles 1-50 de `workflow/utf8-u5e/notes.md` § Règles permanentes, U5e → U5f
   `codex/gpt-5.6-terra` est indisponible avec le compte ChatGPT) ; revue commit par commit si le diff est gros ;
   repli `codex/gpt-6.2-astra` high si la revue revient incomplète.
 
+- (orchestrateur, mesuré U5f-1) Builds locaux : `ACLIDA_CI_BUILD_SWITCHES="-s -m -m2 -j2"` sous flock (le Makefile
+  fixe gprbuild `-j0` ; OOM gnat1 sinon, machine partagée avec U6). `check-client` peut encore OOM : relancer seul.
+- (parent 2026-12-30) Gates distants (preuve, couverture, closing) : préférer la tour
+  `REMOTE_ARGS="pc-amd@pc-amd-wsl <branche> <étapes>"` (même flux DETACH=1 / remote-gate-wait) ; U6 l'utilise aussi ;
+  un job lourd par machine ; collision → l'un prend le VPS, prévenir le parent.
+
+## Décisions
+- O-U5f-P1 (planification) : cascade des helpers (70 suites) → U5f-1 migre les helpers + adaptateurs anystrings
+  TEMPORAIRES aux seuls points d'appel des dépendantes ; un commit par helper, vert ; familles U5f-2…8 retirent les
+  adaptateurs. (Fait : backend standard `String_Type` = sous-type d'Unbounded_String, incompatible.)
+- Correction inventaire : `Aclida.Containers.String_Vectors` est BORNÉ (discriminant Capacity) ; plan.md corrigé.
+
+## Position Q-U5f-1 (stockage de texte variable dans les tests, écrite AVANT l'avis Astra)
+Le codeur U5f-1 a utilisé `Ada.Containers.Indefinite_Vectors (Positive, UTF_8_String)` comme « holder » (Clear +
+Append, First_Element) dans 2 fichiers, et 14 fonctions publiques d'espion dans `aclida_occurrence_test_support`.
+Ma position : stdlib non bornée, déjà utilisée par libs/cli/src, acceptable en test (l'interdit vise
+Ada.Strings.Unbounded et les bornes physiques). Pour une valeur unique, `Ada.Containers.Indefinite_Holders`
+(intention exacte) plutôt qu'un vecteur détourné ; pour des listes, `Indefinite_Vectors`. Une seule unité de test
+partagée (instanciations + Save/Load) au lieu de copies par fichier. Espions : fonctions de lecture acceptables
+(helper de test, pas libs/*/src). Pas de question humaine (code de test, aucune API de libs/*/src).
+
+## Avis Astra 7da418f2 (Q-U5f-1, aveugle, lu APRÈS ma position) — archivé
+Cellule unique → `Ada.Containers.Indefinite_Holders (UTF_8_String)` (Replace_Element / Element ; déjà utilisé,
+aclida-cli-command-serialization.ads:927) ; liste → `Ada.Containers.Indefinite_Vectors (Positive, UTF_8_String)`
+(déjà utilisé, root_command.adb:4684), instance partagée seulement si des suites échangent des vecteurs ;
+String_Vectors (borné), Stored_String_Vectors, Native_Vectors réservés aux tests des API qui les demandent.
+Instantanés « Before » : constante locale `Before : constant UTF_8_String := …` (supprime Save/Saved). Accesseurs
+publics d'espions : OK ; valeur initiale `""` (To_Holder ("")) dès l'élaboration et après Reset_Spies.
+
+## O-U5f-1 (consensus, décidé sans l'humain ; au rapport)
+Accord avec l'avis (seul écart : je proposais une unité partagée ; retenu : instanciation locale, partagée seulement
+si des vecteurs sont échangés entre suites). Règle pour U5f-1 fix et U5f-2…8 : cellule → Indefinite_Holders ;
+liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbounded, jamais de conteneur borné nouveau.
+
 ## Journal
 - 2026-12-30 : session ouverte, lectures faites, fichiers d'état créés, inventaire délégué (lecture seule).
+- 2026-12-30 : U5f-1 (Haiku d7c51a8f, archivé) : 2cad8dd1, d8bb2a8f, 413121ea, cb723b87, 7d2c9ae9, a781aca5,
+  57d3c947 ; binaire cli 3 471 / 0 échec par commit ; gmake test 4 355 / 0 échec (check-client OOM puis vert seul) ;
+  script : 694 lignes / 87 fichiers (827 / 108 à la base). Revue Terra r1 + avis Astra Q-U5f-1 lancés.
 
 ## Agents en vol
-- 8ac037fb (Haiku, lecture seule) : inventaire anystrings des tests.
+- 7da418f2 (Astra high, lecture seule) : avis aveugle Q-U5f-1.
+- 5cf81610 (Terra 6.1, archivé) : revue U5f-1 r1 = DO NOT SHIP, P1 unique : check_no_anystrings.sh:38 retire tout
+  après le premier `--` même dans un littéral (`Put_Line ("--"); String_Types.Foo;` non signalé). Couverture
+  incomplète des substitutions déclarée → repli Astra. Refus U5f-1 : 1.
+- 8eae7a45 (Astra, archivé) : revue complémentaire SHIPS, 339/339 hunks des suites dépendantes, 0 finding.
+- 7c68fe5d (Haiku, archivé) : fix r1 → e7a66ed5 (script : littéraux, --self-test 7 cas), 2aabca09 (O-U5f-1 :
+  Indefinite_Holders, constantes Before). Vérifié par moi : self-test RC 0, arbre 700 findings (+6 révélés par le
+  correctif), status propre hors notes/plan. gmake test : 4 355 / 0 échec au journal, RC non capturé (job
+  auto-détaché) → couvert par le gate de clôture (runner neuf).
+- 0fc1a1a8 (Terra 6.1, lecture seule) : revue U5f-1 r2 (57d3c947..2aabca09).
 
 ## Prochaine action
-Inventaire → plan par familles de suites → envoi au parent → premier sous-lot.
+Avis Astra Q-U5f-1 + revue Terra U5f-1 → fix éventuel (Haiku neuf) → U5f-2.

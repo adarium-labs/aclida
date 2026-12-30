@@ -14,7 +14,7 @@ seule), résumé ci-dessous.
   `Simple_To_Lower`, `Empty_String`, 27 `"+" renames To_String_Type`.
 - Tableaux de `String_Type` (6 fixtures : help_pipeline `Spy_Msgids`, suggestions `String_Array`,
   level_classification `Line_List`, command_serialization_aclida2 `Name_List`, i18n `Recorded_Params`,
-  compose_identity `Cases`) → conteneur existant non borné (`Aclida.Containers.String_Vectors`) ; tableau de
+  compose_identity `Cases`) → conteneur non borné (Q-U5f-1 ; NB `Aclida.Containers.String_Vectors` est BORNÉ) ; tableau de
   `UTF_8_String` illégal.
 - `Ada.Strings.Unbounded` : 14 tests (4 au backlog U5e) → retirés en U5f-8 (interdit même en test).
 - Helpers partagés (à migrer d'abord) : `aclida_occurrence_test_support` (41 dépendants), `aclida_integration_support`
@@ -26,7 +26,7 @@ seule), résumé ci-dessous.
 
 ## Règles de migration (communes à tous les packets)
 - Texte fixe → `String`/`UTF_8_String` ; `String_Type` → `UTF_8_String` (variables initialisées) ou conteneur non
-  borné existant (`Aclida.Containers.String_Vectors`, `Stored_String` via seams existantes) ; jamais
+  borné existant (conteneur non borné selon Q-U5f-1 ; `Stored_String` via seams existantes) ; jamais
   `Ada.Strings.Unbounded` ; jamais de nouveau conteneur borné.
 - `To_UTF_8`/`From_UTF_8` sur du texte déjà UTF-8 → suppression (identité) ; assertions sur octets bruts conservées.
 - Enveloppes `To_String_Type`/`"+"` restantes → `Aclida_UTF8_Test_Text.To_String_Type` (KI-051 K6 les supprime).
@@ -43,7 +43,7 @@ Par sous-lot : compilation des tests + `gmake test` (flock, -j2), script restrei
 ## Sous-lots
 | # | Famille | Unités | Réf. | Statut |
 |---|---|---|---|---|
-| U5f-1 | helpers partagés + seam terminal + identité + script de gate | ~10 | ~75 | todo |
+| U5f-1 | helpers partagés + seam terminal + script de gate (adaptateurs temporaires, O-U5f-P1) | 53 f. | — | review |
 | U5f-2 | parsing (`parse*`, lexer, parser) | 6 | 225 | todo |
 | U5f-3 | options, valeurs, délimiteurs, occurrences | 21 | 216 | todo |
 | U5f-4 | types contraints + conversion | 14 | 151 | todo |
