@@ -1183,3 +1183,14 @@ Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
 - Fix docgen d440b58f (Sonnet b8bc54f0, archivé) : 4 helpers Get_Error gardés + test de régression ; docgen 314 tests, test 0 12:19. Baselines appliquées : 557fb78b (ratchet, sha256 a03a98cf…), 754b55e0 (proof cli, sha256 4a35ed9c…). Revue Terra d1b26d84 (archivé) : DNS P1 (Get_Value lus AVANT le test de variante : options_tests:108, json_reader_tests:481/1026…) → REFUS docgen-fix = 1 ; fix r2 Sonnet neuf lancé ; P3 test de régression opportuniste.
 - Fix docgen r2 (Sonnet 3bd70640, archivé) : 913985e8 (Must_Parse : Get_Value dans un bloc après Assert ; json_reader_tests : 9 sites via helper Parsed_Document ; Assert de succès ajouté à Test_Read_Nominal_Authors_Facet ; P3 documenté). test 0 ~12:43. Revue Terra delta lancée.
 - Revue Terra fix docgen r2 e8d5a523 (archivé) : SHIPS, tous les sites gardés. libs/*/src inchangé depuis 4a779dd2 → re-run court sans prove (prove-diff-* sur la capture du closing).
+- Re-run court (runner 65aa5670 archivé) sur 98520978 : run 9c938914787247269ae1f41d68c36717 : test 0 (8 suites, 0 erreur ;
+  cli 3471, docgen 314), prove-diff ×7 0 (ATTENTION : cli comparé à la capture FLOW du closing — « capture invocation
+  differs … FIXED not reported » — verdict de preuve valide = celui du closing sur 4a779dd2, libs/*/src identique),
+  reqs 0, pot 0, dco 0, **pre-review 2 : COMMITS FAIL (3 sujets « Revert "…" ») — COMMITS N'EST PAS WAIVABLE
+  (tools/pre_review.sh:25, seul MASKING l'est) ; MASKING PASS (waivé)**. Run 1920af5f8d4e4bb6939908ab1b7fc53d
+  ci-local-fast 0. Disque 61 %. → retour parent : A-U5e-31 inapplicable pour COMMITS.
+- A-U5e-32 APPLIQUÉE : backup/u5e-pre-reword = 98520978 (locale) ; `git filter-branch --msg-filter` (sed sur la 1re ligne
+  des 3 sujets exacts) sur e2b5666c~1..HEAD (214 commits, 0 merge) → nouvelle tête 4fe0b0f56818aa909ee7f14a7a24a220edde302c ;
+  `git diff 98520978 4fe0b0f5` VIDE ; tree 98520978 = d885568ddaf162370f2a4b5aaa47deb867c8ee9c = tree 4fe0b0f5 ; nouveaux
+  sujets : 53a698ed chore(spark): revert "…", 5fa19af5 chore(hooks): revert "…", 35b21d0c fix(argument-arena): revert "…" ;
+  242 commits, 0 sujet non conforme, 0 sans Signed-off-by ; auteur/committer inchangés. refs/original supprimée.

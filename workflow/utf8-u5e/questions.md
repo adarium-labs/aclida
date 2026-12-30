@@ -327,3 +327,15 @@ décision A-U5e-14 / A-U5e-8.2 / seam ; 9 NEEDS-EVIDENCE). Ordre : (a) corriger 
 puis commits baselines + rapport ; puis re-run court sur la tête finale : test (complet), prove + prove-diff-* si du code
 a changé, reqs, pot, dco, pre-review avec ce waiver, ci-local-fast ; puis « prêt à merger » (run ids, SHA testé, diff
 testé→tête hors workflow vide).
+
+## Q-U5e-32 (orchestrateur, 2026-12-30) — COMMITS n'est pas waivable (tools/pre_review.sh:25)
+A réécrire les 3 sujets « Revert » (rebase non interactif, arbres identiques) + closing complet ou re-run court ;
+B merge avec COMMITS rouge documenté ; C squash-merge. Envoyée au parent.
+
+**A-U5e-32 (HUMAIN via parent, 2026-12-30) : reword + re-run court.** Sauvegarde locale backup/u5e-pre-reword sur
+98520978 ; réécriture NON interactive des SEULS sujets des 3 reverts (corps et Signed-off-by gardés) ; preuve : diff
+98520978 → nouvelle tête VIDE et tree ids égaux ; push de la branche vers le bare VPS uniquement (jamais origin) ;
+re-run court : pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING, dco, reqs, test ; « prêt à merger » avec les run ids
+(closing f322e3f3 sur 4a779dd2, re-run 9c938914/1920af5f sur 98520978, et ce re-run) + égalité des arbres. Backlog
+Outillage : accepter `revert` (ou un sujet de revert conforme) dans le contrôle COMMITS ; documenter que COMMITS n'est pas
+waivable.
