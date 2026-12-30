@@ -106,8 +106,8 @@ is
    function Message_Image (E : Error_Record) return String is
    begin
       --  Defensive length guard: the harness may materialise an
-      --  out-of-contract Error_Record (a Result variant misread under
-      --  Discriminant_Check suppression, see the instance bodies); keep
+      --  out-of-contract Error_Record (a Result variant misread, see the
+      --  instance bodies); keep
       --  the image total and bounds-safe regardless.
       if E.Length > Max_Message or else E.Length > E.Message'Length then
          return "";

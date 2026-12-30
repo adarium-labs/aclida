@@ -100,10 +100,9 @@ package body Aclida_Docgen_Golden_Tests is
 
          --  Guarded diagnostic (Phase 6 adjudication): the assert-message
          --  argument of AUnit's procedure Assert is evaluated EAGERLY;
-         --  reading the error variant of a SUCCESS Result misreads the
-         --  discriminant-selected storage (harness-side, see
-         --  libs/docgen/aclida_docgen.adc) and can raise Constraint_Error on an
-         --  invalid garbage field before the boolean argument is even
+         --  reading the error variant of a SUCCESS Result is out-of-contract
+         --  harness usage (the discriminant check raises Constraint_Error on
+         --  the inactive variant) before the boolean argument is even
          --  considered.  The diagnostic functions are therefore evaluated
          --  only on the failure branch.
          function Parse_Diagnostic return String is

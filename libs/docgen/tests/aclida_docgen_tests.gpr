@@ -25,11 +25,6 @@ project Aclida_Docgen_Tests is
          "-gnatyM120",
          "-gnatwe",
          "-g");
-      --  Configuration pragmas for this project's sources (../aclida_docgen.adc,
-      --  see that file for the Discriminant_Check justification); the
-      --  aclida_docgen project applies the same file to its own sources.
-      --  Local, so the shared libraries of the closure are not recompiled.
-      for Local_Configuration_Pragmas use "../aclida_docgen.adc";
    end Compiler;
 
    package Builder is
