@@ -775,7 +775,7 @@ private
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Command_Id);
 
    --  The bound is part of the subtype: the length of the store never exceeds Max_Subcommands, so
-   --  Subcommand_Count proves its postcondition and the count Pre/Post of the registrations need no loop.
+   --  Subcommand_Count proves its postcondition (Subcommand_Count'Result <= Max_Subcommands).
    subtype Subcommand_Store is Subcommand_Store_Vectors.Vector
    with Predicate => Subcommand_Store_Vectors.Length (Subcommand_Store) <= Max_Subcommands;
 
