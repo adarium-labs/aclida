@@ -181,7 +181,10 @@ package body Aclida_Error_Styles_Tests is
         (Errs.Format_Error_Color (E) = Errs.Format_Error_Color (E, Errs.Default_Error_Styles),
          "the default parameter and the explicit default palette agree byte for byte");
       Assert
-        (To_Latin_1 (Aclida_Test_Style.Strip_Ansi (Color_Text (E, Errs.Default_Error_Styles))) = Errs.Format_Error (E),
+        (To_Latin_1
+           (To_String_Type
+              (Aclida_Test_Style.Strip_Ansi (String_Types.To_UTF_8 (Color_Text (E, Errs.Default_Error_Styles)))))
+         = Errs.Format_Error (E),
          "stripping the colour yields the plain error text");
    end Test_Error_Styles_Default_Byte_Identical;
 

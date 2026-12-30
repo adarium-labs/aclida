@@ -10,26 +10,24 @@ package body Aclida_Test_Style
 is
    function Render
      (Style_Value  : Aclida.Style.Style_Type;
-      Text         : String_Types.String_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities) return String_Types.String_Type
+      Text         : Aclida.UTF_8.UTF_8_String;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities) return Aclida.UTF_8.UTF_8_String
    is
       Background : Aclida.Style.Background_Mode;
    begin
       Background := Aclida.Style.Resolve_Background_Mode (Style_Value, Capabilities);
-      return
-        String_Types.To_String_Type
-          (Aclida.Style.Render (Style_Value, Aclida_Test_Terminal.To_Text (Text), Capabilities, Background));
+      return Aclida.Style.Render (Style_Value, Text, Capabilities, Background);
    end Render;
 
-   function Strip_Ansi (Input_Text : String_Types.String_Type) return String_Types.String_Type is
+   function Strip_Ansi (Input_Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
    begin
-      return String_Types.To_String_Type (Aclida.Style.Strip_Ansi (Aclida_Test_Terminal.To_Text (Input_Text)));
+      return Aclida.Style.Strip_Ansi (Input_Text);
    end Strip_Ansi;
 
    function Visible_Width
-     (Input_Text : String_Types.String_Type; Width_Config : Umwi.Configuration := Umwi.Default) return Natural is
+     (Input_Text : Aclida.UTF_8.UTF_8_String; Width_Config : Umwi.Configuration := Umwi.Default) return Natural is
    begin
-      return Aclida.Style.Visible_Width (Aclida_Test_Terminal.To_Text (Input_Text), Width_Config);
+      return Aclida.Style.Visible_Width (Input_Text, Width_Config);
    end Visible_Width;
 
 end Aclida_Test_Style;
