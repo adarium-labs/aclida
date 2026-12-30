@@ -88,6 +88,25 @@ package body Aclida_Dump_Capacity_Tests is
       return Result;
    end Count_Of;
 
+   --  Number padded with zeros to Width digits (no padding when Width is 0).
+   function Padded (Value : Positive; Width : Natural) return String
+   is (if Width = 0 then Number (Value) else Ada.Strings.Fixed.Tail (Number (Value), Width, '0'));
+
+   --  True when Text holds Prefix & Padded (I, Width) & Suffix for each I in 1 .. Count, in that order.
+   function In_Order (Text, Prefix, Suffix : String; Count : Natural; Width : Natural := 0) return Boolean is
+      From  : Positive := Text'First;
+      Found : Natural;
+   begin
+      for I in 1 .. Count loop
+         Found := Ada.Strings.Fixed.Index (Text, Prefix & Padded (I, Width) & Suffix, From);
+         if Found = 0 then
+            return False;
+         end if;
+         From := Found + 1;
+      end loop;
+      return True;
+   end In_Order;
+
    --  The JSON object of the command Name: from its "name" member up to the
    --  brace that closes the object.  Nested objects and arrays, and strings
    --  (with their escapes), are skipped.  Empty when Name is absent.
@@ -501,14 +520,24 @@ package body Aclida_Dump_Capacity_Tests is
       Free_Examples : constant Natural :=
         Aclida.CLI.Help.Max_Examples - Root.Example_Count (App, Root.Get_Command_Id (App));
 
+      --  A second command, so that the examples of the dump come from more than one command.
+      Extra    : Cmd.Command := Cmd.Make_Command ("extra", "Extra");
+      Extra_Id : Cmd.Command_Id;
+
       function Present (Text : String; Run : Aclida_Integration_Support.Captured_Run) return Boolean
       is (Ada.Strings.Fixed.Index (Run.Stdout, Text) > 0);
    begin
+      --  Zero-padded keys: the key order of the metadata map is the order of the numbers.
       for I in 1 .. Root.Max_Metadata loop
-         Root.Set_Metadata (App, "key" & Integer'Image (I), "value");
+         Root.Set_Metadata (App, "key " & Padded (I, 4), "value");
       end loop;
       for I in 1 .. Free_Examples loop
          Root.Add_Example (App, Aclida.CLI.Help.Make_Example ("capacity example " & Number (I), "app run"));
+      end loop;
+      Root.Add_Subcommand (App, Extra, Extra_Id);
+      for I in 1 .. Aclida.CLI.Help.Max_Examples loop
+         Root.Add_Example
+           (App, Extra_Id, Aclida.CLI.Help.Make_Example ("capacity sub example " & Number (I), "app extra run"));
       end loop;
       for I in 1 .. Root.Max_Value_Providers loop
          Value_Providers (I).Slot := I;
@@ -561,11 +590,41 @@ package body Aclida_Dump_Capacity_Tests is
          Assert
            (Present ("""capacity author " & Number (Root.Max_Authors) & """", Run),
             "the last author reaches the document");
+         --  Each feed: as many entries as the root holds, every one of them, in order.
+         Assert
+           (Count_Of (Run.Stdout, """name"": ""key ") = Root.Max_Metadata
+            and then In_Order (Run.Stdout, """name"": ""key ", """", Root.Max_Metadata, Width => 4),
+            "every metadata pair reaches the document");
+         Assert
+           (Count_Of (Run.Stdout, """capacity example ") = Free_Examples
+            and then In_Order (Run.Stdout, """capacity example ", """", Free_Examples),
+            "every example of the root reaches the document");
+         Assert
+           (Count_Of (Run.Stdout, """capacity sub example ") = Aclida.CLI.Help.Max_Examples
+            and then In_Order (Run.Stdout, """capacity sub example ", """", Aclida.CLI.Help.Max_Examples),
+            "every example of the second command reaches the document");
+         Assert
+           (Count_Of (Run.Stdout, """capacity-value-") = Root.Max_Value_Providers
+            and then In_Order (Run.Stdout, """capacity-value-", """", Root.Max_Value_Providers),
+            "every value provider reaches the document");
+         Assert
+           (Count_Of (Run.Stdout, """name"": ""capacity.shortcut.") = Root.Max_Shortcut_Providers
+            and then In_Order (Run.Stdout, """name"": ""capacity.shortcut.", """", Root.Max_Shortcut_Providers),
+            "every shortcut provider reaches the document");
+         Assert
+           (Count_Of (Run.Stdout, """name"": ""CAPACITY_ENV_") = Root.Max_Environment_Variables
+            and then In_Order (Run.Stdout, """name"": ""CAPACITY_ENV_", """", Root.Max_Environment_Variables),
+            "every environment entity reaches the document");
+         Assert
+           (Count_Of (Run.Stdout, """capacity author ") = Root.Max_Authors
+            and then In_Order (Run.Stdout, """capacity author ", """", Root.Max_Authors),
+            "every author reaches the document");
       end;
    end Test_Root_Every_Feed_Full_Dumps;
 
    procedure Test_Builtin_Feed_Refuses_At_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.32, llr_21_command_ir_json_dump.41, llr_21_command_ir_json_dump.42
+      --@covers llr_21_command_ir_json_dump.51
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
@@ -617,7 +676,7 @@ package body Aclida_Dump_Capacity_Tests is
    end Test_Builtin_Feed_Refuses_At_Capacity;
 
    procedure Test_Root_Dump_Marks_Builtins (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.25
+      --@covers llr_21_command_ir_json_dump.23, llr_21_command_ir_json_dump.49, llr_21_command_ir_json_dump.50
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Aclida_Occurrence_Test_Support.New_App;
 
@@ -658,6 +717,7 @@ package body Aclida_Dump_Capacity_Tests is
          Assert_Builtin (Text, "add", "");
          Assert_Builtin (Text, "remove", "");
          Assert_Builtin (Text, "list", "");
+         Assert (Object_Of (Text, "install")'Length > 0, "the application command install is in the document");
          Assert
            (Ada.Strings.Fixed.Index (Object_Of (Text, "install"), Builtin_Marker) = 0,
             "the application command install is not built-in");

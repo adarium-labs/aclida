@@ -357,13 +357,15 @@ package body Aclida_Doc_Facts_Tests is
    procedure Test_Doc_Fact_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_14_doc_facts.3, llr_14_doc_facts.5, llr_14_doc_facts.6, llr_14_doc_facts.7
       pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access := New_App;
-      Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (App);
-      Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "install", Sub_Handler'Access);
-      Bugs    : constant Aclida.CLI.Command.Serialization.Doc_Fact_Kind := Aclida.CLI.Command.Serialization.Fact_Bugs;
-      History : constant Aclida.CLI.Command.Serialization.Doc_Fact_Kind :=
+      App      : constant Root.Root_Command_Access := New_App;
+      Root_Id  : constant Cmd.Command_Id := Root.Get_Command_Id (App);
+      Sub_Id   : constant Cmd.Command_Id := Add_Sub (App, "install", Sub_Handler'Access);
+      --  A command whose bugs text is the one the root receives at full budget.
+      Other_Id : constant Cmd.Command_Id := Add_Sub (App, "other", Sub_Handler'Access);
+      Bugs     : constant Aclida.CLI.Command.Serialization.Doc_Fact_Kind := Aclida.CLI.Command.Serialization.Fact_Bugs;
+      History  : constant Aclida.CLI.Command.Serialization.Doc_Fact_Kind :=
         Aclida.CLI.Command.Serialization.Fact_History;
-      Before  : Natural;
+      Before   : Natural;
 
       --  A call refused at full budget: the capacity condition is false before the call (the budget is full and,
       --  for a single-valued setter, the command holds no fact of the kind), and nothing changed after it.
@@ -375,6 +377,24 @@ package body Aclida_Doc_Facts_Tests is
          Keyed : Boolean)
       is
          Key_Before : constant Natural := Root.Doc_Fact_Count (App, Id, Kind);
+
+         --  The count of each kind for each command of the scenario.
+         type Command_Index is range 1 .. 3;
+         Commands : constant array (Command_Index) of Cmd.Command_Id := [Root_Id, Sub_Id, Other_Id];
+         type Count_Table is array (Command_Index, Aclida.CLI.Command.Serialization.Doc_Fact_Kind) of Natural;
+
+         function Counts return Count_Table is
+         begin
+            return Result : Count_Table do
+               for C in Command_Index loop
+                  for K in Aclida.CLI.Command.Serialization.Doc_Fact_Kind loop
+                     Result (C, K) := Root.Doc_Fact_Count (App, Commands (C), K);
+                  end loop;
+               end loop;
+            end return;
+         end Counts;
+
+         Kinds_Before : constant Count_Table := Counts;
       begin
          Assert (Root.Doc_Fact_Count (App) = Root.Max_Doc_Facts, Name & ": the budget is full before the call");
          Assert (not Keyed or else Key_Before = 0, Name & ": no replaceable fact before the call");
@@ -387,6 +407,7 @@ package body Aclida_Doc_Facts_Tests is
          end;
          Assert (Root.Doc_Fact_Count (App) = Root.Max_Doc_Facts, Name & ": the total is unchanged after the refusal");
          Assert (Root.Doc_Fact_Count (App, Id, Kind) = Key_Before, Name & ": the keyed count is unchanged");
+         Assert (Counts = Kinds_Before, Name & ": the count of each kind of each command is unchanged");
       end Refused;
 
       procedure See_Also is
@@ -525,6 +546,7 @@ package body Aclida_Doc_Facts_Tests is
          Root.Set_History (App, Root_Id, "first history");
       end Root_History;
    begin
+      Root.Set_Bugs (App, Other_Id, "replaced at full budget");
       Counted ("first Set_Bugs", Root_Bugs'Access, 1);
       Assert (Root.Doc_Fact_Count (App, Root_Id, Bugs) = 1, "A first Set_Bugs adds one fact");
       Counted ("first Set_History", Root_History'Access, 1);
@@ -547,15 +569,29 @@ package body Aclida_Doc_Facts_Tests is
       Root.Set_History (App, Root_Id, "replaced history");
       Assert (Root.Doc_Fact_Count (App) = Root.Max_Doc_Facts, "Replacing the history at full budget keeps the count");
       Assert (Root.Doc_Fact_Count (App, Root_Id, History) = 1, "Still one history fact");
+      --  The same history text again: accepted at full budget too.
+      Root.Set_History (App, Root_Id, "replaced history");
+      Assert
+        (Root.Doc_Fact_Count (App) = Root.Max_Doc_Facts, "Setting the same history at full budget keeps the count");
       declare
-         Text : constant String := Dump_Of (App);
+         Text      : constant String := Dump_Of (App);
+         --  The root node: its facts follow its commands (the subcommands declare no see-also).
+         Root_Node : constant String := Slice (Text, """x-aclida-see-also""", """x-aclida-constraints""");
+         --  The other command, up to the facts of the root (its siblings declare no bugs).
+         Other     : constant String := Slice (Text, """name"": ""other""", """x-aclida-see-also""");
       begin
-         Assert (Has (Text, "replaced history"), "The replaced history text is emitted");
-         Assert (not Has (Text, "first history"), "The first history text is gone");
          Assert
-           (Has (Text, """x-aclida-bugs"": ""replaced at full budget""") and then Count (Text, """x-aclida-bugs""") = 1,
-            "The replaced bugs text is the only one emitted");
-         Assert (not Has (Text, "report it again"), "The previous bugs text is gone");
+           (Has (Root_Node, """x-aclida-bugs"": ""replaced at full budget""")
+            and then Count (Root_Node, """x-aclida-bugs""") = 1,
+            "The bugs member of the root carries the text given, shared with another command");
+         Assert
+           (Has (Root_Node, """x-aclida-history"": ""replaced history""")
+            and then Count (Root_Node, """x-aclida-history""") = 1,
+            "The history member of the root carries the text given again");
+         Assert
+           (Has (Other, """x-aclida-bugs"": ""replaced at full budget""")
+            and then Count (Other, """x-aclida-bugs""") = 1,
+            "The other command keeps its own bugs member: " & Other);
       end;
       Refused ("Set_Bugs (new command)", Sub_Bugs'Access, Sub_Id, Bugs, True);
       Refused ("Set_History (new command)", Sub_History'Access, Sub_Id, History, True);

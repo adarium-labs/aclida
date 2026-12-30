@@ -392,6 +392,22 @@ package body Aclida_Root_Command_Tests is
       --@covers llr_21_command_ir_json_dump.46
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+
+      --  The author list of R is Expected: same length, same authors in the same order, same octets.
+      function Holds_Authors (Expected : Aclida.Containers.String_Vectors.Vector) return Boolean is
+         package Vec renames Aclida.Containers.String_Vectors;
+         Held : constant Vec.Vector := Root.Get_Authors (R);
+      begin
+         if Natural (Vec.Length (Held)) /= Natural (Vec.Length (Expected)) then
+            return False;
+         end if;
+         for I in 1 .. Natural (Vec.Length (Expected)) loop
+            if Vec.Element (Held, I) /= Vec.Element (Expected, I) then
+               return False;
+            end if;
+         end loop;
+         return True;
+      end Holds_Authors;
    begin
       Assert (Root.Author_Count (R) = 0, "A new root has no author");
       for I in 1 .. Root.Max_Authors loop
@@ -409,8 +425,12 @@ package body Aclida_Root_Command_Tests is
       Assert (Root.Author_Count (R) = Root.Max_Authors, "A refused Add_Author leaves the list unchanged");
 
       --  Set_Authors: Max_Authors accepted (it replaces, whatever the count before), one more refused.
+      Root.Set_Authors (R, Authors_Of (3));
+      Assert (Root.Author_Count (R) = 3, "Set_Authors of three authors on a full list holds three");
+      Assert (Holds_Authors (Authors_Of (3)), "Set_Authors replaces the full list by the three given");
       Root.Set_Authors (R, Authors_Of (Root.Max_Authors));
       Assert (Root.Author_Count (R) = Root.Max_Authors, "Set_Authors at Max_Authors replaces the list");
+      Assert (Holds_Authors (Authors_Of (Root.Max_Authors)), "Set_Authors replaces the three by the list given");
       declare
          Authors : constant Aclida.Containers.String_Vectors.Vector := Root.Get_Authors (R);
       begin
@@ -437,13 +457,16 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Metadata_Capacity (T : in out Root_Command_Test) is
       --@covers llr_21_command_ir_json_dump.35, llr_21_command_ir_json_dump.47, llr_21_command_ir_json_dump.48
+      --@covers llr_21_command_ir_json_dump.52
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
    begin
       Assert (Root.Metadata_Count (R) = 0, "A new root has no metadata");
       Root.Set_Metadata (R, Accented, Accented & " value");
+      Assert (Root.Has_Metadata (R, Accented), "The first key is held after its insertion");
       for I in 2 .. Root.Max_Metadata loop
          Root.Set_Metadata (R, "key " & Number_Text (I), "value " & Number_Text (I));
+         Assert (Root.Has_Metadata (R, "key " & Number_Text (I)), "A new key is held after its insertion");
          Assert (Root.Metadata_Count (R) = I, "A new key adds exactly one entry");
       end loop;
       Assert (Root.Metadata_Count (R) = Root.Max_Metadata, "The store holds Max_Metadata entries");
@@ -470,9 +493,11 @@ package body Aclida_Root_Command_Tests is
       Assert (Root.Metadata_Count (R) = Root.Max_Metadata, "Refused calls leave the store unchanged");
 
       Root.Set_Metadata (R, "key 2", "replaced");
+      Assert (Root.Has_Metadata (R, "key 2"), "A replaced key is still held");
       Assert (Root.Metadata_Count (R) = Root.Max_Metadata, "Replacing a key at full capacity keeps the count");
       Assert (Root.Get_Metadata (R, "key 2") = "replaced", "The replaced value is read back");
       Root.Set_Metadata (R, Accented, "plain");
+      Assert (Root.Has_Metadata (R, Accented), "A replaced non-ASCII key is still held");
       Assert (Root.Get_Metadata (R, Accented) = "plain", "A non-ASCII key is found by its octets and replaced");
       Assert (Root.Metadata_Count (R) = Root.Max_Metadata, "Replacing a non-ASCII key keeps the count");
       Assert (Root.Get_Metadata (R, "key 3") = "value 3", "Other entries are untouched");
@@ -1093,11 +1118,15 @@ package body Aclida_Root_Command_Tests is
       --@covers llr_12_help.34, llr_12_help.36
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      --  Every kind once, then the first two again: an asymmetric sequence, so a permutation is visible.
       Full     : constant Root.Section_Order_Array (1 .. Root.Max_Section_Order) :=
-        [others => Aclida.CLI.Help.Section_Custom];
+        [for I in 1 .. Root.Max_Section_Order => Aclida.CLI.Help.Section_Kind'Val ((I - 1) mod 14)];
       Too_Long : constant Root.Section_Order_Array (1 .. Root.Max_Section_Order + 1) :=
         [others => Aclida.CLI.Help.Section_Custom];
    begin
+      Assert
+        (Aclida.CLI.Help.Section_Kind'Pos (Full (1)) /= Aclida.CLI.Help.Section_Kind'Pos (Full (Full'Last)),
+         "The accepted order is asymmetric");
       Assert (Too_Long'Length > Root.Max_Section_Order, "The order is past the bound before the refused call");
       Assert (not Root.Has_Section_Order (R), "A new root has no section order");
       begin
@@ -1146,23 +1175,23 @@ package body Aclida_Root_Command_Tests is
             "The command categories are unchanged after the refusal");
       end Refuse_Command;
 
-      procedure Refuse_Option is
+      procedure Refuse_Option (Category : String) is
       begin
          Assert
            (Root.Option_Category_Priority_Count (R) = Root.Max_Option_Category_Priorities
-            and then Root.Option_Category_Priority_Count (R, "one too many") = 0,
-            "The option categories are full and the category absent before the call");
+            and then Root.Option_Category_Priority_Count (R, Category) = 0,
+            Category & ": the option categories are full and the category absent before the call");
          begin
-            Root.Set_Option_Category_Display_Priority (R, "one too many", 1);
-            Assert (False, "A new option category at the maximum must fail the precondition");
+            Root.Set_Option_Category_Display_Priority (R, Category, 1);
+            Assert (False, Category & ": a new option category at the maximum must fail the precondition");
          exception
             when Ada.Assertions.Assertion_Error =>
                null;
          end;
          Assert
            (Root.Option_Category_Priority_Count (R) = Root.Max_Option_Category_Priorities
-            and then Root.Option_Category_Priority_Count (R, "one too many") = 0,
-            "The option categories are unchanged after the refusal");
+            and then Root.Option_Category_Priority_Count (R, Category) = 0,
+            Category & ": the option categories are unchanged after the refusal");
       end Refuse_Option;
    begin
       Root.Set_Command_Category_Display_Priority (R, Accented, 5);
@@ -1180,7 +1209,10 @@ package body Aclida_Root_Command_Tests is
       Assert (Root.Option_Category_Priority_Count (R) = Root.Max_Option_Category_Priorities, "Option categories full");
 
       Refuse_Command;
-      Refuse_Option;
+      Refuse_Option ("one too many");
+      --  "category 2" is held: its upper-case variant is another, absent, option category.
+      Assert (Root.Option_Category_Priority_Count (R, "category 2") = 1, "The option category 2 is held");
+      Refuse_Option ("CATEGORY 2");
       Assert
         (Root.Command_Category_Priority_Count (R) = Root.Max_Command_Category_Priorities,
          "A refused call leaves the command categories unchanged");
