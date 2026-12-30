@@ -7,7 +7,7 @@
 
 with Aclida.UTF_8;
 with Ada.Strings.Fixed;
-with String_Types; use String_Types;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with Ada.Text_IO;
 
 with Aclida.CLI.Types;
@@ -48,7 +48,7 @@ package body Env_Vars_Handler is
       --  Code points, not Length: Length counts bytes on standard and code
       --  units elsewhere, so the same token would pass on one back end and
       --  fail on another (KI-046 L2).
-      if Code_Point_Length (To_String_Type (Value)) < 4 then
+      if Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Value)'Length < 4 then
          return Types.Validation_Failure ("token '" & Value & "' is too short");
       end if;
       return Types.Validation_Success;
