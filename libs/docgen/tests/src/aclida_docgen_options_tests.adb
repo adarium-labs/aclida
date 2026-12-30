@@ -92,15 +92,22 @@ package body Aclida_Docgen_Options_Tests is
       end;
    end Args;
 
+   --  Failure text of R for an Assert message; "" on a success.  A Result stores its error only in the failure
+   --  variant (functional-result.ads), so the error is read only after Is_Success is tested: an Assert message
+   --  is evaluated on success too, and an unconditional read of the inactive variant is undefined (CONSTRAINT_ERROR
+   --  "invalid data" under -gnatVa, depending on stack contents).
+   function Error_Text (R : Options_Results.Result) return String
+   is (if Options_Results.Is_Success (R)
+       then ""
+       else Aclida_Docgen.Errors.Message_Image (Options_Results.Get_Error (R)));
+
    --  Parses Arguments and asserts the documented non-help success state:
    --  required output dir present, separator valid, date well-formed.
    function Must_Parse (Arguments : Argument_Array; Epoch : String := "") return Tool_Options is
       R : constant Options_Results.Result := Parse (Arguments, Epoch);
       V : constant Tool_Options := Options_Results.Get_Value (R);
    begin
-      Assert
-        (Options_Results.Is_Success (R),
-         "valid argv must parse; error was: " & Aclida_Docgen.Errors.Message_Image (Options_Results.Get_Error (R)));
+      Assert (Options_Results.Is_Success (R), "valid argv must parse; error was: " & Error_Text (R));
       Assert (not V.Help_Requested, "no --help in this argv: the help branch must not trigger");
       Assert (Length (V.Output_Directory) > 0, "a successful parse always has an output dir");
       Assert
@@ -173,6 +180,7 @@ package body Aclida_Docgen_Options_Tests is
 
    --  @relation(FUNC-MAN-019)
    procedure Test_Long_Argv_Parses (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Harness_Reads_Error_Only_On_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-MAN-003)
    procedure Test_Utf_8_Arguments_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -210,6 +218,10 @@ package body Aclida_Docgen_Options_Tests is
          Test_Repeatable_Options_Take_One_Value'Access,
          "--see-also / --no-section take one value per occurrence (not greedy)");
       Register_Routine (T, Test_Long_Argv_Parses'Access, "An argv longer than the default vector capacity parses");
+      Register_Routine
+        (T,
+         Test_Harness_Reads_Error_Only_On_Failure'Access,
+         "Harness guard: Must_Parse never reads the error variant of a successful result");
       Register_Routine
         (T,
          Test_Utf_8_Arguments_Round_Trip'Access,
@@ -344,6 +356,22 @@ package body Aclida_Docgen_Options_Tests is
         (Args ("--output-dir", "out", "--see-also", "foo", "bar"),
          "--see-also takes ONE value per occurrence (no greedy positional capture)");
    end Test_Repeatable_Options_Take_One_Value;
+
+   --  Harness guard (not a product behaviour): the Assert message of Must_Parse is evaluated on success too and
+   --  must not read the inactive error variant of the Result, which fails under -gnatVa with an unfavourable
+   --  stack.  Error_Text is "" on a success, and Must_Parse succeeds repeatedly on valid argv.
+   procedure Test_Harness_Reads_Error_Only_On_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: harness guard against reading the inactive Result variant
+      pragma Unreferenced (T);
+      R : constant Options_Results.Result := Parse (Args ("--output-dir", "out"), "");
+   begin
+      Assert (Options_Results.Is_Success (R), "valid argv parses");
+      Assert (Error_Text (R) = "", "Error_Text is empty on a success: the error variant is not read");
+      for Round in 1 .. 8 loop
+         Assert
+           (Length (Must_Parse (Args ("--output-dir", "out")).Output_Directory) > 0, "Must_Parse stays on success");
+      end loop;
+   end Test_Harness_Reads_Error_Only_On_Failure;
 
    procedure Test_Long_Argv_Parses (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test

@@ -68,7 +68,9 @@ package body Aclida_Docgen_Format_Selector_Tests is
       Assert
         (Renderer.Render_Results.Is_Success (R),
          "Render_Tree must succeed; error was: "
-         & Aclida_Docgen.Errors.Message_Image (Renderer.Render_Results.Get_Error (R)));
+         & (if Renderer.Render_Results.Is_Success (R)
+            then ""
+            else Aclida_Docgen.Errors.Message_Image (Renderer.Render_Results.Get_Error (R))));
       return Renderer.Render_Results.Get_Value (R);
    end Render_Ok;
 
