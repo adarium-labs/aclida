@@ -293,3 +293,20 @@ Post ajoutée à Command.Subcommand_Count (≤ Max) : info. Envoyée au parent.
 ## Q-U5e-29 (orchestrateur, 2026-12-29) — Add_Alias_For : appelant dans completion-shells-* (hors périmètre)
 A autoriser une Pre sur Register_Catalog_Aliases (completion-shells-arguments.ads/.adb) ; B exception déclarée, sans
 Pre de capacité sur Add_Alias_For ; C Pre d'Add_Alias_For seulement de compatibilité (pas de capacité). Envoyée au parent.
+
+**A-U5e-27 (HUMAIN via parent, 2026-12-30) : B.** Dédoublonner à la création du File_Shortcut_Provider en gardant la
+PREMIÈRE entrée de chaque jeton (comportement d'avant pour Load) ; ensuite aucun doublon : Add (remplacement), Remove,
+Lookup, Shortcut_Count cohérents par construction ; le bug « shortcut add ne prend pas effet » reste corrigé ; clause LLR
+« la première entrée chargée gagne » sous hlr_7_cli_shell.2 (consensus, au rapport) ; spec shortcuts.ads alignée
+(commentaires ~183-185/249-250 : remplacement par Add, première au chargement) ; tests : Load avec doublons → première
+gagne, puis Add remplace, Remove supprime l'unique entrée ; borne Shortcut_Count respectée au chargement (doublons non
+comptés). Écart E-U5e-4 (9cdea17d sans avis aveugle préalable) au rapport.
+
+**A-U5e-28 (HUMAIN via parent, 2026-12-30) : A.** Condition_Interface.Add, Translator_Failure.Add_Sensitive_Value et les
+puits de Diagnostics (D3) restent des vecteurs NON bornés, sans Pre de capacité (limite = mémoire) ; inventaire + flux
+amont au rapport et dans l'étude « collections non bornées » / Track 3. Post `Subcommand_Count <= Max_Subcommands` : OK
+(consensus).
+
+**A-U5e-29 (décision PARENT, périmètre, 2026-12-30) : A.** completion-shells-* est dans le périmètre U5e depuis le merge
+du lot outillage ; poser la Pre sur Register_Catalog_Aliases et vérifier que ses appelants l'établissent ; revue, au
+rapport. Sous-lot G docs : OK.

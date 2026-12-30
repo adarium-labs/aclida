@@ -1108,3 +1108,13 @@ Alias_Count ?) réutilisés, Pre `< Max`, Post +1 ; preuve VPS.
   commentaire du prédicat trompeur (à corriger). VPS prove + prove-diff ×3 + coverage lancé ; revue Terra en parallèle.
 - Revue Terra réparation preuve 3ebe94b5 (archivé) : SHIPS ; remplacement de la 1re occurrence, ordre conservé ; Has_Handler même résultat ; prédicat jamais violé sur un chemin valide (construction vide, copies, Clear, Link_Subcommand avec Pre). P3 commentaire command.ads:777 → lot de petites corrections avant closing.
 - VPS run 51fddb2f7ec74dd695f239ba9187be35 (runner 656ac614 archivé) sur b765983d : prove 0, prove-diff common 0 / style 0 / cli 0 (65 < 66 baseline : amélioration −1, mise à jour de baseline = décision humaine à la clôture), coverage 0 (91.19 %, none grown). .rc + head VÉRIFIÉS par moi (ssh). PREUVE ET COUVERTURE R-CAP-A..E1 + BI + D1-D2 + AS + G ACQUISES. Disque 60 %.
+- A-U5e-27 = B → sous-lot DL (dédoublonnage à la création, première gagne) après L. Note : Load remplit via Entries.Append public (Pre Length < 4096 sur la longueur BRUTE) → « doublons non comptés » demande que Create charge dans un tampon puis dédoublonne ; le codeur décrit la limite brute.
+- A-U5e-28 = A (D2.1, D2.2, D3 non bornés → étude/Track 3, rapport) ; A-U5e-29 = A (completion-shells-* DANS le
+  périmètre depuis le merge outillage : la restriction du § Périmètre est levée) → sous-lot E2+DL (Add_Alias_For +
+  Register_Catalog_Aliases ; dédoublonnage Load) après L. Restent ensuite : .pot, clôture.
+- (parent, précision DL) « doublons non comptés » était une précision du parent, retirée : limite BRUTE de 4096 sur ce que Load renvoie (doublons compris) acceptée, pas de tampon ; spec : « Load may return at most Max_Shortcut_Entries entries, duplicates included; duplicates are then dropped, first wins » ; test à la borne brute.
+- L (Sonnet c1b27152, archivé) : 25 clauses LLR sous HLR existantes (llr_1 .67-.69, llr_7 .21, llr_9 .40-.42, llr_12
+  .34-.35, llr_14 .5, llr_17 .52, llr_20 .63-.70, llr_21 .30-.35) ; 35 tests retaggés ; llr_14.3 MODIFIÉE (« sans borne »
+  → « jusqu'au budget Max_Doc_Facts », conséquence d'A-U5e-21) ; migration-map régénérée ; commentaire du prédicat
+  corrigé. validate-reqs/trace-check/build 0 ; tests compilés (seuls des --@covers changent). meta.decision « consensus à
+  consigner » → revue Codex aveugle lancée (règle 28). Puis E2+DL.
