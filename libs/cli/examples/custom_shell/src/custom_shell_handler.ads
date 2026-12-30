@@ -37,7 +37,7 @@
 --  Architecture:
 --    - ADR-0038: Application-Registered Completion Shell Backends
 --    - ADR-0015: non-owning captured handles
---    - ADR-0006: String_Type interface
+--    - ADR-0006: string abstraction (superseded by ADR-0045: UTF_8_String)
 --
 -------------------------------------------------------------------------------
 

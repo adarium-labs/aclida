@@ -8,7 +8,6 @@
 with Ada.Characters.Latin_1;
 with Aclida.Containers.String_Vectors;
 with Ada.Text_IO;
-with String_Types; use String_Types;
 
 package body Custom_Shell_Handler is
 
@@ -25,8 +24,8 @@ package body Custom_Shell_Handler is
 
    package IO renames Ada.Text_IO;
 
-   Tab      : constant String_Type := To_String_Type ([1 => Ada.Characters.Latin_1.HT]);
-   New_Line : constant String_Type := To_String_Type ([1 => Ada.Characters.Latin_1.LF]);
+   Tab      : constant String := [1 => Ada.Characters.Latin_1.HT];
+   New_Line : constant String := [1 => Ada.Characters.Latin_1.LF];
 
    ---------------------------------------------------------------------------
    --  Identity
@@ -93,21 +92,26 @@ package body Custom_Shell_Handler is
    overriding
    function Format_Output (Self : Nu_Backend; Result : Completion.Completion_Result) return Aclida.UTF_8.UTF_8_String is
       pragma Unreferenced (Self);
-      Output : String_Type := Empty_String;
-   begin
-      for Index in 1 .. Completion.Item_Count (Result) loop
+      --  One line per item, built by recursion: a String accumulator cannot be
+      --  reassigned, since its length is fixed at its first assignment.
+      function Item_Text (Index : Positive) return Aclida.UTF_8.UTF_8_String is
+      begin
+         if Index > Completion.Item_Count (Result) then
+            return "";
+         end if;
          declare
             Item : constant Completion.Completion_Item :=
               Completion.Completion_Item_Vectors.Element (Result.Items, Index);
+            Line : constant String :=
+              Completion.Value_Of (Item)
+              & (if Completion.Description_Of (Item)'Length > 0 then Tab & Completion.Description_Of (Item) else "")
+              & New_Line;
          begin
-            Output := Output & Completion.Value_Of (Item);
-            if Completion.Description_Of (Item)'Length > 0 then
-               Output := Output & Tab & Completion.Description_Of (Item);
-            end if;
-            Output := Output & New_Line;
+            return Line & Item_Text (Index + 1);
          end;
-      end loop;
-      return To_UTF_8 (Output);
+      end Item_Text;
+   begin
+      return Item_Text (1);
    end Format_Output;
 
    ---------------------------------------------------------------------------
