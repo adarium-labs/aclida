@@ -8,7 +8,7 @@
 --  This body implements Register_Manual_Rules, which explicitly constructs
 --  validation rules using the VCAR captured-handle API:
 --
---    CC.Present (Handle)       -- stores Argument_Access, not String_Type name
+--    CC.Present (Handle)       -- stores Argument_Access, not UTF_8_String name
 --    CE.Must_Have ([H1, H2])   -- Argument_Access_Array, not an array of names
 --    CE.Must_Not_Have ([H])    -- same: handle-based forbidden list
 --    TR.Rule (Cond => ..., Eff => ...)
@@ -40,7 +40,7 @@ package body Relationships_Demo_Vcar is
       --  VCAR API demonstration 1: Present condition with captured handle.
       --
       --  Old API (removed by FUNC-VCAR-007):
-      --    Present_Condition'(Option_Name => To_String_Type ("ssl"))
+      --    Present_Condition'(Option_Name => "ssl")
       --
       --  New API (FUNC-VCAR-003): the handle is captured at construction;
       --  no name string is involved in identity resolution.
@@ -59,8 +59,8 @@ package body Relationships_Demo_Vcar is
       --  VCAR API demonstration 2: Must_Have effect with captured handles.
       --
       --  Old API (removed by FUNC-VCAR-007):
-      --    Must_Have_Effect'(Arguments => (To_String_Type ("cert"),
-      --                                    To_String_Type ("key")), ...)
+      --    Must_Have_Effect'(Arguments => ("cert",
+      --                                    "key"), ...)
       --
       --  New API (FUNC-VCAR-003): Argument_Access_Array — handles, not names.
       --    function Must_Have (Required_Arguments : Argument_Access_Array)

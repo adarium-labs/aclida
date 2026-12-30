@@ -90,9 +90,9 @@ type Login_Method is (None, Basic, Bearer, OAuth);
 package Login_Method_Options is new Enumerations (T => Login_Method);
 
 Login_Method_Option : Argument_Access := Login_Method_Options.Create_Option
-  (Long_Name   => To_String_Type ("login-method"),
+  (Long_Name   => "login-method",
    Short_Name  => 'l',
-   Description => To_String_Type ("Authentication method"),
+   Description => "Authentication method",
    Default     => None);
 ```
 
