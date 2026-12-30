@@ -230,12 +230,9 @@ description:
 
   9:
     text: |-
-      When Add_Alias_For registers an alias that is new on the instantiation, the framework
-      shall add one alias to the alias table, and when it registers an alias already held for
-      the same value, compared under simple lowercase folding, the framework shall leave the
-      alias count unchanged; the table holds at most Max_Aliases aliases, and Add_Alias_For
-      refuses by precondition a new alias at Max_Aliases and an alias already held for another
-      value, leaving the alias count unchanged, and never raises.
+      When Add_Alias_For is called with a non-empty Alias that is not registered on the instantiation,
+      under simple lowercase folding, while Alias_Count equals Max_Aliases, the framework shall refuse
+      the call by its precondition, which is then False, so that the alias count stays unchanged.
     parent_req:
       - hlr_3_cli_validation.3
     verification: test
@@ -248,14 +245,15 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "A-U5e-26 (human): Add_Alias_For bounded by Max_Aliases, with a precondition instead of the Assertion_Error of the body; U5e sub-lot E2 (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+      decision: "A-U5e-26 (human): Add_Alias_For bounded by Max_Aliases, with a precondition instead of the Assertion_Error of the body; U5e sub-lot E2 (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); rewritten by the U5e sub-lot L escalation (2026-12-30, R-CAP review): one obligation per clause, every other precondition stated, verified against the full Pre and Post."
 
   10:
     text: |-
-      When Register_Catalog_Aliases is called on the shell enumeration, every catalog alias
-      shall be either unregistered or already registered for its shell, and the alias table
-      shall have room for the unregistered ones; the call then registers the catalog aliases
-      and, repeated, leaves the alias count unchanged.
+      When Register_Catalog_Aliases is called while every catalog alias of the shell enumeration is
+      unregistered or registered for its shell, and either every one is registered for its shell or,
+      for every shell, Alias_Count plus the number of shells times the number of catalog aliases of
+      that shell is at most Max_Aliases, the framework shall register every catalog alias for its
+      shell, so that a repeated call leaves Alias_Count unchanged.
     parent_req:
       - hlr_3_cli_validation.3
     verification: test
@@ -265,4 +263,62 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "A-U5e-29 (human): completion-shells-* in scope of the Add_Alias_For capacity; U5e sub-lot E2 (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+      decision: "A-U5e-29 (human): completion-shells-* in scope of the Add_Alias_For capacity; U5e sub-lot E2 (2026-12-30): clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); rewritten by the U5e sub-lot L escalation (2026-12-30, R-CAP review): one obligation per clause, every other precondition stated, verified against the full Pre and Post."
+
+  11:
+    text: |-
+      When Add_Alias_For is called with a non-empty Alias that is registered on the instantiation for
+      another value, under simple lowercase folding, the framework shall refuse the call by its
+      precondition, which is then False, so that the alias stays bound to its value and the alias
+      count unchanged.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Enumerations.Add_Alias_For
+      - Aclida.CLI.Types.Constrained.Enumerations.Alias_Count
+      - Aclida.CLI.Types.Constrained.Enumerations.Is_Alias_Compatible
+      - Aclida.CLI.Types.Constrained.Enumerations.Max_Aliases
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_11_constrained_enumerations.9, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  12:
+    text: |-
+      When a call of Add_Alias_For that satisfies its precondition completes, the framework shall hold
+      Alias bound to Value: Is_Alias_Compatible (Alias, Value) is True, and Alias_Count equals its
+      prior value plus 1 when Alias was not registered before the call, under simple lowercase
+      folding, and its prior value when it was.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Enumerations.Add_Alias_For
+      - Aclida.CLI.Types.Constrained.Enumerations.Alias_Count
+      - Aclida.CLI.Types.Constrained.Enumerations.Is_Alias_Compatible
+      - Aclida.CLI.Types.Constrained.Enumerations.Max_Aliases
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_11_constrained_enumerations.9, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  13:
+    text: |-
+      When Add_Alias_For is called with a non-empty Alias already registered for Value while
+      Alias_Count equals Max_Aliases, the framework shall accept the call.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Enumerations.Add_Alias_For
+      - Aclida.CLI.Types.Constrained.Enumerations.Alias_Count
+      - Aclida.CLI.Types.Constrained.Enumerations.Is_Alias_Compatible
+      - Aclida.CLI.Types.Constrained.Enumerations.Max_Aliases
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_11_constrained_enumerations.9, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."

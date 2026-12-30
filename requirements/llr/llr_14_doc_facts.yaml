@@ -68,8 +68,10 @@ description:
       `Add_Custom_Section (Root, Command_Id, Title, Content)` for a section of
       its own. Each call fails its precondition, with a message naming the call,
       when `Command_Id` is not registered or a required text (name, path, text,
-      title or content) is empty. The facts are kept in registration order
-      up to the budget Max_Doc_Facts (llr_14_doc_facts.5) and belong to the page of their command only, with no
+      title or content) is empty, whatever the number of facts the root
+      holds. The facts are kept in registration order up to the budget
+      Max_Doc_Facts (llr_14_doc_facts.5 to llr_14_doc_facts.7) and belong to
+      the page of their command only, with no
       inheritance by sub-commands, and the `--help` output is unchanged. The
       declared facts reach the machine-readable description on the declaring
       command's node only, as llr_21_command_ir_json_dump.25 states.
@@ -110,11 +112,11 @@ description:
 
   5:
     text: |-
-      When the root holds Max_Doc_Facts documentation facts, all six kinds together, the
-      framework shall refuse by precondition each adder of a fact (Add_See_Also, Add_File,
-      Add_Standard, Add_Custom_Section, and Set_Bugs or Set_History on a command that holds no
-      fact of that kind) and leave the total count unchanged; Set_Bugs and Set_History on a
-      command that already holds a fact of that kind replace its text and keep the count.
+      When Add_See_Also, Add_File, Add_Standard or Add_Custom_Section, or Set_Bugs or Set_History for
+      a command that holds no fact of that kind, is called while Doc_Fact_Count (Root) equals
+      Max_Doc_Facts, all six kinds together, and every other precondition of the call holds, the
+      framework shall refuse the call by its precondition, which is then False, so that the total
+      count and the count of each kind stay unchanged.
     parent_req:
       - hlr_4_cli_help.9
     verification: test
@@ -130,4 +132,46 @@ description:
       priority: should
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of the shared budget Max_Doc_Facts (sub-lot R-CAP-A); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of the shared budget Max_Doc_Facts (sub-lot R-CAP-A); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); rewritten by the U5e sub-lot L escalation (2026-12-30, R-CAP review): one obligation per clause, every other precondition stated, verified against the full Pre and Post."
+
+  6:
+    text: |-
+      When a call of Add_See_Also, Add_File, Add_Standard, Add_Custom_Section, Set_Bugs or Set_History
+      that satisfies its precondition completes, the framework shall count the fact: Doc_Fact_Count
+      (Root) equals its prior value plus 1, except for Set_Bugs and Set_History on a command that held
+      a fact of that kind before the call, where it equals its prior value.
+    parent_req:
+      - hlr_4_cli_help.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Doc_Fact_Count
+      - Aclida.CLI.Commands.Root_Command.Add_See_Also
+      - Aclida.CLI.Commands.Root_Command.Add_File
+      - Aclida.CLI.Commands.Root_Command.Add_Standard
+      - Aclida.CLI.Commands.Root_Command.Add_Custom_Section
+      - Aclida.CLI.Commands.Root_Command.Set_Bugs
+      - Aclida.CLI.Commands.Root_Command.Set_History
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_14_doc_facts.5, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+
+  7:
+    text: |-
+      When Set_Bugs or Set_History is called for a command that already holds a fact of that kind
+      while Doc_Fact_Count (Root) equals Max_Doc_Facts, and every other precondition of the call
+      holds, the framework shall accept the call and replace the text of that fact, so that the
+      machine-readable description carries the new text and not the previous one.
+    parent_req:
+      - hlr_4_cli_help.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Doc_Fact_Count
+      - Aclida.CLI.Commands.Root_Command.Set_Bugs
+      - Aclida.CLI.Commands.Root_Command.Set_History
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_14_doc_facts.5, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."

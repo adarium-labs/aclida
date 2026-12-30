@@ -1053,10 +1053,10 @@ description:
 
   52:
     text: |-
-      When the root holds Max_Environment_Variables standalone environment variable entities,
-      the framework shall refuse Add_Environment_Variable by precondition, on the root or on a
-      command, and leave Get_Env_Entity_Count unchanged; below that bound each call adds
-      exactly one entity.
+      When an Add_Environment_Variable overload is called while Get_Env_Entity_Count (Root) equals
+      Max_Environment_Variables, and every other precondition of the overload holds, the framework
+      shall refuse the call by its precondition, which is then False, so that Get_Env_Entity_Count
+      stays unchanged.
     parent_req:
       - hlr_6_cli_env_config.1
     verification: test
@@ -1067,4 +1067,21 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of Add_Environment_Variable on Max_Environment_Variables (sub-lot R-CAP-B); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
+      decision: "U5e sub-lot L (2026-12-30): traces the capacity contract of Add_Environment_Variable on Max_Environment_Variables (sub-lot R-CAP-B); clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); rewritten by the U5e sub-lot L escalation (2026-12-30, R-CAP review): one obligation per clause, every other precondition stated, verified against the full Pre and Post."
+
+  53:
+    text: |-
+      When a call of an Add_Environment_Variable overload that satisfies its precondition completes,
+      the framework shall have added exactly one entity: Get_Env_Entity_Count (Root) equals its prior
+      value plus 1.
+    parent_req:
+      - hlr_6_cli_env_config.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Add_Environment_Variable
+      - Aclida.CLI.Commands.Root_Command.Get_Env_Entity_Count
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_17_env.52, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator)."
