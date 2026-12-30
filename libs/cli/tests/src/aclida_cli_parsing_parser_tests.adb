@@ -12,6 +12,7 @@
 with Aclida.UTF_8.Substitution;
 with AUnit.Assertions;
 with Ada.Strings.Fixed;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with AUnit.Test_Caller;
 
 with Aclida.Containers.String_Vectors;
@@ -1300,9 +1301,10 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       pragma Unreferenced (T);
       Name : constant Aclida.UTF_8.UTF_8_String := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
    begin
-      --  Name is ASCII: its octets are its code points.
+      --  The bound counts code points, not octets.
       Assert
-        (Quoted_Name (Name)'Length = Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH,
+        (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Decode (Quoted_Name (Name))'Length
+         = Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH,
          "llr_8_parse.55: a longer token is cut to exactly the bound");
       Assert (Quoted_Name (Name) = Cut_Quoted_Name, "llr_8_parse.55: the cut keeps a prefix and ends with the marker");
    end Test_Bounded_Token_Cuts_Longer_Token;
