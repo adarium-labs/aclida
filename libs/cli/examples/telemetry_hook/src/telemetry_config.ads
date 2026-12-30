@@ -19,7 +19,7 @@
 --  @relation(FUNC-CONF-002) -- Unified Defaults Package with Domain Categories
 -------------------------------------------------------------------------------
 
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 
 package Telemetry_Config is
 
@@ -27,9 +27,9 @@ package Telemetry_Config is
    --  Event Naming
    --  -----------------------------------------------------------------------
 
-   Event_Command_Executed : constant String_Type := To_String_Type ("command.executed");
+   Event_Command_Executed : constant Aclida.UTF_8.UTF_8_String := "command.executed";
 
-   Event_Command_Finalised : constant String_Type := To_String_Type ("command.finalised");
+   Event_Command_Finalised : constant Aclida.UTF_8.UTF_8_String := "command.finalised";
 
    --  -----------------------------------------------------------------------
    --  Verbosity

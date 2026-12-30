@@ -11,7 +11,6 @@ with Ada.Text_IO;
 
 with Aclida.CLI.Arguments;
 with Aclida.UTF_8;
-with String_Types; use String_Types;
 
 with Telemetry_Config;
 with Telemetry_Handlers;
@@ -25,11 +24,11 @@ package body Telemetry_Hooks is
    --  -----------------------------------------------------------------------
    --  Helper: format a telemetry event to console (simulated emitter)
    --  -----------------------------------------------------------------------
-   procedure Emit_Event (Event_Name : String_Type; Payload : String_Type) is
+   procedure Emit_Event (Event_Name : Aclida.UTF_8.UTF_8_String; Payload : Aclida.UTF_8.UTF_8_String) is
       use Ada.Text_IO;
    begin
       if Telemetry_Config.Default_Console_Output then
-         Put_Line ("[TELEMETRY] " & To_Latin_1 (Event_Name) & " | " & To_Latin_1 (Payload));
+         Put_Line ("[TELEMETRY] " & Event_Name & " | " & Payload);
       end if;
    end Emit_Event;
 
@@ -69,48 +68,44 @@ package body Telemetry_Hooks is
 
       --  Computed result stored by the handler (not an argument/flag value).
       Deploy_Result : constant Aclida.UTF_8.UTF_8_String := Get_Meta_Or_Default (Context, "deploy_result", "n/a");
-
-      Payload : String_Type;
    begin
       --  Build telemetry payload.  For the deploy command we read
       --  argument/flag values directly from the captured handles.
-      if Cmd_Name = "deploy" then
-         declare
-            --  Read positional argument value through captured handle
-            Deploy_Env : constant String_Type :=
-              (if Args.Is_Set (Telemetry_Handlers.Environment_Arg)
-               then To_String_Type (Args.Get_Value (Telemetry_Handlers.Environment_Arg))
-               else To_String_Type ("unknown"));
+      declare
+         Payload : constant Aclida.UTF_8.UTF_8_String :=
+           (if Cmd_Name = "deploy"
+            then
+              (declare
+                 --  Read positional argument value through captured handle
+                 Deploy_Env : constant Aclida.UTF_8.UTF_8_String :=
+                   (if Args.Is_Set (Telemetry_Handlers.Environment_Arg)
+                    then Args.Get_Value (Telemetry_Handlers.Environment_Arg)
+                    else "unknown");
 
-            --  Read flag values through captured handles
-            Deploy_Dry_Run : constant Boolean := Args.Get_Flag (Telemetry_Handlers.Dry_Run_Flag);
+                 --  Read flag values through captured handles
+                 Deploy_Dry_Run : constant Boolean := Args.Get_Flag (Telemetry_Handlers.Dry_Run_Flag);
 
-            Deploy_Verbose : constant Boolean := Args.Get_Flag (Telemetry_Handlers.Verbose_Flag);
-         begin
-            Payload :=
-              To_String_Type
-                ("cmd="
+                 Deploy_Verbose : constant Boolean := Args.Get_Flag (Telemetry_Handlers.Verbose_Flag);
+               begin
+                 "cmd="
                  & Cmd_Name
                  & " phase="
                  & Ctx.Execution_Phase'Image (Phase)
                  & " error="
                  & Boolean'Image (Has_Err)
                  & " env="
-                 & To_Latin_1 (Deploy_Env)
+                 & Deploy_Env
                  & " dry_run="
                  & Boolean'Image (Deploy_Dry_Run)
                  & " verbose="
                  & Boolean'Image (Deploy_Verbose)
                  & " result="
-                 & Deploy_Result);
-         end;
-      else
-         Payload :=
-           To_String_Type
-             ("cmd=" & Cmd_Name & " phase=" & Ctx.Execution_Phase'Image (Phase) & " error=" & Boolean'Image (Has_Err));
-      end if;
-
-      Emit_Event (Telemetry_Config.Event_Command_Executed, Payload);
+                 & Deploy_Result)
+            else
+              "cmd=" & Cmd_Name & " phase=" & Ctx.Execution_Phase'Image (Phase) & " error=" & Boolean'Image (Has_Err));
+      begin
+         Emit_Event (Telemetry_Config.Event_Command_Executed, Payload);
+      end;
 
       --  Store a marker in Hook_Context so other hooks at this point know
       --  telemetry was emitted.
@@ -138,19 +133,15 @@ package body Telemetry_Hooks is
       Exit_C  : constant Integer := Ctx.Get_Exit_Code (Context);
       Has_Err : constant Boolean := Ctx.Has_Error (Context);
       --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
-      Err_Msg : constant String :=
-        (if Has_Err then To_Latin_1 (To_String_Type (Ctx.Get_Error_Message (Context))) else "");
+      Err_Msg : constant Aclida.UTF_8.UTF_8_String := (if Has_Err then Ctx.Get_Error_Message (Context) else "");
 
-      Payload : String_Type;
+      Payload : constant Aclida.UTF_8.UTF_8_String :=
+        "exit_code="
+        & Ada.Strings.Fixed.Trim (Integer'Image (Exit_C), Ada.Strings.Left)
+        & " has_error="
+        & Boolean'Image (Has_Err)
+        & (if Has_Err then " error_msg=""" & Err_Msg & """" else "");
    begin
-      Payload :=
-        To_String_Type
-          ("exit_code="
-           & Ada.Strings.Fixed.Trim (Integer'Image (Exit_C), Ada.Strings.Left)
-           & " has_error="
-           & Boolean'Image (Has_Err)
-           & (if Has_Err then " error_msg=""" & Err_Msg & """" else ""));
-
       Emit_Event (Telemetry_Config.Event_Command_Finalised, Payload);
 
       Result := Hks.Hook_Types.Hook_Continue;
@@ -167,9 +158,9 @@ package body Telemetry_Hooks is
       pragma Unreferenced (Hook_Ctx);
       --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
       Cmd_Name : constant String := Ctx.Get_Command_Name (Context);
-      Payload  : constant String_Type := To_String_Type ("cmd=" & Cmd_Name & " status=validation_ok");
+      Payload  : constant Aclida.UTF_8.UTF_8_String := "cmd=" & Cmd_Name & " status=validation_ok";
    begin
-      Emit_Event (To_String_Type ("command.validation_success"), Payload);
+      Emit_Event ("command.validation_success", Payload);
       Result := Hks.Hook_Types.Hook_Continue;
    end Telemetry_On_Validation_Success;
 
