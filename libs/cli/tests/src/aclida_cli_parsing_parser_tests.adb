@@ -26,7 +26,6 @@ with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Parse_Messages;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida_Occurrence_Test_Support;
-with String_Types; use String_Types;
 
 with Aclida_Parse_Support;
 
@@ -56,8 +55,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    function Error_Kind (Result : Par.Parse_Result) return Par.Parse_Error_Kind
    is (Par.Error_Of (Result).Kind);
 
-   function Error_Message (Result : Par.Parse_Result) return String_Type
-   is (To_String_Type (Parsing.Get_Message (Par.Error_Of (Result))));
+   function Error_Message (Result : Par.Parse_Result) return Aclida.UTF_8.UTF_8_String
+   is (Parsing.Get_Message (Par.Error_Of (Result)));
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -984,8 +983,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert
         (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments, "the parse error kind names the capacity overflow");
       Assert
-        (Index (Error_Message (Result), To_String_Type ("limit")) > 0,
-         "the diagnostic names the exceeded limit; got '" & As_UTF_8 (Error_Message (Result)) & "'");
+        (Ada.Strings.Fixed.Index (Error_Message (Result), "limit") > 0,
+         "the diagnostic names the exceeded limit; got '" & Error_Message (Result) & "'");
    end Test_Parser_Capacity_Overflow_Is_Error;
 
    procedure Test_Collector_Capacity_Overflow_Is_Error (T : in out Parser_Test) is
@@ -1006,8 +1005,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
         (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments,
          "the collector parse error kind names the capacity overflow");
       Assert
-        (Index (Error_Message (Result), To_String_Type ("limit")) > 0,
-         "the diagnostic names the exceeded limit; got '" & As_UTF_8 (Error_Message (Result)) & "'");
+        (Ada.Strings.Fixed.Index (Error_Message (Result), "limit") > 0,
+         "the diagnostic names the exceeded limit; got '" & Error_Message (Result) & "'");
    end Test_Collector_Capacity_Overflow_Is_Error;
 
    --  Exactly Max_Nodes node-producing tokens, then the End_Of_Input sentinel
@@ -1152,8 +1151,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       begin
          Assert (Par.Is_Error (Result), "B8: --verbose=x on a flag is a parse error");
          Assert
-           (Index (Error_Message (Result), To_String_Type ("does not take a value")) > 0,
-            "B8: the diagnostic names the rule; got '" & As_UTF_8 (Error_Message (Result)) & "'");
+           (Ada.Strings.Fixed.Index (Error_Message (Result), "does not take a value") > 0,
+            "B8: the diagnostic names the rule; got '" & Error_Message (Result) & "'");
          Assert (Error_Kind (Result) = Parsing.Error_Unexpected_Value, "B8: the kind names the unexpected value");
       end;
    end Test_Flag_Attached_Value_Long_Is_Error;
@@ -1267,31 +1266,31 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    --  An option name of Count letters.
-   function Name_Of_Length (Count : Positive) return String_Type is
+   function Name_Of_Length (Count : Positive) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_String_Type (String'(1 .. Count => 'a'));
+      return String'(1 .. Count => 'a');
    end Name_Of_Length;
 
    --  The quoted form of a name longer than the bound: the prefix that fits
    --  with the marker, then the marker.
-   function Cut_Quoted_Name return String_Type is
+   function Cut_Quoted_Name return Aclida.UTF_8.UTF_8_String is
       Marker : constant String := " [truncated]";
    begin
-      return Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH - Marker'Length) & To_String_Type (Marker);
+      return Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH - Marker'Length) & Marker;
    end Cut_Quoted_Name;
 
    --  The token a diagnostic quotes for the option name Name.
-   function Quoted_Name (Name : String_Type) return String_Type
-   is (To_String_Type (Parsing.Bounded_Token (Sup.To_UTF (String_Types.To_UTF_8 (Name)))));
+   function Quoted_Name (Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is (Parsing.Bounded_Token (Sup.To_UTF (Name)));
 
    --  The default text of a missing value for the long option Name.
-   function Missing_Text (Quoted : String_Type) return String_Type
-   is (To_String_Type ("the option '--") & Quoted & To_String_Type ("' has no value"));
+   function Missing_Text (Quoted : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
+   is ("the option '--" & Quoted & "' has no value");
 
    procedure Test_Bounded_Token_Keeps_Bound_Length_Token (T : in out Parser_Test) is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
-      Name : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
+      Name : constant Aclida.UTF_8.UTF_8_String := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
    begin
       Assert (Quoted_Name (Name) = Name, "llr_8_parse.55: a token of exactly the bound is quoted whole");
    end Test_Bounded_Token_Keeps_Bound_Length_Token;
@@ -1299,10 +1298,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Bounded_Token_Cuts_Longer_Token (T : in out Parser_Test) is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
-      Name : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
+      Name : constant Aclida.UTF_8.UTF_8_String := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
    begin
+      --  Name is ASCII: its octets are its code points.
       Assert
-        (Length (Quoted_Name (Name)) = Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH,
+        (Quoted_Name (Name)'Length = Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH,
          "llr_8_parse.55: a longer token is cut to exactly the bound");
       Assert (Quoted_Name (Name) = Cut_Quoted_Name, "llr_8_parse.55: the cut keeps a prefix and ends with the marker");
    end Test_Bounded_Token_Cuts_Longer_Token;
@@ -1310,12 +1310,12 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Missing_Value_Token_At_Bound (T : in out Parser_Test) is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
-      Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & String_Types.To_UTF_8 (Name)));
+      Name       : constant Aclida.UTF_8.UTF_8_String := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & Name));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
-      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', String_Types.To_UTF_8 (Name), True));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', Name, True));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
@@ -1330,12 +1330,12 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Missing_Value_Token_Cut (T : in out Parser_Test) is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
-      Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & String_Types.To_UTF_8 (Name)));
+      Name       : constant Aclida.UTF_8.UTF_8_String := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & Name));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
-      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', String_Types.To_UTF_8 (Name), True));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', Name, True));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
@@ -1352,20 +1352,19 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Unexpected_Value_Token_At_Bound (T : in out Parser_Test) is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
-      Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
-      Lex_Result : constant Lex.Tokenize_Result :=
-        Lex_Seam.Tokenize (Sup.To_UTF ("--" & String_Types.To_UTF_8 (Name) & "=x"));
+      Name       : constant Aclida.UTF_8.UTF_8_String := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & Name & "=x"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the attached value");
-      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', String_Types.To_UTF_8 (Name), ""));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', Name, ""));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
          Assert (Par.Is_Error (Result), "llr_8_parse.55: an attached value on a flag is a parse error");
          Assert (Error_Kind (Result) = Parsing.Error_Unexpected_Value, "llr_8_parse.55: the kind is unexpected value");
          Assert
-           (Error_Message (Result) = To_String_Type ("option '--") & Name & To_String_Type ("' does not take a value"),
+           (Error_Message (Result) = "option '--" & Name & "' does not take a value",
             "llr_8_parse.55: a token of exactly the bound is quoted whole");
       end;
    end Test_Unexpected_Value_Token_At_Bound;
@@ -1373,19 +1372,18 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Unexpected_Value_Token_Cut (T : in out Parser_Test) is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
-      Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
-      Lex_Result : constant Lex.Tokenize_Result :=
-        Lex_Seam.Tokenize (Sup.To_UTF ("--" & String_Types.To_UTF_8 (Name) & "=x"));
+      Name       : constant Aclida.UTF_8.UTF_8_String := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & Name & "=x"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the attached value");
-      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', String_Types.To_UTF_8 (Name), ""));
+      Par.Option_Vectors.Append (Options, Sup.Def_Flag ('v', Name, ""));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
          Assert (Par.Is_Error (Result), "llr_8_parse.55: an attached value on a flag is a parse error");
          Assert
-           (Error_Message (Result) = "option '--" & Cut_Quoted_Name & To_String_Type ("' does not take a value"),
+           (Error_Message (Result) = "option '--" & Cut_Quoted_Name & "' does not take a value",
             "llr_8_parse.55: a longer token is quoted cut, with the marker");
       end;
    end Test_Unexpected_Value_Token_Cut;
@@ -1393,8 +1391,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Unknown_Option_Token_Cut (T : in out Parser_Test) is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
-      Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & String_Types.To_UTF_8 (Name)));
+      Name       : constant Aclida.UTF_8.UTF_8_String := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & Name));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
@@ -1404,7 +1402,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert (Par.Is_Error (Result), "llr_8_parse.55: an unknown option is a parse error");
          Assert (Error_Kind (Result) = Parsing.Error_Unknown_Option, "llr_8_parse.55: the kind is unknown option");
          Assert
-           (Error_Message (Result) = "the option '--" & Cut_Quoted_Name & To_String_Type ("' is not defined"),
+           (Error_Message (Result) = "the option '--" & Cut_Quoted_Name & "' is not defined",
             "llr_8_parse.55: a longer token is quoted cut, with the marker");
       end;
    end Test_Unknown_Option_Token_Cut;
@@ -1414,19 +1412,18 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Localized_Missing_Value_Token_Cut (T : in out Parser_Test) is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
-      Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
-      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & String_Types.To_UTF_8 (Name)));
+      Name       : constant Aclida.UTF_8.UTF_8_String := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (Sup.To_UTF ("--" & Name));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Aclida.CLI.I18n.Deactivate;
-      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', String_Types.To_UTF_8 (Name), True));
+      Par.Option_Vectors.Append (Options, Sup.Def_Option ('o', Name, True));
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
          Assert (Par.Is_Error (Result), "llr_8_parse.55: a missing value is a parse error");
          Assert
-           (To_String_Type (Aclida.CLI.I18n.Parse_Messages.Localized_Message (Par.Error_Of (Result)))
-            = Missing_Text (Cut_Quoted_Name),
+           (Aclida.CLI.I18n.Parse_Messages.Localized_Message (Par.Error_Of (Result)) = Missing_Text (Cut_Quoted_Name),
             "llr_8_parse.55: the translated text quotes the same bounded token");
       end;
    end Test_Localized_Missing_Value_Token_Cut;

@@ -13,13 +13,13 @@
 
 with Aclida.UTF_8.Substitution;
 with Ada.Assertions;
+with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Lexer.Test_Seam;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.Containers.String_Vectors;
-with String_Types; use String_Types;
 
 with Aclida_Parse_Support;
 
@@ -28,9 +28,6 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  The UTF-8 text of a value: ill-formed octets become U+FFFD (the seam of ADR-0045 U2).
    function Utf8 (Text : String) return Aclida.UTF_8.UTF_8_String
    is (Aclida.UTF_8.Substitution.To_Well_Formed (Text));
-
-   function Utf8 (Text : String_Type) return Aclida.UTF_8.UTF_8_String
-   is (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)));
 
    use AUnit.Assertions;
    use Aclida.CLI.Parsing.Lexer;
@@ -515,21 +512,15 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    procedure Test_Long_Option_Non_ASCII_Letter (T : in out Lexer_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      --  Build "--café=value" as a UTF-8 byte string so the test is portable
-      --  across every anystrings backend regardless of source-file encoding:
-      --  the standard backend stores UTF-8 verbatim; the vss backend decodes
-      --  it to codepoints. From_UTF_8 is the documented portable entry point.
+      --  Build "--café=value" from its UTF-8 octets, whatever the source-file encoding.
       Eacute_UTF_8  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
       Input_UTF_8   : constant String := String'("--caf") & Eacute_UTF_8 & String'("=value");
-      Decoded       : constant UTF_8_Decode_Result := From_UTF_8 (Input_UTF_8);
       Result        : Tokenize_Result;
-      --  Get_Value (token) now returns the underlying String_Type. We
-      --  compare via As_UTF_8 in Assert_Token, so the expected name is
-      --  the UTF-8 byte sequence corresponding to "café": "caf" followed
+      --  The expected name is the UTF-8 byte sequence of "café": "caf" followed
       --  by 0xC3 0xA9 (UTF-8 encoding of U+00E9).
       Expected_Name : constant String := String'("caf") & Eacute_UTF_8;
    begin
-      Assert (Is_Ok (Decoded), "Test fixture UTF-8 must decode without error");
+      Assert (Aclida.UTF_8.Is_Well_Formed (Input_UTF_8), "Test fixture UTF-8 must decode without error");
       Result := Tokenize (Input_UTF_8);
 
       Assert (Is_Success (Result), "--café=value tokenize should succeed");
@@ -570,16 +561,15 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --  same byte sequence: a Latin-1 re-read of the bytes (the former
       --  bug) would yield "cafÃ©" on the wide backends.
       Cafe_UTF_8 : constant String := String'("caf") & Character'Val (16#C3#) & Character'Val (16#A9#);
-      Decoded    : constant UTF_8_Decode_Result := From_UTF_8 (Cafe_UTF_8);
       Defs       : constant Lexer_Option_Def_Array := [1 => (Short_Name => 'o', Requires_Value => True)];
       Args       : Vector := Empty_Vector (10);
       Result     : Tokenize_Result;
    begin
-      Assert (Is_Ok (Decoded), "Test fixture UTF-8 must decode without error");
+      Assert (Aclida.UTF_8.Is_Well_Formed (Cafe_UTF_8), "Test fixture UTF-8 must decode without error");
       Append_String (Args, "--name");
-      Append_String (Args, Utf8 (Get_Value (Decoded)));
+      Append_String (Args, Cafe_UTF_8);
       Append_String (Args, "--");
-      Append_String (Args, Utf8 (Get_Value (Decoded)));
+      Append_String (Args, Cafe_UTF_8);
 
       Result := Tokenize_Args (Args);
       Assert (Is_Success (Result), "Tokenize_Args should succeed");
@@ -1194,7 +1184,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert (Result.Status = Status_Error, "the status must be Status_Error");
       Assert (Is_Error (Result), "Is_Error agrees with the error variant");
       Assert
-        (Index (To_String_Type (Aclida.CLI.Parsing.Get_Message (Error_Of (Result))), To_String_Type ("limit")) > 0,
+        (Ada.Strings.Fixed.Index (Aclida.CLI.Parsing.Get_Message (Error_Of (Result)), "limit") > 0,
          "the diagnostic must name the exceeded limit; got '"
          & Aclida.CLI.Parsing.Get_Message (Error_Of (Result))
          & "'");
@@ -1328,11 +1318,10 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    --  The UTF-8 bytes of the argv element, decoded once (portable).
-   function Argv (Bytes : String) return String_Type is
-      Decoded : constant UTF_8_Decode_Result := From_UTF_8 (Bytes);
+   function Argv (Bytes : String) return Aclida.UTF_8.UTF_8_String is
    begin
-      Assert (Is_Ok (Decoded), "Test fixture UTF-8 must decode without error");
-      return Get_Value (Decoded);
+      Assert (Aclida.UTF_8.Is_Well_Formed (Bytes), "Test fixture UTF-8 must decode without error");
+      return Bytes;
    end Argv;
 
    --  Assert the code-point range of token Index.
@@ -1371,7 +1360,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Args              : Vector := Empty_Vector (4);
       Result            : Tokenize_Result;
    begin
-      Append_String (Args, Utf8 (Argv ("--include=" & Eacute_Euro_Emoji)));
+      Append_String (Args, Argv ("--include=" & Eacute_Euro_Emoji));
       Result := Tokenize_Args (Args);
       Assert (Is_Success (Result), "O1: Tokenize_Args should succeed");
       Assert_Loc (Result.Tokens, 1, 1, 1, 9, "O1: name token");
@@ -1387,7 +1376,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Args        : Vector := Empty_Vector (4);
       Result      : Tokenize_Result;
    begin
-      Append_String (Args, Utf8 (Argv ("--include=a" & Replacement & "b")));
+      Append_String (Args, Argv ("--include=a" & Replacement & "b"));
       Result := Tokenize_Args (Args);
       Assert (Is_Success (Result), "O2: Tokenize_Args should succeed");
       Assert_Loc (Result.Tokens, 1, 1, 1, 9, "O2: name token");
@@ -1403,7 +1392,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Args   : Vector := Empty_Vector (4);
       Result : Tokenize_Result;
    begin
-      Append_String (Args, Utf8 (Argv ("--" & Eacute & "=x")));
+      Append_String (Args, Argv ("--" & Eacute & "=x"));
       Result := Tokenize_Args (Args);
       Assert (Is_Success (Result), "O3: Tokenize_Args should succeed");
       Assert_Loc (Result.Tokens, 1, 1, 1, 3, "O3: name token");
@@ -1429,7 +1418,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Args              : Vector := Empty_Vector (4);
       Result            : Tokenize_Result;
    begin
-      Append_String (Args, Utf8 (Argv ("-o=" & Eacute_Euro_Emoji)));
+      Append_String (Args, Argv ("-o=" & Eacute_Euro_Emoji));
       Result := Tokenize_Args (Args);
       Assert (Is_Success (Result), "O4: Tokenize_Args should succeed");
       Assert_Loc (Result.Tokens, 1, 1, 2, 2, "O4: short option token");
@@ -1447,7 +1436,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Args   : Vector := Empty_Vector (2);
       Result : Tokenize_Result;
    begin
-      Append_String (Args, Utf8 (Argv ("-v=" & Eacute)));
+      Append_String (Args, Argv ("-v=" & Eacute));
       Result := Tokenize_Args (Args);
       Assert (Is_Success (Result), "S2c short: Tokenize_Args should succeed");
       Assert_Loc (Result.Tokens, 1, 1, 2, 2, "S2c short: flag token");
@@ -1470,7 +1459,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
          3 => (Short_Name => 'b', Requires_Value => False)];
       Result : Tokenize_Result;
    begin
-      Append_String (Args, Utf8 (Argv ("-a" & Eacute & "b")));
+      Append_String (Args, Argv ("-a" & Eacute & "b"));
       Result := Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Is_Success (Result), "Declared cluster: Tokenize_Args_With_Options should succeed");
@@ -1495,7 +1484,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
         [1 => (Short_Name => Wide_Wide_Character'Val (16#E9#), Requires_Value => True)];
       Result : Tokenize_Result;
    begin
-      Append_String (Args, Utf8 (Argv ("-" & Eacute & "val")));
+      Append_String (Args, Argv ("-" & Eacute & "val"));
       Result := Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Is_Success (Result), "Attached value: Tokenize_Args_With_Options should succeed");
@@ -1519,13 +1508,13 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Name_Result  : Tokenize_Result;
       Value_Result : Tokenize_Result;
    begin
-      Append_String (Name_Args, Utf8 (Argv ("--caf" & Eacute & "=x")));
+      Append_String (Name_Args, Argv ("--caf" & Eacute & "=x"));
       Name_Result := Tokenize_Args (Name_Args);
       Assert (Is_Success (Name_Result), "S2c long: multibyte name should succeed");
       Assert_Loc (Name_Result.Tokens, 1, 1, 1, 6, "S2c long: multibyte name token");
       Assert_Loc (Name_Result.Tokens, 2, 1, 8, 8, "S2c long: value after multibyte name");
 
-      Append_String (Value_Args, Utf8 (Argv ("--name=" & Cjk)));
+      Append_String (Value_Args, Argv ("--name=" & Cjk));
       Value_Result := Tokenize_Args (Value_Args);
       Assert (Is_Success (Value_Result), "S2c long: multibyte value should succeed");
       Assert_Loc (Value_Result.Tokens, 1, 1, 1, 6, "S2c long: ASCII name token");
@@ -1542,7 +1531,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Args   : Vector := Empty_Vector (2);
       Result : Tokenize_Result;
    begin
-      Append_String (Args, Utf8 (Argv ("--name=")));
+      Append_String (Args, Argv ("--name="));
       Result := Tokenize_Args (Args);
       Assert (Is_Success (Result), "S2c empty: Tokenize_Args should succeed");
       Assert_Loc (Result.Tokens, 1, 1, 1, 6, "S2c empty: name token");
@@ -1562,8 +1551,8 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Args   : Vector := Empty_Vector (4);
       Result : Tokenize_Result;
    begin
-      Append_String (Args, Utf8 (Argv (Eacute & Eacute)));
-      Append_String (Args, Utf8 (Argv ("--name=" & Cjk)));
+      Append_String (Args, Argv (Eacute & Eacute));
+      Append_String (Args, Argv ("--name=" & Cjk));
       Result := Tokenize_Args (Args);
       Assert (Is_Success (Result), "S2c positional-before-option: Tokenize_Args should succeed");
       Assert_Loc (Result.Tokens, 2, 2, 1, 6, "S2c positional-before-option: option name in arg 2");
