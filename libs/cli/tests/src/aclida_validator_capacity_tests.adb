@@ -186,6 +186,36 @@ package body Aclida_Validator_Capacity_Tests is
       Check_Text ("strings");
    end Test_Refuses_At_Capacity;
 
+   --  One validator below the bound on a handle adds exactly one.
+   procedure Check_One_More
+     (Name : String; Arg : Args.Argument_Access; Add : not null access procedure (Arg : Args.Argument_Access))
+   is
+      Before : constant Natural := Count (Arg);
+   begin
+      Add (Arg);
+      Assert (Count (Arg) = Before + 1, Name & ": a validator below the bound adds exactly one");
+   end Check_One_More;
+
+   procedure Test_Positional_And_Environment_Handles (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.44
+      pragma Unreferenced (T);
+   begin
+      Check_One_More ("integers argument", Port_Args.Create_Argument (Name => "port"), Add_Port'Access);
+      Check_One_More ("integers variable", Port_Args.Create_Environment_Variable (Name => "PORT"), Add_Port'Access);
+      Check_One_More ("modular argument", Byte_Args.Create_Argument (Name => "byte"), Add_Byte'Access);
+      Check_One_More ("modular variable", Byte_Args.Create_Environment_Variable (Name => "BYTE"), Add_Byte'Access);
+      Check_One_More ("floats argument", Ratio_Args.Create_Argument (Name => "ratio"), Add_Ratio'Access);
+      Check_One_More ("floats variable", Ratio_Args.Create_Environment_Variable (Name => "RATIO"), Add_Ratio'Access);
+      Check_One_More ("fixed point argument", Money_Args.Create_Argument (Name => "money"), Add_Money'Access);
+      Check_One_More
+        ("fixed point variable", Money_Args.Create_Environment_Variable (Name => "MONEY"), Add_Money'Access);
+      Check_One_More ("enumerations argument", Format_Args.Create_Argument (Name => "format"), Add_Format'Access);
+      Check_One_More
+        ("enumerations variable", Format_Args.Create_Environment_Variable (Name => "FORMAT"), Add_Format'Access);
+      Check_One_More ("strings argument", Text_Args.Create_Argument (Name => "text"), Add_Text'Access);
+      Check_One_More ("strings variable", Text_Args.Create_Environment_Variable (Name => "TEXT"), Add_Text'Access);
+   end Test_Positional_And_Environment_Handles;
+
    procedure Test_Foreign_Handle_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.42
       pragma Unreferenced (T);
@@ -202,6 +232,10 @@ package body Aclida_Validator_Capacity_Tests is
    begin
       Add_Routine
         (T, (Test_Refuses_At_Capacity'Access, AUnit.Format ("every Add_Validator refuses a call at its bound")));
+      Add_Routine
+        (T,
+         (Test_Positional_And_Environment_Handles'Access,
+          AUnit.Format ("Add_Validator adds one on an argument and an environment variable")));
       Add_Routine
         (T, (Test_Foreign_Handle_Unchanged'Access, AUnit.Format ("a foreign handle keeps its validator count")));
    end Register_Tests;

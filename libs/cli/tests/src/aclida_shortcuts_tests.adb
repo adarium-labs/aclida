@@ -82,6 +82,9 @@ package body Aclida_Shortcuts_Tests is
    Save_Call_Count  : Natural := 0;
    Save_Should_Fail : Boolean := False;
 
+   --  The message of the failure Test_Save reports.
+   Save_Failure_Message : constant String := "synthetic save failure";
+
    ---------------------------------------------------------------------------
    --  Helpers
    ---------------------------------------------------------------------------
@@ -315,7 +318,7 @@ package body Aclida_Shortcuts_Tests is
       if Save_Should_Fail then
          Result :=
            SC.Make_Failure
-             (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"synthetic save failure"))));
+             (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+Save_Failure_Message))));
       else
          Result := SC.Make_Success;
       end if;
@@ -841,7 +844,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Shortcut_Provider_Capacity;
 
    procedure Test_Token_Vector_Capacity (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.65, llr_20_shell.74
+      --@covers llr_20_shell.65, llr_20_shell.74, llr_20_shell.90
       pragma Unreferenced (T);
       E_Acute : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#A9#);
       Exp     : SC.Token_Vector := SC.Empty_Tokens;
@@ -867,6 +870,9 @@ package body Aclida_Shortcuts_Tests is
       end;
       Assert (Refused, "An append past Max_Shortcut_Tokens must fail the precondition");
       Assert (SC.Length (Exp) = SC.Max_Shortcut_Tokens, "The length is unchanged after refusal");
+      for I in 1 .. SC.Max_Shortcut_Tokens - 1 loop
+         Assert (SC.Element (Exp, I) = "t", "Every earlier token is unchanged after refusal");
+      end loop;
       Assert (SC.Element (Exp, SC.Max_Shortcut_Tokens) = E_Acute, "The last token is unchanged after refusal");
    end Test_Token_Vector_Capacity;
 
@@ -1569,6 +1575,17 @@ package body Aclida_Shortcuts_Tests is
       return SC.Element (SC.Tokens (Look), 1);
    end First_Word;
 
+   --  True when V holds Word and nothing else.
+   function Is_One_Word (V : SC.Token_Vector; Word : String) return Boolean
+   is (SC.Length (V) = 1 and then SC.Element (V, 1) = Word);
+
+   --  True when Lookup returns, for Token, the whole expansion Word: one token, Word itself.
+   function Expands_To (P : SC.Shortcut_Provider'Class; Token : String; Word : String) return Boolean is
+      Look : constant SC.Lookup_Result := P.Lookup (Token);
+   begin
+      return SC.Is_Found (Look) and then Is_One_Word (SC.Tokens (Look), Word);
+   end Expands_To;
+
    --  A provider holding Max_Shortcut_Entries pairs (the last token is non-ASCII): replacing a held token is
    --  accepted and changes no count; a new token is refused by the Pre'Class of Add.
    procedure Check_Full_Provider (P : in out SC.Shortcut_Provider'Class; Label : String) is
@@ -1586,12 +1603,13 @@ package body Aclida_Shortcuts_Tests is
       P.Add (Fill_Token (1), One_Token_Expansion ("second"), Result);
       Assert (SC.Is_Success (Result), Label & ": replacing a held token at full is accepted");
       Assert (P.Shortcut_Count = SC.Max_Shortcut_Entries, Label & ": the count is unchanged by the replacement");
-      Assert (First_Word (P, Fill_Token (1)) = "second", Label & ": the new expansion is read back");
+      Assert (P.Shortcut_Count (Fill_Token (1)) = 1, Label & ": the replaced token is held after the success");
+      Assert (Expands_To (P, Fill_Token (1), "second"), Label & ": the whole new expansion is read back");
 
       P.Add (Non_ASCII_Token, One_Token_Expansion ("accent"), Result);
       Assert (SC.Is_Success (Result), Label & ": replacing the non-ASCII token at full is accepted");
       Assert (P.Shortcut_Count = SC.Max_Shortcut_Entries, Label & ": the count is unchanged by the second replacement");
-      Assert (First_Word (P, Non_ASCII_Token) = "accent", Label & ": the non-ASCII expansion is read back");
+      Assert (Expands_To (P, Non_ASCII_Token, "accent"), Label & ": the whole non-ASCII expansion is read back");
 
       --  The Pre'Class condition is false before the call and the count is unchanged after the refusal.
       Assert
@@ -1609,7 +1627,7 @@ package body Aclida_Shortcuts_Tests is
    end Check_Full_Provider;
 
    procedure Test_Minimal_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.66, llr_20_shell.75, llr_20_shell.77
+      --@covers llr_20_shell.66, llr_20_shell.75, llr_20_shell.77, llr_20_shell.91, llr_20_shell.92
       pragma Unreferenced (T);
       P : Minimal_Provider;
    begin
@@ -1620,7 +1638,8 @@ package body Aclida_Shortcuts_Tests is
    end Test_Minimal_Provider_Entries_Capacity;
 
    procedure Test_Static_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.66, llr_20_shell.75, llr_20_shell.76, llr_20_shell.77
+      --@covers llr_20_shell.66, llr_20_shell.75, llr_20_shell.76, llr_20_shell.77, llr_20_shell.91
+      --@covers llr_20_shell.92
       pragma Unreferenced (T);
       P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Result : SC.Result_Type;
@@ -1665,7 +1684,8 @@ package body Aclida_Shortcuts_Tests is
    end Filled_Root;
 
    procedure Test_Register_Builtin_At_Capacity (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.67, llr_20_shell.80, llr_20_shell.81, llr_20_shell.82, llr_1_cmd.69, llr_1_cmd.73
+      --@covers llr_20_shell.67, llr_20_shell.80, llr_20_shell.81, llr_20_shell.82, llr_20_shell.94
+      --@covers llr_20_shell.95, llr_1_cmd.69, llr_1_cmd.73
       pragma Unreferenced (T);
       Reserve : constant := Root.Builtin_Command_Reserve;
 
@@ -1677,13 +1697,22 @@ package body Aclida_Shortcuts_Tests is
       P2     : aliased SC.Static_Shortcut_Provider := SC.Make ("app.two");
       Before : constant Natural := Root.Command_Count (Full);
       Argv   : Aclida.CLI.Native_Vectors.Vector;
+
+      Commands_Before : constant Natural := Root.Command_Count (Fits);
+      Handlers_Before : constant Natural := Root.Handler_Count (Fits);
+      Reserve_Before  : constant Natural := Root.Remaining_Builtin_Reserve (Fits);
    begin
       --  The tree fits besides the places reserved for Run.
       Root.Register_Builtin_Shortcut_Command (Fits, P1'Unchecked_Access);
       Assert
-        (Root.Command_Count (Fits) = Cmd.Max_Commands - Reserve, "The tree took its four commands of the registry");
-      Assert (Root.Handler_Count (Fits) = Root.Shortcut_Tree_Handler_Count, "The tree took its three handlers");
-      Assert (Root.Remaining_Builtin_Reserve (Fits) = Reserve, "The tree did not touch the reserve of Run");
+        (Root.Command_Count (Fits) = Commands_Before + Root.Shortcut_Tree_Command_Count,
+         "The tree took its four commands of the registry");
+      Assert (Root.Command_Count (Fits) = Cmd.Max_Commands - Reserve, "The registry stops Reserve short of full");
+      Assert
+        (Root.Handler_Count (Fits) = Handlers_Before + Root.Shortcut_Tree_Handler_Count,
+         "The tree took its three handlers");
+      Assert (Root.Remaining_Builtin_Reserve (Fits) = Reserve_Before, "The tree did not touch the reserve of Run");
+      Assert (Root.Remaining_Builtin_Reserve (Fits) = Reserve, "Run has installed none of its built-ins yet");
       Assert (Root.Has_Shortcut_Command_Capacity (Fits), "A root holding the tree has the capacity to register again");
       Root.Register_Builtin_Shortcut_Command (Fits, P2'Unchecked_Access);
       Assert (Root.Command_Count (Fits) = Cmd.Max_Commands - Reserve, "A second call only replaces the provider");
@@ -1703,6 +1732,14 @@ package body Aclida_Shortcuts_Tests is
             null;
       end;
       Assert (Root.Command_Count (Full) = Before, "A refused registration changes nothing");
+      begin
+         Root.Register_Builtin_Shortcut_Command (Full.all, P1'Unchecked_Access);
+         Assert (False, "The in-out form past the bound must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      Assert (Root.Command_Count (Full) = Before, "A refused registration in the in-out form changes nothing");
    end Test_Register_Builtin_At_Capacity;
 
    procedure Test_Shortcut_Capacity_Per_Counter (T : in out Shortcuts_Test) is
@@ -1782,7 +1819,7 @@ package body Aclida_Shortcuts_Tests is
    end Dup_Load_With_Other;
 
    procedure Test_File_Remove_Drops_Loaded_Duplicates (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.69, llr_20_shell.71, llr_20_shell.83
+      --@covers llr_20_shell.69, llr_20_shell.71, llr_20_shell.83, llr_20_shell.86
       pragma Unreferenced (T);
       P        : SC.File_Shortcut_Provider :=
         SC.Create (Path => "config/shortcuts.toml", Load => Dup_Load_With_Other'Access, Save => Test_Save'Access);
@@ -1801,6 +1838,9 @@ package body Aclida_Shortcuts_Tests is
       SC.Shortcut_Provider'Class (P).Remove ("dup", Result);
       Save_Should_Fail := False;
       Assert (SC.Is_Failure (Result), "A Save failure is propagated by Remove");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result)) = Save_Failure_Message,
+         "Remove returns the failure that Save reported");
       Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 2, "The entry and the other one are restored");
       Restored := SC.Shortcut_Provider'Class (P).List;
       Assert (SC.Length (Restored) = 2, "The whole list is held after the rollback");
@@ -1823,7 +1863,8 @@ package body Aclida_Shortcuts_Tests is
    end Test_File_Remove_Drops_Loaded_Duplicates;
 
    procedure Test_File_Provider_Entries_Capacity (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.66, llr_20_shell.75, llr_20_shell.76, llr_20_shell.77
+      --@covers llr_20_shell.66, llr_20_shell.75, llr_20_shell.76, llr_20_shell.77, llr_20_shell.91
+      --@covers llr_20_shell.92
       pragma Unreferenced (T);
       Before : Natural;
       P      : SC.File_Shortcut_Provider :=
@@ -1837,7 +1878,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_File_Provider_Entries_Capacity;
 
    procedure Test_File_Add_Rollback_At_Full (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.69
+      --@covers llr_20_shell.69, llr_20_shell.75, llr_20_shell.86
       pragma Unreferenced (T);
       P      : SC.File_Shortcut_Provider :=
         SC.Create (Path => "config/shortcuts.toml", Load => Fill_Load'Access, Save => Test_Save'Access);
@@ -1847,7 +1888,11 @@ package body Aclida_Shortcuts_Tests is
       SC.Shortcut_Provider'Class (P).Add (Fill_Token (1), One_Token_Expansion ("second"), Result);
       Save_Should_Fail := False;
       Assert (SC.Is_Failure (Result), "A Save failure at full is propagated");
-      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = SC.Max_Shortcut_Entries, "The count is restored");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result)) = Save_Failure_Message, "Add returns the failure that Save reported");
+      Assert
+        (SC.Shortcut_Provider'Class (P).Shortcut_Count = SC.Max_Shortcut_Entries,
+         "A failure leaves the total count at its prior value");
       Assert (First_Word (P, Fill_Token (1)) = "first", "The replaced expansion is restored");
    end Test_File_Add_Rollback_At_Full;
 
@@ -1861,7 +1906,8 @@ package body Aclida_Shortcuts_Tests is
    end Duplicate_Load;
 
    procedure Test_File_Add_Wins_Over_Loaded_Duplicates (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.68, llr_20_shell.71, llr_20_shell.75, llr_20_shell.83
+      --@covers llr_20_shell.68, llr_20_shell.71, llr_20_shell.75, llr_20_shell.83, llr_20_shell.85
+      --@covers llr_20_shell.91
       pragma Unreferenced (T);
       P      : SC.File_Shortcut_Provider :=
         SC.Create (Path => "config/shortcuts.toml", Load => Duplicate_Load'Access, Save => Test_Save'Access);
@@ -1874,7 +1920,8 @@ package body Aclida_Shortcuts_Tests is
       SC.Shortcut_Provider'Class (P).Add ("dup", One_Token_Expansion ("added"), Result);
       Assert (SC.Is_Success (Result), "Add of a held token succeeds");
       Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count = 1, "One entry replaced by one: the count is unchanged");
-      Assert (First_Word (P, "dup") = "added", "The new expansion is the one Lookup returns");
+      Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count ("dup") = 1, "The token is held once after the success");
+      Assert (Expands_To (P, "dup", "added"), "The whole expansion given is the one Lookup returns");
       SC.Shortcut_Provider'Class (P).Remove ("dup", Result);
       Assert (SC.Is_Success (Result), "Remove deletes the single entry");
       Assert (SC.Shortcut_Provider'Class (P).Shortcut_Count ("dup") = 0, "The token is gone");
@@ -1911,7 +1958,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_File_Load_At_Raw_Bound_Drops_Duplicates;
 
    procedure Test_Entries_Append_Capacity (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.78, llr_20_shell.79
+      --@covers llr_20_shell.78, llr_20_shell.79, llr_20_shell.93
       pragma Unreferenced (T);
       E       : SC.Entries := SC.Empty_Entries;
       Refused : Boolean := False;
@@ -1920,9 +1967,10 @@ package body Aclida_Shortcuts_Tests is
          SC.Append (E, Fill_Token (I), One_Token_Expansion ("first"));
          Assert (SC.Length (E) = I, "Each append adds exactly one pair");
       end loop;
-      SC.Append (E, Non_ASCII_Token, One_Token_Expansion ("first"));
+      SC.Append (E, Non_ASCII_Token, One_Token_Expansion ("last"));
       Assert (SC.Length (E) = SC.Max_Shortcut_Entries, "The collection is full after the last allowed append");
       Assert (SC.Token (E, SC.Max_Shortcut_Entries) = Non_ASCII_Token, "The non-ASCII token is stored byte for byte");
+      Assert (Is_One_Word (SC.Expansion (E, SC.Max_Shortcut_Entries), "last"), "The whole expansion given is stored");
       begin
          SC.Append (E, "one too many", One_Token_Expansion ("first"));
       exception
@@ -1931,6 +1979,15 @@ package body Aclida_Shortcuts_Tests is
       end;
       Assert (Refused, "An append past Max_Shortcut_Entries must fail the precondition");
       Assert (SC.Length (E) = SC.Max_Shortcut_Entries, "The length is unchanged after refusal");
+      for I in 1 .. SC.Max_Shortcut_Entries - 1 loop
+         Assert
+           (SC.Token (E, I) = Fill_Token (I) and then Is_One_Word (SC.Expansion (E, I), "first"),
+            "Every earlier pair is unchanged after refusal, in its place");
+      end loop;
+      Assert
+        (SC.Token (E, SC.Max_Shortcut_Entries) = Non_ASCII_Token
+         and then Is_One_Word (SC.Expansion (E, SC.Max_Shortcut_Entries), "last"),
+         "The last pair is unchanged after refusal");
    end Test_Entries_Append_Capacity;
 
    --  Runs the line and returns what it wrote on stdout and on stderr.
@@ -1950,7 +2007,8 @@ package body Aclida_Shortcuts_Tests is
    end Run_Capture;
 
    procedure Test_Builtin_Add_At_Full_Provider (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.70, llr_20_shell.84, llr_20_shell.75
+      --@covers llr_20_shell.70, llr_20_shell.84, llr_20_shell.75, llr_20_shell.87, llr_20_shell.88
+      --@covers llr_20_shell.89, llr_20_shell.96
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       P        : aliased Minimal_Provider;
@@ -1984,7 +2042,8 @@ package body Aclida_Shortcuts_Tests is
       Assert (Length (Err_Text) = 0, "The replacement writes nothing on stderr");
       Assert (Minimal_Add_Calls = 1, "The replacement calls Add once");
       Assert (P.Shortcut_Count = SC.Max_Shortcut_Entries, "The count is unchanged after the replacement");
-      Assert (First_Word (P, Fill_Token (1)) = "replaced", "The expansion is replaced");
+      Assert (P.Shortcut_Count (Fill_Token (1)) = 1, "Add received the held token");
+      Assert (Expands_To (P, Fill_Token (1), "replaced"), "Add received the whole expansion given");
    end Test_Builtin_Add_At_Full_Provider;
 
    procedure Test_Builtin_Provider_Retargeted_After_Run (T : in out Shortcuts_Test) is

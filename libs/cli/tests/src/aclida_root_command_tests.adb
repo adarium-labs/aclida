@@ -656,6 +656,11 @@ package body Aclida_Root_Command_Tests is
       Replaced   : Natural;
       Child_Argv : Aclida.CLI.Native_Vectors.Vector;
       Code       : Root.Exit_Code;
+
+      Commands_Before : Natural;
+      Children_Before : Natural;
+      Handlers_Before : Natural;
+      Reserve_Before  : Natural;
    begin
       Assert (Root.Remaining_Builtin_Reserve (R) = Reserve, "A new root has not installed any built-in");
 
@@ -700,7 +705,12 @@ package body Aclida_Root_Command_Tests is
       --  stops Reserve short of Max_Commands, so the handlers stop Reserve short of Max_Handlers too.
       for Id in 1 .. Cmd.Command_Id (Root.Command_Count (R)) loop
          Assert (Root.Handler_Count (R, Id) = 0, "No handler before the first Set_Handler");
-         Root.Set_Handler (R, Id, Handler_Stub'Access);
+         if Id = Root_Id then
+            --  The overload without a Command_Id gives the root its first handler.
+            Root.Set_Handler (R, Handler_Stub'Access);
+         else
+            Root.Set_Handler (R, Id, Handler_Stub'Access);
+         end if;
          Assert (Root.Handler_Count (R, Id) = 1, "The command holds one handler");
          Assert (Root.Handler_Count (R) = Natural (Id), "A first handler adds exactly one");
       end loop;
@@ -721,9 +731,26 @@ package body Aclida_Root_Command_Tests is
       --  Run takes the reserved places of its built-ins on this very registry, and dispatches to the second
       --  handler of the root and of the first subcommand.
       Replacement_Handler_Calls := 0;
+      Commands_Before := Root.Command_Count (R);
+      Children_Before := Root.Subcommand_Count (R);
+      Handlers_Before := Root.Handler_Count (R);
+      Reserve_Before := Root.Remaining_Builtin_Reserve (R);
       Code := Root.Run (R, Aclida.CLI.Native_Vectors.Empty_Vector);
       Assert (Code = Root.Exit_Success, "Run of the root must exit successfully");
       Assert (Replacement_Handler_Calls = 1, "The replacement root handler is the one Run invokes");
+      --  The installation took at most the reserve in each of the three counts, which stay within their bounds.
+      Assert
+        (Root.Command_Count (R) <= Commands_Before + Reserve_Before and then Root.Command_Count (R) <= Cmd.Max_Commands,
+         "The installation keeps the registry within its bound");
+      Assert
+        (Root.Subcommand_Count (R) <= Children_Before + Reserve_Before
+         and then Root.Subcommand_Count (R) <= Cmd.Max_Subcommands,
+         "The installation keeps the direct children of the root within their bound");
+      Assert
+        (Root.Handler_Count (R) <= Handlers_Before + Reserve_Before
+         and then Root.Handler_Count (R) <= Aclida.CLI.Execution.Max_Handlers,
+         "The installation keeps the handlers within their bound");
+      Assert (Root.Subcommand_Count (R) = Cmd.Max_Subcommands, "Run took the Reserve places of the direct children");
       Aclida.CLI.Native_Vectors.Append (Child_Argv, "c1");
       Code := Root.Run (R, Child_Argv);
       Assert (Code = Root.Exit_Success, "Run of the replaced subcommand must exit successfully");
@@ -761,7 +788,7 @@ package body Aclida_Root_Command_Tests is
    end Check_Run_Help_At_Capacity;
 
    procedure Test_Run_At_Direct_Child_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_1_cmd.69, llr_1_cmd.73
+      --@covers llr_1_cmd.69, llr_1_cmd.73, llr_1_cmd.75
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Limit : constant := Cmd.Max_Subcommands - Root.Builtin_Command_Reserve;
@@ -780,11 +807,50 @@ package body Aclida_Root_Command_Tests is
    end Test_Run_At_Direct_Child_Capacity;
 
    procedure Test_Run_At_Command_Capacity (T : in out Root_Command_Test) is
-      --@covers llr_1_cmd.69, llr_1_cmd.73
+      --@covers llr_1_cmd.69, llr_1_cmd.70, llr_1_cmd.73, llr_1_cmd.75
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Parents : array (1 .. 8) of Cmd.Command_Id;
       Created : Natural := 0;
+
+      procedure Add_To_Root is
+         Extra : Cmd.Command := Cmd.Make_Command ("extra", "");
+      begin
+         Root.Add_Subcommand (R, Extra);
+      end Add_To_Root;
+
+      procedure Add_To_Root_With_Handler is
+         Extra : Cmd.Command := Cmd.Make_Command ("extra", "");
+      begin
+         Root.Add_Subcommand (R, Extra, Handler_Stub'Access);
+      end Add_To_Root_With_Handler;
+
+      procedure Add_To_Root_With_Id is
+         Extra : Cmd.Command := Cmd.Make_Command ("extra", "");
+         Id    : Cmd.Command_Id;
+      begin
+         Root.Add_Subcommand (R, Extra, Id);
+      end Add_To_Root_With_Id;
+
+      --  An overload without a Parent_Id, refused by the full registry alone: the root keeps room for a child.
+      procedure Refused (Name : String; Add : not null access procedure) is
+         Commands : constant Natural := Root.Command_Count (R);
+         Children : constant Natural := Root.Subcommand_Count (R);
+      begin
+         Assert
+           (Commands = Cmd.Max_Commands - Root.Remaining_Builtin_Reserve (R)
+            and then Children < Cmd.Max_Subcommands - Root.Remaining_Builtin_Reserve (R),
+            Name & ": only the registry is full before the call");
+         begin
+            Add.all;
+            Assert (False, Name & " past the registry bound must fail the precondition");
+         exception
+            when Ada.Assertions.Assertion_Error =>
+               null;
+         end;
+         Assert (Root.Command_Count (R) = Commands, Name & ": the command count is unchanged");
+         Assert (Root.Subcommand_Count (R) = Children, Name & ": the subcommand count is unchanged");
+      end Refused;
    begin
       for I in Parents'Range loop
          declare
@@ -810,12 +876,15 @@ package body Aclida_Root_Command_Tests is
       Assert
         (Root.Command_Count (R) = Cmd.Max_Commands - Root.Builtin_Command_Reserve,
          "The registry holds the commands its preconditions allow (the root and 250 others)");
+      Refused ("Add_Subcommand (root)", Add_To_Root'Access);
+      Refused ("Add_Subcommand (root, handler)", Add_To_Root_With_Handler'Access);
+      Refused ("Add_Subcommand (root, Id)", Add_To_Root_With_Id'Access);
       Check_Run_Help_At_Capacity (R, "commands");
       Assert (Root.Command_Count (R) = Cmd.Max_Commands, "Run filled the registry");
    end Test_Run_At_Command_Capacity;
 
    procedure Test_Run_Then_Application_Child (T : in out Root_Command_Test) is
-      --@covers llr_1_cmd.69, llr_1_cmd.73, llr_1_cmd.74
+      --@covers llr_1_cmd.69, llr_1_cmd.73, llr_1_cmd.74, llr_1_cmd.75, llr_1_cmd.76, llr_1_cmd.78, llr_1_cmd.79
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Before : Natural;
@@ -829,6 +898,11 @@ package body Aclida_Root_Command_Tests is
       Assert (Root.Command_Count (R) = 4, "Run installed completion, __complete and __dump-registry");
       Assert
         (Root.Remaining_Builtin_Reserve (R) = 2, "The places of help and version stay reserved on the leafless root");
+      Assert (Root.Find_Subcommand (R, "completion") /= Cmd.No_Command, "The leafless root holds completion");
+      Assert (Root.Find_Subcommand (R, "__complete") /= Cmd.No_Command, "The leafless root holds __complete");
+      Assert (Root.Find_Subcommand (R, "__dump-registry") /= Cmd.No_Command, "The leafless root holds __dump-registry");
+      Assert (Root.Find_Subcommand (R, "help") = Cmd.No_Command, "The leafless root holds no help");
+      Assert (Root.Find_Subcommand (R, "version") = Cmd.No_Command, "The leafless root holds no version");
       Before := Root.Subcommand_Count (R);
 
       --  The application fills the root up to the capacity its preconditions allow after that first Run.
@@ -844,8 +918,34 @@ package body Aclida_Root_Command_Tests is
          "The root holds the direct children its preconditions allow after the first Run");
       Check_Run_Help_At_Capacity (R, "after a Run", Reserve => 2);
       Assert (Root.Subcommand_Count (R) = Cmd.Max_Subcommands, "The second Run installed help and version");
+      Assert (Root.Find_Subcommand (R, "help") /= Cmd.No_Command, "The second Run installed help");
+      Assert (Root.Find_Subcommand (R, "version") /= Cmd.No_Command, "The second Run installed version");
       Assert (Root.Remaining_Builtin_Reserve (R) = 0, "Every built-in is installed");
    end Test_Run_Then_Application_Child;
+
+   procedure Test_Run_Without_Completion_Keeps_Reserve (T : in out Root_Command_Test) is
+      --@covers llr_1_cmd.77, llr_1_cmd.78
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Extra  : Cmd.Command := Cmd.Make_Command ("c1", "");
+      Before : Natural;
+   begin
+      Root.Add_Subcommand (R, Extra);
+      Root.Disable_Completion (R);
+      Before := Root.Command_Count (R);
+      declare
+         Helped : constant Integ.Captured_Run := Integ.Run_Captured (R, "--help");
+      begin
+         Assert (Helped.Code = Root.Exit_Success, "Run --help exits successfully: " & Helped.Stderr);
+      end;
+      Assert (Root.Find_Subcommand (R, "completion") = Cmd.No_Command, "A disabled completion installs no completion");
+      Assert (Root.Find_Subcommand (R, "__complete") = Cmd.No_Command, "A disabled completion installs no __complete");
+      Assert (Root.Remaining_Builtin_Reserve (R) = 2, "The two places of completion and __complete stay reserved");
+      Assert
+        (Root.Find_Subcommand (R, "__dump-registry") /= Cmd.No_Command,
+         "__dump-registry is installed with the completion disabled");
+      Assert (Root.Command_Count (R) = Before + 3, "Run installed help, version and __dump-registry only");
+   end Test_Run_Without_Completion_Keeps_Reserve;
 
    procedure Test_Add_Subcommand_Counts (T : in out Root_Command_Test) is
       --@covers llr_1_cmd.68
@@ -911,10 +1011,13 @@ package body Aclida_Root_Command_Tests is
       function Has (Id : Cmd.Command_Id; Code : Root.Exit_Code) return Boolean
       is (Cmd.Has_Exit_Code (Root.Get_Command (R, Id), Code));
 
+      --  The public listing of the codes declared on a command.
+      function Declared_Codes (Id : Cmd.Command_Id) return Cmd.Exit_Code_Entry_Array
+      is (if Id = Root_Id then Root.Get_Exit_Codes (R) else Root.Get_Exit_Codes (R, Id));
+
       --  The description read back through the public listing of the declared codes.
       function Description_Of (Id : Cmd.Command_Id; Code : Root.Exit_Code) return String is
-         Listed : constant Cmd.Exit_Code_Entry_Array :=
-           (if Id = Root_Id then Root.Get_Exit_Codes (R) else Root.Get_Exit_Codes (R, Id));
+         Listed : constant Cmd.Exit_Code_Entry_Array := Declared_Codes (Id);
       begin
          for Item of Listed loop
             if Cmd.Entry_Code (Item) = Code then
@@ -946,16 +1049,27 @@ package body Aclida_Root_Command_Tests is
          Fill (Id);
          Assert (Count (Id) = Cmd.Max_Exit_Codes, Name & ": the table is full before the calls");
          Assert (not Has (Id, Extra), Name & ": the refused code is absent before the call");
+         declare
+            Before_Refusal : constant Cmd.Exit_Code_Entry_Array := Declared_Codes (Id);
          begin
-            if Id = Root_Id then
-               Root.Add_Exit_Code (R, Extra, "too many");
-            else
-               Root.Add_Exit_Code (R, Id, Extra, "too many");
-            end if;
-            Assert (False, Name & ": a new code on a full table must fail the precondition");
-         exception
-            when Ada.Assertions.Assertion_Error =>
-               null;
+            begin
+               if Id = Root_Id then
+                  Root.Add_Exit_Code (R, Extra, "too many");
+               else
+                  Root.Add_Exit_Code (R, Id, Extra, "too many");
+               end if;
+               Assert (False, Name & ": a new code on a full table must fail the precondition");
+            exception
+               when Ada.Assertions.Assertion_Error =>
+                  null;
+            end;
+            --  The same count and every code declared before: the set of the declared codes is unchanged.
+            for Item of Before_Refusal loop
+               Assert
+                 (Has (Id, Cmd.Entry_Code (Item))
+                  and then Description_Of (Id, Cmd.Entry_Code (Item)) = Cmd.Entry_Description (Item),
+                  Name & ": every code declared before the refusal is still declared, with its description");
+            end loop;
          end;
          Assert (Count (Id) = Cmd.Max_Exit_Codes, Name & ": the count is unchanged after the refusal");
          Assert (not Has (Id, Extra), Name & ": the refused code is still absent");
@@ -2411,6 +2525,8 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Run_At_Direct_Child_Capacity", Test_Run_At_Direct_Child_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Run_At_Command_Capacity", Test_Run_At_Command_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Run_Then_Application_Child", Test_Run_Then_Application_Child'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Run_Without_Completion_Keeps_Reserve", Test_Run_Without_Completion_Keeps_Reserve'Access));
       S.Add_Test (Caller.Create ("Test_Add_Subcommand_Counts", Test_Add_Subcommand_Counts'Access));
       S.Add_Test (Caller.Create ("Test_Exit_Code_Capacity", Test_Exit_Code_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Section_Order_Capacity", Test_Section_Order_Capacity'Access));

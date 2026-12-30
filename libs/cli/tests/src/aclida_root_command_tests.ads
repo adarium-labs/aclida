@@ -111,6 +111,9 @@ package Aclida_Root_Command_Tests is
    procedure Test_Run_At_Command_Capacity (T : in out Root_Command_Test);
    procedure Test_Run_Then_Application_Child (T : in out Root_Command_Test);
 
+   --  Test Run with the completion disabled: completion and __complete keep their places reserved
+   procedure Test_Run_Without_Completion_Keeps_Reserve (T : in out Root_Command_Test);
+
    procedure Test_Add_Subcommand_Counts (T : in out Root_Command_Test);
 
    --  Test the exit codes of a command: new code refused when full, existing code replaced
