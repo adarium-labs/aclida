@@ -7,6 +7,7 @@
 
 with Aclida.CLI.Environment;
 with Aclida.Errors;
+with Aclida.UTF_8.Case_Mapping;
 with Aclida.UTF_8.Substitution;
 
 package body Dotenv_Provider is
@@ -56,7 +57,11 @@ package body Dotenv_Provider is
       --  The KEY is the framework's environment name for the option (empty prefix): the full
       --  Unicode upper-case mapping, then '-' -> '_'. Ada.Characters.Handling.To_Upper works octet
       --  by octet and would corrupt multi-byte UTF-8 (e.g. e-acute C3 A9 -> E3 A9).
-      Want : constant String := Aclida.CLI.Environment.Derive_Env_Name (Long_Name, "");
+      --  Derive_Env_Name requires its mapped length to fit (Derived_Name_Fits). A name that does
+      --  not fit is reported absent below: it cannot match any key, and no exception is raised.
+      Fits : constant Boolean :=
+        Aclida.CLI.Environment.Derived_Name_Fits (Aclida.UTF_8.Case_Mapping.Case_Length (Long_Name, True), 0);
+      Want : constant String := (if Fits then Aclida.CLI.Environment.Derive_Env_Name (Long_Name, "") else "");
       Doc  : constant String := Self.Content;
 
       Line_Start : Integer := Doc'First;
@@ -67,6 +72,10 @@ package body Dotenv_Provider is
       --  (or the default) handle them.  @relation(FUNC-SHELL-003-A)
       if VP.Length (Path) > 0 then
          return VP.Make_Skipped;
+      end if;
+
+      if not Fits then
+         return VP.Make_Absent;
       end if;
 
       --  Scan the document line by line.
