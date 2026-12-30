@@ -1,0 +1,11 @@
+--- a/tools/spark_mode_baseline.txt
++++ b/tools/spark_mode_baseline.txt
+@@ -52,8 +52,6 @@
+ libs/cli/src/aclida-cli-types-constrained-integers-internal.adb
+ libs/cli/src/aclida-cli-types-constrained-modular-internal.adb
+ libs/cli/src/aclida-cli-types-constrained.ads
+-libs/cli/src/aclida-cli-types-numeric_conversions.adb
+-libs/cli/src/aclida-cli-types-numeric_conversions.ads
+ libs/cli/src/aclida-cli-validation-concrete_conditions.adb
+ libs/cli/src/aclida-cli-validation-concrete_conditions.ads
+ libs/cli/src/aclida-cli-validation-concrete_effects.adb
