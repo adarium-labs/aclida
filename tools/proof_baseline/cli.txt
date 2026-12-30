@@ -14,7 +14,6 @@ cli|aclida-cli-command.adb|check|medium|precondition might fail
 cli|aclida-cli-command.adb|check|medium|precondition might fail
 cli|aclida-cli-command.adb|check|medium|precondition might fail
 cli|aclida-cli-command.adb|check|medium|precondition might fail
-cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Cmd in a loop invariant]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant]
 cli|aclida-cli-command.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Current_Id in a loop invariant]
