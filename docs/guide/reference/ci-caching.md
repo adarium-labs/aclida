@@ -45,7 +45,7 @@ Measured on a 13-unit project (gprbuild 26.0.1, GNAT 15.1.2; historical measurem
 Why `-s` is not optional. Alire builds the crate it was invoked for in the
 **development** profile (`-Og -g`) and each dependency in **release**
 (`-O3 -gnatn`), so one `obj` path legitimately holds either:
-`libs/common/obj/standard` is development after its own root build and release
+`libs/common/obj` is development after its own root build and release
 after `libs/cli` builds it. A cached tree can therefore return in either
 profile, and only `-s` guarantees a mismatch recompiles instead of linking
 objects built with the other switches — measured on the same project with the
@@ -56,28 +56,33 @@ is not a key component: it cannot describe a tree whose paths hold both.
 
 ## What each job builds
 
+Current `.github/workflows/ci.yml`. `plan`, `text-io-gates` and `requirements`
+call no cache action. Every Ada tree is built by one toolchain only (ADR-0045:
+one string representation, no backend matrix).
+
 | Job | Trees it builds | Cache role |
-|---|---|---|---|
-| `build-crates` | standard | every library crate, development then release, then a release pass over the whole closure from `libs/cli` (`tools/ci/build_all_crates.sh`) | **saves** the library closure entry |
-| `unit-tests` | standard | the six AUnit test crates (`make test`), each its own root | **saves** one entry per test crate; restores the closure |
-| `e2e` | one tree | the 27 example programs + `aclida-doc` (`run_e2e.sh`) | restores the closure and the four non-standard library trees (the example programs themselves are not cached) |
-| `pot-check` | — | the Libadalang extractor (`tools/i18n_extract`) | saves its own entry |
-| `trace-check` | — | the Libadalang tracer (`engine/ada_tracer`) | saves its own entry |
-| `report` | standard | coverage-instrumented trees (`obj/coverage/…`) + the gnatcov runtime | restores the tracer only; saves nothing |
-| `format-check` | — | gnatformat and its Libadalang/Langkit/GPR2 closure, into `.ci-tools` | saves/restores the tool entry |
-| `prove-flow` | standard | gnatprove artefacts of `cli` and its proof dependencies | saves the `prove-` entry; restores the closure |
-
-Entries, and which job owns each (one saver per entry):
-
-| Entry (`prefix crate toolchain`) | Saver | Restorers |
 |---|---|---|
-| `build libs standard` (library closure) | `build-crates` | `unit-tests`, `e2e`, `prove-flow` |
-| `build libs/cli/tests` | `unit-tests` | - |
-| `build libs/<crate>/tests standard` (five crates) | `unit-tests` | — |
-| `build engine/ada_tracer default` | `trace-check` | `report` |
-| `build tools/i18n_extract default` | `pot-check` | — |
-| `build tools/ci gnatformat` (tool prefix) | `format-check` | — |
-| `prove libs/cli standard` | `prove-flow` | — |
+| `build-crates` | the library closure (`libs`): every library crate, development then release, then a release pass over the whole closure from `libs/cli` (`tools/ci/build_all_crates.sh`) | **saves** the `libs` entry |
+| `unit-tests` | the seven AUnit suites (`gmake test`): `libs/cli/tests` and the six other test crates | restores `libs`; **saves** one entry per test crate |
+| `e2e` | the example programs and `aclida-doc` (`tools/run_e2e.sh`) | restores `libs` (the example programs are not cached) |
+| `format-check` | gnatformat and its Libadalang/Langkit/GPR2 closure, into `.ci-tools` | **saves** the `tools/ci` tool entry |
+| `pot-check` | the Libadalang extractor (`tools/i18n_extract`) | **saves** its own entry |
+| `trace-check` | the Libadalang tracer (`engine/ada_tracer`) | **saves** its own entry |
+| `report` | coverage-instrumented trees (`obj/coverage/…`) and the gnatcov runtime | restores the tracer entry; saves nothing |
+| `prove-flow` | gnatprove artefacts of `libs/cli` and its proof dependencies | restores `libs`; restores and **saves** the `prove` entry of `libs/cli` |
+
+Entries, and which job owns each (one saver per entry). Key prefix `build`
+unless the row says `prove`:
+
+| Entry (`crate` input) | Toolchain selection | Saver | Restorers |
+|---|---|---|---|
+| `libs` (library closure) | `ALIRE_TOOLCHAIN` (`gnat_native=16.1.0`) | `build-crates` | `unit-tests`, `e2e`, `prove-flow` |
+| `libs/cli/tests` | `ALIRE_TOOLCHAIN` | `unit-tests` | — |
+| `libs/<crate>/tests` (`common`, `style`, `reflow`, `layout`, `aclida_terminal`, `docgen`) | `ALIRE_TOOLCHAIN` | `unit-tests` | — |
+| `engine/ada_tracer` | `ALIRE_TOOLCHAIN_TRACER` (`gnat_native=15.1.2`) | `trace-check` | `report` |
+| `tools/i18n_extract` | `ALIRE_TOOLCHAIN_LIBADALANG` (`gnat_native=15.2.1`) | `pot-check` | — |
+| `tools/ci` (tool prefix, `.ci-tools`) | `ALIRE_TOOLCHAIN_LIBADALANG` | `format-check` | — |
+| `prove` `libs/cli` (`.proof-cache`, `obj/gnatprove` of four crates) | `ALIRE_TOOLCHAIN` | `prove-flow` | `prove-flow` |
 
 Object-tree layout this mirrors (from the `.gpr` files):
 
@@ -86,7 +91,7 @@ Object-tree layout this mirrors (from the `.gpr` files):
 - the other suites: `libs/<crate>/tests/obj` and `bin` (single tree);
 - examples and `aclida-doc`: `obj`; `bin/` is shared;
 - `sparklib`: `obj/sparklib` in each crate that pins it;
-- gnatprove: `obj/gnatprove` per crate, plus the VC/capture tree under
+- gnatprove: `obj/gnatprove` per crate (one tree per crate, ADR-0045), plus the VC/capture tree under
   `.proof-cache/<gnatprove-version-token>/<crate>/` (`tools/prove_lib.sh`, `prove_cache_dir`), the VCs
   under `vc/<generation>/` (`prove_generation`; a generation is a toolchain fingerprint, so a CI restore
   of an older one is never read).
@@ -164,35 +169,35 @@ rerun stays warm.
 
 ## Size
 
-Measured on a fully built checkout (macOS/arm64, `du -sk`, 2026-10-30), per
-entry, after the first successful CI run rewrites it. The sizes exclude
+Historical measurement (macOS/arm64, `du -sk`, 2026-10-30), kept as a dated record:
+the entries were then split by string backend (`standard` and the non-standard
+trees), which ADR-0045 removed. Per entry, after the first successful CI run rewrites it. The sizes exclude
 `obj/gnatprove` and `obj/coverage` trees, which belong to other jobs.
 
 | Entry | Size |
 |---|---|
-| library closure, standard (obj + lib of 7 crates + `obj/sparklib`) | 155 MB (919 MB if a `gnatprove/` tree happens to sit under those `dirs`; the saving job runs only `alr build`, so it never does — measured both ways) |
-| `libs/cli/tests`, standard (suite obj/bin + the libraries on standard) | 221 MB |
+| library closure (obj + lib of 7 crates + `obj/sparklib`) | 155 MB (919 MB if a `gnatprove/` tree happens to sit under those `dirs`; the saving job runs only `alr build`, so it never does — measured both ways) |
+| `libs/cli/tests` (suite obj/bin + the libraries) | 221 MB |
 | the other five test crates (`common`, `style`, `reflow`, `layout`, `aclida_terminal`, `docgen`) | 73 MB together |
 | `pot-check` extractor | 75 MB |
 | `trace-check` tracer | 77 MB |
-| `prove-` cli entry (whole `.proof-cache` + four `gnatprove/` dirs) | 695 MB, dominated by `libs/cli/obj/standard/gnatprove` (612 MB) |
+| `prove-` cli entry (whole `.proof-cache` + four `gnatprove/` dirs) | 695 MB, dominated by `libs/cli/obj/gnatprove` (612 MB) |
 
 The `report` job has no build-tree entry: `make report` instruments its own
 trees under `obj/coverage/`, and its only reusable piece (`obj/gnatcov-rts`,
 the gnatcov runtime) is ~700 KB — cheaper to regenerate than to key.
 
-Total ≈ **2.1 GB** against GitHub's 10 GB per-repository limit (LRU
-eviction). The margin is deliberate: several entries are rewritten on a busy
-day, and eviction is silent. If the limit ever binds, drop in this order —
-the four non-standard `libs/cli/tests` entries (fast to rebuild, 880 MB
-together), then the small test-crate entries, then the extractor/tracer
-entries. Never drop the library closure or the `prove-` entry: they are the
+Total was ≈ **2.1 GB** (2026-10-30 figures, before the backend split was removed)
+against GitHub's 10 GB per-repository limit (LRU eviction). The margin is
+deliberate: several entries are rewritten on a busy day, and eviction is silent.
+If the limit ever binds, drop in this order — the small test-crate entries, then
+the extractor/tracer entries. Never drop the library closure or the `prove-` entry: they are the
 expensive ones, and the `prove-` entry is the difference between a two-minute
 and a twenty-minute flow job.
 The 27 example programs of `libs/cli` are **not** cached: their `obj`
 is ~0.5 MB and their `bin/` relinks in seconds, so caching them would add 27 ×
-5 = 135 entries for little gain, and `run_e2e.sh` deletes `bin/` whenever
-(no backend level remains; ADR-0045).
+5 = 135 entries for little gain, and `tools/run_e2e.sh` deletes `bin/` on each
+run (ADR-0045 removed the backend level).
 
 ## Tool builds (`format-check`, `pot-check`, `trace-check`)
 

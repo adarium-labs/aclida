@@ -174,7 +174,8 @@ The times below sum each job's top-level step durations (nested
 `setup-alire` composite durations excluded) from this run's act log,
 `/tmp/act-logs/workflow.log`, recorded in `/tmp/act-logs/job-times.json`;
 `backend-gates` and `prove-flow` come from their own re-run logs
-(`backend-gates.log`, `prove-flow.log`). They include setup and cache
+(`backend-gates.log`, `prove-flow.log`). `backend-gates` is a retired job: its backend matrix was removed with
+ADR-0045 (lot U1), so `ci.yml` no longer has it and the row below is a dated record. They include setup and cache
 activity, and the re-runs paid a cold Alire install, so a re-run time is not
 comparable with a warm cache hit.
 
@@ -184,7 +185,7 @@ comparable with a warm cache hit.
 | `requirements` | pass | 102.0 s |
 | `build-crates` | pass | 167.7 s |
 | `unit-tests` | pass | 333.1 s |
-| `backend-gates` | pass | 1446.3 s |
+| `backend-gates` (retired, removed in lot U1) | pass | 1446.3 s |
 | `e2e (TERM=dumb)` | pass | 2044.4 s |
 | `e2e (TERM=xterm-256color)` | pass | 2051.8 s |
 | `format-check` | pass | 910.1 s |
@@ -193,12 +194,12 @@ comparable with a warm cache hit.
 | `report` | pass | 2508.0 s |
 | `prove-flow` | pass | 1145.8 s |
 
-The full invocation passed 10 of its 12 jobs. `backend-gates` and `prove-flow`
+The full invocation passed 10 of its 12 jobs. `backend-gates` (retired) and `prove-flow`
 failed inside "Set up job", cloning `alire-project/setup-alire@v4`
 (`dial tcp: lookup github.com: i/o timeout`, a transient host DNS outage)
 before any workflow step ran; both were re-run one at a time and passed.
 Treat an action-download failure this way: retry the single job with
-`tools/ci/run-local.sh <job>` instead of touching `ci.yml`.
+`tools/ci/run-local.sh prove-flow` instead of touching `ci.yml`.
 
 ## Troubleshooting
 
@@ -210,7 +211,7 @@ confirmation with **No**, prints `No changes applied`, and returns zero.
 The resulting client has no dependencies: `alr show --solve` lists only
 `client`, and `alr printenv` sets `GPR_PROJECT_PATH` to the client directory
 alone. `gprls -v -P client.gpr` consequently lists only client and runtime
-sources. Both missing units belong to `libs/common/src`, imported through
+sources. The unit it names, `aclida.ads`, belongs to `libs/common/src`, imported through
 `aclida_style.gpr`; the relative source directory is not the cause.
 
 This is a real probe setup defect, also possible on GitHub's Linux runners.
@@ -224,8 +225,8 @@ fail that build. Build failures now print the solution and environment.
 shows up as `Get "https://github.com/.../info/refs?service=git-upload-pack":
 dial tcp: lookup github.com: i/o timeout` and the job never reaches its first
 step. Nothing in `ci.yml` is involved; re-run that job once
-(`tools/ci/run-local.sh <job>`). Both jobs that failed this way in the
-recorded run passed on a re-run.
+(for example `tools/ci/run-local.sh prove-flow`). Both jobs that failed this way in the
+recorded run (`backend-gates`, retired, and `prove-flow`) passed on a re-run.
 
 - `image found but platform does not match` — the local image is arm64 but
   `.actrc` asks for amd64. `docker pull --platform linux/amd64

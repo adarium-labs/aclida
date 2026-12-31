@@ -47,6 +47,7 @@ flowchart TD
     Meta -.->|"future"| Prompts
     Docgen --> Cli
     Docgen --> Common
+    Docgen --> Terminal
     Cli --> Style
     Cli --> Terminal
     Cli --> Termicap

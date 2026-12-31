@@ -28,7 +28,7 @@
 - **Combined gate of K2 on `bf05aac6`:** build, five-back-end tests, `prove -k` and `prove-diff` passed; coverage
   failed as above. The test count of this combined run is not recorded.
 - Pending baseline ratchet: `tools/coverage_baseline.json` and `tools/proof_baseline/*` move in one grouped lot,
-  after the anystring pin bump and lot 3 (A-K2-7). K2 does not touch them.
+  after lot 3 (A-K2-7). K2 does not touch them.
 
 ## KI-051 — root ownership: K1 merged, K0 design frozen (2026-11-28/29)
 
@@ -163,7 +163,7 @@ Next, in the order of the plan:
 6. **Human only**: FG-8 first CI run; FG-9 links; publication (Q11, sibling crates
    first). Nested `Run` stays rejected permanently (Q1); no re-entrancy work.
 
-Also in flight: the anystring pin bump to `d13a3ef` (Track A), measured but not in main; and the grouped
+Also in flight at that date: the anystring pin bump to `d13a3ef` (Track A, measured, not in main; superseded by ADR-0045); and the grouped
 coverage and proof ratchet lot (see Known blockers).
 
 Historical (the Track 1 queue, not re-verified in this pass): a distinct exit status
@@ -223,11 +223,11 @@ UTF-8 representation since then); the rows below are the 2026-10-27 counts, not 
 
 ## Known blockers
 
-- **KI-039**: `libs/cli` does not pass GNATprove: 112 unproved checks recorded in `tools/proof_baseline/cli.txt` before ADR-0045 removed the `standard` backend (`docs/known-issues.md`; ratcheted 127 → 112 in 87bca86f, KI-051 K1a/K1b).
+- **KI-039**: `libs/cli` does not pass GNATprove: 112 unproved checks recorded in `tools/proof_baseline/cli.txt` before ADR-0045 removed the backend matrix (`docs/known-issues.md`; ratcheted 127 → 112 in 87bca86f, KI-051 K1a/K1b).
 - **Coverage row red on main** (`ef352ec7`): `booleans.adb` 20 → 22 and `boolean_forms.adb` 0 → 10 violation lines (lot 3; a run on `bf05aac6` fails identically). Lot 3b task T0 fixes it (A-K2-9). No green coverage figure is recorded for main.
-- **Grouped ratchet lot** (coverage and proof baselines) after the anystring pin bump and lot 3 (A-K2-7). Input: K2 measured 87.64 % vs 87.34 % baseline on its branch, six files with fewer violations.
-- **anystring pin bump** to `d13a3ef` (Track A): superseded. anystrings left the closure in lot U7 (ADR-0045), so the pin is no longer needed. Historical handoff figures (Track A study, not kept in this tree; measured on `6e2bad4a`, before ADR-0045 removed the non-standard back ends, so the `wide_wide_string`, `wide_string` and `vss` rows no longer apply): `cli` 269 → 171 unproved on `wide_wide_string`, 223 → 140 on `wide_string`, 118 → 102 on `vss` with 985 → 885 legality errors; `common` 29 → 26 on the three non-standard back ends; `standard` unchanged. Four `vss` lexer lines still need weak contracts (handoff item 3). Re-measure after the merge.
-- **Resolved (ADR-0045, human decision D1, 2026-12-01):** the non-standard back ends are removed, so the `vss` legality errors and any `vss` proof run are no longer targets. The string criterion of the 1.0.0 release is met by lot U7 (branch `feat/utf8-u7-closing`, pending merge): the three string crates are out of the closure of every crate and of the sibling list (`tools/ci/siblings.txt`); `engine/ada_tracer` still locks `vss_text`. The 1.0.0 criterion is `libs/cli` formally proved (0 unproved check on all `SPARK_Mode => On` code, `Off` boundaries minimal) on the one UTF-8 representation (`docs/plans/2026-11-22-road-to-1.0.0.md`, § Release criterion).
+- **Grouped ratchet lot** (coverage and proof baselines) after lot 3 (A-K2-7). Input: K2 measured 87.64 % vs 87.34 % baseline on its branch, six files with fewer violations.
+- **anystring pin bump** to `d13a3ef` (Track A): superseded. anystrings left the closure in lot U7 (ADR-0045), so the pin is no longer needed. Historical handoff figures (Track A study, not kept in this tree; measured on `6e2bad4a`, before ADR-0045 removed the non-standard back ends, so the `wide_wide_string`, `wide_string` and `vss` rows no longer apply): `cli` 269 → 171 unproved on `wide_wide_string`, 223 → 140 on `wide_string`, 118 → 102 on `vss` with 985 → 885 legality errors; `common` 29 → 26 on the three non-standard back ends; `standard` unchanged. At that time four `vss` lexer lines needed weak contracts; the `vss` backend is gone, so no action follows.
+- **Resolved (ADR-0045, human decision D1, 2026-12-01):** the non-standard back ends are removed, so the `vss` legality errors and any `vss` proof run are no longer targets. The string criterion of the 1.0.0 release is met by lot U7 (branch `feat/utf8-u7-closing`, pending merge): the three string crates are out of the closure of every distributed `libs/` crate and of the sibling list (`tools/ci/siblings.txt`); `engine/ada_tracer` still locks `vss_text`. The 1.0.0 criterion is `libs/cli` formally proved (0 unproved check on all `SPARK_Mode => On` code, `Off` boundaries minimal) on the one UTF-8 representation (`docs/plans/2026-11-22-road-to-1.0.0.md`, § Release criterion).
 - **KI-042**: closed — the toolchain policy is per crate and the family is
   validated on GNAT 16.1.0 (2026-12-01; GNAT 15.1.2 before).
 

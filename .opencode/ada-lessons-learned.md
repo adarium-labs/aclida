@@ -132,7 +132,7 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
   **Right:** Size the bounded vector to its input: `Empty_Vector (Capacity_Range (Arguments'Length))` (the framework's own `Run` does `Natural'Max (1, Arg_Count)`).
   **Why:** `Aclida.Containers.String_Vectors` is a *bounded* vector whose `Empty_Vector` defaults to capacity 10. Short test argvs pass; any real invocation with more than 10 tokens dies with an unhandled `Capacity_Error` (seen in `aclida-doc` with `--see-also`/`--no-section` repeats).
 
-- **Wrong:** In a generic with `type T is private`, two overloads that differ only by a last parameter `Default_Hint : String_Type := Empty_String` versus `Default : T` (and putting the hint elsewhere in one generic to dodge the clash).
+- **Wrong (historical, String_Type era):** In a generic with `type T is private`, two overloads that differ only by a last parameter `Default_Hint : String_Type := Empty_String` versus `Default : T` (and putting the hint elsewhere in one generic to dodge the clash).
   **Right:** Give the extra parameter its own type: a private `Hint_Text` with `String_Literal => To_Hint_Text` (full view: a record holding an unbounded `String_Type`). Callers still write `Default_Hint => "<title>"`; the parameter can be last everywhere.
   **Why:** With `T => String_Type` the two profiles become homographs in the instance (same parameter and result types, only the formal names differ): only named association tells them apart, and the API ends up inconsistent across generics. A distinct type removes the homograph. Do NOT name its accessor `To_String_Type (H : Hint_Text)`: an overload on a literal-capable type makes every `To_String_Type ("...")` ambiguous ("ambiguous expression"); use `Hint_String`. Make `No_Hint` a function, not a constant, so it stays overloadable next to the enumeration literal `Completion.No_Hint`.
 
@@ -164,7 +164,7 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
   **Right:** Format the declared delta without converting it to T: `Float_IO (Long_Long_Float).Put (Buffer, Long_Long_Float (T'Delta), Aft => T'Aft, Exp => 0)` then trim.
   **Why:** In every instance whose delta is not a multiple of T'Small (no `Small` clause) GNAT warns "static fixed-point value is not a multiple of Small" [-gnatwb] — an error for applications built with `-gnatwe` — and the value is rounded to a multiple of small. The library alone compiles clean, only instances (tests, applications) show it.
 
-- **Wrong:** Defaulting a record component of a subtype with a predicate to a FUNCTION call that returns a
+- **Wrong (historical, anystrings era):** Defaulting a record component of a subtype with a predicate to a FUNCTION call that returns a
   controlled value (`Text : Failure_Text := Empty_String;` where `Empty_String` is a function, as anystrings'
   uxstring backend had it).
   **Right:** Keep `Empty_String` a constant on every anystrings backend (and default such components from a
@@ -199,12 +199,12 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
   parameter (`Capabilities := Termicap.Capabilities.Get`) keeps the subprogram out of SPARK.
 
 - **Wrong:** Reading the first gnatprove run's error list as the complete set of SPARK violations.
-  **Right:** Re-run after each fix and check `obj/<backend>/gnatprove/*.stderr` dates / gnatprove.out unit list;
+  **Right:** Re-run after each fix and check `libs/<crate>/obj/gnatprove/*.stderr` dates / gnatprove.out unit list;
   use `--no-subprojects` per crate to see one crate's own errors.
   **Why:** gnatprove stops dispatching units once one fails, and gnatprove.out keeps stale results of units not
   re-analysed: the "3 errors" in aclida-terminal/termicap hid ~600 legality errors in libs/cli.
 
-- **Wrong:** A constant in a SPARK spec initialised by a function whose body is `SPARK_Mode => Off` in the same
+- **Wrong (historical, anystrings era):** A constant in a SPARK spec initialised by a function whose body is `SPARK_Mode => Off` in the same
   package (anystrings `Empty_String : constant String_Type := To_String_Type ("");` with the conversion in an
   Off body).
   **Right:** Put the function in a separate package that carries `pragma Elaborate_Body`, and initialise the
@@ -213,15 +213,15 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
   `Program_Error: access before elaboration` at program start (wide_string and wide_wide_string suites,
   FIXED-9). An `Elaborate_Body` package is elaborated in full before any unit that withs it.
 
-- **Wrong:** Passing a `String_Type` formal of the caller (e.g. `Message : String_Type`) straight on as the
+- **Wrong (historical, String_Type era):** Passing a `String_Type` formal of the caller (e.g. `Message : String_Type`) straight on as the
   actual of a subprogram declared `with Extensions_Visible => True`.
   **Right:** Copy it to a local first (`Local : constant String_Type := Message;`) and pass the local.
   **Why:** Under the `uxstring` backend `String_Type` is a private wrapper type, and SPARK rejects a formal
   of a non-tagged type as the actual for an `Extensions_Visible` parameter (SPARK RM 6.1.7). The standard
   backend compiles it, so only the uxstring proof or build reveals it.
 
-- **Wrong:** A quantified loop invariant that walks a `String_Type` with `Element` inside a loop, e.g. `pragma Loop_Invariant (for all J in 1 .. I => Element (S, J) /= C);` in a scan that has no contract the proof needs.
-  **Right:** Delete it. Keep such an invariant only when a `Pre`/`Post` the proof needs depends on it, and test the scanning helper with a 4096-plus-character input on the vss backend, not only the standard one.
+- **Wrong (historical, String_Type era):** A quantified loop invariant that walks a `String_Type` with `Element` inside a loop, e.g. `pragma Loop_Invariant (for all J in 1 .. I => Element (S, J) /= C);` in a scan that has no contract the proof needs.
+  **Right:** Delete it. Keep such an invariant only when a `Pre`/`Post` the proof needs depends on it, and test the scanning helper with a 4096-plus-character input.
   **Why:** `-gnata` (the test build) evaluates loop invariants at run time. On vss each `Element` converts the whole Virtual_String, so the invariant makes the scan cubic: a 4096-character option name (llr_8_parse.55) left the vss test binary at 100 % CPU for minutes. The standard backend, where `Element` is O(1), hides it.
 
 <!-- Add entries here as mistakes are encountered -->
@@ -319,10 +319,10 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
   **Why:** A `-gnatyM` line-length message is a `(style)` line, not an "error" one, but `-gnatwe` still fails the
   compilation: the filter printed nothing and the unit had no object file.
 
-- **Wrong:** Running `gmake prove-unit` on `standard` after a `STRING_TYPE=wide_wide_string` proof in the same
+- **Wrong (historical, backend matrix):** Running `gmake prove-unit` on `standard` after a `STRING_TYPE=wide_wide_string` proof in the same
   worktree (KI-051 K2, 2026-11-30).
-  **Right:** Remove the other backend's `libs/cli/obj/<backend>` tree first (it is build output), or prove one backend
-  per worktree.
+  **Right (historical):** remove the other backend's tree first, or prove one backend per worktree. Since ADR-0045
+  there is one `libs/<crate>/obj/gnatprove` per crate, and this case cannot arise.
   **Why:** `tools/prove.sh` verifies the scope in the first `obj/*/gnatprove` directory `find` returns
   (`obj/wide_wide_string/utf_8/gnatprove`), not the current backend's, and fails with "was not re-analysed by this
   run" although the proof ran.
@@ -379,11 +379,11 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
 - **Right:** quantify over the entries (`for all I in 1 .. Last_Index (V) => ... Element (V, I).Code ...`), so the loop is as long as the table; or over a small index range such as a bundle position. State the per-code fact as a property of the entries that carry the code.
 - **Why:** a quantified expression is executable code. The prover and the test run read the same contract, so a quantifier needs a range that is small as well as provable. Run the standard suite once after adding a contract with a quantifier, before the proof gates.
 
-### A proof tool that searches `obj/` for the result directory reads another backend's stale tree (2026-11-30)
+### A proof tool that searches `obj/` for the result directory reads another backend's stale tree (2026-11-30) — backend trees historical (ADR-0045); the path rule still holds
 
 - **Wrong:** `find libs/<crate>/obj -type d -name <prover dir> | head -1` (what `tools/prove.sh` `verify_scope`/`crate_proved` and three Makefile targets did). With `obj/wide_wide_string/<prover dir>` next to `obj/standard/<prover dir>`, the first hit depends on directory order: a successful `standard` proof was reported "not re-analysed" (false red), and a stale clean tree of another backend would have been a false green.
-- **Right:** derive the directory from the value the prover was invoked with (`prove_proof_dir` in `tools/prove_lib.sh`: `obj/<STRING_TYPE>[/<ANYSTRING_WIDE_ENV_ENCODING>]/gnatprove`, the encoding only for the crates whose project appends it) and fail loudly when it is absent or its report is older than the run start. Never fall back. Self-test: `gmake test-prove-tools`.
-- **Why:** build directories are per backend and persist across runs, so a search over `obj/` finds whichever tree exists, not the one proven. A path a tool reads must be computed from the same inputs as the path the tool wrote.
+- **Right:** derive the directory from the crate the prover was invoked on (`prove_proof_dir` in `tools/prove_lib.sh`: `libs/<crate>/obj/gnatprove`) and fail loudly when it is absent or its report is older than the run start. Never fall back. Self-test: `gmake test-prove-tools`.
+- **Why:** build directories persist across runs (per backend before ADR-0045), so a search over `obj/` finds whichever tree exists, not the one proven. A path a tool reads must be computed from the same inputs as the path the tool wrote.
 
 ### A generic formal object documented "at least 1" accepts 0 and negative actuals (2026-11-30)
 

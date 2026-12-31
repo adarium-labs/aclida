@@ -123,13 +123,17 @@ Using modular arithmetic allows combining directives: `Directive_No_Space or Dir
 
 ### Completion_Item
 
-A single completion candidate.
+A single completion candidate. The type is private (its record holds the
+text as `Aclida.UTF_8_Storage.Stored_String`), so callers build an item with
+`Make_Item` and read it with `Value_Of` and `Description_Of`. The public profiles,
+copied from `libs/cli/src/aclida-cli-completion.ads`:
 
 ```ada
-type Completion_Item is record
-   Value       : Aclida.UTF_8.UTF_8_String;  --  The completion text
-   Description : Aclida.UTF_8.UTF_8_String;  --  Optional description (for Zsh/Fish)
-end record;
+function Make_Item
+  (Value : Aclida.UTF_8.UTF_8_String; Description : Aclida.UTF_8.UTF_8_String := "") return Completion_Item;
+
+function Value_Of (Item : Completion_Item) return Aclida.UTF_8.UTF_8_String;        --  The completion text
+function Description_Of (Item : Completion_Item) return Aclida.UTF_8.UTF_8_String;  --  Optional description (for Zsh/Fish)
 ```
 
 ### Completion_Result

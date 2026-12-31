@@ -17,11 +17,12 @@ Four documentation systems, each with distinct format and purpose.
 |-----|--------|
 | ADR-0003 | SPARK verification ladder: AoRTE on `libs/cli`, Gold on designated core units (lexer first) |
 | ADR-0005 | Mono-repo structure |
-| ADR-0006 | Generic string abstraction (`anystrings` crate, back end chosen at build time) |
+| ADR-0006 | Superseded by ADR-0045 (generic string abstraction, `anystrings` back end chosen at build time: removed) |
 | ADR-0007 | Lexer+Parser architecture |
 | ADR-0009 | Generic constrained type system |
 | ADR-0011 | Polymorphic argument hierarchy |
 | ADR-0015 | Captured handles only: no name or index lookups in handlers |
+| ADR-0045 | One string representation, UTF-8 (`Aclida.UTF_8.UTF_8_String`); no `String_Type`, no string crate in the closure |
 
 ## CONVENTIONS
 - New design decisions → ADR in `adr/` using MADR template
