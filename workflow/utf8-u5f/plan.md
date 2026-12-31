@@ -47,8 +47,8 @@ Par sous-lot : compilation des tests + `gmake test` (flock, -j2), script restrei
 | U5f-2 | parsing (`parse*`, lexer, parser) | 5 | 29 lignes | SHIPS (03c53d52, e725aebc) |
 | U5f-3 | options, valeurs, délimiteurs, occurrences | 9 | 71 lignes | SHIPS (34b54eaf) |
 | U5f-4 | types contraints + conversion | 6 | 68 lignes | SHIPS (97aaf807) |
-| U5f-5 | i18n + environnement (adaptateur → `Ada.Environment_Variables`) | 10 | 198 lignes | review r2 (42bc0e89, 8383f414) |
-| U5f-6 | commandes, hooks, exécution, captured run, dispatch | 20 | 144 lignes | fix r1 (DO NOT SHIP r1) |
+| U5f-5 | i18n + environnement (adaptateur → `Ada.Environment_Variables`) | 10 | 198 lignes | SHIPS (r2) |
+| U5f-6 | commandes, hooks, exécution, captured run, dispatch | 20 | 144 lignes | review r2 (12dc8d37..e096b5c6) |
 | U5f-7 | complétion, suggestions, unicode | 9 | 118 | todo |
 | U5f-8 | help, diagnostics, constraint, error + retrait des 14 `Ada.Strings.Unbounded` | ~30 | ~45 | todo |
 | U5f-9 | docs : ligne U5f/U7 de `migration-plan.md` (commit docs séparé) | 1 | — | todo |

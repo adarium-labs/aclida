@@ -181,6 +181,17 @@ liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbound
   aclida-cli-i18n.ads:135), 8383f414 (branche Dotted_I morte retirée : ses 3 checks n'étaient jamais exécutés,
   conforme à la proposition Astra → pas de question). 4/4 CONFIRMÉS. Vérifié : .rc `RC=0 2026-12-31T01:29:25Z`,
   4 355 / 0 ; status propre. Delta +18/−17 → Terra.
+- 597b3ee8 (Terra, archivé) : U5f-5 r2 SHIPS, 5/5 hunks (helper supposé conforme). U5f-5 : SHIPS (1 refus).
+- edcf6777 (Haiku, archivé) : U5f-6 fix r1 → 12dc8d37 (helper To_Latin_1 : param String, To_Well_Formed puis
+  projection octet par code point ≤ FF sinon `?`, BOM conservé), db4f0cd8 (comparaisons directes handler /
+  prerequisites), 598cb12c (attendus de pli en dur), 7b3030dd (Comp_Has_Item octets ; constantes de rendu),
+  e096b5c6 (commentaire captured_run). 6/6 CONFIRMÉS. Vérifié : .rc `RC=0 2026-12-31T01:46:53Z`, 4 355 / 0 ;
+  status propre ; delta 8 fichiers +93/−74 → Terra.
+- FAIT IMPORTANT (codeur edcf6777) : la SOURCE PINNÉE d'anystrings (tools/ci/siblings.txt:32, c5ca8f6) est
+  `/home/heziode/.paseo/worktrees/2sulhz1d/anystring` (c5ca8f6 vérifié) ; `/home/heziode/workspaces/anystring-ki046`
+  (7413335, ancêtre) a un autre algorithme de remplacement (résync. un octet). Les revues U5f-3…U5f-6 ont cité
+  ki046 → les équivalences de substitution (U5f-4 To_Well_Formed, U5f-5 Env_Value/Replace_Ill_Formed, helper
+  To_Latin_1) sont re-vérifiées contre le pin par la revue du fix U5f-6. Tous les packets suivants citent le pin.
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
