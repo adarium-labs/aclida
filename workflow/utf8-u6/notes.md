@@ -37,7 +37,13 @@ Parent : agent `2ccd117a-0b0c-4bbe-9d4a-63a877b453f6` (serveur `srv_tKppX7rQUaTw
   guide : `use-aclida-in-a-crate.md` (4), `design-philosophy.md` (1). Inventaire I0 délégué.
 
 ## Agents en vol
-- (S4b c57bfea6 archivé : fd8cab58, grep-gate RC 0 vérifié par moi.) Runners de clôture (HEAD 79be12c6, ne PAS commiter pendant les runs) : closing tour `6a315117-95ef-416b-8c4c-cf396097cba2` ; ci-local-fast VPS `69f07c3e-c226-438e-a64e-ec3b114784f5`.
+- re-run court tour (3fd5614a+docs) + ci-local-fast r2 VPS : à lancer.
+
+## Clôture r2 — closing tour (runner f33ecf86, archivé) : run `c3b08c069fbe43c3b96205c03b468a7c`, HEAD 8978f5ad,
+state=failed gate_rc=1. 24/26 RC 0 dont coverage 0 (`aclida_docgen-errors.adb` 19 violations, baseline 20 : O-U6-5
+vérifié), prove + 7 prove-diff = baselines (0 NEW). reqs RC 2 (trace-check E-TRACE-UNTRACED) et pre-review RC 2
+(TESTS) : les 2 tests Message_Image sans `--@covers` à 8978f5ad → déjà corrigé par 3fd5614a (`--@covers none: …`),
+à confirmer au re-run court. Si `none` refusé : clause LLR sous HLR existante (règle 28, consensus Codex).
 
 ## Décisions
 - P-1 (parent, planification, 2026-12-30) : `docs/tech-specs` et `docs/requirements` (StrictDoc historique) hors U6 →
