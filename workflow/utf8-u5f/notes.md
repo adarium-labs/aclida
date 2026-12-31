@@ -300,6 +300,13 @@ ma (b) → question au parent envoyée (Q-U5f-3, questions.md) ; défaut sans r�
   +92/−25. Question du codeur (valeurs xterm/400 non assertées faute de `=` Unbounded) → réponse orchestrateur :
   contrôle Status seul accepté (conforme à l'avis Astra 4a31e254 ; les assertions de comportement existantes —
   OSC 8 actif pour xterm, absent pour l'inconnu — vérifient l'effet des valeurs).
+- 69c58fb6 (Terra, archivé) : U5f-8b r2 SHIPS, 11/11 (XTVERSION au pin : Success + valeurs attendues). P2
+  check_no_anystrings.sh:61 lien symbolique de fichier → corrigé par ab2e4230 (Haiku, archivé) : b20215ce
+  (resolve_abs, chaîne ≤ 40, échec → contrôlé ; self-test 29 cas) ; diff relu par moi, self-test RC 0.
+  U5f-8 : SHIPS (8b : 1 refus).
+- 934efaf4 (Haiku, archivé) : U5f-9 → 54c1c14c (lignes U5f et U7 de migration-plan.md).
+- main = origin/main = c95effdc (U6 non mergé) : pas de rebase. Clôture : runner neuf, `closing` à la tour
+  pc-amd-wsl + `ci-local-fast` au VPS, sur la branche (HEAD = commit docs qui suit b20215ce).
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
