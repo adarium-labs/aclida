@@ -31,15 +31,17 @@
 --  Thread Safety: Not applicable (pure function)
 --  SPARK Status: Not Applicable (test support)
 
-with Aclida.UTF_8;
-
 package Aclida_UTF8_Test_Text is
 
    function To_String_Type (Item : String) return String
    is (Item);
 
-   --  Latin-1 rendering of a UTF-8 text, as the former String_Types.To_Latin_1 gave it: one
-   --  character per code point, code points above U+00FF rendered as '?'.
-   function To_Latin_1 (Text : Aclida.UTF_8.UTF_8_String) return String;
+   --  Latin-1 projection of a UTF-8 text, as the former anystrings To_Latin_1 (pin c5ca8f6) gave it:
+   --  the text is first made well-formed by U+FFFD substitution of each maximal ill-formed subpart
+   --  (Unicode 3.9), then each code point is projected: a code point up to U+00FF gives the octet of
+   --  that value, a higher one gives '?'. A leading byte order mark (EF BB BF) is not stripped: it
+   --  gives '?' like any code point above U+00FF. Input is taken as String, so a non-well-formed
+   --  octet string (for example a lone FF) is accepted and projected, not rejected by a predicate.
+   function To_Latin_1 (Text : String) return String;
 
 end Aclida_UTF8_Test_Text;
