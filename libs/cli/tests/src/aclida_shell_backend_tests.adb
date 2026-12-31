@@ -1521,7 +1521,6 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       R   : Registry.Result_Type;
-      Doc : Text_Holders.Holder;
    begin
       R := Root.Register_Shell_Backend (App, Toy_Ptr);
       Assert (Reg_Results.Is_Success (R), "The toy backend must register before the IR is dumped");
@@ -1531,46 +1530,49 @@ package body Aclida_Shell_Backend_Tests is
          Assert (Ran.Code = Root.Exit_Success, "The no-op dispatch must succeed before the IR is dumped");
       end;
 
-      Doc := Text_Holders.To_Holder (Dump_Of (App));
-      Assert
-        (Has
-           (Latin_1_Text (Doc.Element),
-            """acceptedValues"": ["
-            & LF
-            & "              ""bash"","
-            & LF
-            & "              ""zsh"","
-            & LF
-            & "              ""fish"","
-            & LF
-            & "              ""powershell"","
-            & LF
-            & "              ""toy"""
-            & LF
-            & "            ],"),
-         "The acceptedValues array must gain the registered name in registration order");
-      Assert
-        (Has
-           (Latin_1_Text (Doc.Element),
-            "                {"
-            & LF
-            & "                  ""value"": ""toy"","
-            & LF
-            & "                  ""image"": ""TOY"","
-            & LF
-            & "                  ""aliases"": ["
-            & LF
-            & "                    ""t"""
-            & LF
-            & "                  ],"
-            & LF
-            & "                  ""description"": ""Toy completion script"""
-            & LF
-            & "                }"),
-         "The registered value must carry its alias and per-value description");
-      Assert
-        (Has (Latin_1_Text (Doc.Element), """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh, toy/t"""),
-         "The allowed description must append the registered name in registration order");
+      declare
+         Doc : constant Aclida.UTF_8.UTF_8_String := Dump_Of (App);
+      begin
+         Assert
+           (Has
+              (Latin_1_Text (Doc),
+               """acceptedValues"": ["
+               & LF
+               & "              ""bash"","
+               & LF
+               & "              ""zsh"","
+               & LF
+               & "              ""fish"","
+               & LF
+               & "              ""powershell"","
+               & LF
+               & "              ""toy"""
+               & LF
+               & "            ],"),
+            "The acceptedValues array must gain the registered name in registration order");
+         Assert
+           (Has
+              (Latin_1_Text (Doc),
+               "                {"
+               & LF
+               & "                  ""value"": ""toy"","
+               & LF
+               & "                  ""image"": ""TOY"","
+               & LF
+               & "                  ""aliases"": ["
+               & LF
+               & "                    ""t"""
+               & LF
+               & "                  ],"
+               & LF
+               & "                  ""description"": ""Toy completion script"""
+               & LF
+               & "                }"),
+            "The registered value must carry its alias and per-value description");
+         Assert
+           (Has (Latin_1_Text (Doc), """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh, toy/t"""),
+            "The allowed description must append the registered name in registration order");
+      end;
    end Test_IR_AcceptedValues_Includes_Registered;
 
    procedure Test_IR_Allowed_Description_Registry_Derived (T : in out AUnit.Test_Cases.Test_Case'Class) is
