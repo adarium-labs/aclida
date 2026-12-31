@@ -321,6 +321,11 @@ ma (b) → question au parent envoyée (Q-U5f-3, questions.md) ; défaut sans r�
   commits de MAIN b77c6e5d et 76f29159 (clôture U5e, 2026-12-30, tests docgen : Message_Image appelé seulement en
   échec) ; baseline 51707a35 (2026-12-07) antérieure. → régression PRÉEXISTANTE SUR MAIN, pas de U5f ; correctif
   = un test dans libs/docgen/tests (périmètre U6, interdit à U5f) ou baseline (humain) → Q-U5f-4 au parent.
+- (parent 2026-12-31) U6 mergé et poussé : main = origin/main = bares = 9c3d355b. Rebase fait par moi (git seul) :
+  71 commits rejoués sans conflit, patches identiques (range-diff), branche locale de sauvegarde
+  `backup/u5f-pre-rebase` (= 3df6f967, à supprimer après merge). Script : 0 finding ; libs/docgen/tests a encore
+  Ada.Strings.Unbounded dans 13 fichiers → exclusion docgen conservée. Clôture complète relancée sur le HEAD
+  rebasé (closing tour + ci-local-fast VPS) ; Q-U5f-4 re-mesurée par ce run (U6 a pu changer les tests docgen).
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
