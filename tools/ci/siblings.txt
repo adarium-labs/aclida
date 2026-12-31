@@ -10,8 +10,7 @@
 #
 # Every pin is a plain fetch of a public commit (A65 publication, 2026-10-13):
 # both previously unpublished siblings now live on public remotes, so the
-# anystring base+patch fallback and the umwi `refs/pull/1/head` workaround are
-# gone.
+# base+patch fallback and the umwi `refs/pull/1/head` workaround are gone.
 #
 # Pins follow AGENTS.md / CLAUDE.md where documented (termicap a5401a2 since
 # the GNAT 16 lot, functional 9795914) and each local sibling's HEAD otherwise. The umwi pin moved from the fork commit b7b0e10 to the upstream

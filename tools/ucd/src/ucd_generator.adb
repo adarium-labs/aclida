@@ -281,7 +281,7 @@ procedure Ucd_Generator is
                      Final_Target := Lower_Seq (1);
                   end if;
                   --  Other conditions (lt, tr, az, ...) are language-specific.
-                  --  The tables use the root locale, as VSS does by default.
+                  --  The tables use the root locale.
                end;
             end if;
          end;

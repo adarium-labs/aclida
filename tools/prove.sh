@@ -5,7 +5,7 @@
 #
 # Each library is proved with --no-subprojects: the units of the crate are
 # analysed, its dependencies are read for their contracts but not proved.
-# Third-party code in the closure (anystrings) is not
+# Third-party code in the closure is not
 # SPARK-legal and is not ours to prove; proving the whole closure from
 # libs/cli stops on it.
 #
@@ -880,7 +880,7 @@ verify_scope() {
 
 #  First-party crates a crate's project imports (`with "aclida_<crate>.gpr"` in
 #  its own or its generated config project), as crate names. External projects
-#  (anystrings, termicap, ...) are not this script's business: they are read
+#  (termicap, ...) are not this script's business: they are read
 #  for their contracts and never proved.
 crate_deps() {
    {

@@ -20,13 +20,12 @@
 #   Every library-family crate resolves 16.1.0 through its own manifest
 #   (`sparklib = ^16.1.0 --> gnat (>=16)`); the machine-wide selection stays
 #   15.2.1. Measured so far (lot gnat16-toolchain, task T1, commits c5cfa430 and
-#   fa141649, plus the T2 gate for the standard backend):
+#   fa141649):
 #     - `libs/cli` build: RC 0, 0 Aclida messages.
-#     - `libs/cli/tests`, standard backend: 2980 of 2980 pass (T2 re-run);
-#       uxstring and wide_wide_string: 2980 of 2980 each (T1 run, not re-run in T2).
-#     - e2e scenarios on the standard backend: 35 ok (T1).
+#     - `libs/cli/tests`: 2980 of 2980 pass (T2 re-run).
+#     - e2e scenarios: 35 ok (T1).
 #   Not yet run on GNAT 16 (pending the closing gate of lot gnat16-toolchain):
-#     full gate (all backends, e2e all, prove, coverage). The SPARK proof
+#     full gate (e2e all, prove, coverage). The SPARK proof
 #     baseline (tools/proof_baseline/) and the coverage baseline are NOT
 #     re-measured on 16.1.0 yet.
 #   Previously validated: GNAT 15.2.1 (2026-11-03, libs floor 15) with 2319
@@ -73,8 +72,7 @@ pinned_gnat_native_i18n_extract=15.2.1
 #
 # ---------------------------------------------------------------------------
 # Closure rule (checked by `gmake doctor` only): every crate of the library
-# family shares the same build artifacts (`obj/` and `lib/`, per anystrings
-# backend), and Alire solves ONE compiler per closure. The family must
+# family shares the same build artifacts (`obj/` and `lib/`), and Alire solves ONE compiler per closure. The family must
 # therefore resolve a single gnat_native version: a standalone `alr build`
 # under one compiler followed by a closure solved under another can reuse
 # objects and fail on incompatible `.ali` files. `gmake doctor` fails, listing
@@ -107,8 +105,7 @@ pinned_gnat_native_i18n_extract=15.2.1
 # not by compiler, so after a switch they may hold `.ali` files from both
 # compilers and a bind fails with `<unit>.ali is incorrectly formatted` or a
 # SIGTRAP in `register_foreign_thread`.  The 2026-10-27 alignment hit two such
-# bind failures (`a-szuvau.ali` under vss, `umwi-properties.ali` under
-# standard); both cleared on a plain re-run of the same target, which points at
+# bind failures (`a-szuvau.ali` and `umwi-properties.ali`); both cleared on a plain re-run of the same target, which points at
 # a stale mixed-compiler object in that cache, though the cause was not
 # isolated.  That state is OUTSIDE the repository: report it and leave the
 # cache alone; clearing the affected directories is the operator's call.

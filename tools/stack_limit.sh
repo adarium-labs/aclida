@@ -8,8 +8,8 @@
 #   aclida_require_stack          # strict
 #   aclida_warn_stack             # tolerant
 #
-# KI-037 (the `vss` anystrings backend, removed by ADR-0045): the help builder held a ~9 MiB
-# `Command_Registry` temporary (`Build_Help_Document_With_Capabilities`, see
+# KI-037: the help builder held a large `Command_Registry` temporary
+# (`Build_Help_Document_With_Capabilities`, see
 # `-fstack-usage`), above the 8 MiB main-thread stack macOS gives a process.
 # `--help` then dies with `STORAGE_ERROR : stack overflow` instead of printing.
 # The by-value registry is gone (ADR-0043 D20a) and the test registries live on
