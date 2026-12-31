@@ -343,3 +343,4 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   le seul manifeste utf8_interop, VSS compile sous GNAT 16 (pas de repli) ; RC 0 build/e2e/readme/pre-review ;
   mutations RC 1 ; contrôle de clôture libs/* propre. Revue en cours.
 - 2026-12-31 U7-4 oracle-passed : U7-4b Terra 6.1 ab516a15 SHIPS (0 finding). Refus U7-4 total : 1.
+- 2026-12-31 U7-7a docs : Haiku c0127aff → 5cbef973 74552af1 1518aab6 (report.md brouillon) ; Terra 6.1 3b041aa2 SHIPS. Attente décision ratchet couverture (parent).
