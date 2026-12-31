@@ -192,6 +192,21 @@ liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbound
   (7413335, ancêtre) a un autre algorithme de remplacement (résync. un octet). Les revues U5f-3…U5f-6 ont cité
   ki046 → les équivalences de substitution (U5f-4 To_Well_Formed, U5f-5 Env_Value/Replace_Ill_Formed, helper
   To_Latin_1) sont re-vérifiées contre le pin par la revue du fix U5f-6. Tous les packets suivants citent le pin.
+- 930bc4d9 (Astra, archivé) : U5f-6 r2 DO NOT SHIP, 23/23 hunks. P1 aclida_utf8_test_text.adb:16 : helper accepte
+  tout String mais appelle To_Well_Formed (Pre S'Length <= Natural'Last / 3, aclida-utf_8-substitution.ads:55) →
+  Assertion_Error au-delà (le pin projetait) → parcours direct de l'entrée dans le helper (oracle indépendant du
+  décodeur de production). Projections au pin vérifiées identiques sur BOM, FF/80 isolés, tronqués, surrogates,
+  > U+10FFFF, U+00FF. Re-vérification au pin : (i) golden To_Well_Formed DIFFÉRENT sur U+FFFE/U+FFFF (ancien
+  Encode lève Encoding_Error) → P2 golden:177 : documenter/garder le rejet ; (ii) Env_Value ÉQUIVALENT sous la
+  borne Natural'Last / 3 (au-delà rend "") → limite connue d'un adaptateur de test, notée au rapport, pas un
+  finding ; (iii) Is_Well_Formed ≡ From_UTF_8_Standard ÉQUIVALENT. P3 execution_tests:700 commentaire
+  String_Types. Refus U5f-6 : 2 → escalade Sonnet 5.5 neuf (règle 3).
+- 17bb5842 (Haiku, archivé) : U5f-7 → 7d2550c7 (completion, shell_backend, suggestions, unicode_completion).
+  Vérifié : .rc `RC=0 2026-12-31T02:19:49Z`, 4 355 / 0 ; arbre 140 ; status propre ; Assert/Test_ identiques.
+  Question du codeur (octets bruts en `Indefinite_Holders (String)` plutôt qu'UTF_8_String) → réponse
+  orchestrateur (application de la règle existante « fixture mal formée reste String ») : OUI, String.
+  Écarts à la revue : `Utf8` retiré dans suggestions (contrôle par prédicat au lieu de To_Well_Formed) ;
+  completion To_Latin_1 identité → renames du helper ; commentaire unicode_completion:11 « String_Type ».
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
