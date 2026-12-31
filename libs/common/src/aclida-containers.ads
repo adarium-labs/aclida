@@ -14,7 +14,7 @@
 --  use in SPARK code with full formal verification support.
 --
 --  Available child packages:
---    - Aclida.Containers.String_Vectors - Vectors of String_Type values
+--    - Aclida.Containers.String_Vectors - Vectors of UTF_8_String values
 --
 --  The underlying containers are bounded (fixed capacity) which enables
 --  SPARK proof obligations to be discharged without heap analysis.

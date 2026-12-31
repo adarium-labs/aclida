@@ -21,8 +21,7 @@
 --  The package is a private child of Aclida: only bodies and private parts
 --  of Aclida units can name it, so the storage model is not part of the
 --  public interface (decision D2). The full view is Unbounded_String; its
---  GNAT 16.1.0 content contracts (a-strunb.ads) are trusted, as they are
---  today on the standard anystrings backend.
+--  GNAT 16.1.0 content contracts (a-strunb.ads) are trusted.
 
 with Aclida.UTF_8;
 

@@ -13,9 +13,8 @@
 --  This package defines the text contract that ADR-0045 (section 1) sets for
 --  the public API of Aclida: text as a sequence of UTF-8 code units held in a
 --  String. One Character is one octet, an index is an octet index and
---  'Length counts octets. The API adopts it lot by lot (lot utf8-string-type,
---  sub-lots U0 to U5); until a unit is migrated, its text still crosses the
---  interface as String_Types.String_Type.
+--  'Length counts octets. Every text that the API takes or returns is a
+--  UTF_8_String (ADR-0045).
 --
 --  UTF_8_String is a subtype of String whose Dynamic_Predicate states that
 --  the octets are well-formed UTF-8 (Unicode 18.0, Table 3-7). The predicate

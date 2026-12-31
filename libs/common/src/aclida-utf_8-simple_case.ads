@@ -22,7 +22,7 @@
 --  Sizes are computed in Long_Long_Integer. A run of N code points maps to at
 --  most 12 * N units of any kind, and N <= Natural'Last, so no sum here
 --  overflows (proved by the postcondition of Prefix_Size). The builders require
---  the exact size to be at most Natural'Last (the length of a String_Type); the
+--  the exact size to be at most Natural'Last (the length of a String); the
 --  facade states that as the precondition of To_Lower and To_Upper.
 --
 --  Proof model. Prefix_Size (Run, Upper, Kind, Last) is the size of the mapping

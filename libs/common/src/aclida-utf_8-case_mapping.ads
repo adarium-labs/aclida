@@ -80,8 +80,7 @@ is
 
    --  The code points of the sequences of Run, in order, each decoded by
    --  Decode. On a run of canonical sequences (Run_Last) it is their exact
-   --  decoding, one Wide_Wide_Character per sequence. It replaces the
-   --  replacement decoder of the anystrings source: a canonical run has no
+   --  decoding, one Wide_Wide_Character per sequence. A canonical run has no
    --  ill-formed sequence, so the U+FFFD policy never applies to it.
    function Decode_Run (Run : String) return Wide_Wide_String
    with
