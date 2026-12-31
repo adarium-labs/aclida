@@ -75,3 +75,11 @@ appliquer. Application mot pour mot par un codeur, revue.
 A-U7-5 — 2026-12-31 — humain (via parent) : (a) committer le candidat TEL QUEL (87,34 → 91,25 %, aucune hausse) dans un
 commit dédié `chore(coverage): ratchet the coverage baseline after U7` ; baselines de preuve inchangées ; closing complet
 sur la tête rebasée (check-coverage valide la nouvelle base) + ci-local-fast VPS, puis READY-TO-MERGE.
+
+## Q9 — 2026-12-31 — orchestrateur — U7-7 pre-review MASKING (closing VPS run 6b920af4, tête f294e4d9)
+
+A-U7-6 — 2026-12-31 — humain (via parent) : dérogation PRE_REVIEW_ALLOW=MASKING AUTORISÉE pour la tête f294e4d9 (seule
+cause : tools/coverage_baseline.json, ratchet A-U7-5 a632c0b6). Relance de la seule étape
+pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING sur le VPS. Note orchestrateur : la branche porte depuis f294e4d9 des
+commits workflow/ seuls (notes, questions) ; la relance se fait sur la branche (règle : jamais sur un hash), donc sur
+une tête dont le diff avec f294e4d9 est limité à workflow/utf8-u7/.
