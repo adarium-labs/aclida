@@ -2577,7 +2577,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    --  llr_15_diagnostics.14 / A89: a CJK token before a relationship span
    --  must shift the carets by DISPLAY width (2 per CJK char), not code
-   --  points.  Gated off on backends that do not hold the code points.
+   --  points.
    procedure Test_Wide_CJK_Before_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);
@@ -2633,8 +2633,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    end Test_Wide_CJK_Sensitive_Value_Redacted;
 
    --  llr_15_diagnostics.14 / A89: a combining mark (zero width) before a
-   --  span must not shift the carets.  Gated off on backends without the
-   --  code point.
+   --  span must not shift the carets.
    procedure Test_Wide_Combining_Before_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);

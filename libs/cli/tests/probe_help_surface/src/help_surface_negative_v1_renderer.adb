@@ -6,8 +6,8 @@
 -------------------------------------------------------------------------------
 
 --  Application-style negative probe: a renderer with the v2 parameter
---  profile but the v1 String_Type result no longer matches Renderer_Func
---  (llr_12_help.21, llr_12_help.28).
+--  profile but a result that is raw text no longer matches Renderer_Func,
+--  so the compiler must refuse it (llr_12_help.21, llr_12_help.28).
 
 with Aclida.UTF_8;
 with Aclida.CLI.Help;

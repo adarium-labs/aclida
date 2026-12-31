@@ -42,13 +42,22 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Result : Diag.String_List;
       Start  : Positive := Words'First;
    begin
+      --  Each word is copied into a String indexed from 1 (the same bytes, lower bound 1).
       for K in Words'Range loop
          if Words (K) = ' ' then
-            Result.Append (Words (Start .. K - 1));
+            declare
+               Word : constant String (1 .. K - Start) := Words (Start .. K - 1);
+            begin
+               Result.Append (Word);
+            end;
             Start := K + 1;
          end if;
       end loop;
-      Result.Append (Words (Start .. Words'Last));
+      declare
+         Word : constant String (1 .. Words'Last - Start + 1) := Words (Start .. Words'Last);
+      begin
+         Result.Append (Word);
+      end;
       return Result;
    end Argv;
 

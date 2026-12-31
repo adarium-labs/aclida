@@ -81,7 +81,7 @@ package body Aclida_Conversion_Golden_Tests is
    REPL  : constant WWS := Cp (16#FFFD#);   --  the replacement character
    BOM   : constant WWS := Cp (16#FEFF#);
 
-   --  Fixture encoder of the golden suite: the code points of S as UTF-8 text. It matches the former
+   --  Fixture encoder of the golden suite: the code points of S as UTF-8 text.
    --  The fixtures of this lot are valid scalars: no surrogate, nothing above U+10FFFF, and no U+FFFE or
    --  U+FFFF (they are not golden fixtures).
    function Str (S : WWS) return Aclida.UTF_8.UTF_8_String
