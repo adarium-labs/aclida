@@ -5,10 +5,10 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Containers.Indefinite_Vectors;
 with Ada.Numerics.Big_Numbers.Big_Integers;
 with Ada.Numerics.Big_Numbers.Big_Reals;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 
@@ -1514,11 +1514,7 @@ package body Aclida_Conversion_Tests is
       package Real renames Ada.Numerics.Big_Numbers.Big_Reals;
       use type Real.Big_Real;
       One       : constant Big.Big_Integer := Big.To_Big_Integer (1);
-      type String_Images is array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
-      function U (Value : String) return Ada.Strings.Unbounded.Unbounded_String
-      is (Ada.Strings.Unbounded.To_Unbounded_String (Value));
-      function Text (Raw : Ada.Strings.Unbounded.Unbounded_String) return String
-      is (Ada.Strings.Unbounded.To_String (Raw));
+      package String_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, String);
       --  GNAT limit measured using 2**6431 (success) and 2**6432
       --  (Storage_Error at construction): 201 32-bit limbs / 6,432 bits.
       --  The requested 10**5000 and 2**20000 cannot be valid Big_Reals.
@@ -1581,23 +1577,22 @@ package body Aclida_Conversion_Tests is
       --  Upper-case radix prefixes exercise the same shared allocation
       --  guard as decimal inputs, without confusing hexadecimal E digits
       --  with a decimal exponent.
-      for Raw of String_Images'([U ("0O1"), U ("0B1"), U ("0xE9999")]) loop
+      for Raw of String_Vectors.Vector'(["0O1", "0B1", "0xE9999"]) loop
          declare
-            Converted : constant Float_Results.Result := Aclida.Conversion.To_Float (Text (Raw));
+            Converted : constant Float_Results.Result := Aclida.Conversion.To_Float (Raw);
          begin
             Assert (Float_Results.Is_Success (Converted), "radix prefix stays accepted by the budget guard");
             Assert
-              (Float_Results.Get_Value (Converted) = (if Text (Raw) = ("0xE9999") then 956825.0 else 1.0),
+              (Float_Results.Get_Value (Converted) = (if Raw = ("0xE9999") then 956825.0 else 1.0),
                "radix prefix retains its exact value");
          end;
       end loop;
       --  A significand beyond 10**1900, or a based negative exponent, is not a
       --  literal Parse_Exact accepts: Invalid_Format, with no bignum built.
-      for Raw of
-        String_Images'([U ([1 .. 5_000 => '9']), U ("1" & [1 .. 5_000 => '0']), U ("2#1#e-99999999999999999999")])
+      for Raw of String_Vectors.Vector'([[1 .. 5_000 => '9'], "1" & [1 .. 5_000 => '0'], "2#1#e-99999999999999999999"])
       loop
          declare
-            Rejected : constant Float_Results.Result := Aclida.Conversion.To_Float (Text (Raw));
+            Rejected : constant Float_Results.Result := Aclida.Conversion.To_Float (Raw);
          begin
             Assert (Float_Results.Is_Failure (Rejected), "Float: oversized input returns an error");
             Assert
@@ -1607,7 +1602,7 @@ package body Aclida_Conversion_Tests is
                "Float: oversized input has the defined invalid-value diagnostic");
          end;
          declare
-            Rejected : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (Text (Raw));
+            Rejected : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (Raw);
          begin
             Assert (Long_Float_Results.Is_Failure (Rejected), "Long_Float: oversized input returns an error");
             Assert
@@ -1622,11 +1617,10 @@ package body Aclida_Conversion_Tests is
       --  a tiny one rounds to zero (the value is below half of the smallest
       --  subnormal).
       for Raw of
-        String_Images'
-          ([U ("1e5000"), U ("1.000000000000000000001e2000"), U ("1e99999999999999999999"), U ("16#1#e5000")])
+        String_Vectors.Vector'(["1e5000", "1.000000000000000000001e2000", "1e99999999999999999999", "16#1#e5000"])
       loop
          declare
-            Rejected : constant Float_Results.Result := Aclida.Conversion.To_Float (Text (Raw));
+            Rejected : constant Float_Results.Result := Aclida.Conversion.To_Float (Raw);
          begin
             Assert (Float_Results.Is_Failure (Rejected), "Float: huge exponent is out of range");
             Assert
@@ -1636,22 +1630,21 @@ package body Aclida_Conversion_Tests is
                "Float: huge exponent has the out-of-range diagnostic");
          end;
          Assert
-           (Aclida.Conversion.Long_Float_Results.Is_Failure (Aclida.Conversion.To_Long_Float (Text (Raw))),
+           (Aclida.Conversion.Long_Float_Results.Is_Failure (Aclida.Conversion.To_Long_Float (Raw)),
             "Long_Float: huge exponent is out of range");
          Assert
-           (Aclida.Conversion.Long_Long_Integer_Results.Is_Failure
-              (Aclida.Conversion.To_Long_Long_Integer (Text (Raw))),
+           (Aclida.Conversion.Long_Long_Integer_Results.Is_Failure (Aclida.Conversion.To_Long_Long_Integer (Raw)),
             "Long_Long_Integer: huge exponent is out of range");
       end loop;
-      for Raw of String_Images'([U ("1e-5000"), U ("1e-2000")]) loop
+      for Raw of String_Vectors.Vector'(["1e-5000", "1e-2000"]) loop
          declare
-            Tiny : constant Float_Results.Result := Aclida.Conversion.To_Float (Text (Raw));
+            Tiny : constant Float_Results.Result := Aclida.Conversion.To_Float (Raw);
          begin
             Assert (Float_Results.Is_Success (Tiny), "Float: tiny exponent converts");
             Assert (Float_Results.Get_Value (Tiny) = 0.0, "Float: tiny exponent rounds to zero");
          end;
          Assert
-           (Long_Float_Results.Get_Value (Aclida.Conversion.To_Long_Float (Text (Raw))) = 0.0,
+           (Long_Float_Results.Get_Value (Aclida.Conversion.To_Long_Float (Raw)) = 0.0,
             "Long_Float: tiny exponent rounds to zero");
       end loop;
    end Test_Huge_Operands;
