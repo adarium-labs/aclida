@@ -235,10 +235,10 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
   avant bind + tests first-run, adaptés à Shortcut_Binding) ; R3 Add_Shortcut (spec+corps+routage `shortcut add`+
   exigences+tests en commit(s) compilables ; garder llr_20_shell.70 refus à capacité max avant Add, .84 remplacement
   même provider) ; R4 T3/KI-050 (test `--`, aide, exemple, guide, entrées KI) ; closing.
-- Q1 ouverte (humain) : `Try_Add` (exception provider → échec) public dans `Callbacks` ou interne. R3 bloqué sur Q1
-  seulement pour ce point.
+- A-3b-1 (humain 2027-01-01, réponse Q1) : `Try_Add` = helper interne au corps de Root_Command, aucune API publique ; appliqué en R3.
 
 ## § Tâches en vol
+- a6056bce-e799-4335-97ab-712e2571cfc0 : [codeur] R1 tests booléens typés T0 (Haiku), lancé 2027-01-01 ; refus 0.
 
 ## § Verdicts / refus
 
@@ -247,4 +247,4 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
 ## § HANDOFF
 
 ### Journal
-- 2027-01-01 : ouverture, run state créé.
+- 2027-01-01 : ouverture, run state créé ; inventaire ; O-1..O-4 ; Q1 au parent ; R1 lancé.
