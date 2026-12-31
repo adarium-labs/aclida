@@ -9,7 +9,7 @@
 #
 # Resource limits keep the Mac usable: the host has 18 CPUs and ~16 GB, the
 # runner gets 8 CPUs and 10 GB. Raise them under `deploy.resources.limits` if a
-# job is starved (`backend-gates` is the heaviest).
+# job is starved.
 name: aclida-ci-runner
 
 services:

@@ -44,10 +44,11 @@ the [road to 1.0.0](docs/plans/2026-11-22-road-to-1.0.0.md)).
 
 ### Sibling crates
 
-The path pins of `libs/*/alire.toml` expect six public sibling crates next to
-the repository checkout (`anystring`, `umwi` (LGPL-3.0-or-later OR Apache-2.0),
-`radix_literals`, `termicap`,
-`functional`, `vss_text`, at the commits listed in `tools/ci/siblings.txt`).
+The path pins of `libs/*/alire.toml` expect four public sibling crates next to
+the repository checkout (`umwi` (LGPL-3.0-or-later OR Apache-2.0),
+`radix_literals`, `termicap`, `functional`, at the commits listed in
+`tools/ci/siblings.txt`). The string crates (anystrings, uxstrings, vss_text)
+are not siblings: ADR-0045 removed them from the dependency closure.
 Fetch them once:
 
 ```bash
@@ -100,9 +101,10 @@ Its key rules:
   lines.
 - Zero compiler messages: the libraries compile with `-gnatwe` (warnings are
   errors) in both Alire profiles.
-- Use `String_Type` from the `anystrings` library for stored data. Never use
-  `Ada.Strings.Unbounded` or the predefined `String` for stored data; the
-  predefined `String` is acceptable only for local conversions.
+- Text in public specs is `Aclida.UTF_8.UTF_8_String`; stored text uses the
+  private `Stored_String` (ADR-0045). Never use `Ada.Strings.Unbounded` or the
+  predefined `String` for stored data; the predefined `String` is acceptable only
+  for local conversions.
 - Constants in `ALL_CAPS_WITH_UNDERSCORES`, access types with a `_Ptr` suffix,
   exceptions with an `E_` prefix, interfaces with an `I_` prefix, abstract types
   with an `Abstract_` prefix.

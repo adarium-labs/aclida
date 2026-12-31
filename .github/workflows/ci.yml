@@ -7,11 +7,10 @@
 # rebuilds the aclida path pins. No `if: ${{ false }}` job remains.
 #
 # Sibling pins (A65 publication, 2026-10-13): every sibling is a plain fetch
-# of a public commit. Both previously unpublished pins now live on public
-# remotes (anystring on adarium-labs/anystring, umwi on mosteo/umwi), so the
-# anystring base+patch fallback and the umwi refs/pull/1/head workaround are
-# gone. checkout-siblings.sh fails closed unless the checked-out HEAD equals
-# the pin.
+# of a public commit. The umwi pin lives on the public mosteo/umwi remote, so
+# the umwi refs/pull/1/head workaround is gone. The anystring sibling was
+# removed from the sibling list in lot U7 (ADR-0045). checkout-siblings.sh
+# fails closed unless the checked-out HEAD equals the pin.
 #
 # What runs here (mirrors `gmake` on a developer machine + the W4 packet):
 #   * ADR-0019 Text_IO grep gates
