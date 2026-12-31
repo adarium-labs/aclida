@@ -4070,7 +4070,7 @@ package body Aclida_Captured_Run_Tests is
    end Spy_Reset;
 
    --  The msgid of the probe hooks below: a translator call of their own, so a
-   --  test can make exactly that call fail (Spy_Fail_Msgid.Element => "probe").
+   --  test can make exactly that call fail (Spy_Reset (Fail_Msgid => Probe_Msgid)).
    Probe_Msgid : constant String := "probe";
 
    --  A global hook that consults the translator, then continues.
