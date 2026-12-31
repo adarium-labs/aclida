@@ -555,7 +555,7 @@ U0 decides how from the measurement.
 * `Unbounded_String` contracts stay trusted (as today on `standard`). umwi and `Ada.Command_Line` stay `Off` boundaries.
 * Applications built on VSS or UXStrings convert at the boundary; the `custom` backend disappears.
 * Windows needs its own ingress (A3): a `GetCommandLineW` and wide-environment binding, a SPARK argument splitter that
-  follows the GNAT 16 run-time grammar (the 4.1 amendment of 2026-12-12, lines 360-371: the Microsoft C run-time rules
+  follows the GNAT 16 run-time grammar (§ 4.1, “Splitter grammar (A-U3w-1)”: the Microsoft C run-time rules
   are not applied), WTF-8 conversions, and a Windows CI job (`.github/workflows/windows.yml`, job `windows-ingress`).
 * The `UTF_8_String` name clashes with `Ada.Strings.UTF_Encoding.UTF_8_String` under two `use` clauses.
 * Requirements, CONOPS § 5.2 and § 7.2, the 1.0.0 criterion and the project's backend-portability rules change

@@ -119,7 +119,7 @@ quadratic run-time cost, and because it states the gap openly instead of hiding 
       discharged by proof (GNATprove on the unit, `gmake prove`) and by the tests of the unit that exercise the
       contract. `gmake prove-diff` compares a run with the recorded `tools/proof_baseline/<crate>.txt` and reports
       the findings that are new; it does not alone establish that a check is discharged. The entries that A-U7-4 authorizes are not, by that decision alone, reported as discharged.
-   e. **Follow-ups (later lots; no decision taken here).** (1) Q-A2: for each unit that sets `Post`, `Assert`,
+   e. **Follow-ups in later lots.** (1) Q-A2: for each unit that sets `Post`, `Assert`,
       `Loop_Invariant`, `Loop_Variant`, `Refined_Post` or `Type_Invariant` to `Ignore`, a dedicated lot measures the cost
       and decides unit by unit. (2) Q-A3: an optional dedicated lot "reduce" may make the ordinary conjuncts of the four
       `Pre => Ignore` pragmas checked at run time (note N1). (3) Q-A4: a later lot removes the two `Pre => Check`
@@ -374,5 +374,6 @@ these policies would need; that analysis belongs to the lot that proposes the ch
 `:910`). By the language rule (Ada RM 11.4.2), the policy that applies to a precondition is the one in force where the
 aspect is specified; the combinators' preconditions are specified in the library unit, compiled in `libs/cli` with
 `-gnata` (`libs/cli/aclida_cli.gpr:33` and `:36`). These two pragmas therefore do not change which checks run; the
-test suites also set `-gnata` (`libs/cli/tests/common/aclida_cli_tests_common.gpr:21`). They are candidates for
-removal. This reading was not tested by removing the pragmas.
+test suites also set `-gnata` (`libs/cli/tests/common/aclida_cli_tests_common.gpr:21`). Q-A4 (A-U7-4, 2026-12-31)
+schedules their removal and a rerun of the `libs/cli` test suite in a later lot, which does the impact analysis. This
+reading was not tested by removing the pragmas.
