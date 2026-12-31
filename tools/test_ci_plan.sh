@@ -105,37 +105,37 @@ expect_stderr () {
 
 # ra: docs, docs, code, docs, revert of the code, revert of the docs.
 ra="$work/ra"; new_repo "$ra"
-put "$ra" docs/guide/a.md; commit "$ra" "docs root" >/dev/null
-put "$ra" docs/guide/b.md; commit "$ra" "docs" >/dev/null
+put "$ra" docs/guide/reference/a.md; commit "$ra" "docs root" >/dev/null
+put "$ra" docs/guide/reference/b.md; commit "$ra" "docs" >/dev/null
 put "$ra" libs/code.ads; ra_code="$(commit "$ra" "code")"
-put "$ra" docs/guide/c.md; ra_docs="$(commit "$ra" "docs after code")"
+put "$ra" docs/guide/reference/c.md; ra_docs="$(commit "$ra" "docs after code")"
 git -C "$ra" rm -q libs/code.ads; ra_revert_code="$(commit "$ra" "revert code")"
-git -C "$ra" rm -q docs/guide/c.md; ra_revert_docs="$(commit "$ra" "revert docs")"
+git -C "$ra" rm -q docs/guide/reference/c.md; ra_revert_docs="$(commit "$ra" "revert docs")"
 
 # rb: a rename from code to docs (both paths must count).
 rb="$work/rb"; new_repo "$rb"
 put "$rb" libs/old.ads; commit "$rb" "root" >/dev/null
-mkdir -p "$rb/docs/guide"; git -C "$rb" mv libs/old.ads docs/guide/new.md
+mkdir -p "$rb/docs/guide/reference"; git -C "$rb" mv libs/old.ads docs/guide/reference/new.md
 rb_mv="$(commit "$rb" "rename code to docs")"
 
 # rc: a rename from docs to code.
 rc="$work/rc"; new_repo "$rc"
-put "$rc" docs/guide/old.md; commit "$rc" "root" >/dev/null
-mkdir -p "$rc/libs"; git -C "$rc" mv docs/guide/old.md libs/new.ads
+put "$rc" docs/guide/reference/old.md; commit "$rc" "root" >/dev/null
+mkdir -p "$rc/libs"; git -C "$rc" mv docs/guide/reference/old.md libs/new.ads
 rc_mv="$(commit "$rc" "rename docs to code")"
 
 # rd: a merge whose first-parent diff brings a code file.
 rd="$work/rd"; new_repo "$rd"
-put "$rd" docs/guide/a.md; commit "$rd" "root" >/dev/null
+put "$rd" docs/guide/reference/a.md; commit "$rd" "root" >/dev/null
 git -C "$rd" switch -q -c feat; put "$rd" libs/f.ads; commit "$rd" "feat code" >/dev/null
-git -C "$rd" switch -q main; put "$rd" docs/guide/b.md; commit "$rd" "main docs" >/dev/null
+git -C "$rd" switch -q main; put "$rd" docs/guide/reference/b.md; commit "$rd" "main docs" >/dev/null
 git -C "$rd" merge -q --no-ff -m merge feat
 rd_merge="$(git -C "$rd" rev-parse HEAD)"
 
 # re: a merge of a docs-only branch onto a code main (first parent is main).
 re="$work/re"; new_repo "$re"
 put "$re" libs/x.ads; commit "$re" "root" >/dev/null
-git -C "$re" switch -q -c feat; put "$re" docs/guide/f.md; commit "$re" "feat docs" >/dev/null
+git -C "$re" switch -q -c feat; put "$re" docs/guide/reference/f.md; commit "$re" "feat docs" >/dev/null
 git -C "$re" switch -q main; git -C "$re" merge -q --no-ff -m merge feat
 re_merge="$(git -C "$re" rev-parse HEAD)"
 
@@ -144,20 +144,23 @@ rf="$work/rf"; new_repo "$rf"
 put "$rf" libs/x.ads; commit "$rf" "root" >/dev/null
 rf_empty="$(commit "$rf" "empty")"
 rg="$work/rg"; new_repo "$rg"; put "$rg" libs/x.ads; rg_root="$(commit "$rg" "root code")"
-rh="$work/rh"; new_repo "$rh"; put "$rh" docs/guide/a.md; rh_root="$(commit "$rh" "root docs")"
+rh="$work/rh"; new_repo "$rh"; put "$rh" docs/guide/reference/a.md; rh_root="$(commit "$rh" "root docs")"
 
 # ri: the ignore list's matching rules (root-anchored names, dir/** at any depth).
 ri="$work/ri"; new_repo "$ri"
-put "$ri" docs/guide/a.md; commit "$ri" "root" >/dev/null
+put "$ri" docs/guide/reference/a.md; commit "$ri" "root" >/dev/null
 put "$ri" README.md; ri_readme="$(commit "$ri" "root README")"
 put "$ri" sub/README.md; ri_sub_readme="$(commit "$ri" "nested README")"
 put "$ri" docs/adrx/y.md; ri_adrx="$(commit "$ri" "docs/adrx is not docs/adr")"
 put "$ri" docs/adr/0001.md; ri_adr="$(commit "$ri" "docs/adr at depth")"
+# The how-to page checked by the e2e step is not ignored; a listed how-to page is.
+put "$ri" docs/guide/how-to/convert-text-at-the-boundary.md; ri_guide_page="$(commit "$ri" "checked guide page")"
+put "$ri" docs/guide/how-to/validate-input.md; ri_guide_listed="$(commit "$ri" "listed guide page")"
 
 # rj: a shallow clone, so the first parent of its tip is absent.
 rj="$work/rj"; new_repo "$rj"
 put "$rj" libs/x.ads; commit "$rj" "root" >/dev/null
-put "$rj" docs/guide/a.md; commit "$rj" "docs" >/dev/null
+put "$rj" docs/guide/reference/a.md; commit "$rj" "docs" >/dev/null
 git clone -q --depth 1 "file://$rj" "$work/rj-shallow"
 rj_shallow_tip="$(git -C "$work/rj-shallow" rev-parse HEAD)"
 
@@ -192,6 +195,8 @@ expect "push: root README.md is ignored" docs-only "$ri" "$ri_readme"
 expect "push: nested README.md is not ignored" fast "$ri" "$ri_sub_readme"
 expect "push: docs/adrx is not under docs/adr/**" fast "$ri" "$ri_adrx"
 expect "push: docs/adr/** is ignored at depth" docs-only "$ri" "$ri_adr"
+expect "push: the e2e-checked guide page is not ignored" fast "$ri" "$ri_guide_page"
+expect "push: a listed how-to page is ignored" docs-only "$ri" "$ri_guide_listed"
 
 # Unreadable history never selects none.
 expect "push: shallow clone, first parent absent" fast "$work/rj-shallow" "$rj_shallow_tip"

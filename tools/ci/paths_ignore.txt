@@ -13,7 +13,27 @@
 #
 # A file a gate reads must NOT be listed (docs/guide/reference/ci-pipeline.md).
 docs/adr/**
-docs/guide/**
+# docs/guide/ is ignored except the how-to pages that a gate reads: the page
+# convert-text-at-the-boundary.md is checked by the e2e step
+# (libs/common/examples/utf8_interop/tests), so it is not listed here. A new
+# guide page under how-to/ must be listed by name: the syntax has no negation.
+docs/guide/README.md
+docs/guide/explanation/**
+docs/guide/reference/**
+docs/guide/tutorials/**
+docs/guide/how-to/README.md
+docs/guide/how-to/command-shortcuts.md
+docs/guide/how-to/customize-help.md
+docs/guide/how-to/declare-exit-codes.md
+docs/guide/how-to/man-pages.md
+docs/guide/how-to/markdown-docs.md
+docs/guide/how-to/prove-incrementally.md
+docs/guide/how-to/run-ci-locally.md
+docs/guide/how-to/self-hosted-runner.md
+docs/guide/how-to/shell-completions.md
+docs/guide/how-to/translate-messages.md
+docs/guide/how-to/use-aclida-in-a-crate.md
+docs/guide/how-to/validate-input.md
 docs/tech-specs/**
 docs/architecture/**
 docs/contributing/**
