@@ -65,14 +65,15 @@ with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
 
+with Aclida_UTF8_Test_Text;
 with Aclida_Value_Support;
 
 package body Aclida_I18n_Tests is
    package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
    package Param_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, Aclida.UTF_8.UTF_8_String);
 
-   function To_Latin_1 (Text : String) return String
-   is (Text);
+   --  The historical Latin-1 projection of a UTF-8 text (code points above U+00FF rendered as '?').
+   function To_Latin_1 (Text : Aclida.UTF_8.UTF_8_String) return String renames Aclida_UTF8_Test_Text.To_Latin_1;
 
    package Sup renames Aclida_Parse_Support;
 
@@ -446,10 +447,13 @@ package body Aclida_I18n_Tests is
    --  octets are sanitized by U+FFFD substitution of maximal subparts (ADR-0045
    --  D3): an ill-formed value cannot be a UTF_8_String, so it is substituted,
    --  as the former environment adapter did (Replace_Ill_Formed).
-   function Env_Value (Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
-   is (if Ada.Environment_Variables.Exists (Name)
-       then Aclida.UTF_8.Substitution.To_Well_Formed (Ada.Environment_Variables.Value (Name))
-       else "");
+   function Env_Value (Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
+   begin
+      return Aclida.UTF_8.Substitution.To_Well_Formed (Ada.Environment_Variables.Value (Name));
+   exception
+      when others =>
+         return "";
+   end Env_Value;
 
    --  The normalized value of the environment variable Name, as Aclida.UTF_8.UTF_8_String.
    function Normalized_Env (Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String is
@@ -459,13 +463,13 @@ package body Aclida_I18n_Tests is
 
    function Env_Expected_Locale return Aclida.UTF_8.UTF_8_String is
    begin
-      if Ada.Environment_Variables.Exists ("LC_ALL") and then not (Env_Value ("LC_ALL") = "") then
+      if not (Env_Value ("LC_ALL") = "") then
          return Normalized_Env ("LC_ALL");
       end if;
-      if Ada.Environment_Variables.Exists ("LC_MESSAGES") and then not (Env_Value ("LC_MESSAGES") = "") then
+      if not (Env_Value ("LC_MESSAGES") = "") then
          return Normalized_Env ("LC_MESSAGES");
       end if;
-      if Ada.Environment_Variables.Exists ("LANG") and then not (Env_Value ("LANG") = "") then
+      if not (Env_Value ("LANG") = "") then
          return Normalized_Env ("LANG");
       end if;
       return "";
@@ -764,6 +768,9 @@ package body Aclida_I18n_Tests is
       Req     : I18n.Translation_Request := Make_Simple ("template");
       Item    : I18n.Translated_Text := I18n.No_Text;
    begin
+      Assert
+        (Natural (Values.Length) = I18n.Max_Translation_Params,
+         "The fixture shall hold Max_Translation_Params values, or the loops below would skip some");
       for K in 1 .. I18n.Max_Translation_Params loop
          I18n.Add_Param (Req, Values (K));
          I18n.Add_Text_Param (Item, Values (K));
