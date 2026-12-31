@@ -10,11 +10,10 @@
 --    @relation(FUNC-VAL-016)
 
 with Aclida.UTF_8;
+with Ada.Containers.Indefinite_Holders;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-
-with String_Types; use String_Types;
 
 with Aclida.CLI.I18n;
 with Aclida.CLI.Types.Constrained.Integers;
@@ -31,7 +30,7 @@ package body Aclida_Radix_Literal_Tests is
 
    use type Root.Exit_Code;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
+   package UTF_8_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
    type Checksum is mod 2**32;
    type Port is range 1 .. 65_535;
@@ -46,7 +45,7 @@ package body Aclida_Radix_Literal_Tests is
    ---------------------------------------------------------------------------
 
    type One_Value_Provider is new VP.Value_Provider with record
-      Match_Name : String_Type := Empty_String;
+      Match_Name : UTF_8_Holders.Holder := UTF_8_Holders.To_Holder ("");
       Values     : VP.Value_Vector := VP.Empty_Values;
    end record;
 
@@ -69,7 +68,7 @@ package body Aclida_Radix_Literal_Tests is
    is
       pragma Unreferenced (Path);
    begin
-      if String_Types.To_UTF_8 (Self.Match_Name) /= Long_Name then
+      if Self.Match_Name.Element /= Long_Name then
          return VP.Make_Skipped;
       end if;
       return VP.Make_Found (Self.Values);
@@ -231,7 +230,7 @@ package body Aclida_Radix_Literal_Tests is
          Opt : constant Args.Argument_Access := New_Checksum;
          P   : aliased One_Value_Provider;
       begin
-         P.Match_Name := +"checksum";
+         P.Match_Name := UTF_8_Holders.To_Holder ("checksum");
          VP.Append (P.Values, "0xCAFEBABE");
          Root.Add_Option (App, Opt);
          Root.Register_Value_Provider (App, P'Unchecked_Access);

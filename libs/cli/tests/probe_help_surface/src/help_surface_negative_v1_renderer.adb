@@ -9,7 +9,7 @@
 --  profile but the v1 String_Type result no longer matches Renderer_Func
 --  (llr_12_help.21, llr_12_help.28).
 
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 with Aclida.CLI.Help;
 with Aclida.CLI.Commands.Root_Command;
 
@@ -18,13 +18,17 @@ procedure Help_Surface_Negative_V1_Renderer is
 
    App : constant Root.Root_Command_Access := Root.New_Root_Command ("negative_v1");
 
-   function Old (Document : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index) return String_Type;
+   function Old
+     (Document : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index)
+      return Aclida.UTF_8.UTF_8_String;
 
-   function Old (Document : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index) return String_Type
+   function Old
+     (Document : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index)
+      return Aclida.UTF_8.UTF_8_String
    is
       pragma Unreferenced (Document, Section);
    begin
-      return Empty_String;
+      return "";
    end Old;
 begin
    --@covers llr_12_help.21 llr_12_help.28

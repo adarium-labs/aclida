@@ -12,7 +12,7 @@
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Strings.Fixed;
-with String_Types;     use String_Types;
+with Aclida.UTF_8;
 
 with Aclida.CLI.Errors; use Aclida.CLI.Errors;
 
@@ -42,54 +42,13 @@ package body Aclida_Unicode_Error_Tests is
       return Ada.Strings.Fixed.Index (Haystack, Needle) > 0;
    end Contains;
 
-   --  Does the active anystrings backend losslessly round-trip the given
-   --  UTF-8 byte sequence through String_Type and back via As_UTF_8?
-   --
-   --  Rationale: not every backend can represent every Unicode scalar.
-   --  Notably, wide_string's Character_Type is 16-bit Wide_Character, so
-   --  supplementary-plane code points (> U+FFFF) are unrepresentable and
-   --  the round-trip is lossy for the emoji ZWJ payload. Assertions that
-   --  depend on byte preservation must skip when this returns False;
-   --  otherwise they conflate a real bug with a known backend
-   --  limitation. The decision is encoded in the runtime behaviour of
-   --  the backend's From_UTF_8 + As_UTF_8 pair, so the helper does not
-   --  need to know which backend is active.
-   function Survives_Round_Trip (Bytes : String) return Boolean is
-      R : constant UTF_8_Decode_Result := From_UTF_8 (Bytes);
-   begin
-      if Is_Ok (R) then
-         return As_UTF_8 (Get_Value (R)) = Bytes;
-      end if;
-      return As_UTF_8 (To_String_Type (Bytes)) = Bytes;
-   end Survives_Round_Trip;
-
-   --  Build a CLI_Error carrying the unicode payload in its main message.
-   --
-   --  Portability:
-   --    * On backends whose Character_Type can hold > U+00FF (wide_string,
-   --      wide_wide_string, vss, uxstring), From_UTF_8 decodes the bytes
-   --      into a single codepoint, so the message carries U+2026 / the
-   --      emoji ZWJ codepoints, and As_UTF_8 inside Format_Error*
-   --      re-emits the same UTF-8 byte sequence.
-   --    * On the standard backend, Character_Type is Latin-1 only and
-   --      From_UTF_8 reports a decode error for U+2026. The fallback
-   --      uses To_String_Type, which is byte-identity on standard
-   --      (FUNC-CONV-001: "storage is UTF-8; emission is byte-identity"),
-   --      so the original bytes survive the round-trip.
+   --  Build a CLI_Error carrying the unicode payload in its main message: the UTF-8
+   --  bytes of the ellipsis and the emoji ZWJ sequence, stored as they are.
    function Make_Unicode_Error return CLI_Error is
-      Ellipsis_R : constant UTF_8_Decode_Result := From_UTF_8 (Ellipsis_Bytes);
-      Emoji_R    : constant UTF_8_Decode_Result := From_UTF_8 (Emoji_ZWJ_Bytes);
-
-      Ellipsis_ST : constant String_Type :=
-        (if Is_Ok (Ellipsis_R) then Get_Value (Ellipsis_R) else To_String_Type (Ellipsis_Bytes));
-
-      Emoji_ST : constant String_Type :=
-        (if Is_Ok (Emoji_R) then Get_Value (Emoji_R) else To_String_Type (Emoji_ZWJ_Bytes));
-
-      Message : constant String_Type :=
-        To_String_Type ("Could not load profile ") & Ellipsis_ST & To_String_Type (" assigned to ") & Emoji_ST;
+      Message : constant Aclida.UTF_8.UTF_8_String :=
+        "Could not load profile " & Ellipsis_Bytes & " assigned to " & Emoji_ZWJ_Bytes;
    begin
-      return Make_Error (Parsing_Error, As_UTF_8 (Message));
+      return Make_Error (Parsing_Error, Message);
    end Make_Unicode_Error;
 
    ---------------------------------------------------------------------------
@@ -134,12 +93,8 @@ package body Aclida_Unicode_Error_Tests is
       pragma Unreferenced (T);
       Output : constant String := Format_Error (Make_Unicode_Error);
    begin
-      if Survives_Round_Trip (Ellipsis_Bytes) then
-         Assert (Contains (Output, Ellipsis_Bytes), "Format_Error must preserve the U+2026 byte sequence");
-      end if;
-      if Survives_Round_Trip (Emoji_ZWJ_Bytes) then
-         Assert (Contains (Output, Emoji_ZWJ_Bytes), "Format_Error must preserve the emoji ZWJ byte sequence");
-      end if;
+      Assert (Contains (Output, Ellipsis_Bytes), "Format_Error must preserve the U+2026 byte sequence");
+      Assert (Contains (Output, Emoji_ZWJ_Bytes), "Format_Error must preserve the emoji ZWJ byte sequence");
    end Test_Plain_Format_Survives;
 
    procedure Test_Color_Format_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -147,12 +102,8 @@ package body Aclida_Unicode_Error_Tests is
       pragma Unreferenced (T);
       Output : constant String := Format_Error_Color (Make_Unicode_Error);
    begin
-      if Survives_Round_Trip (Ellipsis_Bytes) then
-         Assert (Contains (Output, Ellipsis_Bytes), "Format_Error_Color must preserve the U+2026 byte sequence");
-      end if;
-      if Survives_Round_Trip (Emoji_ZWJ_Bytes) then
-         Assert (Contains (Output, Emoji_ZWJ_Bytes), "Format_Error_Color must preserve the emoji ZWJ byte sequence");
-      end if;
+      Assert (Contains (Output, Ellipsis_Bytes), "Format_Error_Color must preserve the U+2026 byte sequence");
+      Assert (Contains (Output, Emoji_ZWJ_Bytes), "Format_Error_Color must preserve the emoji ZWJ byte sequence");
    end Test_Color_Format_Survives;
 
    procedure Test_Color_Format_Has_ANSI (T : in out AUnit.Test_Cases.Test_Case'Class) is

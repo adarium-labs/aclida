@@ -19,8 +19,7 @@
 
 with Ada.Command_Line;
 with Ada.Text_IO;
-
-with String_Types; use String_Types;
+with Aclida.UTF_8;
 
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
@@ -52,9 +51,8 @@ procedure Help_Surface_Probe is
 
    Procedure_Name : constant String := "help_surface_probe";
 
-   App  : constant Root.Root_Command_Access := Root.New_Root_Command (Procedure_Name);
-   Doc  : Help.Help_Document;
-   Text : String_Type;
+   App : constant Root.Root_Command_Access := Root.New_Root_Command (Procedure_Name);
+   Doc : Help.Help_Document;
 
    procedure Check (Name : String; Bytes : Natural) is
    begin
@@ -77,11 +75,18 @@ begin
       Use_Path   => False,
       Width      => 80,
       Document   => Doc);
-   Text := String_Types.To_String_Type (Help.Renderer.Render (Doc));
+   declare
+      Rendered : constant Aclida.UTF_8.UTF_8_String := Help.Renderer.Render (Doc);
+      pragma Unreferenced (Rendered);
+   begin
+      null;
+   end;
    Help.Free (Doc);
-   Text := String_Types.To_String_Type (Root.Generate_Help (App, Width => 80));
-
-   Ada.Text_IO.Put_Line ("rendered_bytes= " & Natural'Image (Length (Text)));
+   declare
+      Text : constant Aclida.UTF_8.UTF_8_String := Root.Generate_Help (App, Width => 80);
+   begin
+      Ada.Text_IO.Put_Line ("rendered_bytes= " & Natural'Image (Text'Length));
+   end;
 
    Check ("Help_Document", Help.Help_Document'Size / 8);
    Check ("Definition_Entry", Help.Definition_Entry'Size / 8);

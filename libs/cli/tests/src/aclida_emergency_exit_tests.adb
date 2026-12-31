@@ -20,8 +20,6 @@ with Ada.Exceptions;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
-
 with Aclida_Integration_Support; use Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
 
@@ -108,13 +106,16 @@ package body Aclida_Emergency_Exit_Tests is
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Hook_Ctx);
-      Ignored : String_Type;
    begin
       Finalize_Calls := Finalize_Calls + 1;
       Observed_Exit := Ctx.Get_Exit_Code (Context);
       Probe_Remaining := Hook_Arm;
       if Record_Pending then
-         Ignored := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Fail_Msgid, "error"));
+         declare
+            Ignored : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.I18n.Call_Sites.Tr (Fail_Msgid, "error");
+         begin
+            null;
+         end;
       end if;
       if Hook_Error then
          Result := Hks.Hook_Types.Hook_Error;

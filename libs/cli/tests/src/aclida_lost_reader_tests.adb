@@ -24,7 +24,7 @@ with AUnit.Test_Cases;
 
 with Interfaces.C;
 
-with String_Types; use String_Types;
+with Ada.Containers.Indefinite_Holders;
 
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Context;
@@ -368,9 +368,7 @@ package body Aclida_Lost_Reader_Tests is
       Aclida_Test_Terminal.Emit_Line (Term, Aclida_Test_Terminal.Plain ("kept"));
       Assert (not Aclida_Test_Terminal.Broken_Pipe (Term), "a Capture handle has no pipe to lose");
       Assert (not Aclida_Test_Terminal.Write_Failed (Term), "a Capture handle cannot fail to write");
-      Assert
-        (Length (String_Types.To_String_Type (Aclida_Test_Terminal.Captured (Term))) = 5,
-         "the Capture buffer keeps the content");
+      Assert (Aclida_Test_Terminal.Captured (Term)'Length = 5, "the Capture buffer keeps the content");
    end Test_Capture_Has_No_Lost_Reader;
 
    procedure Test_Fresh_Stdout_Sink_Starts_Healthy (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -641,7 +639,9 @@ package body Aclida_Lost_Reader_Tests is
    Sink_Report_Msgid : constant String := "cannot write to '{0}': {1}";
    Probe_Msgid       : constant String := "probe";
 
-   Fail_Msgid        : String_Type := Empty_String;
+   package UTF_8_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
+   Fail_Msgid        : UTF_8_Holders.Holder := UTF_8_Holders.To_Holder ("");
    Sink_Report_Calls : Natural := 0;
    Translator_Calls  : Natural := 0;
 
@@ -651,7 +651,7 @@ package body Aclida_Lost_Reader_Tests is
       if Aclida.CLI.I18n.Msgid (Request) = Sink_Report_Msgid then
          Sink_Report_Calls := Sink_Report_Calls + 1;
       end if;
-      if Length (Fail_Msgid) > 0 and then To_String_Type (Aclida.CLI.I18n.Msgid (Request)) = Fail_Msgid then
+      if Fail_Msgid.Element'Length > 0 and then Aclida.CLI.I18n.Msgid (Request) = Fail_Msgid.Element then
          raise Constraint_Error with "translation boom";
       end if;
       return Aclida.CLI.I18n.Msgid (Request);
@@ -659,7 +659,7 @@ package body Aclida_Lost_Reader_Tests is
 
    procedure Reset_Failing_Translation (Fail : String) is
    begin
-      Fail_Msgid := To_String_Type (Fail);
+      Fail_Msgid := UTF_8_Holders.To_Holder (Fail);
       Sink_Report_Calls := 0;
       Translator_Calls := 0;
    end Reset_Failing_Translation;
@@ -671,7 +671,7 @@ package body Aclida_Lost_Reader_Tests is
       Result   : out Aclida.CLI.Hooks.Hook_Result)
    is
       pragma Unreferenced (Context, Hook_Ctx);
-      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
+      Ignored : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error");
       pragma Unreferenced (Ignored);
    begin
       Result := Aclida.CLI.Hooks.Hook_Types.Hook_Continue;

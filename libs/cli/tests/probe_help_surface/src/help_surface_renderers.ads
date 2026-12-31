@@ -17,7 +17,6 @@
 --  Thread Safety: Not applicable
 --  SPARK Status: Not applicable (probe code)
 
-with String_Types; use String_Types;
 with Aclida.Terminal;
 with Aclida.CLI.Help;
 

@@ -9,6 +9,7 @@
 --    @relation(FUNC-VAL-012) @relation(FUNC-VAL-013)
 
 with Ada.Containers;
+with Ada.Strings.Fixed;
 with Ada.Assertions;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -21,7 +22,6 @@ with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Arguments;
 with Aclida.UTF_8;
-with String_Types;     use String_Types;
 
 package body Aclida_Concrete_Conditions_Effects_Tests is
 
@@ -733,7 +733,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Str        : constant String := Effect.To_String;
    begin
       Assert (Str'Length > 0, "Must have To_String with multiple args should produce output");
-      Assert (Index (To_String_Type (Str), To_String_Type ("verbose")) > 0, "To_String should contain argument name");
+      Assert (Ada.Strings.Fixed.Index (Str, "verbose") > 0, "To_String should contain argument name");
    end Test_Must_Have_To_String_Multi;
 
    procedure Test_Must_Have_One_To_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -765,7 +765,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Str     : constant String := And_Eff.To_String;
    begin
       Assert (Str'Length > 0, "AND effect To_String should produce output");
-      Assert (Index (To_String_Type (Str), To_String_Type ("and")) > 0, "AND effect To_String should contain 'and'");
+      Assert (Ada.Strings.Fixed.Index (Str, "and") > 0, "AND effect To_String should contain 'and'");
    end Test_And_Effect_To_String;
 
    procedure Test_And_Effect_Get_Refs (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -798,8 +798,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    begin
       Assert (Str'Length > 0, "Fail effect To_String with custom message should produce output");
       Assert
-        (Index (To_String_Type (Str), To_String_Type ("Custom failure")) > 0,
-         "Fail effect To_String should contain custom message");
+        (Ada.Strings.Fixed.Index (Str, "Custom failure") > 0, "Fail effect To_String should contain custom message");
    end Test_Fail_Effect_To_String_Custom;
 
    procedure Test_Format_Argument_List_Multi (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -821,7 +820,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    begin
       Assert (Str'Length > 0, "Must have To_String with empty args should produce output");
       Assert
-        (Index (To_String_Type (Str), To_String_Type ("no requirements")) > 0,
+        (Ada.Strings.Fixed.Index (Str, "no requirements") > 0,
          "To_String should contain 'no requirements' for empty args");
    end Test_Must_Have_To_String_Empty;
 
@@ -834,8 +833,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    begin
       Assert (Str'Length > 0, "Must not have To_String with single arg should produce output");
       Assert
-        (Index (To_String_Type (Str), To_String_Type ("must not be present")) > 0,
-         "To_String should contain 'must not be present'");
+        (Ada.Strings.Fixed.Index (Str, "must not be present") > 0, "To_String should contain 'must not be present'");
    end Test_Must_Not_Have_To_String_Single;
 
    procedure Test_Or_Effect_Both_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -891,7 +889,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Str    : constant String := Or_Eff.To_String;
    begin
       Assert (Str'Length > 0, "OR effect To_String should produce output");
-      Assert (Index (To_String_Type (Str), To_String_Type ("or")) > 0, "OR effect To_String should contain 'or'");
+      Assert (Ada.Strings.Fixed.Index (Str, "or") > 0, "OR effect To_String should contain 'or'");
    end Test_Or_Effect_To_String;
 
    procedure Test_Or_Effect_Get_Refs (T : in out AUnit.Test_Cases.Test_Case'Class) is
