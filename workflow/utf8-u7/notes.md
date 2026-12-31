@@ -327,3 +327,8 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   pre-review. Revue Astra 8cbaccf5 DO NOT SHIP (refus 1/2) : P1 push guide-only → `fast` sans e2e (tools/ci/ci_plan.sh:62
   FAST_JOBS) ; P2 blocs de sortie affichés non comparés aux attentes bbt ; P2 unbounded_round_trip.adb:40 test vacant ;
   P3 comparateur vacant si 0 paire. Fix → Haiku neuf.
+- 2026-12-31 U7-4a oracle-passed : fix Haiku a3e56bbd → 0f8dc867 2e33ae47 7f617b30 (RC 0 test_ci_plan 44, build, e2e,
+  mutations a/b RC 1, pre-review) ; Terra 6.1 f9afb390 SHIPS r2. Backlog : ci_plan.sh:261 push = dernier commit seul
+  (préexistant) → utiliser la plage before/after ; push touchant libs/cli/src sans PR ne lance pas e2e ; allowlist
+  lean-ctx bloque tools/check_guide_outputs.sh et les binaires d'exemple en direct.
+- U7-6 : mesure preuve + couverture lancée sur la tour (runner) avant le closing final.
