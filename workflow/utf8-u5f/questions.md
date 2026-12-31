@@ -8,3 +8,9 @@ libs/style/tests/src/aclida_style_hyperlink_tests.adb (préexistant sur main) co
 ("xterm"/"400", "NotAKnownTerminal"/"1"). Consigne : jamais Unbounded en test. Options : (a, Astra) parseur public
 `Parse_XTVERSION_Response` sur octets constants + assertion `Status = Success` ; (b, ma position initiale) dérogation
 nommée pour ce fichier ; (c) constructeur dans termicap (lib sœur, humain). Sans réponse : (a).
+
+## Q-U5f-4 (orchestrateur U5f, 2026-12-31, envoyée au parent)
+Clôture U5f : seule l'étape `coverage` échoue (ratchet aclida_docgen-errors.adb 20 → 21 : L112-L113, branche
+« message trop long » de Message_Image plus atteinte). Cause : commits de main b77c6e5d / 76f29159 (clôture U5e),
+pas U5f (diff libs/docgen vide). Options : (1) un test docgen qui atteint L113, écrit par U6 (périmètre docgen) ;
+(2) U5f autorisé à l'écrire dans libs/docgen/tests ; (3) baseline ajustée (humain). Sans réponse : U5f attend.

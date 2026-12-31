@@ -307,6 +307,20 @@ ma (b) → question au parent envoyée (Q-U5f-3, questions.md) ; défaut sans r�
 - 934efaf4 (Haiku, archivé) : U5f-9 → 54c1c14c (lignes U5f et U7 de migration-plan.md).
 - main = origin/main = c95effdc (U6 non mergé) : pas de rebase. Clôture : runner neuf, `closing` à la tour
   pc-amd-wsl + `ci-local-fast` au VPS, sur la branche (HEAD = commit docs qui suit b20215ce).
+- 34ca0b6d (runner, archivé) : clôture @ d40bfef9. Tour `closing` run e152dd48… : 25/26 RC 0 (build*, test-cli,
+  test, check-client, probes, e2e, prove, prove-diff ×7, flow, reqs, pot, dco, pre-review) ; `coverage` RC 2 :
+  ratchet « aclida_docgen-errors.adb: non-exempted violations grew 20 -> 21 ». VPS `ci-local-fast` run 03799522…
+  state=ok RC 0 (3 880 s). Script U5f : self-test 0, arbre 0 finding. Disques tour 14 %, VPS 51 %.
+  FAIT : `git diff c95effdc..HEAD -- libs/docgen tools Makefile` VIDE → régression a priori environnementale
+  (tour vs hôte de la baseline) ou non déterministe. Diagnostic : runner 2affea99 (coverage au VPS + lecture des
+  XML gnatcov tour/VPS). Aucune baseline touchée (humain).
+- 2affea99 (runner, archivé) : gate VPS NON lancé (arbre sale au départ, ma note : écart de ma part, corrigé).
+  Diagnostic lecture seule : source de aclida_docgen-errors.adb identique partout (md5 69bb3513) ; worktrees tour
+  d'autres lots (chore-tooling-gates, u3w, u4, u5b) → 20 violations, u5f → 21 ; l'unique écart : L112 décision
+  `E.Length > Max_Message or else …` « outcome TRUE never exercised » et L113 `return "";` non exécuté. CAUSE :
+  commits de MAIN b77c6e5d et 76f29159 (clôture U5e, 2026-12-30, tests docgen : Message_Image appelé seulement en
+  échec) ; baseline 51707a35 (2026-12-07) antérieure. → régression PRÉEXISTANTE SUR MAIN, pas de U5f ; correctif
+  = un test dans libs/docgen/tests (périmètre U6, interdit à U5f) ou baseline (humain) → Q-U5f-4 au parent.
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
