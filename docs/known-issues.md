@@ -14,8 +14,8 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-001 | Toolchain / `vss`  | GNAT 16.1 (aarch64-darwin) ICE compiling `Constrained.Booleans` | fixed, workaround (`ecdf435`) |
 | KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | fixed (`e4fd71e`) |
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
-| KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
-| KI-037 | Runtime / `vss`    | Large by-value `Command_Registry` frames overflow the 8 MiB stack | fixed 2026-11-17 (T3-8 L7): help path fixed (internal copy-out seam, 2026-10-27); public `Get_Registry` removed in T3-8 L5 (targeted queries, ADR-0043); T3-8 L6 (ADR-0043 D20a/D20b): `Create_Registry` removed, test registries on the heap; the tests and the e2e scripts run on the 8 MiB stack. The `Section_Group` swap (L7) removed the 1.94 MB stack temporary; residual: never-called `Indefinite_Holders` instances (9.1 MB), see § KI-037 |
+| KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | Closed — obsolete (U7, 2026-12-31): the framework writes UTF-8 bytes through `write(2)` (`aclida-terminal-platform.adb`, `Write_All`), and the anystrings bridge that held the fix (`d9781e6`) left the closure; fixed (anystring `d9781e6`) |
+| KI-037 | Runtime / `vss`    | Large by-value `Command_Registry` frames overflow the 8 MiB stack | Closed — obsolete (U7, 2026-12-31): the symptom and the 8.9 MB frame were measured under `vss`, removed by ADR-0045; the heap rule for test registries stays in ADR-0043 D20b (§ KI-037 "What remains"); fixed 2026-11-17 (T3-8 L7): help path fixed (internal copy-out seam, 2026-10-27); public `Get_Registry` removed in T3-8 L5 (targeted queries, ADR-0043); T3-8 L6 (ADR-0043 D20a/D20b): `Create_Registry` removed, test registries on the heap; the tests and the e2e scripts run on the 8 MiB stack. The `Section_Group` swap (L7) removed the 1.94 MB stack temporary; residual: never-called `Indefinite_Holders` instances (9.1 MB), see § KI-037 |
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
 | KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 | KI-041 | Diagnostics / sensitive redaction | A92 redaction over-redaction and scope limits (parser-attributed) | open, accepted for safety |
@@ -23,7 +23,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-043 | Exact numeric conversion | GNAT bignum capacity restricts the extended-float input range | bounded: exact conversion through `Radix_Literals.Parse_Exact`, decimal powers at most 10**1900, bit lengths capped at 8,000 |
 | KI-044 | SPARK / float model | GNATprove does not model the x86_64 80-bit `Long_Long_Float` | fixed: no conversion uses `Long_Long_Float`; the public API exposes `Float` and `Long_Float` only |
 | KI-045 | Parsing / capacities | Fixed capacities reachable from the command line are checked usage errors | bounded until T3-3 (unbounded containers) |
-| KI-046 | Parsing / `uxstring` back end | Splitting a long delimited value is quadratic on the `uxstring` back end | closed 2026-11-20 (fixed in KI-046 L1–L6; linear on every back end) |
+| KI-046 | Parsing / `uxstring` back end | Splitting a long delimited value is quadratic on the `uxstring` back end | closed 2026-11-20 (fixed in KI-046 L1–L6; linear on the back ends of the time; one text type since ADR-0045, the fix is Aclida code) |
 | KI-047 | Diagnostics / recording order | Recording order of failures: saturation ties and nested runs | open, accepted: limit 1 (saturation ties); limit 2 (nested runs) closed, a nested `Run` is rejected permanently by the gate |
 | KI-048 | Coverage / ratchet | `gmake check-coverage` fails on main: the baseline predates the Track 3 lots | closed 2026-11-27 (P7c, P7d, P7e; baseline ratcheted `6d2ea86b`, 87.34 %) |
 | KI-049 | Shortcuts / collision | `shortcut add` accepts a token that is a real command name (`install`) | open, to fix before 1.0.0 |
@@ -40,6 +40,8 @@ KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 ## KI-001 — GNAT internal compiler error under the `vss` backend
 
 **Found:** 2026-09-28, full backend run after the lexer UTF-8 fix.
+
+**U7 check (2026-12-31): still open, not obsolete.** The `vss` build is gone, but the trigger pattern persists: `Aclida.CLI.Types.Constrained.Enumerations` still instantiates an `array (Boolean)` of a controlled component (`Value_Representation_Array is array (T) of Storage.Stored_String`, `libs/cli/src/aclida-cli-types-constrained-enumerations.adb:39`; `Stored_String` is `Unbounded_String` underneath, `libs/common/src/aclida-utf_8_storage.ads:65`), and the workaround is still active (`libs/cli/aclida_cli.gpr:49`). Whether the ICE still reproduces on the UTF-8 tree is not checked here (no GNAT 16 aarch64 build run in U7-5). Question in `workflow/utf8-u7/questions.md`.
 
 **Symptom.** Building `libs/cli` with `STRING_TYPE=vss` aborts with a GNAT bug
 box while compiling `libs/cli/src/aclida-cli-types-constrained-booleans.adb`:
@@ -293,6 +295,8 @@ in ADR-0029.**
 **Found:** 2026-09-28 while validating KI-002 with `aclida-doc` built under
 `STRING_TYPE=wide_wide_string`.
 
+**Status: Closed — obsolete (U7, 2026-12-31): the wide back ends it describes are gone (ADR-0045). The terminal writes its bytes with `write(2)` (`libs/aclida_terminal/src/aclida-terminal-platform.adb`, `Write_All`), so no `Ada.Wide_Text_IO` encoding is on the framework's path; the only wide `Flush` is for the application's own streams (`aclida-terminal-platform.adb`, `Flush_Application_Streams`). Nothing in the tree depends on the anystrings fix (`d9781e6`): no `anystring` in any `libs/*/alire.toml` or `tools/ci/siblings.txt`.**
+
 **Symptom.** A non-ASCII token echoed in a diagnostic is written as a raw
 Latin-1 byte instead of UTF-8 on the wide backends; the `standard` backend is
 correct (it stores UTF-8 bytes and writes them through):
@@ -342,6 +346,8 @@ backends; nothing in Aclida depended on the old type.
 
 **Found:** 2026-09-29, S2 end-to-end run (history and the `__dump-registry`
 fix in [improvement-backlog.md](improvement-backlog.md) § KI-037).
+
+**Status: Closed — obsolete (U7, 2026-12-31): the symptom and the frame sizes above were measured under the `vss` back end, which ADR-0045 removed. No frame has been measured under `Aclida.UTF_8.UTF_8_String` (not verified here). The heap rule for test registries is still in force: it is ADR-0043 D20b, restated in § "What remains" below and not dropped by this closure.**
 
 **Symptom (before the 2026-10-27 fix).** Under the `vss` anystrings backend
 `showcase_app --help` (and any example whose help path builds a document) died
@@ -942,7 +948,7 @@ The context overflow is reported after the built-in help/version dispatch, so
 
 **Status:** closed 2026-11-20. Fixed by the lots L1–L6 of the KI-046 study
 (`workflow/ki-046/study.md`; the closure record is its § 12). The cost is now
-linear on every back end; the measured table is below.
+linear on the back ends of the time (one text type since ADR-0045; the fix is Aclida code, not the anystrings one); the measured table is below.
 
 **Symptom (before the fix).** A delimited option value with many fields, or one
 long argument, took time that grew faster than its length on `uxstring`: 61 s
