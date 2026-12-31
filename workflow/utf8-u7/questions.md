@@ -36,3 +36,16 @@ ADR-0019:297 reste historique (O-5) ; contrôle de frontière plus général = b
 A2 — 2026-12-31 — orchestrateur (O-8, accord avis Codex) : (a) preuve acceptée pour U7 (`regen_pot.sh --check` RC 0 +
 aucun appel `String_Types`). Backlog : harnais de l'extracteur, fixture d'un appel de conversion dans un site extrait →
 diagnostic Not_Static, aucune entrée extraite.
+
+## Q3 — 2026-12-31 — codeur U7-5 — KI-001 : ICE GNAT `vss` toujours ouvert ?
+
+KI-001 (`docs/known-issues.md` § KI-001) ne peut pas être clos « obsolète » : le backend `vss` est retiré, mais le
+déclencheur décrit dans l'entrée (tableau contrôlé de `Boolean` dans `Value_Representation_Array`) subsiste :
+`libs/cli/src/aclida-cli-types-constrained-enumerations.adb:39` est `array (T) of Storage.Stored_String`, et `Stored_String`
+est un `Unbounded_String` (`libs/common/src/aclida-utf_8_storage.ads:65`, contrôlé). Le workaround
+`-fno-tree-loop-vectorize` reste actif (`libs/cli/aclida_cli.gpr:49`). Je n'ai pas lancé de build GNAT 16 aarch64 pour
+savoir si l'ICE se reproduit encore sur l'arbre UTF-8.
+
+Décision demandée : (a) laisser KI-001 ouvert et lancer un reproducteur sur l'arbre courant (lot séparé, build) ;
+(b) le clore « obsolète » si l'on admet que le motif ne déclenche plus l'ICE (à vérifier par build) ; (c) autre.
+Le retrait du workaround `aclida_cli.gpr:49` est un changement de code : hors U7-5.
