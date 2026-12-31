@@ -51,6 +51,28 @@ accepted: café
 rejected: TRUNCATED_SEQUENCE at offset 4
 ```
 
+## Scenario: a VSS Virtual_String with U+1F600 converts to UTF-8 and back into a fresh Virtual_String
+
+- When I run `./bin/vss_round_trip`
+- Then I get no error
+- And the output is
+```
+text: café 😀 €
+octets: 14
+equal: TRUE
+```
+
+## Scenario: a UXStrings UXString with U+1F600 converts to UTF-8 and back into a fresh UXString
+
+- When I run `./bin/uxstrings_round_trip`
+- Then I get no error
+- And the output is
+```
+text: café 😀 €
+octets: 14
+equal: TRUE
+```
+
 ## Scenario: the guide page keeps each program equal to its source
 
 The page carries one labelled ```ada block per file of src/, and

@@ -1,6 +1,8 @@
 --  UTF-8 interop example: the programs of the how-to guide convert-text-at-the-boundary.md
 
 with "aclida_common.gpr";
+with "vss_text.gpr";
+with "lib_uxstrings.gpr";
 
 project UTF8_Interop is
 
@@ -10,7 +12,9 @@ project UTF8_Interop is
    for Main use ("unbounded_round_trip.adb",
                  "latin1_round_trip.adb",
                  "wide_wide_round_trip.adb",
-                 "validate_octets.adb");
+                 "validate_octets.adb",
+                 "vss_round_trip.adb",
+                 "uxstrings_round_trip.adb");
 
    package Compiler is
       for Default_Switches ("Ada") use

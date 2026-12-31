@@ -17,10 +17,18 @@ version = "0.1.0-dev"
 authors = ["Aclida Contributors"]
 description = "UTF-8 interop: Unbounded, Latin-1, Wide_Wide, validation"
 licenses = "Apache-2.0 WITH LLVM-exception"
-executables = ["unbounded_round_trip", "latin1_round_trip", "wide_wide_round_trip", "validate_octets"]
+executables = ["unbounded_round_trip", "latin1_round_trip", "wide_wide_round_trip", "validate_octets", "vss_round_trip", "uxstrings_round_trip"]
 
+# VSS and UXStrings belong to this example crate only: the application that
+# converts its text with them declares them itself. Aclida does not depend on them.
 [[depends-on]]
 aclida_common = "*"
+
+[[depends-on]]
+vss_text = "=26.2.0"
+
+[[depends-on]]
+uxstrings = "=0.9.2"
 
 [[pins]]
 aclida_common = { path = "../.." }
