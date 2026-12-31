@@ -69,6 +69,12 @@ The two sets, in dependency order (`tools/ci/ci_plan.sh`):
 | push subset | `text-io-gates`, `requirements`, `build-crates`, `unit-tests`, `prove-flow` |
 | full matrix | push subset + `e2e` (2 variants), `format-check`, `pot-check`, `trace-check`, `report` |
 
+A push whose last commit changes a file the e2e step reads (the guide page
+`docs/guide/how-to/convert-text-at-the-boundary.md`, or anything under
+`libs/common/examples/`) adds `e2e` to the push subset, so that a push without
+an open pull request runs the scenarios that check the page and the crate. A
+pull request always runs the full matrix.
+
 Both sets are dependency closed: `build-crates` needs `text-io-gates`, and
 everything Alire-based needs `build-crates`. A job never waits on a `needs:`
 that the plan skipped, because the plan never selects a job without its

@@ -41,6 +41,8 @@
 #           or not (jobs = empty). Decided before the open-pull-request test.
 #   jobs    the dependency-closed job set, comma-delimited with sentinels:
 #           ",text-io-gates,requirements,..."
+#           A push whose last commit changes an e2e input (path_is_e2e_input)
+#           gets the push subset plus e2e.
 #   reason  one line explaining the decision
 #
 # Exit codes: 0 decided; 2 invalid invocation (unknown event or job id).
@@ -60,6 +62,9 @@ SKIP_API="${SKIP_API:-0}"
 # closed (build-crates needs text-io-gates; unit-tests and prove-flow need
 # build-crates), so no job is skipped behind a `needs:` that did not run.
 FAST_JOBS=(text-io-gates requirements build-crates unit-tests prove-flow)
+# A push whose last commit changes a file the e2e step reads (path_is_e2e_input
+# below) adds the e2e job to the push subset; nothing else of the full matrix.
+E2E_JOB=e2e
 # The full matrix: everything the release gate runs, in dependency order.
 FULL_JOBS=(text-io-gates requirements build-crates unit-tests e2e
            format-check pot-check trace-check report prove-flow)
@@ -205,6 +210,17 @@ path_is_ignored () {
    return 1
 }
 
+# path_is_e2e_input FILE: 0 when the e2e step (tools/run_e2e.sh and the scenarios
+# it runs) reads FILE: the guide page that utf8_interop checks, and the example
+# crates of libs/common (sources and scenarios). The glob also covers the
+# example crates added later, without a change here.
+path_is_e2e_input () {
+   case "$1" in
+      docs/guide/how-to/convert-text-at-the-boundary.md|libs/common/examples/*) return 0 ;;
+   esac
+   return 1
+}
+
 # commit_diff_paths SHA OUTFILE: NUL-separated paths that SHA changes against
 # its first parent (the empty tree for a root commit), written to OUTFILE.
 # Returns 1, with the cause in UNREADABLE_REASON, when that cannot be read. The
@@ -239,6 +255,7 @@ commit_diff_paths () {
 # the push subset too (never none).
 push_paths_decision () {
    local tmp file total=0 kept=0
+   E2E_NEEDED=0
    load_ignore_patterns
    tmp="$(mktemp)"
    if ! commit_diff_paths "$SHA" "$tmp"; then
@@ -251,6 +268,7 @@ push_paths_decision () {
    while IFS= read -r -d '' file; do
       total=$((total + 1))
       if ! path_is_ignored "$file"; then kept=$((kept + 1)); fi
+      if path_is_e2e_input "$file"; then E2E_NEEDED=1; fi
    done <"$tmp"
    rm -f "$tmp"
    if [ "$total" -eq 0 ]; then
@@ -286,6 +304,9 @@ case "$EVENT" in
          MODE=none
          REASON="push to $REF_NAME: an open pull request already runs the full matrix for this commit"
          set_jobs "${FAST_JOBS[@]}"
+      elif [ "${E2E_NEEDED:-0}" = 1 ]; then
+         set_jobs "${FAST_JOBS[@]}" "$E2E_JOB"
+         REASON+="; e2e added: the last commit changes a file the e2e step reads"
       else
          set_jobs "${FAST_JOBS[@]}"
       fi

@@ -25,6 +25,8 @@ failures=0
 FAST_LIST=",text-io-gates,requirements,build-crates,unit-tests,prove-flow,"
 FULL_LIST=",text-io-gates,requirements,build-crates,unit-tests,e2e,format-check,pot-check,"
 FULL_LIST+="trace-check,report,prove-flow,"
+# The push subset plus e2e: a push that changes a file the e2e step reads.
+FAST_E2E_LIST=",text-io-gates,requirements,build-crates,unit-tests,e2e,prove-flow,"
 RUN_RC=0 GOT_MODE="" GOT_JOBS="" ERR=""
 
 new_repo () {   # new_repo DIR: an empty repository on branch main
@@ -66,6 +68,7 @@ run_plan () {
 #   docs-only   mode docs-only, no job
 #   fast        mode fast, the push subset
 #   full        mode full, the full matrix
+#   fast-e2e    mode fast, the push subset plus e2e (a file the e2e step reads)
 #   pr-open     mode none, the push subset (a push under an open pull request)
 #   skip-green  mode none, the full matrix (a scheduled run already green)
 # and the jobs must be exactly the set WANT names.
@@ -77,6 +80,7 @@ expect () {
    case "$want" in
       docs-only) want_mode=docs-only; want_jobs="," ;;
       fast) want_mode=fast; want_jobs="$FAST_LIST" ;;
+      fast-e2e) want_mode=fast; want_jobs="$FAST_E2E_LIST" ;;
       full) want_mode=full; want_jobs="$FULL_LIST" ;;
       pr-open) want_mode=none; want_jobs="$FAST_LIST" ;;
       skip-green) want_mode=none; want_jobs="$FULL_LIST" ;;
@@ -156,6 +160,8 @@ put "$ri" docs/adr/0001.md; ri_adr="$(commit "$ri" "docs/adr at depth")"
 # The how-to page checked by the e2e step is not ignored; a listed how-to page is.
 put "$ri" docs/guide/how-to/convert-text-at-the-boundary.md; ri_guide_page="$(commit "$ri" "checked guide page")"
 put "$ri" docs/guide/how-to/validate-input.md; ri_guide_listed="$(commit "$ri" "listed guide page")"
+put "$ri" libs/common/examples/utf8_interop/src/x.adb; ri_example="$(commit "$ri" "example crate source")"
+put "$ri" libs/common/src/x.ads; ri_common_src="$(commit "$ri" "library source, not an e2e input")"
 
 # rj: a shallow clone, so the first parent of its tip is absent.
 rj="$work/rj"; new_repo "$rj"
@@ -195,8 +201,10 @@ expect "push: root README.md is ignored" docs-only "$ri" "$ri_readme"
 expect "push: nested README.md is not ignored" fast "$ri" "$ri_sub_readme"
 expect "push: docs/adrx is not under docs/adr/**" fast "$ri" "$ri_adrx"
 expect "push: docs/adr/** is ignored at depth" docs-only "$ri" "$ri_adr"
-expect "push: the e2e-checked guide page is not ignored" fast "$ri" "$ri_guide_page"
+expect "push: the e2e-checked guide page selects e2e" fast-e2e "$ri" "$ri_guide_page"
 expect "push: a listed how-to page is ignored" docs-only "$ri" "$ri_guide_listed"
+expect "push: an example crate file selects e2e" fast-e2e "$ri" "$ri_example"
+expect "push: a library source selects no e2e" fast "$ri" "$ri_common_src"
 
 # Unreadable history never selects none.
 expect "push: shallow clone, first parent absent" fast "$work/rj-shallow" "$rj_shallow_tip"
