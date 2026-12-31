@@ -5,7 +5,7 @@
   answers A1–A9 of 2026-12-01 (`workflow/utf8-string-type/questions.md`; the ADR and the migration plan are accepted
   in principle, A9), plus the orchestrator's planning decision A-W1 (Windows CI). The decisions are listed in
   § Decisions recorded 2026-12-01. Accepted on 2026-12-01, after the delta review of the recorded answers (r2 SHIPS).
-* Date: 2026-12-01 (accepted 2026-12-01)
+* Date: 2026-12-01 (accepted 2026-12-01); amended 2026-12-31 (lot U7: wording corrections A-1 to A-9, no change of decision)
 * Supersedes: ADR-0006 (whole record: the build-time anystrings backend), ADR-0018 (whole record: `String_Type` getter
   results)
 * Constrained by: ADR-0003 (verification ladder, no `pragma Assume`), ADR-0015 (captured handles only), ADR-0019
@@ -73,7 +73,10 @@ Every piece of text that Aclida accepts, stores or returns is a sequence of UTF-
 bounds, suggestion limits, columns) is never `'Length`. It is stated in code points (decoded) or in display columns
 (umwi). This keeps the KI-046 decision "code points everywhere a user sees a length".
 
-anystrings, uxstrings and vss_text leave the dependency closure of every Aclida crate (study § 7). `Character_Type`,
+anystrings, uxstrings and vss_text leave the dependency closure of every crate under `libs/` (study § 7); the build
+checks the resolved solution of each of these crates (`tools/ci/build_all_crates.sh`, `check_closure`). The engine
+tracer (`engine/ada_tracer`, not a distributed crate) keeps the registry pin `vss_text = "=26.2.0"`
+(`engine/ada_tracer/alire.toml:38`), because `prettier_ada` 26.0.0 depends on it (decision O-2, 2026-12-31). `Character_Type`,
 `String_Type`, `To_String_Type` and the `STRING_TYPE` scenario variable disappear from Aclida.
 
 ### 2. The public contract: `Aclida.UTF_8`
@@ -157,9 +160,9 @@ end Aclida.UTF_8.SPARKlib_Bridge;
   characterization of `Is_Valid_UTF_8` that the public spec does not give. If the prototype cannot prove it from the
   public contracts, the vendored copy (§ 8) exposes `Is_Valid_UTF_8` as an expression function. That is the same
   change proposed upstream (forum draft, suggestion 1). The lemma is proved, never assumed.
-* **String bounds.** The predicate and every operation use zero-based offsets. A slice `S (5 .. 9)` or a null string
-  with any bounds satisfies or fails the predicate on its content alone. Every Aclida function that returns a `String`
-  or `UTF_8_String` states `Result'First = 1` in its postcondition.
+* **String bounds.** The predicate and its helper functions (`Is_Well_Formed`, `Is_Covered`, `Sequence_Width_At`) use zero-based offsets. A slice `S (5 .. 9)` or a null string
+  with any bounds satisfies or fails the predicate on its content alone. The text getters of the CLI state `Result'First = 1` in their postcondition (`Get_Value`, `Get_Value_At`,
+  `Get_Raw_Value`). Other functions that return a `UTF_8_String`, such as `Name_Of`, state no `Result'First`.
 * **Concatenation.** `A & B` costs the caller the length check `A'Length <= Natural'Last - B'Length`, as any Ada
   concatenation does. Aclida's own concatenations carry that precondition; there is no clamp. A predicate cannot
   overload `"&"`, because a subtype is not a new type. Validity of `A & B` comes from `Lemma_Concatenation`: the
@@ -170,7 +173,8 @@ end Aclida.UTF_8.SPARKlib_Bridge;
   8.4), so the documentation shows the qualified name or a local subtype.
 * **Source encoding.** A non-ASCII `String` literal is UTF-8 only if the source is compiled without `-gnatW8`. With
   `-gnatW8`, GNAT reads `"é"` as the Latin-1 character `E9`, which the predicate rejects (at proof time, or under
-  `-gnata` at run time). No Aclida project file sets `-gnatW8` (`grep -rln gnatW8 libs --include=*.gpr`: 0 files). The
+  `-gnata` at run time). The tracked test project `libs/cli/tests/common/aclida_cli_tests_common.gpr` sets `-gnatW8` in its `Profile_Switches`
+(line 17). This ADR does not check whether that profile reaches a source with a non-ASCII literal. The
   guide states the rule.
 
 ### 3. Storage: private, owned, with a type invariant
@@ -429,8 +433,10 @@ That is the version the current anystrings resolution uses; anystrings selects t
 § 4.1). Their behaviour on ill-formed input was not checked. A SPARK caller holding the result of a conversion has a
 plain `String`, whose validity the prover cannot know. It establishes the predicate with a run-time test
 (`if Aclida.UTF_8.Is_Well_Formed (S) then Set_Long_Description (Cmd, S); end if;`, after which the predicate holds
-by flow), or with the checked constructor of `Aclida.UTF_8` that returns a `Result` with the error offset. The guide
-page shows both.
+by flow). To get the offset of the first error, the caller uses the diagnostic validator
+`Aclida.UTF_8.Validation.Validate`, which returns a `Validation_Result` with the offset. `Validate` has no
+postcondition, so its result does not establish the predicate for the prover. The guide page shows the test and the
+validator.
 
 Decision A4: 1.0.0 documents these conversions in a how-to guide page, with verified examples (each one compiled and
 run in the guide's example crate, migration plan U7). Adapters
@@ -455,15 +461,15 @@ would pull VSS or UXStrings into every closure.
     bodies `SPARK_Mode`), with its generator (`anystring/tools/ucd`: `regenerate.sh`, `src/ucd_generator.adb`) and
     regression cases.
 
-  `Simple_To_Lower` is used in 14 files of `libs/cli/src`.
+  `Aclida.UTF_8.Simple_Case` is named in 9 files of `libs/cli/src`.
 * **Unicode version: 18.0.0, the same as umwi (A2).**
   * The latest released version is Unicode 18.0.0, dated 2026 September 16 on
     <https://www.unicode.org/versions/latest/> (read 2026-12-01; the page still carries a "preliminary draft"
     banner).
-  * anystrings' case tables are generated from UCD **15.1.0** (`anystring/src/anystrings_ucd_case.ads:4-6`,
+  * anystrings' case tables were generated from UCD **15.1.0** (`anystring/src/anystrings_ucd_case.ads:4-6`,
     "Generated by tools/ucd … from the Unicode Character Database 15.1.0 files"). The copy is regenerated from UCD
     18.0.0 in migration lot U2.
-  * umwi, which owns display width and grapheme clusters, is pinned at `20ffbd5` (`tools/ci/siblings.txt:31-32`, "UCD
+  * umwi, which owns display width and grapheme clusters, is pinned at `20ffbd5` (`tools/ci/siblings.txt:26-27`, "UCD
     18.0.0 tables (20ffbd5)"; umwi commit `20ffbd5` "chore: refresh Unicode data tables (UCD 18.0.0)"). Its generated
     tables contain Emoji 18.0 entries (`umwi/src/umwi-generated.ads:985`). umwi is therefore already on 18.0.0 and
     needs no update for A2.
@@ -506,6 +512,8 @@ Options:
     recorded as a patch file next to the copy, the AdaCore copyright and license headers are kept, and the copy is
     listed in `NOTICE.md`.
   * **Removal.** When an Alire sparklib release ships the units, the copy is deleted and only the bridge changes.
+  * **Dependency kept.** `sparklib` 16.1.0 stays a dependency of `common` (`libs/common/alire.toml:19`,
+    `libs/common/aclida_common.gpr:2`): the vendored units are added over the released sparklib (see "Minimal" above).
   * **Coverage exclusion (human decision A-U0-cov, 2026-12-02).** The four vendored units with statements
     (`aclida-utf_8-vendored_sparklib-unicode-utf_8.adb`/`.ads`, `-unicode-models.ads`, `-unicode.ads`) are excluded
     from gnatcov instrumentation (`--excluded-source-files`) and from the coverage inventory (`--exclude`), through
@@ -547,7 +555,8 @@ U0 decides how from the measurement.
 * `Unbounded_String` contracts stay trusted (as today on `standard`). umwi and `Ada.Command_Line` stay `Off` boundaries.
 * Applications built on VSS or UXStrings convert at the boundary; the `custom` backend disappears.
 * Windows needs its own ingress (A3): a `GetCommandLineW` and wide-environment binding, a SPARK argument splitter that
-  must match the Microsoft C run-time, WTF-8 conversions, and a Windows CI job.
+  follows the GNAT 16 run-time grammar (the 4.1 amendment of 2026-12-12, lines 360-371: the Microsoft C run-time rules
+  are not applied), WTF-8 conversions, and a Windows CI job (`.github/workflows/windows.yml`, job `windows-ingress`).
 * The `UTF_8_String` name clashes with `Ada.Strings.UTF_Encoding.UTF_8_String` under two `use` clauses.
 * Requirements, CONOPS § 5.2 and § 7.2, the 1.0.0 criterion and the project's backend-portability rules change
   (`workflow/utf8-string-type/requirements-changes.md`).
