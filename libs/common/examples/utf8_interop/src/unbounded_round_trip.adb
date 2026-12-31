@@ -29,7 +29,11 @@ procedure Unbounded_Round_Trip is
      & Character'Val (16#82#)
      & Character'Val (16#AC#);
 
-   Stored : Unbounded_String := To_Unbounded_String (Octets);
+   Stored : constant Unbounded_String := To_Unbounded_String (Octets);
+
+   --  The destination starts empty: only the conversion below fills it, so the
+   --  comparison checks what the round trip produced, not the input itself.
+   Back : Unbounded_String;
 begin
    if Aclida.UTF_8.Is_Well_Formed (To_String (Stored)) then
       declare
@@ -37,11 +41,11 @@ begin
       begin
          Ada.Text_IO.Put_Line ("text: " & Text);
          Ada.Text_IO.Put_Line ("octets:" & Text'Length'Image);
-         Stored := To_Unbounded_String (Text);
+         Back := To_Unbounded_String (Text);
       end;
    else
       Ada.Text_IO.Put_Line ("error: the stored octets are not UTF-8");
    end if;
 
-   Ada.Text_IO.Put_Line ("equal: " & Boolean'Image (To_String (Stored) = Octets));
+   Ada.Text_IO.Put_Line ("equal: " & Boolean'Image (To_String (Back) = Octets));
 end Unbounded_Round_Trip;

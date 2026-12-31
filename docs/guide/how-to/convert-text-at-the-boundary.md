@@ -67,7 +67,11 @@ procedure Unbounded_Round_Trip is
      & Character'Val (16#82#)
      & Character'Val (16#AC#);
 
-   Stored : Unbounded_String := To_Unbounded_String (Octets);
+   Stored : constant Unbounded_String := To_Unbounded_String (Octets);
+
+   --  The destination starts empty: only the conversion below fills it, so the
+   --  comparison checks what the round trip produced, not the input itself.
+   Back : Unbounded_String;
 begin
    if Aclida.UTF_8.Is_Well_Formed (To_String (Stored)) then
       declare
@@ -75,19 +79,19 @@ begin
       begin
          Ada.Text_IO.Put_Line ("text: " & Text);
          Ada.Text_IO.Put_Line ("octets:" & Text'Length'Image);
-         Stored := To_Unbounded_String (Text);
+         Back := To_Unbounded_String (Text);
       end;
    else
       Ada.Text_IO.Put_Line ("error: the stored octets are not UTF-8");
    end if;
 
-   Ada.Text_IO.Put_Line ("equal: " & Boolean'Image (To_String (Stored) = Octets));
+   Ada.Text_IO.Put_Line ("equal: " & Boolean'Image (To_String (Back) = Octets));
 end Unbounded_Round_Trip;
 ```
 
 Output:
 
-```text
+```text unbounded_round_trip output
 text: café €
 octets: 9
 equal: TRUE
@@ -156,7 +160,7 @@ end Latin1_Round_Trip;
 
 Output:
 
-```text
+```text latin1_round_trip output
 text: café
 octets: 5
 equal: TRUE
@@ -206,7 +210,7 @@ end Wide_Wide_Round_Trip;
 
 Output:
 
-```text
+```text wide_wide_round_trip output
 text: a😀é
 code points: 3
 octets: 7
@@ -283,7 +287,7 @@ end Validate_Octets;
 
 Output:
 
-```text
+```text validate_octets output
 accepted: café
 rejected: TRUNCATED_SEQUENCE at offset 4
 ```
@@ -306,7 +310,9 @@ alr build
 ./bin/validate_octets
 ```
 
-The end-to-end tests check the whole output of each program, and that each
+The end-to-end tests check the output of each program: bbt compares it exactly,
+ignoring blank lines (`--ignore_blank_lines`). They also check that each output
+block above, labelled with its program, equals that output, and that each
 program above equals its source file. From the repository root, run:
 
 ```text

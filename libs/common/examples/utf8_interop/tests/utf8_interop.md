@@ -2,8 +2,9 @@
 
 End-to-end scenarios for `utf8_interop` (run by `tools/run_e2e.sh` in the
 example directory). Each program of docs/guide/how-to/convert-text-at-the-boundary.md
-prints its results; each scenario asserts the whole output, so the expected
-text is the checked result, not a sample.
+prints its results; each scenario asserts the output of its program (bbt compares
+it exactly, ignoring blank lines), so the expected text is the checked result,
+not a sample.
 
 ## Scenario: Unbounded_String holding UTF-8 converts to UTF_8_String and back
 
@@ -59,6 +60,20 @@ The checker's success line goes to standard output and is dropped here; its
 diff of a mismatch goes to standard error, which stays in the output.
 
 - When I run `sh -c "CHECK_README_FILE=../../../../docs/guide/how-to/convert-text-at-the-boundary.md CHECK_README_SRC=src ../../../../tools/check_readme_example.sh >/dev/null; echo exit: $?"`
+- Then the output is
+```
+exit: 0
+```
+
+## Scenario: each output block of the guide page equals the output asserted above
+
+The page labels each displayed output with its program ("```text <program>
+output"). tools/check_guide_outputs.sh fails when a displayed block differs from
+the output asserted for that program in this file, or when a program has no
+block or no assertion. Its success line goes to standard output and is dropped
+here; a mismatch's diff goes to standard error, which stays in the output.
+
+- When I run `sh -c "CHECK_GUIDE_PAGE=../../../../docs/guide/how-to/convert-text-at-the-boundary.md CHECK_GUIDE_SCENARIO=tests/utf8_interop.md ../../../../tools/check_guide_outputs.sh >/dev/null; echo exit: $?"`
 - Then the output is
 ```
 exit: 0
