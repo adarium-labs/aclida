@@ -348,3 +348,4 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   du slug restée sur la tour, rien supprimé). ci-local-fast VPS run 73bd26ce4f6941758e380e776ce737fb RC 0 (4905 s) sur
   f294e4d9. closing VPS run 6b920af423664bca8d454292b06b3294 sur f294e4d9 : 25/26 RC 0 ; pre-review RC 2 MASKING seul
   (tools/coverage_baseline.json = ratchet A-U7-5). Dérogation PRE_REVIEW_ALLOW=MASKING demandée au parent.
+- 2026-12-31 U7-7 oracle-passed : pre-review waiver run d9f85cf04c1d4b589aa3c05b48774185 RC 0 sur f0f35905 ; report.md finalisé ; READY-TO-MERGE envoyé au parent.

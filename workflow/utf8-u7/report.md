@@ -18,7 +18,8 @@ Branche `feat/utf8-u7-closing`, base `main` = `6aeac540`. **Brouillon : la gate 
   (String Latin-1, Wide_Wide_String, Unbounded_String, UXStrings, VSS ; `Validate` pour les octets). Crate compilée et
   exécutée par l'étape e2e existante. Les dépendances `vss_text` 26.2.0 et `uxstrings` 0.9.2 n'existent que dans ce
   manifeste d'exemple (A-U7-1).
-- Ratchet (U7-6) : preuve inchangée ; couverture candidate 87,34 → 91,25 %, **décision en attente** (§ 7).
+- Ratchet (U7-6) : preuve inchangée ; couverture 87,34 → 91,25 % committée (`a632c0b6`, A-U7-5) (§ 7).
+- Clôture (§ 8) : closing complet VPS 25/26 RC 0 + pre-review avec dérogation MASKING (A-U7-6) RC 0 ; ci-local-fast VPS RC 0.
 - Revues : 7 refus de revue (DNS) au total, sur U7-3 (2), U7-4 (1) et U7-5 (4) (§ 5) ; aucun sur U7-1, U7-2 ni U7-4b.
   Escalades Haiku → Sonnet → Opus limitées à U7-3 et U7-5.
 
@@ -53,9 +54,9 @@ par l'avis Codex, la décision retenue est celle de l'avis.
 | O-5 | Documents historiques intacts (tech-specs, `.sdoc` de lignée, CHANGELOG passé, ADR superseded) | Astra `8a3c3af9` | accord |
 | O-6 | docgen déclare `aclida_terminal` (dépendance, pin, `with` GPR) | Astra `8a3c3af9` | accord |
 | O-7 | Suppression de `scripts/check-string-types-text-io.sh` et de son étape CI (Q1, réponse A1) | Terra 6.1 `36aa700d` | accord |
-| O-8 | Preuve de l'extracteur i18n acceptée : `regen_pot.sh --check` RC 0 et aucun appel `String_Types` (Q2, réponse A2). Harnais de tests au backlog | **id non consigné** dans `notes.md` (« accord ») | accord |
+| O-8 | Preuve de l'extracteur i18n acceptée : `regen_pot.sh --check` RC 0 et aucun appel `String_Types` (Q2, réponse A2). Harnais de tests au backlog | Terra 6.1 `36aa700d` (même avis que O-7) | accord |
 | O-9 | Un seul crate d'exemple, `libs/common/examples/utf8_interop`, tests bbt, comparateur README ; VSS et UXStrings dépendances de ce seul manifeste | Astra `b0c6185c` | **révisé** (position initiale : un crate sous `docs/guide/examples` ou `libs/cli/examples`, plus un second crate optionnel pour VSS et UXStrings) |
-| O-10 | KI-001 reste ouvert : le motif déclencheur subsiste (tableau contrôlé de `Stored_String`, `aclida-cli-types-constrained-enumerations.adb:39`) et le contournement `-fno-tree-loop-vectorize` est actif (`aclida_cli.gpr:49`). Reproducteur GNAT 16 en backlog | **id non consigné** (« accord Astra ») | accord |
+| O-10 | KI-001 reste ouvert : le motif déclencheur subsiste (tableau contrôlé de `Stored_String`, `aclida-cli-types-constrained-enumerations.adb:39`) et le contournement `-fno-tree-loop-vectorize` est actif (`aclida_cli.gpr:49`). Reproducteur GNAT 16 en backlog | Astra `bc1f1706` (revue U7-5 r1, recommandation Q3) | accord |
 
 Autres décisions de planification (sans avis Codex, consignées) :
 - R-U7-5 : après le quatrième refus de la revue U7-5, la table d'impact de retrait par (site, pragma) a été retirée
@@ -72,8 +73,8 @@ Autres décisions de planification (sans avis Codex, consignées) :
 | A-U7-4 | Tout approuvé : ADR-0046 règle 4 et Annexe A (69 sites) ; note datée d'ADR-0019 ; ADR-0045 A-1 à A-9. Q-A1 garder `Ghost => Ignore` (40, extension A15) ; Q-A2 garder `Post`/`Assert`/`Loop_*`/`Refined_Post`/`Type_Invariant => Ignore` (33), lot ultérieur unité par unité ; Q-A3 garder `Pre => Ignore` (4) maintenant, lot « réduire » optionnel (backlog) ; Q-A4 retirer les 2 `Pre => Check` de test dans un lot ultérieur | `d0c499e2`, `6a1eab4c`, `cfe9f403` ; N2 réécrit en `5cbef973` |
 
 Réponses de l'orchestrateur (pas humaines) : A1 (O-7) et A2 (O-8), dans `questions.md`.
-Q3 (KI-001) a été posée au parent sans réponse consignée dans `questions.md` ; O-10 la tranche par consensus.
-**À confirmer par le parent.**
+Q3 (KI-001) : question de codeur tranchée par consensus orchestrateur + Codex (O-10), sans question humaine (statu quo, KI
+laissé ouvert) ; listée ici conformément à la règle « consensus decides ».
 
 ## 5. Refus par tâche
 
@@ -103,26 +104,30 @@ leurs P2 ont été corrigés sans bloquer.
 - KI-001 laissé ouvert (O-10) ; la question Q3 n'a pas reçu de réponse humaine (§ 4).
 - `CLAUDE.md` n'est pas dans le dépôt (`.gitignore:44`, overlay privé). Non modifié ; ses lignes périmées figurent en § 10.
 - Le contrôle des liens relatifs n'a pas d'outil dans le dépôt : il est fait par un script ad hoc hors dépôt (§ 8, gate 3).
-- « help layout » figure dans la liste de backlog du brief ; aucune source de `notes.md` ni des rapports ne le mentionne.
-  **À confirmer par l'orchestrateur.**
+- « help layout » (mise en page de l'aide) : item de backlog donné par le brief du parent (2026-12-31), sans autre source
+  dans les rapports U5e/U6/U5f/outillage ; repris tel quel au backlog.
 
 ## 7. Ratchet U7-6
 
 - **Preuve** : inchangée. Run `282ba2d7` sur la tour, HEAD `45cc7c70`, gate RC 0 ; sorties : common 8, style 8, cli 65,
   autres 0 non prouvés, baselines inchangées. Aucune modification de `tools/proof_baseline/`.
-- **Couverture** : 87,34 → 91,25 % ; 42 fichiers en baisse de violations, aucune hausse. Candidat
-  `/tmp/u7-cov-candidate.json` (diff `/tmp/u7-cov-baseline.diff`), non committé ; le candidat n'est pas dans le dépôt, il
-  faut le régénérer si la décision est positive. Il baisse `libs/docgen/src/aclida_docgen-errors.adb` de 20 à 19.
-- **Décision : en attente** (parent). Ratchet groupé preuve et couverture : diff exact à valider avant commit (règle k).
+- **Couverture** : 87,34 → 91,25 % ; 42 fichiers en baisse de violations (7 sortent de la base), aucune hausse ; dont
+  `libs/docgen/src/aclida_docgen-errors.adb` 20 → 19. Candidat produit par `gmake coverage-baseline-update` (mode
+  améliorations seules) sur le XML du run `282ba2d7`.
+- **Décision humaine A-U7-5** : candidat committé tel quel, commit dédié `a632c0b6` `chore(coverage): ratchet the coverage
+  baseline after U7`. `check-coverage` du closing VPS valide la nouvelle base (§ 8).
 
 ## 8. Gate de clôture
 
-Runs à compléter après le dernier commit de ce rapport.
-
 | Run | Hôte | SHA testé | Étape | Résultat |
 |---|---|---|---|---|
-| TBD | pc-amd-wsl (tour) | TBD | `closing` | TBD |
-| TBD | heziode@paseo-agents (VPS) | TBD | `ci-local-fast` | TBD |
+| `f1704f371df04e8a9f0faed22b1b10e0` | pc-amd@pc-amd-wsl (tour) | `f294e4d9` | `closing` | abandonné : tour injoignable pendant `coverage` (ssh timeout), gate_rc 3, aucun RC d'étape ; réservation du slug restée sur la tour, rien supprimé |
+| `73bd26ce4f6941758e380e776ce737fb` | heziode@paseo-agents (VPS) | `f294e4d95ef1` | `ci-local-fast` | RC 0 (4905 s) |
+| `6b920af423664bca8d454292b06b3294` | heziode@paseo-agents (VPS) | `f294e4d95ef1` | `closing` (26 étapes) | 25 RC 0 (build ×4, build-all-crates, test-cli, test, check-client, 3 probes, e2e, prove froid, prove-diff ×7, flow, coverage, reqs, pot, dco) ; pre-review RC 2 = MASKING seul (`tools/coverage_baseline.json`, ratchet A-U7-5) |
+| `d9f85cf04c1d4b589aa3c05b48774185` | heziode@paseo-agents (VPS) | `f0f35905bfc5` | `pre-review:BASE=main:PRE_REVIEW_ALLOW=MASKING` | RC 0 ; `waiver: … PRE_REVIEW_ALLOW=MASKING (human decision)` ; 7 catégories PASS |
+
+Dérogation A-U7-6 (humain) : MASKING autorisé pour `f294e4d9` et toute tête qui n'en diffère que dans `workflow/`.
+`f294e4d9..f0f35905` et la tête finale ne diffèrent de la tête testée que dans `workflow/utf8-u7/`.
 
 Gates locaux du brouillon (à compléter avec les sorties) :
 1. Texte de T1 et T2 : ancien texte absent (« lines 360-371 », « no decision taken here », « candidates for removal ») ; nouveau texte présent (« § 4.1, “Splitter grammar (A-U3w-1)” » une fois, « Follow-ups in later lots » une fois, « Q-A4 (A-U7-4, 2026-12-31) » une fois). Sortie collée dans le message final.
@@ -170,7 +175,7 @@ Chaque élément cite sa source. Un élément sans source citée n'a pas été v
 **Divers**
 - Déclarations `Off` de `Arity` sans entrée de registre : `Natural_Image`, `Validate_Arity`, `Describe_Arity`, `Validate_Value_List`, `Parse_And_Validate` (antérieur à U7, `workflow/utf8-u7/notes.md`).
 - Défaut de format B-CB-2 : `*Evidence*` collé (`workflow/utf8-u7/notes.md`).
-- « help layout » : à confirmer (§ 6).
+- Mise en page de l'aide (« help layout ») : item du brief parent, à cadrer dans un lot dédié.
 - Docs historiques (tech-specs, `.sdoc`, CHANGELOG) : intacts par décision O-5 ; pas de backlog, sauf une annotation éventuelle.
 
 ## 10. Mises à jour CLAUDE.md (parent, après merge)
