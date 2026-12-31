@@ -1,3 +1,29 @@
 # utf8-u7 — questions (append-only)
 
 Format : `## Q<n> — <date> — <agent> — <tâche>` (question, autoportante, en français) puis `A<n> — <date> — humain|orchestrateur: ...` (réponse).
+
+## Q1 — 2026-12-31 — codeur U7-2 — script CI qui vérifie une règle `String_Types.Text_IO` disparue
+
+Contexte : `.github/workflows/ci.yml:294` lance `scripts/check-string-types-text-io.sh`. Ce script (racine du dépôt, hors périmètre U7-2) vérifie que `String_Types.Text_IO` n'apparaît que dans `Aclida.Terminal`. Le paquet `String_Types` n'existe plus dans le dépôt (ADR-0045) : le script passe donc à vide, et ses commentaires (lignes 2 à 6) citent anystrings. Le commit U7-2 ne le modifie pas.
+
+Options :
+- (a) Supprimer le script et son étape CI dans le sous-lot qui touche la CI (cohérent avec « aucun texte vivant ne cite String_Types »). Coût : une modification de `.github/workflows/ci.yml`, hors de ce sous-lot.
+- (b) Le garder jusqu'à U7-3/U7-4 et réécrire seulement ses commentaires.
+
+Recommandation : (a), dans le sous-lot qui touche la CI.
+
+Sans réponse : le script reste, passe à vide, et ses commentaires restent en l'état.
+
+Fait pour U7-2 : les commits `4c7aef73` et `5312724f`..`64dd2d9f` n'incluent pas ce script.
+
+## Q2 — 2026-12-31 — codeur U7-2 — preuve de l'extracteur i18n sans harnais de test
+
+Contexte : la suppression de la branche `String_Types.To_String_Type` dans `tools/i18n_extract/src/i18n_extract-walk.adb` (commit `4c7aef73`) doit être couverte par un test ou une fixture qui fixe le résultat `Not_Static` de l'appel. Or `tools/i18n_extract/` n'a aucun répertoire de tests : son seul contrôle est la dérive du `.pot` (`tools/i18n_extract/scripts/regen_pot.sh --check`, qui passe, RC 0). Aucune source du dépôt ne définit de paquet `String_Types`, donc l'appel ne peut pas se résoudre et tombe dans le repli `Not_Static` de toute façon.
+
+Options :
+- (a) Pour U7-2 : accepter la preuve par dérive du `.pot` (RC 0, catalogue inchangé), plus la recherche d'appels (aucune source concernée). Coût : aucun ; la branche n'a plus de test direct.
+- (b) Créer un petit harnais de test de l'extracteur (fixture avec un appel `String_Types.To_String_Type ("x")` attendu `Not_Static`). Coût : une nouvelle infrastructure de test et une exécution d'`alr` dans un répertoire de test, hors périmètre.
+
+Recommandation : (a) pour U7-2, (b) en backlog si l'extracteur gagne un harnais.
+
+Sans réponse : (a) reste en vigueur, et le rapport U7-2 signale l'écart à la règle d'auto-revue n° 2.
