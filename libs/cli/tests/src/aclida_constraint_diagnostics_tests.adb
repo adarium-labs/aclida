@@ -8,14 +8,12 @@
 --  Requirements Verification:
 --    @relation(FUNC-DIAG-007) @relation(FUNC-VAL-003)
 
-with Ada.Strings.Unbounded;
+with Ada.Containers.Indefinite_Holders;
 with Aclida.UTF_8;
 with Ada.Strings.Fixed;
 
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-
-with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types;
@@ -99,8 +97,6 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    LF : constant String := Integ.LF;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    type Age_Range is range 0 .. 150;
 
    package Age_Args is new Aclida.CLI.Types.Constrained.Integers (T => Age_Range);
@@ -117,9 +113,11 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    --  A configuration provider (a registered Value_Provider, llr_20_shell.3)
    --  that answers one long name with one value and skips every other name.
+   package UTF_8_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
    type Age_Provider is new VP.Value_Provider with record
-      Match_Name : String_Type := +"";
-      Answer     : String_Type := +"";
+      Match_Name : UTF_8_Holders.Holder := UTF_8_Holders.To_Holder ("");
+      Answer     : UTF_8_Holders.Holder := UTF_8_Holders.To_Holder ("");
    end record;
 
    overriding
@@ -129,9 +127,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    overriding
    function Lookup
      (Self : Age_Provider; Long_Name : Aclida.UTF_8.UTF_8_String; Path : VP.Command_Path) return VP.Lookup_Result
-   is (if String_Types.To_UTF_8 (Self.Match_Name) = Long_Name
-       then VP.Make_Found (String_Types.To_UTF_8 (Self.Answer))
-       else VP.Make_Skipped);
+   is (if Self.Match_Name.Element = Long_Name then VP.Make_Found (Self.Answer.Element) else VP.Make_Skipped);
 
    function New_Plain_App return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access := New_App;
@@ -162,7 +158,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  An effect whose failure carries no message of its own: the text it
    --  gives is the one Generate_Auto_Message puts before the condition
    type Silent_Effect is new Eff_If.Effect_Interface with record
-      Text : String_Type := +"";
+      Text : UTF_8_Holders.Holder := UTF_8_Holders.To_Holder ("");
    end record;
 
    overriding
@@ -174,11 +170,11 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    overriding
    function To_String (Self : Silent_Effect) return Aclida.UTF_8.UTF_8_String
-   is (To_UTF_8 (Self.Text));
+   is (Self.Text.Element);
 
-   function New_Silent_Effect (Text : String_Type) return Eff_If.Effect_Interface_Ref is
+   function New_Silent_Effect (Text : Aclida.UTF_8.UTF_8_String) return Eff_If.Effect_Interface_Ref is
    begin
-      return new Silent_Effect'(Text => Text);
+      return new Silent_Effect'(Text => UTF_8_Holders.To_Holder (Text));
    end New_Silent_Effect;
 
    ---------------------------------------------------------------------------
@@ -573,8 +569,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
               Age_Args.Create_Option (Long_Name => "age", Description => "age", Default => 30);
             Provider : aliased Age_Provider;
          begin
-            Provider.Match_Name := (if Provider_Sets_Age then To_String_Type ("age") else To_String_Type ("other"));
-            Provider.Answer := +"30";
+            Provider.Match_Name := UTF_8_Holders.To_Holder (if Provider_Sets_Age then "age" else "other");
+            Provider.Answer := UTF_8_Holders.To_Holder ("30");
             Root.Add_Option (App, Age);
             Root.Register_Value_Provider (App, Provider'Unchecked_Access);
             Root.Add_Constraint
@@ -674,8 +670,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
          App      : constant Root.Root_Command_Access := New_Requires_App;
          Provider : aliased Age_Provider;
       begin
-         Provider.Match_Name := +"use-cache";
-         Provider.Answer := +"no";
+         Provider.Match_Name := UTF_8_Holders.To_Holder ("use-cache");
+         Provider.Answer := UTF_8_Holders.To_Holder ("no");
          Root.Register_Value_Provider (App, Provider'Unchecked_Access);
          Reset_Spies;
          Assert_Satisfied (Integ.Run_Captured (App, "--port 80"), "configuration provider");
@@ -978,7 +974,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    begin
       Root.Add_Flag (App, Vip);
       Root.Add_Constraint
-        (App, Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip)), New_Silent_Effect (+"the vip is refused")));
+        (App, Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip)), New_Silent_Effect ("the vip is refused")));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--vip"),
          "error: the vip is refused when '--vip' is present"
@@ -1002,7 +998,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    begin
       Root.Add_Flag (App, Vip);
       Root.Add_Constraint
-        (App, Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip)), New_Silent_Effect (+"unconditional failure")));
+        (App, Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip)), New_Silent_Effect ("unconditional failure")));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--vip"),
          "error: this combination is not allowed: '--vip' is present"
@@ -2504,24 +2500,6 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "-ts3cr3t --yaml");
    end Test_Sensitive_Attached_Forms_Redacted;
 
-   --  A89 helpers: build a String_Type from UTF-8 bytes portably, and tell
-   --  whether the active backend represents them as real wide characters.
-   function From_Bytes (B : String) return String_Type is
-      R : constant UTF_8_Decode_Result := From_UTF_8 (B);
-   begin
-      return (if Is_Ok (R) then Get_Value (R) else To_String_Type (B));
-   end From_Bytes;
-
-   function Has_Non_Latin1 (S : String_Type) return Boolean is
-   begin
-      for C of To_Wide_Wide_String (S) loop
-         if Wide_Wide_Character'Pos (C) > 255 then
-            return True;
-         end if;
-      end loop;
-      return False;
-   end Has_Non_Latin1;
-
    function CJK_Bytes return String
    is (Character'Val (16#E6#)
        & Character'Val (16#97#)
@@ -2536,14 +2514,13 @@ package body Aclida_Constraint_Diagnostics_Tests is
    function Emoji_Bytes return String
    is (Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#));
 
-   --  Three-token argv (String_Type tokens, so a UTF-8 value is decoded to
-   --  the backend's real characters rather than mapped byte by byte).
-   function Argv (A, B, C : String_Type) return Integ.Native.Vector is
+   --  Three-token argv (UTF-8 tokens, stored as their octets).
+   function Argv (A, B, C : Aclida.UTF_8.UTF_8_String) return Integ.Native.Vector is
       V : Integ.Native.Vector;
    begin
-      Integ.Native.Append (V, To_UTF_8 (A));
-      Integ.Native.Append (V, To_UTF_8 (B));
-      Integ.Native.Append (V, To_UTF_8 (C));
+      Integ.Native.Append (V, A);
+      Integ.Native.Append (V, B);
+      Integ.Native.Append (V, C);
       return V;
    end Argv;
 
@@ -2614,12 +2591,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Flag (App, Yaml);
       Root.Add_Constraint
         (App, Rel.Mutually_Exclusive ([Args.To_Argument_Access (Json), Args.To_Argument_Access (Yaml)]));
-      if not Has_Non_Latin1 (From_Bytes (CJK_Bytes)) then
-         return;  --  width is not available on this backend
-
-      end if;
       Assert_Usage_Error
-        (Integ.Run_Captured (App, Argv (From_Bytes (CJK_Bytes), +"--json", +"--yaml")),
+        (Integ.Run_Captured (App, Argv (CJK_Bytes, "--json", "--yaml")),
          "error: options '--json', '--yaml' cannot be used together"
          & LF
          & "  |"
@@ -2651,8 +2624,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Flag (App, Yaml);
       Root.Add_Constraint (App, Rel.Mutually_Exclusive ([Token, Args.To_Argument_Access (Yaml)]));
       declare
-         Run : constant Integ.Captured_Run :=
-           Integ.Run_Captured (App, Argv (+"--token", From_Bytes (CJK_Bytes), +"--yaml"));
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Argv ("--token", CJK_Bytes, "--yaml"));
       begin
          Assert (Run.Code = Root.Exit_Usage_Error, "CJK sensitive value: usage error");
          Assert (Ada.Strings.Fixed.Index (Run.Stderr, CJK_Bytes) = 0, "the CJK value must not leak: " & Run.Stderr);
@@ -2676,11 +2648,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Flag (App, Yaml);
       Root.Add_Constraint
         (App, Rel.Mutually_Exclusive ([Args.To_Argument_Access (Json), Args.To_Argument_Access (Yaml)]));
-      if not Has_Non_Latin1 (From_Bytes (Combining_Bytes)) then
-         return;
-      end if;
       Assert_Usage_Error
-        (Integ.Run_Captured (App, Argv (From_Bytes (Combining_Bytes), +"--json", +"--yaml")),
+        (Integ.Run_Captured (App, Argv (Combining_Bytes, "--json", "--yaml")),
          "error: options '--json', '--yaml' cannot be used together"
          & LF
          & "  |"
@@ -2796,7 +2765,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    procedure Test_A91_Stage2_No_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);
-      D    : Diag.Diagnostic := Diag.Error ("excerpt", Ada.Strings.Unbounded.To_String (+"long line"));
+      D    : Diag.Diagnostic := Diag.Error ("excerpt", "long line");
       Argv : Diag.String_List := Diag.String_Lists.Empty_Vector;
       Buf  : Aclida_Test_Terminal.Terminal_Buffer;
    begin
@@ -2804,10 +2773,10 @@ package body Aclida_Constraint_Diagnostics_Tests is
       for K in 1 .. 12 loop
          Diag.String_Lists.Append (Argv, "padding");
       end loop;
-      Diag.String_Lists.Append (Argv, Ada.Strings.Unbounded.To_String (From_Bytes (CJK_Bytes)));
-      Diag.String_Lists.Append (Argv, Ada.Strings.Unbounded.To_String (From_Bytes (Emoji_Bytes)));
+      Diag.String_Lists.Append (Argv, CJK_Bytes);
+      Diag.String_Lists.Append (Argv, Emoji_Bytes);
       for K in 1 .. 20 loop
-         Diag.String_Lists.Append (Argv, Ada.Strings.Unbounded.To_String (From_Bytes (Combining_Bytes)));
+         Diag.String_Lists.Append (Argv, Combining_Bytes);
       end loop;
       for K in 1 .. 12 loop
          Diag.String_Lists.Append (Argv, "trailing");
@@ -2919,7 +2888,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    procedure Test_Stage2_Window_No_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.14
       pragma Unreferenced (T);
-      D    : Diag.Diagnostic := Diag.Error ("excerpt", Ada.Strings.Unbounded.To_String (+"windowed line"));
+      D    : Diag.Diagnostic := Diag.Error ("excerpt", "windowed line");
       Argv : Diag.String_List := Diag.String_Lists.Empty_Vector;
       Buf  : Aclida_Test_Terminal.Terminal_Buffer;
    begin
@@ -3205,8 +3174,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
       App      : constant Root.Root_Command_Access := New_Plain_App;
       Provider : aliased Age_Provider;
    begin
-      Provider.Match_Name := +"age";
-      Provider.Answer := +"200";
+      Provider.Match_Name := UTF_8_Holders.To_Holder ("age");
+      Provider.Answer := UTF_8_Holders.To_Holder ("200");
       Root.Add_Option (App, Age_Args.Create_Option (Long_Name => "age", Description => "age"));
       Root.Register_Value_Provider (App, Provider'Unchecked_Access);
       Assert_Rejected (Integ.Run_Captured (App, ""), Age_Message, "configuration provider");

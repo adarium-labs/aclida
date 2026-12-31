@@ -10,7 +10,7 @@
 
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-with Ada.Strings.Unbounded;
+with Ada.Containers.Indefinite_Holders;
 
 with Aclida_UTF8_Test_Text;
 with Aclida.Errors;
@@ -149,14 +149,16 @@ package body Aclida_Constraint_Introspection_Tests is
 
    package Dsc renames Aclida.CLI.Validation.Descriptions;
 
-   Trace : Ada.Strings.Unbounded.Unbounded_String;
+   package Raw_Holders is new Ada.Containers.Indefinite_Holders (String);
+
+   Trace : Raw_Holders.Holder := Raw_Holders.To_Holder ("");
 
    function Digit (N : Natural) return String
    is (String'(1 => Character'Val (Character'Pos ('0') + N)));
 
    procedure Emit (Text : String) is
    begin
-      Ada.Strings.Unbounded.Append (Trace, Text);
+      Trace := Raw_Holders.To_Holder (Trace.Element & Text);
    end Emit;
 
    procedure T_Constant (Op : Dsc.Rule_Op; Depth : Natural) is
@@ -260,9 +262,9 @@ package body Aclida_Constraint_Introspection_Tests is
 
    function Traced (Item : Dsc.Description) return String is
    begin
-      Ada.Strings.Unbounded.Set_Unbounded_String (Trace, "");
+      Trace := Raw_Holders.To_Holder ("");
       Trace_Walk (Item, 0);
-      return Ada.Strings.Unbounded.To_String (Trace);
+      return Trace.Element;
    end Traced;
 
    Target : Args.Argument_Access := Handle (Switch ("target"));

@@ -11,7 +11,7 @@ with Aclida_Candidate_Words;
 
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
-with String_Types; use String_Types;
+with Aclida_UTF8_Test_Text;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
@@ -110,16 +110,16 @@ package body Aclida_Error_Styles_Tests is
             (Errs.Unknown_Command_Error ("comit", Aclida_Candidate_Words.Words ("commit checkout")), "app"),
           "file"));
 
-   --  The colour text of an error as a String_Type (the octets are unchanged).
-   function Color_Text (E : Errs.CLI_Error; S : Errs.Error_Styles) return String_Type
-   is (To_String_Type (Errs.Format_Error_Color (E, S)));
+   --  The colour text of an error as UTF-8 text (the octets are unchanged).
+   function Color_Text (E : Errs.CLI_Error; S : Errs.Error_Styles) return Aclida.UTF_8.UTF_8_String
+   is (Errs.Format_Error_Color (E, S));
 
    --  The spy records the two unknown-* msgids and delegates composition.
    function Error_Spy (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
    begin
-      if To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "unknown command '{0}'" then
+      if Aclida_UTF8_Test_Text.To_Latin_1 (I18n.Msgid (Request)) = "unknown command '{0}'" then
          Seen_Unknown_Command := True;
-      elsif To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "unknown option '{0}'" then
+      elsif Aclida_UTF8_Test_Text.To_Latin_1 (I18n.Msgid (Request)) = "unknown option '{0}'" then
          Seen_Unknown_Option := True;
       end if;
       return I18n.Compose_Identity (Request);
@@ -145,7 +145,7 @@ package body Aclida_Error_Styles_Tests is
    function Rename_Error (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
       Modified : I18n.Translation_Request := Request;
    begin
-      if To_Latin_1 (To_String_Type (I18n.Msgid (Request))) = "unknown command '{0}'" then
+      if Aclida_UTF8_Test_Text.To_Latin_1 (I18n.Msgid (Request)) = "unknown command '{0}'" then
          Modified := Renamed (Request, "no such command: {0}");
       end if;
       return I18n.Compose_Identity (Modified);
@@ -181,9 +181,7 @@ package body Aclida_Error_Styles_Tests is
         (Errs.Format_Error_Color (E) = Errs.Format_Error_Color (E, Errs.Default_Error_Styles),
          "the default parameter and the explicit default palette agree byte for byte");
       Assert
-        (To_Latin_1
-           (To_String_Type
-              (Aclida_Test_Style.Strip_Ansi (String_Types.To_UTF_8 (Color_Text (E, Errs.Default_Error_Styles)))))
+        (Aclida_UTF8_Test_Text.To_Latin_1 (Aclida_Test_Style.Strip_Ansi (Color_Text (E, Errs.Default_Error_Styles)))
          = Errs.Format_Error (E),
          "stripping the colour yields the plain error text");
    end Test_Error_Styles_Default_Byte_Identical;
@@ -193,22 +191,22 @@ package body Aclida_Error_Styles_Tests is
       pragma Unreferenced (T);
       E            : constant Errs.CLI_Error := Sample_Error;
       D            : constant Errs.Error_Styles := Errs.Default_Error_Styles;
-      Prefix       : constant String_Type := String_Types.To_String_Type (Sty.Prefix_For (Sentinel, Colour_Caps));
-      Prefix_Image : constant String := To_Latin_1 (Prefix);
-      Plain        : constant String := To_Latin_1 (To_String_Type (Errs.Format_Error_Color (E)));
+      Prefix       : constant Aclida.UTF_8.UTF_8_String := Sty.Prefix_For (Sentinel, Colour_Caps);
+      Prefix_Image : constant String := Aclida_UTF8_Test_Text.To_Latin_1 (Prefix);
+      Plain        : constant String := Aclida_UTF8_Test_Text.To_Latin_1 (Errs.Format_Error_Color (E));
    begin
       Assert (not Has (Plain, Prefix_Image), "the default palette never uses the sentinel");
       declare
          S : Errs.Error_Styles := D;
       begin
          S.Error_Message := Sentinel;
-         Assert (Index (Color_Text (E, S), Prefix) > 0, "Error_Message styles the error header");
+         Assert (Ada.Strings.Fixed.Index (Color_Text (E, S), Prefix) > 0, "Error_Message styles the error header");
       end;
       declare
          S : Errs.Error_Styles := D;
       begin
          S.Command_Name := Sentinel;
-         Assert (Index (Color_Text (E, S), Prefix) > 0, "Command_Name styles the command path");
+         Assert (Ada.Strings.Fixed.Index (Color_Text (E, S), Prefix) > 0, "Command_Name styles the command path");
       end;
       declare
          --  Build_Error_Buffer renders Argument_Name only for these
@@ -217,13 +215,13 @@ package body Aclida_Error_Styles_Tests is
          S     : Errs.Error_Styles := D;
       begin
          S.Argument_Name := Sentinel;
-         Assert (Index (Color_Text (E_Arg, S), Prefix) > 0, "Argument_Name styles the argument name");
+         Assert (Ada.Strings.Fixed.Index (Color_Text (E_Arg, S), Prefix) > 0, "Argument_Name styles the argument name");
       end;
       declare
          S : Errs.Error_Styles := D;
       begin
          S.Suggestion := Sentinel;
-         Assert (Index (Color_Text (E, S), Prefix) > 0, "Suggestion styles a suggestion");
+         Assert (Ada.Strings.Fixed.Index (Color_Text (E, S), Prefix) > 0, "Suggestion styles a suggestion");
       end;
    end Test_Error_Styles_Parameter;
 

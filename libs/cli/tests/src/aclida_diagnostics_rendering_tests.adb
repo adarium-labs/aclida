@@ -9,14 +9,11 @@
 --    @relation(FUNC-DIAG-001) @relation(FUNC-DIAG-002) @relation(FUNC-DIAG-003)
 --    @relation(FUNC-DIAG-004) @relation(FUNC-DIAG-006)
 
-with Ada.Strings.Unbounded;
 with Aclida_Parse_Support;
 with Ada.Characters.Latin_1;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-
-with String_Types; use String_Types;
 
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
@@ -38,9 +35,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  U+2026 in UTF-8
    ELLIPSIS : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
-
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    function Text (S : String) return Diag.Translated_Text
    is (Calls.App_Text (Aclida_Parse_Support.To_UTF (S)));
 
@@ -50,11 +44,11 @@ package body Aclida_Diagnostics_Rendering_Tests is
    begin
       for K in Words'Range loop
          if Words (K) = ' ' then
-            Result.Append (Ada.Strings.Unbounded.To_String (+Words (Start .. K - 1)));
+            Result.Append (Words (Start .. K - 1));
             Start := K + 1;
          end if;
       end loop;
-      Result.Append (Ada.Strings.Unbounded.To_String (+Words (Start .. Words'Last)));
+      Result.Append (Words (Start .. Words'Last));
       return Result;
    end Argv;
 
@@ -75,18 +69,12 @@ package body Aclida_Diagnostics_Rendering_Tests is
    end Caps;
 
    function Plain_Text (B : Term.Terminal_Buffer) return String
-   is (To_UTF_8
-         (String_Types.To_String_Type
-            (Term.Render_To_String_Type
-               (B, Caps (Termicap.Color.None), Term.Resolve_Background_Mode (B, Caps (Termicap.Color.None))))));
+   is (Term.Render_To_String_Type
+         (B, Caps (Termicap.Color.None), Term.Resolve_Background_Mode (B, Caps (Termicap.Color.None))));
 
    function Color_Text (B : Term.Terminal_Buffer) return String
-   is (To_UTF_8
-         (String_Types.To_String_Type
-            (Term.Render_To_String_Type
-               (B,
-                Caps (Termicap.Color.True_Color),
-                Term.Resolve_Background_Mode (B, Caps (Termicap.Color.True_Color))))));
+   is (Term.Render_To_String_Type
+         (B, Caps (Termicap.Color.True_Color), Term.Resolve_Background_Mode (B, Caps (Termicap.Color.True_Color))));
 
    procedure Assert_Text (Actual : String; Expected : String; Label : String) is
    begin
@@ -241,8 +229,8 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Diag.Set_Argv (D, Argv ("app --format pdf"));
       Diag.Add_Span (D, Diag.Token_Span (1, Diag.Secondary));
       Diag.Add_Span (D, Diag.Token_Span (2, Diag.Primary));
-      Diag.Add_Highlight (D, Ada.Strings.Unbounded.To_String (+"man"), Diag.Highlight_Valid);
-      Diag.Add_Highlight (D, Ada.Strings.Unbounded.To_String (+"markdown"), Diag.Highlight_Valid);
+      Diag.Add_Highlight (D, "man", Diag.Highlight_Valid);
+      Diag.Add_Highlight (D, "markdown", Diag.Highlight_Valid);
       Diag.Add_Help (D, Text ("a similar value exists: 'man'"));
       Diag.Add_Note (D, Text ("the option '--format' has a closed set of values"));
       Assert_Text
@@ -384,7 +372,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
       D    : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value 'a b' is not an integer"));
       Args : Diag.String_List := Argv ("app --count");
    begin
-      Args.Append (Ada.Strings.Unbounded.To_String (+"a b"));
+      Args.Append ("a b");
       Diag.Set_Argv (D, Args);
       Diag.Add_Span (D, Diag.Token_Span (2));
       Assert_Text
@@ -439,10 +427,10 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Args : Diag.String_List := Argv ("app --x 1");
    begin
       for K in 1 .. 20 loop
-         Args.Append (Ada.Strings.Unbounded.To_String (+"--flag"));
+         Args.Append ("--flag");
       end loop;
-      Args.Append (Ada.Strings.Unbounded.To_String (+"--x"));
-      Args.Append (Ada.Strings.Unbounded.To_String (+"2"));
+      Args.Append ("--x");
+      Args.Append ("2");
       Diag.Set_Argv (D, Args);
       Diag.Add_Span (D, Diag.Token_Span (1, Diag.Secondary, Text ("first occurrence")));
       Diag.Add_Span (D, Diag.Token_Span (23, Diag.Primary, Text ("second occurrence")));
@@ -476,7 +464,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Widest : Natural := 0;
       Col    : Natural := 0;
    begin
-      Args.Append (Ada.Strings.Unbounded.To_String (+Long));
+      Args.Append (Long);
       Diag.Set_Argv (D, Args);
       Diag.Add_Span (D, Diag.Token_Span (1, Diag.Secondary, Text ("this option")));
       Diag.Add_Span
@@ -582,7 +570,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
       D    : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value 'a'b' is not valid"));
       Args : Diag.String_List := Argv ("app --name");
    begin
-      Args.Append (Ada.Strings.Unbounded.To_String (+"a'b"));
+      Args.Append ("a'b");
       Diag.Set_Argv (D, Args);
       Diag.Add_Span
         (D, (Kind => Diag.Primary, Token => 2, First => 2, Last => 2, Insertion => False, Label => Diag.No_Text));
@@ -603,7 +591,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
          Ctl      : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value is not valid"));
          Ctl_Args : Diag.String_List := Argv ("app --name");
       begin
-         Ctl_Args.Append (Ada.Strings.Unbounded.To_String (+("a" & Ada.Characters.Latin_1.HT & "b")));
+         Ctl_Args.Append ("a" & Ada.Characters.Latin_1.HT & "b");
          Diag.Set_Argv (Ctl, Ctl_Args);
          Diag.Add_Span
            (Ctl, (Kind => Diag.Primary, Token => 2, First => 2, Last => 2, Insertion => False, Label => Diag.No_Text));
@@ -632,7 +620,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Args : Diag.String_List := Argv ("app --name");
       Long : constant String := [1 .. 300 => 'a'];
    begin
-      Args.Append (Ada.Strings.Unbounded.To_String (+Long));
+      Args.Append (Long);
       Diag.Set_Argv (D, Args);
       Diag.Add_Span
         (D, (Kind => Diag.Primary, Token => 2, First => 1, Last => 300, Insertion => False, Label => Diag.No_Text));
@@ -655,7 +643,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Args : Diag.String_List := Argv ("app --name");
       Long : constant String := [1 .. 300 => 'a'];
    begin
-      Args.Append (Ada.Strings.Unbounded.To_String (+Long));
+      Args.Append (Long);
       Diag.Set_Argv (D, Args);
       Diag.Add_Span
         (D, (Kind => Diag.Primary, Token => 2, First => 280, Last => 300, Insertion => False, Label => Diag.No_Text));
