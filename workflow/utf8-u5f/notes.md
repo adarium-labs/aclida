@@ -251,6 +251,16 @@ dépendance et aucun texte n'est stocké (valeurs nulles). (a) fait dépendre un
 étrangère ; (b) touche une lib sœur (humain) pour un gain nul. Mais le brief dit « JAMAIS Unbounded, même en test »
 → exception = question au parent même si Astra est d'accord.
 
+## Avis Astra 3613144e (Q-U5f-2, aveugle, lu APRÈS ma position) — archivé
+Option nouvelle : garder l'agrégat avec `Program_Name => <>, Program_Version => <>, Term_Value => <>` (RM 4.3.1 :
+`<>` = initialisation par défaut ; RM A.4.5 : Unbounded_String vide) et retirer `with Ada.Strings.Unbounded` ;
+même identité, champs nommés. Detect_Terminal_Identity (EMPTY_ENVIRONMENT) possible mais fait dépendre le fixture
+des règles de détection. Pas de constante côté termicap (pin a5401a2, termicap-terminal_id.ads:93).
+
+## O-U5f-3 (consensus, sans l'humain ; au rapport)
+J'adopte l'option `<>` d'Astra (meilleure que ma (c) : aucune dérogation au contrôle, aucune lib sœur touchée, la
+règle « jamais Unbounded en test » est respectée à la lettre). Pas de question au parent (aucune exception).
+
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
