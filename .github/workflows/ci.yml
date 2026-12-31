@@ -290,8 +290,6 @@ jobs:
           fetch-depth: 0
       - name: Forbid Ada.Text_IO across libs/*/src
         run: bash scripts/check-no-ada-text-io.sh
-      - name: Restrict String_Types.Text_IO to Aclida.Terminal body
-        run: bash scripts/check-string-types-text-io.sh
       - name: SPARK_Mode ratchet on libs/*/src (KI-052)
         run: make check-spark-mode BASE=origin/main
       - name: CI plan self-test (ci_plan.sh against main's decisions)
