@@ -5,52 +5,51 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Containers.Indefinite_Holders;
+with Ada.Containers.Indefinite_Vectors;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with AUnit.Test_Cases;
 with Aclida.Containers.String_Vectors;
-with Aclida.UTF_8.Substitution;
+with Aclida.UTF_8;
 with AUnit.Assertions;       use AUnit.Assertions;
-with String_Types;           use String_Types;
 with Aclida.CLI.Suggestions; use Aclida.CLI.Suggestions;
 with Aclida.CLI.Damerau_Levenshtein;
 
 package body Aclida_Suggestions_Tests is
 
-   --  Helper function for creating string arrays
-   function "+" (S : String) return String_Type renames To_String_Type;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
-   --  The UTF-8 text of a String_Type (ill-formed octets become U+FFFD).
-   function Utf8 (Text : String_Type) return Aclida.UTF_8.UTF_8_String
-   is (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (Text)));
+   --  The candidate lists: a vector, since an array of an indefinite element type is not legal Ada.
+   package Text_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, Aclida.UTF_8.UTF_8_String);
 
-   --  The test data are String_Type texts; the suggestion API takes UTF-8 text
-   --  and a vector.  These adapters convert at the call (test-only).
-   type String_Array is array (Positive range <>) of String_Type;
-
-   function Candidates (Items : String_Array) return Aclida.Containers.String_Vectors.Vector is
+   function Candidates (Items : Text_Vectors.Vector) return Aclida.Containers.String_Vectors.Vector is
+      Count  : constant Natural := Natural (Text_Vectors.Length (Items));
       Result : Aclida.Containers.String_Vectors.Vector :=
-        Aclida.Containers.String_Vectors.Empty_Vector (Aclida.Containers.String_Vectors.Capacity_Range (Items'Length));
+        Aclida.Containers.String_Vectors.Empty_Vector (Aclida.Containers.String_Vectors.Capacity_Range (Count));
    begin
-      for I in Items'Range loop
-         Aclida.Containers.String_Vectors.Append (Result, Utf8 (Items (I)));
+      for I in 1 .. Count loop
+         Aclida.Containers.String_Vectors.Append (Result, Text_Vectors.Element (Items, I));
       end loop;
       return Result;
    end Candidates;
 
    function Suggest_Command
-     (Input : String_Type; Valid_Commands : String_Array; Policy : Suggestion_Policy := Default_Suggestion_Policy)
-      return Suggestion_Array
-   is (Aclida.CLI.Suggestions.Suggest_Command (Utf8 (Input), Candidates (Valid_Commands), Policy));
+     (Input          : Aclida.UTF_8.UTF_8_String;
+      Valid_Commands : Text_Vectors.Vector;
+      Policy         : Suggestion_Policy := Default_Suggestion_Policy) return Suggestion_Array
+   is (Aclida.CLI.Suggestions.Suggest_Command (Input, Candidates (Valid_Commands), Policy));
 
    function Suggest_Option
-     (Input : String_Type; Valid_Options : String_Array; Policy : Suggestion_Policy := Default_Suggestion_Policy)
-      return Suggestion_Array
-   is (Aclida.CLI.Suggestions.Suggest_Option (Utf8 (Input), Candidates (Valid_Options), Policy));
+     (Input         : Aclida.UTF_8.UTF_8_String;
+      Valid_Options : Text_Vectors.Vector;
+      Policy        : Suggestion_Policy := Default_Suggestion_Policy) return Suggestion_Array
+   is (Aclida.CLI.Suggestions.Suggest_Option (Input, Candidates (Valid_Options), Policy));
 
-   function Edit_Distance (Left, Right : String_Type) return Natural
-   is (Aclida.CLI.Suggestions.Edit_Distance (Utf8 (Left), Utf8 (Right)));
+   function Edit_Distance (Left, Right : Aclida.UTF_8.UTF_8_String) return Natural
+   is (Aclida.CLI.Suggestions.Edit_Distance (Left, Right));
 
-   function Edit_Distance_Case_Insensitive (Left, Right : String_Type) return Natural
-   is (Aclida.CLI.Suggestions.Edit_Distance_Case_Insensitive (Utf8 (Left), Utf8 (Right)));
+   function Edit_Distance_Case_Insensitive (Left, Right : Aclida.UTF_8.UTF_8_String) return Natural
+   is (Aclida.CLI.Suggestions.Edit_Distance_Case_Insensitive (Left, Right));
 
    ---------------------------------------------------------------------------
    --  Test Case: Edit Distance Calculation
@@ -99,63 +98,47 @@ package body Aclida_Suggestions_Tests is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
    begin
-      Assert
-        (Edit_Distance (To_String_Type ("commit"), To_String_Type ("commit")) = 0,
-         "Identical strings should have distance 0");
-      Assert
-        (Edit_Distance (To_String_Type ("status"), To_String_Type ("status")) = 0,
-         "Identical strings should have distance 0");
+      Assert (Edit_Distance ("commit", "commit") = 0, "Identical strings should have distance 0");
+      Assert (Edit_Distance ("status", "status") = 0, "Identical strings should have distance 0");
    end Test_Identical_Strings;
 
    procedure Test_Single_Insertion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
    begin
-      Assert
-        (Edit_Distance (To_String_Type ("comit"), To_String_Type ("commit")) = 1,
-         "comit -> commit should be distance 1 (insert m)");
-      Assert
-        (Edit_Distance (To_String_Type ("staus"), To_String_Type ("status")) = 1,
-         "staus -> status should be distance 1 (insert t)");
+      Assert (Edit_Distance ("comit", "commit") = 1, "comit -> commit should be distance 1 (insert m)");
+      Assert (Edit_Distance ("staus", "status") = 1, "staus -> status should be distance 1 (insert t)");
    end Test_Single_Insertion;
 
    procedure Test_Single_Deletion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
    begin
-      Assert
-        (Edit_Distance (To_String_Type ("commmit"), To_String_Type ("commit")) = 1,
-         "commmit -> commit should be distance 1 (delete m)");
+      Assert (Edit_Distance ("commmit", "commit") = 1, "commmit -> commit should be distance 1 (delete m)");
    end Test_Single_Deletion;
 
    procedure Test_Single_Substitution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
    begin
-      Assert
-        (Edit_Distance (To_String_Type ("commut"), To_String_Type ("commit")) = 1,
-         "commut -> commit should be distance 1 (substitute u->i)");
+      Assert (Edit_Distance ("commut", "commit") = 1, "commut -> commit should be distance 1 (substitute u->i)");
    end Test_Single_Substitution;
 
    procedure Test_Empty_Strings (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
    begin
-      Assert (Edit_Distance (Empty_String, To_String_Type ("hello")) = 5, "Empty to 'hello' should be distance 5");
-      Assert (Edit_Distance (To_String_Type ("hello"), Empty_String) = 5, "'hello' to empty should be distance 5");
-      Assert (Edit_Distance (Empty_String, Empty_String) = 0, "Empty to empty should be distance 0");
+      Assert (Edit_Distance ("", "hello") = 5, "Empty to 'hello' should be distance 5");
+      Assert (Edit_Distance ("hello", "") = 5, "'hello' to empty should be distance 5");
+      Assert (Edit_Distance ("", "") = 0, "Empty to empty should be distance 0");
    end Test_Empty_Strings;
 
    procedure Test_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
    begin
-      Assert
-        (Edit_Distance_Case_Insensitive (To_String_Type ("COMMIT"), To_String_Type ("commit")) = 0,
-         "Case insensitive: COMMIT == commit");
-      Assert
-        (Edit_Distance_Case_Insensitive (To_String_Type ("Comit"), To_String_Type ("commit")) = 1,
-         "Case insensitive: Comit -> commit = 1");
+      Assert (Edit_Distance_Case_Insensitive ("COMMIT", "commit") = 0, "Case insensitive: COMMIT == commit");
+      Assert (Edit_Distance_Case_Insensitive ("Comit", "commit") = 1, "Case insensitive: Comit -> commit = 1");
    end Test_Case_Insensitive;
 
    --  Simple case folding of a non-ASCII word: the capitals and the small letters of "été" are the
@@ -168,8 +151,8 @@ package body Aclida_Suggestions_Tests is
    begin
       Assert
         (Edit_Distance_Case_Insensitive
-           (From_Wide_Wide_String (Wide_Wide_String'(C_Acute & "T" & C_Acute)),
-            From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute)))
+           (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (Wide_Wide_String'(C_Acute & "T" & C_Acute)),
+            Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (Wide_Wide_String'(E_Acute & "t" & E_Acute)))
          = 0,
          "the capitals of a non-ASCII word are at distance 0 from its small letters");
    end Test_Case_Insensitive_Non_ASCII;
@@ -227,8 +210,8 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Command_Typo_Comit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := [1 => +"commit", 2 => +"status", 3 => +"push"];
-      Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("comit"), Valid);
+      Valid       : constant Text_Vectors.Vector := [1 => "commit", 2 => "status", 3 => "push"];
+      Suggestions : constant Suggestion_Array := Suggest_Command ("comit", Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for 'comit'");
       Assert (Name_Of (Best_Suggestion (Suggestions)) = "commit", "Best suggestion for 'comit' should be 'commit'");
@@ -238,8 +221,8 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Command_Typo_Statsu (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := [1 => +"commit", 2 => +"status", 3 => +"push"];
-      Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("statsu"), Valid);
+      Valid       : constant Text_Vectors.Vector := [1 => "commit", 2 => "status", 3 => "push"];
+      Suggestions : constant Suggestion_Array := Suggest_Command ("statsu", Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for 'statsu'");
       Assert (Name_Of (Best_Suggestion (Suggestions)) = "status", "Best suggestion for 'statsu' should be 'status'");
@@ -249,8 +232,8 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Command_Exact_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := [1 => +"commit", 2 => +"status"];
-      Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("commit"), Valid);
+      Valid       : constant Text_Vectors.Vector := [1 => "commit", 2 => "status"];
+      Suggestions : constant Suggestion_Array := Suggest_Command ("commit", Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Exact match should return suggestion");
       Assert (Distance_Of (Best_Suggestion (Suggestions)) = 0, "Exact match should have distance 0");
@@ -259,8 +242,8 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Command_No_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := [1 => +"commit", 2 => +"status"];
-      Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("xyz"), Valid);
+      Valid       : constant Text_Vectors.Vector := [1 => "commit", 2 => "status"];
+      Suggestions : constant Suggestion_Array := Suggest_Command ("xyz", Valid);
    begin
       Assert (not Has_Suggestions (Suggestions), "No suggestions for completely different input");
    end Test_Command_No_Match;
@@ -269,8 +252,8 @@ package body Aclida_Suggestions_Tests is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
       --  Words that are all close to "test": "tests", "text", "best"
-      Valid       : constant String_Array := [1 => +"tests", 2 => +"text", 3 => +"best", 4 => +"rest"];
-      Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("test"), Valid);
+      Valid       : constant Text_Vectors.Vector := [1 => "tests", 2 => "text", 3 => "best", 4 => "rest"];
+      Suggestions : constant Suggestion_Array := Suggest_Command ("test", Valid);
    begin
       Assert (Suggestions'Length >= 2, "Should have multiple suggestions for 'test'");
       --  All should have distance 1
@@ -280,9 +263,9 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Command_Distance_Threshold (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := [1 => +"commit"];
+      Valid       : constant Text_Vectors.Vector := [1 => "commit"];
       --  "abcdefgh" is very different from "commit" (distance > 3)
-      Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("abcdefgh"), Valid);
+      Suggestions : constant Suggestion_Array := Suggest_Command ("abcdefgh", Valid);
    begin
       Assert (not Has_Suggestions (Suggestions), "Distance > 3 should not produce suggestions");
    end Test_Command_Distance_Threshold;
@@ -290,26 +273,25 @@ package body Aclida_Suggestions_Tests is
    --  Fixtures: values built from UTF-8 bytes, so every back end carries the
    --  same code points.  U+00E9 is 2 bytes on standard; U+1F600 is 4 bytes
    --  on standard and 2 UTF-16 units on wide_string (KI-046 H).
-   function From_Bytes (Raw : String) return String_Type is
-      Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
+   function From_Bytes (Raw : String) return Aclida.UTF_8.UTF_8_String is
    begin
-      Assert (String_Types.Is_Ok (Decoded), "fixture: the bytes must decode on every back end");
-      return String_Types.Get_Value (Decoded);
+      Assert (Aclida.UTF_8.Is_Well_Formed (Raw), "fixture: the bytes must be well-formed UTF-8");
+      return Raw;
    end From_Bytes;
 
-   function E_Acute return String_Type
+   function E_Acute return Aclida.UTF_8.UTF_8_String
    is (From_Bytes ([Character'Val (16#C3#), Character'Val (16#A9#)]));
 
-   function Smile return String_Type
+   function Smile return Aclida.UTF_8.UTF_8_String
    is (From_Bytes ([Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#98#), Character'Val (16#80#)]));
 
-   function Repeat (Item : String_Type; Count : Natural) return String_Type is
-      Result : String_Type := Empty_String;
+   function Repeat (Item : Aclida.UTF_8.UTF_8_String; Count : Natural) return Aclida.UTF_8.UTF_8_String is
+      Result : Text_Holders.Holder := Text_Holders.To_Holder ("");
    begin
       for I in 1 .. Count loop
-         Result := Result & Item;
+         Result.Replace_Element (Result.Element & Item);
       end loop;
-      return Result;
+      return Result.Element;
    end Repeat;
 
    --  The distance is measured in code points, empty operands included.
@@ -317,13 +299,13 @@ package body Aclida_Suggestions_Tests is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
    begin
-      Assert (Edit_Distance (Empty_String, Repeat (E_Acute, 3)) = 3, "empty to 3 x U+00E9 must be distance 3");
-      Assert (Edit_Distance (Repeat (E_Acute, 3), Empty_String) = 3, "3 x U+00E9 to empty must be distance 3");
-      Assert (Edit_Distance (Empty_String, Smile) = 1, "empty to U+1F600 must be distance 1");
-      Assert (Edit_Distance (E_Acute, To_String_Type ("e")) = 1, "U+00E9 to 'e' is one substitution");
-      Assert (Edit_Distance (Smile, To_String_Type ("x")) = 1, "U+1F600 to 'x' is one substitution");
+      Assert (Edit_Distance ("", Repeat (E_Acute, 3)) = 3, "empty to 3 x U+00E9 must be distance 3");
+      Assert (Edit_Distance (Repeat (E_Acute, 3), "") = 3, "3 x U+00E9 to empty must be distance 3");
+      Assert (Edit_Distance ("", Smile) = 1, "empty to U+1F600 must be distance 1");
+      Assert (Edit_Distance (E_Acute, "e") = 1, "U+00E9 to 'e' is one substitution");
+      Assert (Edit_Distance (Smile, "x") = 1, "U+1F600 to 'x' is one substitution");
       Assert
-        (Edit_Distance_Case_Insensitive (Empty_String, Repeat (Smile, 2)) = 2,
+        (Edit_Distance_Case_Insensitive ("", Repeat (Smile, 2)) = 2,
          "empty to 2 x U+1F600 must be distance 2 (case-insensitive)");
    end Test_Distance_Counts_Code_Points;
 
@@ -332,8 +314,8 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Threshold_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Six_E   : constant String_Type := Repeat (E_Acute, 6);
-      Three_S : constant String_Type := Repeat (Smile, 3);
+      Six_E   : constant Aclida.UTF_8.UTF_8_String := Repeat (E_Acute, 6);
+      Three_S : constant Aclida.UTF_8.UTF_8_String := Repeat (Smile, 3);
    begin
       --  6 code points: limit 2.  3 x U+00E9 is distance 3 away (12 bytes
       --  would allow 4 on standard): rejected.
@@ -355,12 +337,10 @@ package body Aclida_Suggestions_Tests is
          "distance 1 from a 3 code-point command must be kept");
       --  Options: the bare name is what counts.
       Assert
-        (not Has_Suggestions
-               (Suggest_Option (To_String_Type ("--") & Six_E, [1 => To_String_Type ("--") & Repeat (E_Acute, 3)])),
+        (not Has_Suggestions (Suggest_Option ("--" & Six_E, [1 => "--" & Repeat (E_Acute, 3)])),
          "distance 3 from a 6 code-point option must be rejected");
       Assert
-        (Has_Suggestions
-           (Suggest_Option (To_String_Type ("--") & Six_E, [1 => To_String_Type ("--") & Repeat (E_Acute, 4)])),
+        (Has_Suggestions (Suggest_Option ("--" & Six_E, [1 => "--" & Repeat (E_Acute, 4)])),
          "distance 2 from a 6 code-point option must be kept");
    end Test_Threshold_Counts_Code_Points;
 
@@ -368,8 +348,8 @@ package body Aclida_Suggestions_Tests is
       --@covers llr_9_val.5 llr_19_config.8
       pragma Unreferenced (T);
       --  Many similar commands
-      Valid       : constant String_Array := [1 => +"cat", 2 => +"bat", 3 => +"rat", 4 => +"hat", 5 => +"mat"];
-      Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("sat"), Valid);
+      Valid       : constant Text_Vectors.Vector := [1 => "cat", 2 => "bat", 3 => "rat", 4 => "hat", 5 => "mat"];
+      Suggestions : constant Suggestion_Array := Suggest_Command ("sat", Valid);
    begin
       Assert
         (Suggestions'Length <= Default_Suggestion_Policy.Max_Count,
@@ -413,8 +393,8 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Option_Long_Typo (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := [1 => +"--verbose", 2 => +"--version", 3 => +"--help"];
-      Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("--verbos"), Valid);
+      Valid       : constant Text_Vectors.Vector := [1 => "--verbose", 2 => "--version", 3 => "--help"];
+      Suggestions : constant Suggestion_Array := Suggest_Option ("--verbos", Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for '--verbos'");
       Assert
@@ -424,8 +404,8 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Option_Short_Typo (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := [1 => +"--help", 2 => +"-h", 3 => +"--verbose"];
-      Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("-hlp"), Valid);
+      Valid       : constant Text_Vectors.Vector := [1 => "--help", 2 => "-h", 3 => "--verbose"];
+      Suggestions : constant Suggestion_Array := Suggest_Option ("-hlp", Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for '-hlp'");
       --  "-hlp" stripped is "hlp", "--help" stripped is "help" -> distance 1
@@ -435,9 +415,9 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Option_No_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := [1 => +"--verbose", 2 => +"--version"];
+      Valid       : constant Text_Vectors.Vector := [1 => "--verbose", 2 => "--version"];
       --  User typed "verbos" without prefix
-      Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("verbos"), Valid);
+      Suggestions : constant Suggestion_Array := Suggest_Option ("verbos", Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should suggest options even without prefix in input");
    end Test_Option_No_Prefix;
@@ -445,17 +425,14 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Option_Mixed_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := [1 => +"-v", 2 => +"--verbose", 3 => +"-h", 4 => +"--help"];
-      Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("--v"), Valid);
+      Valid       : constant Text_Vectors.Vector := [1 => "-v", 2 => "--verbose", 3 => "-h", 4 => "--help"];
+      Suggestions : constant Suggestion_Array := Suggest_Option ("--v", Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for '--v'");
       --  Should prefer --verbose over -v due to matching prefix
       --  An input that is only its prefix has an empty bare name: the prefix strip leaves nothing.
-      Assert
-        (Suggest_Option (To_String_Type ("--"), Valid)'Length <= Suggestion_Count'Last,
-         "A bare '--' is a usable input");
-      Assert
-        (Suggest_Option (To_String_Type ("-"), Valid)'Length <= Suggestion_Count'Last, "A bare '-' is a usable input");
+      Assert (Suggest_Option ("--", Valid)'Length <= Suggestion_Count'Last, "A bare '--' is a usable input");
+      Assert (Suggest_Option ("-", Valid)'Length <= Suggestion_Count'Last, "A bare '-' is a usable input");
    end Test_Option_Mixed_Prefix;
 
    ---------------------------------------------------------------------------
@@ -497,8 +474,8 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Has_Suggestions_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := [1 => +"test"];
-      Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("tset"), Valid);
+      Valid       : constant Text_Vectors.Vector := [1 => "test"];
+      Suggestions : constant Suggestion_Array := Suggest_Command ("tset", Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions");
    end Test_Has_Suggestions_True;
@@ -506,8 +483,8 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Has_Suggestions_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := [1 => +"test"];
-      Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("xyz123"), Valid);
+      Valid       : constant Text_Vectors.Vector := [1 => "test"];
+      Suggestions : constant Suggestion_Array := Suggest_Command ("xyz123", Valid);
    begin
       Assert (not Has_Suggestions (Suggestions), "Should not have suggestions");
    end Test_Has_Suggestions_False;
@@ -515,8 +492,8 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Result_Holds_Only_Kept_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := [1 => +"cat", 2 => +"bat", 3 => +"rat"];
-      Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("sat"), Valid);
+      Valid       : constant Text_Vectors.Vector := [1 => "cat", 2 => "bat", 3 => "rat"];
+      Suggestions : constant Suggestion_Array := Suggest_Command ("sat", Valid);
    begin
       Assert (Suggestions'Length = 3, "Should keep 3 candidates");
       for S of Suggestions loop
@@ -571,26 +548,26 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Over_Cap_Input_Gets_No_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_19_config.15
       pragma Unreferenced (T);
-      Long_Input : constant String_Type := To_String_Type ([1 .. Over_Cap_Length => 'a']);
-      Valid      : constant String_Array := [1 => +"abc", 2 => +"status"];
+      Long_Input : constant Aclida.UTF_8.UTF_8_String := [1 .. Over_Cap_Length => 'a'];
+      Valid      : constant Text_Vectors.Vector := [1 => "abc", 2 => "status"];
    begin
       Assert (Suggest_Command (Long_Input, Valid)'Length = 0, "over-cap command input must get no suggestion");
       Assert (Suggest_Option (Long_Input, Valid)'Length = 0, "over-cap option input must get no suggestion");
-      Assert (Edit_Distance (Long_Input, +"abc") = Natural'Last, "Edit_Distance over the cap must return Natural'Last");
+      Assert (Edit_Distance (Long_Input, "abc") = Natural'Last, "Edit_Distance over the cap must return Natural'Last");
       Assert
-        (Edit_Distance_Case_Insensitive (Long_Input, +"abc") = Natural'Last,
+        (Edit_Distance_Case_Insensitive (Long_Input, "abc") = Natural'Last,
          "case-insensitive Edit_Distance over the cap must return Natural'Last");
    end Test_Over_Cap_Input_Gets_No_Suggestion;
 
    procedure Test_Over_Cap_Valid_Name_Is_Not_Suggested (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_19_config.15
       pragma Unreferenced (T);
-      Long_Name : constant String_Type := To_String_Type ([1 .. Over_Cap_Length => 'a']);
-      Valid     : constant String_Array := [1 => Long_Name];
+      Long_Name : constant Aclida.UTF_8.UTF_8_String := [1 .. Over_Cap_Length => 'a'];
+      Valid     : constant Text_Vectors.Vector := [1 => Long_Name];
    begin
-      Assert (Suggest_Command (+"a", Valid)'Length = 0, "an over-cap valid name must never be suggested");
-      Assert (Suggest_Option (+"a", Valid)'Length = 0, "an over-cap valid option must never be suggested");
-      Assert (Edit_Distance (+"a", Long_Name) = Natural'Last, "distance to an over-cap name must be Natural'Last");
+      Assert (Suggest_Command ("a", Valid)'Length = 0, "an over-cap valid name must never be suggested");
+      Assert (Suggest_Option ("a", Valid)'Length = 0, "an over-cap valid option must never be suggested");
+      Assert (Edit_Distance ("a", Long_Name) = Natural'Last, "distance to an over-cap name must be Natural'Last");
    end Test_Over_Cap_Valid_Name_Is_Not_Suggested;
 
    ---------------------------------------------------------------------------

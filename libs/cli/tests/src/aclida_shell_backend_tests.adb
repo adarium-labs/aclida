@@ -22,7 +22,8 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
+with Ada.Containers.Indefinite_Holders;
+with Aclida_UTF8_Test_Text;
 
 with Aclida.CLI.Arity;
 with Aclida.CLI.Arguments;
@@ -44,7 +45,9 @@ package body Aclida_Shell_Backend_Tests is
 
    --  The Latin-1 rendering of a UTF-8 message (its own octets).
    function Latin_1_Text (Text : Aclida.UTF_8.UTF_8_String) return String
-   is (To_Latin_1 (To_String_Type (Text)));
+   is (Aclida_UTF8_Test_Text.To_Latin_1 (Text));
+
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
    package Args renames Aclida.CLI.Arguments;
    package Ari renames Aclida.CLI.Arity;
@@ -1052,13 +1055,10 @@ package body Aclida_Shell_Backend_Tests is
       Assert (Version_Ok (Toy_Ptr, "0.1"), "Is_Version_Supported must accept the minimum version");
       Assert (not Version_Ok (Toy_Ptr, "0.0"), "Is_Version_Supported must reject a lower version");
       Assert (Version_Ok (Toy_Ptr, ""), "Is_Version_Supported must accept an empty version");
-      Assert (Is_Empty (To_String_Type (Toy_Ptr.Reload_Hint)), "Reload_Hint must default to Empty_String");
+      Assert (Toy_Ptr.Reload_Hint'Length = 0, "Reload_Hint must default to Empty_String");
+      Assert (Toy_Ptr.Unsupported_Message ("myapp")'Length = 0, "Unsupported_Message must default to Empty_String");
       Assert
-        (Is_Empty (To_String_Type (Toy_Ptr.Unsupported_Message ("myapp"))),
-         "Unsupported_Message must default to Empty_String");
-      Assert
-        (not Is_Empty (To_String_Type (Install_Text (Toy_Ptr, "myapp"))),
-         "Generate_Install_Instructions must have a non-empty default");
+        (Install_Text (Toy_Ptr, "myapp")'Length > 0, "Generate_Install_Instructions must have a non-empty default");
    end Test_Backend_Convenience_Totals;
 
    procedure Test_Matches_Name_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1400,12 +1400,11 @@ package body Aclida_Shell_Backend_Tests is
       Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       Arg : constant Args.Argument_Access :=
         Registry.Create_Selector (Reg, "shell", "Shell to generate completions for", Ari.Optional);
-      Msg : String_Type;
+      Msg : constant Aclida.UTF_8.UTF_8_String := Args.Rejection_Message (Arg.all, "csh");
    begin
-      Msg := To_String_Type (Args.Rejection_Message (Arg.all, "csh"));
-      Assert (not Is_Empty (Msg), "The unknown value must produce a rejection message");
+      Assert (Msg'Length > 0, "The unknown value must produce a rejection message");
       Assert
-        (Has (To_Latin_1 (Msg), "'powershell'/'pwsh'"),
+        (Has (Latin_1_Text (Msg), "'powershell'/'pwsh'"),
          "The rejection message must quote the registry listing with aliases");
       Assert (Args.Rejection_Message (Arg.all, "bash") = "", "An accepted value must not be rejected");
 
@@ -1467,9 +1466,8 @@ package body Aclida_Shell_Backend_Tests is
            (Args.Enumeration_Value_Info_Vectors.Length (Info.Values) = 5,
             "The selector listing must gain the registered backend");
          for I in 1 .. Natural (Args.Enumeration_Value_Info_Vectors.Length (Info.Values)) loop
-            if To_Latin_1
-                 (To_String_Type
-                    (Aclida.CLI.Arguments.Value_Of (Args.Enumeration_Value_Info_Vectors.Element (Info.Values, I))))
+            if Latin_1_Text
+                 (Aclida.CLI.Arguments.Value_Of (Args.Enumeration_Value_Info_Vectors.Element (Info.Values, I)))
               = "toy"
             then
                Found := True;
@@ -1523,7 +1521,7 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       R   : Registry.Result_Type;
-      Doc : String_Type;
+      Doc : Text_Holders.Holder;
    begin
       R := Root.Register_Shell_Backend (App, Toy_Ptr);
       Assert (Reg_Results.Is_Success (R), "The toy backend must register before the IR is dumped");
@@ -1533,10 +1531,10 @@ package body Aclida_Shell_Backend_Tests is
          Assert (Ran.Code = Root.Exit_Success, "The no-op dispatch must succeed before the IR is dumped");
       end;
 
-      Doc := To_String_Type (Dump_Of (App));
+      Doc := Text_Holders.To_Holder (Dump_Of (App));
       Assert
         (Has
-           (To_Latin_1 (Doc),
+           (Latin_1_Text (Doc.Element),
             """acceptedValues"": ["
             & LF
             & "              ""bash"","
@@ -1553,7 +1551,7 @@ package body Aclida_Shell_Backend_Tests is
          "The acceptedValues array must gain the registered name in registration order");
       Assert
         (Has
-           (To_Latin_1 (Doc),
+           (Latin_1_Text (Doc.Element),
             "                {"
             & LF
             & "                  ""value"": ""toy"","
@@ -1571,7 +1569,7 @@ package body Aclida_Shell_Backend_Tests is
             & "                }"),
          "The registered value must carry its alias and per-value description");
       Assert
-        (Has (To_Latin_1 (Doc), """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh, toy/t"""),
+        (Has (Latin_1_Text (Doc.Element), """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh, toy/t"""),
          "The allowed description must append the registered name in registration order");
    end Test_IR_AcceptedValues_Includes_Registered;
 
@@ -1755,7 +1753,7 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
       Kinds : constant array (1 .. 4) of Shells.Shell_Kind := [Shells.Bash, Shells.Zsh, Shells.Fish, Shells.Powershell];
-      Acc   : String_Type := Empty_String;
+      Acc   : Text_Holders.Holder := Text_Holders.To_Holder ("");
    begin
       Assert (Root.Shell_Backend_Count (App) = 4, "The default registry must list exactly the four built-ins");
       for I in Kinds'Range loop
@@ -1763,12 +1761,12 @@ package body Aclida_Shell_Backend_Tests is
            (Root.Shell_Backend_At (App, I).Name = Shells.Kind_Name (Kinds (I)),
             "The default registry order must match the built-in catalog order");
          if I /= Kinds'First then
-            Acc := Acc & To_String_Type (", ");
+            Acc.Replace_Element (Acc.Element & ", ");
          end if;
-         Acc := Acc & Root.Shell_Backend_At (App, I).Name;
+         Acc.Replace_Element (Acc.Element & Root.Shell_Backend_At (App, I).Name);
       end loop;
       Assert
-        (Acc = To_String_Type (Shells.Supported_Shell_Names),
+        (Acc.Element = Shells.Supported_Shell_Names,
          "The registry listing must stay byte-identical to the catalog listing");
    end Test_Builtin_Listing_Byte_Identical;
 
@@ -1850,18 +1848,14 @@ package body Aclida_Shell_Backend_Tests is
 
       procedure Check (B : Backend.Shell_Backend_Access) is
       begin
+         Assert (B.Name'Length <= Backend.Max_Name_Length, "A name must stay within Max_Name_Length");
+         Assert (B.Display_Name'Length <= Backend.Max_Name_Length, "A display name must stay within Max_Name_Length");
          Assert
-           (Length (To_String_Type (B.Name)) <= Backend.Max_Name_Length, "A name must stay within Max_Name_Length");
-         Assert
-           (Length (To_String_Type (B.Display_Name)) <= Backend.Max_Name_Length,
-            "A display name must stay within Max_Name_Length");
-         Assert
-           (Length (To_String_Type (B.Usage_Example ("myapp"))) <= Backend.Max_Text_Length,
+           (B.Usage_Example ("myapp")'Length <= Backend.Max_Text_Length,
             "A usage example must stay within Max_Text_Length");
          for Position in 1 .. Natural (Aclida.Containers.String_Vectors.Length (B.Aliases)) loop
             Assert
-              (Length (To_String_Type (Aclida.Containers.String_Vectors.Element (B.Aliases, Position)))
-               <= Backend.Max_Name_Length,
+              (Aclida.Containers.String_Vectors.Element (B.Aliases, Position)'Length <= Backend.Max_Name_Length,
                "An alias must stay within Max_Name_Length");
          end loop;
       end Check;
@@ -1877,9 +1871,9 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
       Plain : constant Backend.Shell_Backend_Access := Defaults_Object'Access;
    begin
-      Assert (Is_Empty (To_String_Type (Plain.Name)), "The default Name is empty");
-      Assert (Is_Empty (To_String_Type (Plain.Display_Name)), "The default Display_Name is empty");
-      Assert (Is_Empty (To_String_Type (Plain.Usage_Example ("myapp"))), "The default Usage_Example is empty");
+      Assert (Plain.Name'Length = 0, "The default Name is empty");
+      Assert (Plain.Display_Name'Length = 0, "The default Display_Name is empty");
+      Assert (Plain.Usage_Example ("myapp")'Length = 0, "The default Usage_Example is empty");
       Assert (Natural (Aclida.Containers.String_Vectors.Length (Plain.Aliases)) = 0, "The default Aliases is empty");
       Assert
         (Natural (Aclida.Containers.String_Vectors.Length (Plain.Version_Env_Vars)) = 0,
@@ -1960,7 +1954,7 @@ package body Aclida_Shell_Backend_Tests is
       Assert (Builtins.Backend (Shells.Fish).Detection_Priority = 3, "Fish priority is 3");
       Assert (Builtins.Backend (Shells.Powershell).Detection_Priority = 4, "PowerShell priority is 4");
       Assert
-        (not Is_Empty (To_String_Type (Builtins.Backend (Shells.Powershell).Unsupported_Message ("myapp"))),
+        (Builtins.Backend (Shells.Powershell).Unsupported_Message ("myapp")'Length > 0,
          "PowerShell must explain why automatic installation is unsupported");
    end Test_Builtin_Delegation_Primitives;
 
@@ -2071,7 +2065,7 @@ package body Aclida_Shell_Backend_Tests is
       Assert (Backend.Raw_Path (From_Env.Path) = "/toy/myapp", "The backend resolver must delegate to the backend");
 
       --  PowerShell has no follow-up action after an install.
-      Assert (Is_Empty (To_String_Type (Install.Reload_Hint (Shells.Powershell))), "PowerShell has no reload hint");
+      Assert (Install.Reload_Hint (Shells.Powershell)'Length = 0, "PowerShell has no reload hint");
    end Test_Install_Env_Resolution_And_Reload;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

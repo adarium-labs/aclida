@@ -9,7 +9,7 @@ with Aclida.UTF_8;
 
 with Aclida_Registry_Test_Support;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
+with Ada.Containers.Indefinite_Holders;
 with Ada.Directories;
 with Ada.Command_Line;
 with Ada.Environment_Variables;
@@ -17,7 +17,7 @@ with Ada.Text_IO;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with GNAT.OS_Lib;
-with String_Types;          use String_Types;
+with Aclida_UTF8_Test_Text;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Completion.Shells.Arguments;
@@ -47,8 +47,7 @@ package body Aclida_Completion_Tests is
 
    function Raw (Path : Aclida.CLI.Completion.Shells.Backend.Raw_Install_Path) return String
    is (Aclida.CLI.Completion.Shells.Backend.Raw_Path (Path));
-   function To_Latin_1 (Text : String) return String
-   is (Text);
+   function To_Latin_1 (Text : String) return String renames Aclida_UTF8_Test_Text.To_Latin_1;
 
    package Sup renames Aclida_Parse_Support;
 
@@ -110,7 +109,10 @@ package body Aclida_Completion_Tests is
       return Result;
    end Words_Of;
 
-   package UB renames Ada.Strings.Unbounded;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
+   --  Raw octets (paths, file contents, environment values): not checked as UTF-8 text.
+   package Octet_Holders is new Ada.Containers.Indefinite_Holders (String);
 
    --  Named access-to-constant-String for the executable probe arrays.
    --  A named type keeps the -gnatw_a anonymous-access allocator warning off
@@ -139,8 +141,6 @@ package body Aclida_Completion_Tests is
    use type Install.Install_Status;
    use type Shell_Detect.Detection_Status;
    use type Shell_Backend.Nullable_Shell_Backend_Access;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    function Contains (Source : String; Pattern : String) return Boolean is
    begin
@@ -216,15 +216,15 @@ package body Aclida_Completion_Tests is
 
    --  Join a catalog name array into one plain String for assertions.
    function Join_Text (List : Shells.Shell_Name_Array; Separator : String) return String is
-      Acc : String_Type := +"";
+      Acc : Text_Holders.Holder := Text_Holders.To_Holder ("");
    begin
       for I in 1 .. Natural (Aclida.Containers.String_Vectors.Length (List)) loop
          if I /= 1 then
-            Acc := Acc & To_String_Type (Separator);
+            Acc.Replace_Element (Acc.Element & Separator);
          end if;
-         Acc := Acc & To_String_Type (Aclida.Containers.String_Vectors.Element (List, I));
+         Acc.Replace_Element (Acc.Element & Aclida.Containers.String_Vectors.Element (List, I));
       end loop;
-      return To_Latin_1 (Acc);
+      return To_Latin_1 (Acc.Element);
    end Join_Text;
 
    function Static_Completion_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result;
@@ -1501,7 +1501,9 @@ package body Aclida_Completion_Tests is
    begin
       Assert (Output'Length >= 2, "Format_Output should include directive line and trailing LF");
       Assert (Output (Output'First .. Output'First) = "0", "Directive_Default should start with 0");
-      Assert (not Starts_With (To_String_Type (Output), " 0"), "Directive output should not have a leading space");
+      Assert
+        (not (Output'Length >= 2 and then Output (Output'First .. Output'First + 1) = " 0"),
+         "Directive output should not have a leading space");
    end Test_Format_Output_Trims_Default_Directive;
 
    procedure Test_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1509,15 +1511,13 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.62
       pragma Unreferenced (T);
       Result : Completion_Result := Empty_Result;
-      Output : String_Type;
    begin
       Append (Result, "value1");
       Append (Result, "value2");
 
-      Output := To_String_Type (Bash_Backend.Format_Output (Result));
-
       Assert
-        (To_Latin_1 (Output) = String'("0") & ASCII.LF & String'("value1") & ASCII.LF & String'("value2") & ASCII.LF,
+        (To_Latin_1 (Bash_Backend.Format_Output (Result))
+         = String'("0") & ASCII.LF & String'("value1") & ASCII.LF & String'("value2") & ASCII.LF,
          "Format_Output should emit directive followed by one value per line");
    end Test_Format_Output_With_Items;
 
@@ -1762,11 +1762,11 @@ package body Aclida_Completion_Tests is
       use Ada.Directories;
 
       function Walk_Up (Start : String) return String is
-         Dir : UB.Unbounded_String := UB.To_Unbounded_String (Full_Name (Start));
+         Dir : Octet_Holders.Holder := Octet_Holders.To_Holder (Full_Name (Start));
       begin
          loop
             declare
-               Current : constant String := UB.To_String (Dir);
+               Current : constant String := Dir.Element;
             begin
                if Exists (Compose (Current, "aclida_cli_tests.gpr")) then
                   return Current;
@@ -1776,7 +1776,7 @@ package body Aclida_Completion_Tests is
                   Parent : constant String := Containing_Directory (Current);
                begin
                   exit when Parent = Current;
-                  Dir := UB.To_Unbounded_String (Parent);
+                  Dir.Replace_Element (Parent);
                end;
             end;
          end loop;
@@ -1814,20 +1814,20 @@ package body Aclida_Completion_Tests is
       File   : Ada.Text_IO.File_Type;
       Buffer : String (1 .. 1024);
       Last   : Natural;
-      Result : UB.Unbounded_String := UB.Null_Unbounded_String;
+      Result : Octet_Holders.Holder := Octet_Holders.To_Holder ("");
    begin
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
       while not Ada.Text_IO.End_Of_File (File) loop
          Ada.Text_IO.Get_Line (File, Buffer, Last);
          if Last > 0 then
-            UB.Append (Result, Buffer (1 .. Last));
+            Result.Replace_Element (Result.Element & Buffer (1 .. Last));
          end if;
          if not Ada.Text_IO.End_Of_File (File) then
-            UB.Append (Result, ASCII.LF);
+            Result.Replace_Element (Result.Element & ASCII.LF);
          end if;
       end loop;
       Ada.Text_IO.Close (File);
-      return UB.To_String (Result);
+      return Result.Element;
    end Read_File_As_String;
 
    procedure Test_Bash_Generated_Script_Passes_Syntax_Check (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -2399,28 +2399,26 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.33
       --@covers llr_20_shell.62
       pragma Unreferenced (T);
-      First  : String_Type;
-      Second : String_Type;
    begin
       --  Bash: repeated Format_Output must be byte-identical.
-      First := To_String_Type (Bash_Backend.Format_Output (Sample_Result));
-      Second := To_String_Type (Bash_Backend.Format_Output (Sample_Result));
-      Assert (First = Second, "Bash Format_Output must be deterministic across runs");
+      Assert
+        (Bash_Backend.Format_Output (Sample_Result) = Bash_Backend.Format_Output (Sample_Result),
+         "Bash Format_Output must be deterministic across runs");
 
       --  Zsh
-      First := To_String_Type (Zsh_Backend.Format_Output (Sample_Result));
-      Second := To_String_Type (Zsh_Backend.Format_Output (Sample_Result));
-      Assert (First = Second, "Zsh Format_Output must be deterministic across runs");
+      Assert
+        (Zsh_Backend.Format_Output (Sample_Result) = Zsh_Backend.Format_Output (Sample_Result),
+         "Zsh Format_Output must be deterministic across runs");
 
       --  Fish
-      First := To_String_Type (Fish_Backend.Format_Output (Sample_Result));
-      Second := To_String_Type (Fish_Backend.Format_Output (Sample_Result));
-      Assert (First = Second, "Fish Format_Output must be deterministic across runs");
+      Assert
+        (Fish_Backend.Format_Output (Sample_Result) = Fish_Backend.Format_Output (Sample_Result),
+         "Fish Format_Output must be deterministic across runs");
 
       --  PowerShell
-      First := To_String_Type (Powershell_Backend.Format_Output (Sample_Result));
-      Second := To_String_Type (Powershell_Backend.Format_Output (Sample_Result));
-      Assert (First = Second, "PowerShell Format_Output must be deterministic across runs");
+      Assert
+        (Powershell_Backend.Format_Output (Sample_Result) = Powershell_Backend.Format_Output (Sample_Result),
+         "PowerShell Format_Output must be deterministic across runs");
 
       --  Pin a representative output (Bash) as a checked-in golden literal.
       Assert
@@ -2434,25 +2432,23 @@ package body Aclida_Completion_Tests is
    procedure Test_Generate_Script_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.33
       pragma Unreferenced (T);
-      First  : String_Type;
-      Second : String_Type;
    begin
       --  Each backend's generated script must be byte-identical across runs.
-      First := To_String_Type (Shells.Generate_Script (Shells.Bash, "myapp"));
-      Second := To_String_Type (Shells.Generate_Script (Shells.Bash, "myapp"));
-      Assert (First = Second, "Bash Generate_Script must be deterministic across runs");
+      Assert
+        (Shells.Generate_Script (Shells.Bash, "myapp") = Shells.Generate_Script (Shells.Bash, "myapp"),
+         "Bash Generate_Script must be deterministic across runs");
 
-      First := To_String_Type (Shells.Generate_Script (Shells.Zsh, "myapp"));
-      Second := To_String_Type (Shells.Generate_Script (Shells.Zsh, "myapp"));
-      Assert (First = Second, "Zsh Generate_Script must be deterministic across runs");
+      Assert
+        (Shells.Generate_Script (Shells.Zsh, "myapp") = Shells.Generate_Script (Shells.Zsh, "myapp"),
+         "Zsh Generate_Script must be deterministic across runs");
 
-      First := To_String_Type (Shells.Generate_Script (Shells.Fish, "myapp"));
-      Second := To_String_Type (Shells.Generate_Script (Shells.Fish, "myapp"));
-      Assert (First = Second, "Fish Generate_Script must be deterministic across runs");
+      Assert
+        (Shells.Generate_Script (Shells.Fish, "myapp") = Shells.Generate_Script (Shells.Fish, "myapp"),
+         "Fish Generate_Script must be deterministic across runs");
 
-      First := To_String_Type (Shells.Generate_Script (Shells.Powershell, "myapp"));
-      Second := To_String_Type (Shells.Generate_Script (Shells.Powershell, "myapp"));
-      Assert (First = Second, "PowerShell Generate_Script must be deterministic across runs");
+      Assert
+        (Shells.Generate_Script (Shells.Powershell, "myapp") = Shells.Generate_Script (Shells.Powershell, "myapp"),
+         "PowerShell Generate_Script must be deterministic across runs");
 
       --  Pin a stable marker for one representative backend's script.
       Assert
@@ -3062,17 +3058,14 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
    begin
-      Assert
-        (Length (To_String_Type (Install.Reload_Hint (Shells.Bash))) > 0,
-         "bash must provide a reload hint after install");
+      Assert (Install.Reload_Hint (Shells.Bash)'Length > 0, "bash must provide a reload hint after install");
       Assert (Contains ((Install.Reload_Hint (Shells.Zsh)), "compinit"), "zsh reload hint must mention compinit");
-      Assert
-        (Length (To_String_Type (Install.Reload_Hint (Shells.Fish))) > 0, "fish must provide a reload/new-shell hint");
+      Assert (Install.Reload_Hint (Shells.Fish)'Length > 0, "fish must provide a reload/new-shell hint");
       Assert
         (Contains ((Install.Unsupported_Message (Shells.Powershell, "myapp")), "$PROFILE"),
          "powershell unsupported message must point at $PROFILE");
       Assert
-        (Is_Empty (To_String_Type (Install.Unsupported_Message (Shells.Bash, "myapp"))),
+        (Install.Unsupported_Message (Shells.Bash, "myapp")'Length = 0,
          "supported shells must have no unsupported-message");
    end Test_Reload_Hint_And_Unsupported_Message;
 
@@ -3486,7 +3479,7 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Summary : constant String := (Shells.Supported_Version_Summary);
    begin
-      Assert (Length (To_String_Type (Shells.Minimum_Version (Shells.Bash))) > 0, "Minimum_Version must be non-empty");
+      Assert (Shells.Minimum_Version (Shells.Bash)'Length > 0, "Minimum_Version must be non-empty");
       Assert (Contains (Summary, "bash >= 4.4"), "Summary must list the bash minimum version");
       Assert (Contains (Summary, "zsh >= 5.0"), "Summary must list the zsh minimum version");
       Assert (Contains (Summary, "fish >= 3.0"), "Summary must list the fish minimum version");
@@ -3503,8 +3496,8 @@ package body Aclida_Completion_Tests is
       Assert ((Shells.Kind_Name (Shells.Powershell)) = "powershell", "powershell must have a lowercase canonical name");
       Assert ((Shells.Kind_Display_Name (Shells.Powershell)) = "PowerShell", "powershell display name is PowerShell");
       for K in Shells.Shell_Kind loop
-         Assert (Length (To_String_Type (Shells.Kind_Description (K))) > 0, "every shell must have a description");
-         Assert (Length (To_String_Type (Shells.Minimum_Version (K))) > 0, "every shell must have a minimum version");
+         Assert (Shells.Kind_Description (K)'Length > 0, "every shell must have a description");
+         Assert (Shells.Minimum_Version (K)'Length > 0, "every shell must have a minimum version");
       end loop;
       Assert
         (Natural (Aclida.Containers.String_Vectors.Length (Shells.Kind_Aliases (Shells.Powershell))) = 1
@@ -3664,29 +3657,29 @@ package body Aclida_Completion_Tests is
       Reg     : constant Shell_Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       Arg     : constant Args.Argument_Access :=
         Shell_Registry.Create_Selector (Reg, "shell", "Shell to generate completions for", Aclida.CLI.Arity.Optional);
-      Message : String_Type;
+      Message : Text_Holders.Holder;
    begin
 
       --  A68: the close miss is reported through Rejection_Message (no
       --  Constraint_Error); the did-you-mean is a help line of the run
       --  diagnostic (FUNC-DIAG-008).  Calling the total conversion below is
       --  itself the non-raising assertion.
-      Message := To_String_Type (Args.Rejection_Message (Arg.all, "zhs"));
+      Message := Text_Holders.To_Holder (Args.Rejection_Message (Arg.all, "zhs"));
       Assert
-        (To_Latin_1 (Message)
+        (To_Latin_1 (Message.Element)
          = "value 'zhs' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'",
-         "Close miss must list the allowed values, got: " & To_Latin_1 (Message));
+         "Close miss must list the allowed values, got: " & To_Latin_1 (Message.Element));
 
-      Message := To_String_Type (Args.Rejection_Message (Arg.all, "notashell123"));
+      Message := Text_Holders.To_Holder (Args.Rejection_Message (Arg.all, "notashell123"));
       Assert
-        (Contains (To_Latin_1 (Message), "value 'notashell123' is not one of the allowed values: "),
+        (Contains (To_Latin_1 (Message.Element), "value 'notashell123' is not one of the allowed values: "),
          "The rejection must identify the invalid value and list the supported shells");
       Assert
-        (Contains (To_Latin_1 (Message), "'powershell'/'pwsh'"),
+        (Contains (To_Latin_1 (Message.Element), "'powershell'/'pwsh'"),
          "The rejection must show the registry aliases next to canonical names");
 
       Assert
-        (Aclida_Value_Support.Rejection_Message (Arg.all'Access, "notashell123") = To_Latin_1 (Message),
+        (Aclida_Value_Support.Rejection_Message (Arg.all'Access, "notashell123") = To_Latin_1 (Message.Element),
          "Add_Value_From_String reports the same rejection as Rejection_Message");
       Assert (not Args.Is_Set (Arg), "A rejected value must not set the selector");
    end Test_Typed_Shell_Argument_Rejects_Unknown;
@@ -3826,12 +3819,12 @@ package body Aclida_Completion_Tests is
    Surface_Extra  : Args.Nullable_Argument_Access := null;
 
    --  What the --label provider was last called with, and how many times.
-   Label_Provider_Input : String_Type := +"";
+   Label_Provider_Input : Text_Holders.Holder := Text_Holders.To_Holder ("");
    Label_Provider_Calls : Natural := 0;
 
    function Label_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result is
    begin
-      Label_Provider_Input := To_String_Type (Incomplete);
+      Label_Provider_Input.Replace_Element (Incomplete);
       Label_Provider_Calls := Label_Provider_Calls + 1;
       return Single_Result ("abc", "");
    end Label_Provider;
@@ -3911,7 +3904,7 @@ package body Aclida_Completion_Tests is
       Surface_Label := Label_Opt;
       Surface_Target := Target;
       Surface_Extra := Extra;
-      Label_Provider_Input := +"";
+      Label_Provider_Input.Replace_Element ("");
       Label_Provider_Calls := 0;
    end Build_Surface_Handles;
 
@@ -3949,15 +3942,15 @@ package body Aclida_Completion_Tests is
 
    --  The candidate values, in order, joined with '|'.
    function Items_Image (Result : Completion_Result) return String is
-      Acc : String_Type := +"";
+      Acc : Text_Holders.Holder := Text_Holders.To_Holder ("");
    begin
       for I in 1 .. Item_Count (Result) loop
          if I > 1 then
-            Acc := Acc & To_String_Type ("|");
+            Acc.Replace_Element (Acc.Element & "|");
          end if;
-         Acc := Acc & Value_Of (Completion_Item_Vectors.Element (Result.Items, I));
+         Acc.Replace_Element (Acc.Element & Value_Of (Completion_Item_Vectors.Element (Result.Items, I)));
       end loop;
-      return To_Latin_1 (Acc);
+      return To_Latin_1 (Acc.Element);
    end Items_Image;
 
    procedure Assert_Candidates (Words : Aclida.Containers.String_Vectors.Vector; Expected : String; Label : String) is
@@ -4002,9 +3995,9 @@ package body Aclida_Completion_Tests is
       --  Assert: the provider sees the remainder, the kept part is prefixed.
       Assert (Label_Provider_Calls >= 1, "020-AC1: the provider of a delimited option must be called");
       Assert
-        (To_Latin_1 (Label_Provider_Input) = "ab",
+        (To_Latin_1 (Label_Provider_Input.Element) = "ab",
          "020-AC1: the provider must receive the part after the last delimiter, got ["
-         & To_Latin_1 (Label_Provider_Input)
+         & To_Latin_1 (Label_Provider_Input.Element)
          & "]");
       Assert
         (Items_Image (Result) = "x,abc", "020-AC1: provider candidate prefixed with x, got " & Items_Image (Result));
@@ -4012,7 +4005,7 @@ package body Aclida_Completion_Tests is
       --  Same in the attached whole-word shape.
       Result := Surface_Complete (Words_Of ("myapp", "--label=x,ab"));
       Assert
-        (To_Latin_1 (Label_Provider_Input) = "ab",
+        (To_Latin_1 (Label_Provider_Input.Element) = "ab",
          "020-AC2: attached: the provider must receive the part after the last delimiter");
       Assert
         (Items_Image (Result) = "--label=x,abc",
@@ -4249,7 +4242,7 @@ package body Aclida_Completion_Tests is
    --  The values of HOME, XDG_DATA_HOME and XDG_CONFIG_HOME before a test, restored
    --  after it so that the test process environment is unchanged.
    type Env_Snapshot is record
-      Home, Data, Config             : Ada.Strings.Unbounded.Unbounded_String;
+      Home, Data, Config             : Octet_Holders.Holder;
       Home_Set, Data_Set, Config_Set : Boolean;
    end record;
 
@@ -4258,19 +4251,18 @@ package body Aclida_Completion_Tests is
    procedure Restore (Saved : Env_Snapshot);
 
    function Take_Snapshot return Env_Snapshot is
-      use Ada.Strings.Unbounded;
    begin
       return
         (Home       =>
-           To_Unbounded_String
+           Octet_Holders.To_Holder
              (if Ada.Environment_Variables.Exists ("HOME") then Ada.Environment_Variables.Value ("HOME") else ""),
          Data       =>
-           To_Unbounded_String
+           Octet_Holders.To_Holder
              (if Ada.Environment_Variables.Exists ("XDG_DATA_HOME")
               then Ada.Environment_Variables.Value ("XDG_DATA_HOME")
               else ""),
          Config     =>
-           To_Unbounded_String
+           Octet_Holders.To_Holder
              (if Ada.Environment_Variables.Exists ("XDG_CONFIG_HOME")
               then Ada.Environment_Variables.Value ("XDG_CONFIG_HOME")
               else ""),
@@ -4280,20 +4272,19 @@ package body Aclida_Completion_Tests is
    end Take_Snapshot;
 
    procedure Restore (Saved : Env_Snapshot) is
-      use Ada.Strings.Unbounded;
    begin
       if Saved.Home_Set then
-         Ada.Environment_Variables.Set ("HOME", To_String (Saved.Home));
+         Ada.Environment_Variables.Set ("HOME", Saved.Home.Element);
       else
          Ada.Environment_Variables.Clear ("HOME");
       end if;
       if Saved.Data_Set then
-         Ada.Environment_Variables.Set ("XDG_DATA_HOME", To_String (Saved.Data));
+         Ada.Environment_Variables.Set ("XDG_DATA_HOME", Saved.Data.Element);
       else
          Ada.Environment_Variables.Clear ("XDG_DATA_HOME");
       end if;
       if Saved.Config_Set then
-         Ada.Environment_Variables.Set ("XDG_CONFIG_HOME", To_String (Saved.Config));
+         Ada.Environment_Variables.Set ("XDG_CONFIG_HOME", Saved.Config.Element);
       else
          Ada.Environment_Variables.Clear ("XDG_CONFIG_HOME");
       end if;

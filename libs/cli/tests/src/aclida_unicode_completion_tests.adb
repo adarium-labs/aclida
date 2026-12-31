@@ -15,7 +15,7 @@
 with Aclida.UTF_8;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+with Ada.Strings.Fixed;
 
 with Aclida.CLI.Completion.Shells;
 
@@ -88,29 +88,33 @@ package body Aclida_Unicode_Completion_Tests is
       --@covers none: Bash Generate_Script byte-preservation of a non-Latin-1 app name; llr_20_shell.33 pins output
       --  determinism, not encoding passthrough
       pragma Unreferenced (T);
-      Script  : constant String_Type := To_String_Type (Shells.Generate_Script (Shells.Bash, Unicode_App_Name));
-      Pattern : constant String_Type := To_String_Type (Ellipsis_Bytes);
+      Script  : constant Aclida.UTF_8.UTF_8_String := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
+      Pattern : constant Aclida.UTF_8.UTF_8_String := Ellipsis_Bytes;
    begin
-      Assert (Index (Script, Pattern) > 0, "Generate_Script (Bash) must preserve the U+2026 byte sequence");
+      Assert
+        (Ada.Strings.Fixed.Index (Script, Pattern) > 0,
+         "Generate_Script (Bash) must preserve the U+2026 byte sequence");
    end Test_Bash_Script_Carries_Ellipsis;
 
    procedure Test_Bash_Script_Carries_Emoji_ZWJ (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Bash Generate_Script byte-preservation of a non-Latin-1 app name; llr_20_shell.33 pins output
       --  determinism, not encoding passthrough
       pragma Unreferenced (T);
-      Script  : constant String_Type := To_String_Type (Shells.Generate_Script (Shells.Bash, Unicode_App_Name));
-      Pattern : constant String_Type := To_String_Type (Emoji_ZWJ_Bytes);
+      Script  : constant Aclida.UTF_8.UTF_8_String := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
+      Pattern : constant Aclida.UTF_8.UTF_8_String := Emoji_ZWJ_Bytes;
    begin
-      Assert (Index (Script, Pattern) > 0, "Generate_Script (Bash) must preserve the emoji ZWJ byte sequence");
+      Assert
+        (Ada.Strings.Fixed.Index (Script, Pattern) > 0,
+         "Generate_Script (Bash) must preserve the emoji ZWJ byte sequence");
    end Test_Bash_Script_Carries_Emoji_ZWJ;
 
    procedure Test_Bash_Script_Is_Non_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: asserts only that the Bash script is non-empty; no content, shell syntax or TAB-completion
       --  behaviour of llr_20_shell.30 is checked
       pragma Unreferenced (T);
-      Script : constant String_Type := To_String_Type (Shells.Generate_Script (Shells.Bash, Unicode_App_Name));
+      Script : constant Aclida.UTF_8.UTF_8_String := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
    begin
-      Assert (Length (Script) > 0, "Generate_Script (Bash) must return non-empty output");
+      Assert (Script'Length > 0, "Generate_Script (Bash) must return non-empty output");
    end Test_Bash_Script_Is_Non_Empty;
 
    ---------------------------------------------------------------------------
