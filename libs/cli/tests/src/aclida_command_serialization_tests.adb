@@ -21,10 +21,8 @@ with Aclida_Registry_Test_Support;
 with Ada.Assertions;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
-with AUnit.Assertions;      use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-with Aclida_UTF8_Test_Text; use Aclida_UTF8_Test_Text;
-with Ada.Containers.Indefinite_Holders;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
@@ -59,7 +57,6 @@ package body Aclida_Command_Serialization_Tests is
    package Cmd renames Aclida.CLI.Command;
    package Ser renames Aclida.CLI.Command.Serialization;
    package CO renames Aclida.CLI.Callback_Outcome;
-   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
    --  Dump settings of one text (the application version, the env prefix),
    --  written through the public setters (ADR-0045).
@@ -272,7 +269,7 @@ package body Aclida_Command_Serialization_Tests is
    function Comp_Has_Item (Result : Comp.Completion_Result; Value : String) return Boolean is
    begin
       for I in 1 .. Comp.Item_Count (Result) loop
-         if To_Latin_1 (Comp.Value_Of (Comp.Completion_Item_Vectors.Element (Result.Items, I))) = Value then
+         if Comp.Value_Of (Comp.Completion_Item_Vectors.Element (Result.Items, I)) = Value then
             return True;
          end if;
       end loop;
@@ -2058,7 +2055,6 @@ package body Aclida_Command_Serialization_Tests is
       Code  : Root.Exit_Code := Root.Exit_Success;
       Path  : Cmd.Command_Path (Cmd.Max_Path_Depth);
       Doc   : Help.Help_Document;
-      Text  : Text_Holders.Holder;
       Found : Cmd.Command_Id_Extended;
       Sub   : Cmd.Command;
    begin
@@ -2086,10 +2082,13 @@ package body Aclida_Command_Serialization_Tests is
          Use_Path   => True,
          Width      => 80,
          Document   => Doc);
-      Text.Replace_Element (Renderer.Render (Doc));
-      Assert
-        (Count_Occurrences (To_Latin_1 (Text.Element), Ser.Dump_Command_Name) = 0,
-         "The hidden builtin must stay out of the rendered help sections");
+      declare
+         Text : constant Aclida.UTF_8.UTF_8_String := Renderer.Render (Doc);
+      begin
+         Assert
+           (Count_Occurrences (Text, Ser.Dump_Command_Name) = 0,
+            "The hidden builtin must stay out of the rendered help sections");
+      end;
    end Test_Dump_Builtin_Hidden_Out_Of_Help;
 
    procedure Test_Dump_Not_In_Completions (T : in out AUnit.Test_Cases.Test_Case'Class) is

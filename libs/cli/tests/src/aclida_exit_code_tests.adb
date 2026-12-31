@@ -12,7 +12,6 @@
 with Aclida.UTF_8;
 with Aclida_Execution_Mirror;
 with Ada.Strings.Fixed;
-with Ada.Containers.Indefinite_Holders;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 
@@ -740,11 +739,9 @@ package body Aclida_Exit_Code_Tests is
    procedure Test_Render_Exit_Status_Heading (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.11
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access := Make_Exit_Root;
-      Path   : constant Cmd.Command_Path := Root_Path_Of (R);
-      Doc    : Help.Help_Document;
-      package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
-      Output : Text_Holders.Holder;
+      R    : constant Root.Root_Command_Access := Make_Exit_Root;
+      Path : constant Cmd.Command_Path := Root_Path_Of (R);
+      Doc  : Help.Help_Document;
    begin
       Builder.Build_Help_Document
         (Root_Cmd   => R,
@@ -753,9 +750,11 @@ package body Aclida_Exit_Code_Tests is
          Use_Path   => True,
          Width      => 80,
          Document   => Doc);
-      Output.Replace_Element (Renderer.Render (Doc));
-      Assert
-        (Contains (Output.Element, "Exit status:"), "Rendered help must contain the 'Exit status:' section heading");
+      declare
+         Output : constant Aclida.UTF_8.UTF_8_String := Renderer.Render (Doc);
+      begin
+         Assert (Contains (Output, "Exit status:"), "Rendered help must contain the 'Exit status:' section heading");
+      end;
    end Test_Render_Exit_Status_Heading;
 
    procedure Test_Render_Typed_Codes_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -764,8 +763,6 @@ package body Aclida_Exit_Code_Tests is
       R     : constant Root.Root_Command_Access := Make_Exit_Root;
       Path  : constant Cmd.Command_Path := Root_Path_Of (R);
       Doc   : Help.Help_Document;
-      package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
-      Text  : Text_Holders.Holder;
       Pos_0 : Natural;
       Pos_2 : Natural;
       Pos_4 : Natural;
@@ -777,12 +774,15 @@ package body Aclida_Exit_Code_Tests is
          Use_Path   => True,
          Width      => 80,
          Document   => Doc);
-      Text.Replace_Element (Renderer.Render (Doc));
-      Pos_0 := Ada.Strings.Fixed.Index (Text.Element, "Success");
-      Pos_2 := Ada.Strings.Fixed.Index (Text.Element, "Usage error");
-      Pos_4 := Ada.Strings.Fixed.Index (Text.Element, "Rejected by a hook");
-      Assert (Pos_0 > 0 and then Pos_2 > 0 and then Pos_4 > 0, "All declared code descriptions must render");
-      Assert (Pos_0 < Pos_2 and then Pos_2 < Pos_4, "Rendered entries must appear in ascending code order");
+      declare
+         Text : constant Aclida.UTF_8.UTF_8_String := Renderer.Render (Doc);
+      begin
+         Pos_0 := Ada.Strings.Fixed.Index (Text, "Success");
+         Pos_2 := Ada.Strings.Fixed.Index (Text, "Usage error");
+         Pos_4 := Ada.Strings.Fixed.Index (Text, "Rejected by a hook");
+         Assert (Pos_0 > 0 and then Pos_2 > 0 and then Pos_4 > 0, "All declared code descriptions must render");
+         Assert (Pos_0 < Pos_2 and then Pos_2 < Pos_4, "Rendered entries must appear in ascending code order");
+      end;
    end Test_Render_Typed_Codes_In_Order;
 
    --  llr_7_exit_codes.12: build the same root at a narrow width and pin the
