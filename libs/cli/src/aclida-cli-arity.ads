@@ -357,13 +357,17 @@ is
    --  @param Input The string to split
    --  @param Spec The delimiter specification
    --  @return Value_List containing the split values (never empty)
-   --  Ill-formed input (KI-046 L5, decision 3a): Input is taken as UTF-8 code points.
-   --  An ill-formed text is decoded
-   --  with one U+FFFD per ill-formed subpart; the
-   --  bytes are not kept.  Argv and environment values are replaced at ingress
-   --  (decisions Q11 and Q12), so the command line does not reach this function
-   --  unchanged.  A Character delimiter denotes a Latin-1 code point, matched as
-   --  its one- or two-octet UTF-8 encoding (U+00E9 is C3 A9).
+   --  Input is a UTF_8_String: its predicate makes it well-formed, and this
+   --  function never substitutes U+FFFD (KI-046 L5, decision 3a). The
+   --  substitution happens on the ingress text path, before the value reaches
+   --  the parser (decisions Q11 and Q12): the POSIX OS ingress applies Algorithm
+   --  R (one U+FFFD per maximal ill-formed subpart, Aclida.UTF_8.Substitution,
+   --  through Aclida.OS_Ingress_Octets), and the Windows body decodes the UTF-16
+   --  units directly (Aclida.OS_Ingress_Value). The native octets are kept apart
+   --  as the raw value (Get_Raw_Value, aclida-cli-arguments.ads:1612), which this
+   --  function never receives.
+   --  A Character delimiter denotes a Latin-1 code point, matched as its one- or
+   --  two-octet UTF-8 encoding (U+00E9 is C3 A9).
    function Split_By_Delimiter (Input : Aclida.UTF_8.UTF_8_String; Spec : Delimiter_Spec) return Value_List;
 
    --  Splits by a single character delimiter (convenience function).
