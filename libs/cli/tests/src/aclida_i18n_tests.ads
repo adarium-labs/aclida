@@ -57,7 +57,7 @@
 --  untranslated).
 --
 --  NOTE: the suite never mutates the process environment (no Set_Env /
---  Clear_Env through String_Types.Environment, which cannot be sandboxed
+--  Clear through Ada.Environment_Variables, which cannot be sandboxed
 --  per-process).  Detection expectations are computed by a test-side
 --  replica of the documented precedence algorithm, so they hold in bare CI
 --  environments (LC_ALL/LC_MESSAGES/LANG all unset -> "") and on developer

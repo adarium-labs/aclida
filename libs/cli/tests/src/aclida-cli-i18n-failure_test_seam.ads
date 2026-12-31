@@ -22,7 +22,6 @@
 --    - llr_16_i18n.8: translator failure containment (test access)
 
 with Aclida.UTF_8;
-with String_Types; use String_Types;
 
 package Aclida.CLI.I18n.Failure_Test_Seam is
 
@@ -43,7 +42,7 @@ package Aclida.CLI.I18n.Failure_Test_Seam is
 
    --  Register Value as a sensitive value of the current run (test access to the
    --  registry the run fills while it binds the arguments); Clear removes them all.
-   procedure Add_Sensitive_Value (Value : String_Type);
+   procedure Add_Sensitive_Value (Value : Aclida.UTF_8.UTF_8_String);
    procedure Clear_Sensitive_Values;
 
    --  The bounded text the observer receives for Message (test access to the
