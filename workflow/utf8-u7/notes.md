@@ -344,3 +344,7 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   mutations RC 1 ; contrôle de clôture libs/* propre. Revue en cours.
 - 2026-12-31 U7-4 oracle-passed : U7-4b Terra 6.1 ab516a15 SHIPS (0 finding). Refus U7-4 total : 1.
 - 2026-12-31 U7-7a docs : Haiku c0127aff → 5cbef973 74552af1 1518aab6 (report.md brouillon) ; Terra 6.1 3b041aa2 SHIPS. Attente décision ratchet couverture (parent).
+- 2026-12-31 U7-7 closing : tour injoignable pendant coverage (run f1704f37…, failed gate_rc=3, ssh timeout ; réservation
+  du slug restée sur la tour, rien supprimé). ci-local-fast VPS run 73bd26ce4f6941758e380e776ce737fb RC 0 (4905 s) sur
+  f294e4d9. closing VPS run 6b920af423664bca8d454292b06b3294 sur f294e4d9 : 25/26 RC 0 ; pre-review RC 2 MASKING seul
+  (tools/coverage_baseline.json = ratchet A-U7-5). Dérogation PRE_REVIEW_ALLOW=MASKING demandée au parent.
