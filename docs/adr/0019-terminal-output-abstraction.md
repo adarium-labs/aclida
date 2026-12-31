@@ -2,7 +2,7 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2026-06-20 (proposed); accepted 2026-06-25; implemented 2026-06-26 (T8 Phase 2a + T8b + T8c + T8d, commits 91b54c5, c932fdb, 742e22f, 8559f06, 799a0fc, 517aaf4); amended 2026-10-06 (Text_IO exceptions, Style.Render); amended 2026-10-09 (the legacy `Help.Formatters` file cited below was deleted by Track 2 W2-RL, A20); amended 2026-10-10 (extended by ADR-0036)
+* Date: 2026-06-20 (proposed); accepted 2026-06-25; implemented 2026-06-26 (T8 Phase 2a + T8b + T8c + T8d, commits 91b54c5, c932fdb, 742e22f, 8559f06, 799a0fc, 517aaf4); amended 2026-10-06 (Text_IO exceptions, Style.Render); amended 2026-10-09 (the legacy `Help.Formatters` file cited below was deleted by Track 2 W2-RL, A20); amended 2026-10-10 (extended by ADR-0036); amended 2026-12-31 (lot U7: Text_IO exemptions, see the amendment at the end)
 * Extended by: ADR-0036 (§ Decision Outcome — the help custom-section-renderer callback returns a `Terminal_Buffer`; the Option C rejection is reaffirmed for that extension contract; proposed)
 
 ## Context and Problem Statement
@@ -294,7 +294,7 @@ The five Bucket F file ports landed across six commits:
 T8d (Phase 3 wrap-up) lands alongside this ADR update and:
 
 * Adds three end-to-end Unicode regression tests (`aclida_unicode_help_tests`, `aclida_unicode_error_tests`, `aclida_unicode_completion_tests`) that assert byte-for-byte survival of U+2026 and a U+1F468 U+200D U+1F4BB ZWJ sequence through the help renderer, error formatter, and Bash completion-script generator.
-* Adds `scripts/check-no-ada-text-io.sh` and `scripts/check-string-types-text-io.sh`, the CI grep rules referenced above. Both are wired into `.github/workflows/ci.yml`. The scope is `libs/*/src/` — Alire pin caches, build outputs, and test fixtures are deliberately excluded (test fixtures legitimately use `Ada.Text_IO` to materialise completion-script output to disk).
+* Adds `scripts/check-no-ada-text-io.sh`, the CI grep rule referenced above, wired into `.github/workflows/ci.yml`. It also added `scripts/check-string-types-text-io.sh`, removed on 2026-12-31 (amendment at the end of this record). The scope is `libs/*/src/` — Alire pin caches, build outputs, and test fixtures are deliberately excluded (test fixtures legitimately use `Ada.Text_IO` to materialise completion-script output to disk).
 
 ### Wide-backend status
 
@@ -311,12 +311,12 @@ The standard backend is green (1258/1258 tests). The `vss` backend currently fai
 
 ### Ada.Text_IO exception classes
 
-The ban on `Ada.Text_IO` in `libs/*/src` has exactly two exception classes. Neither writes to stdout / stderr, so `Aclida.Terminal.Emit*` remains the only path to the terminal.
+On 2026-10-06 the ban on `Ada.Text_IO` in `libs/*/src` had two exception classes; that count is superseded by the amendment of 2026-12-31 at the end of this record, which lists the three exemptions of the script. Neither writes to stdout / stderr, so `Aclida.Terminal.Emit*` remains the only path to the terminal.
 
 1. **`Ada.Text_IO.Float_IO` for typed-value image rendering.** `libs/cli/src/aclida-cli-types-constrained-floats.adb` and `libs/cli/src/aclida-cli-types-constrained-fixed_point.adb` instantiate `Ada.Text_IO.Float_IO` to format a numeric value into a `String` buffer (`F_IO.Put (Buffer, ...)`). No file or stream is touched.
 2. **Docgen tool file I/O.** `libs/docgen/src/aclida_docgen-writer.adb` reads the dump from a file or from standard input with `Ada.Text_IO.Open` / `Get_Line`. `aclida_docgen` is a documentation tool, not a framework library, and this is input file I/O, not terminal output. The tool's usage text is terminal output and is not covered by this exception: it goes through `Aclida.Terminal` like every other terminal write.
 
-Enforcement rule: `scripts/check-no-ada-text-io.sh` accepts class 1 by pattern (an `Ada.Text_IO.Float_IO` reference, and the `with Ada.Text_IO;` of a unit whose every other `Ada.Text_IO` reference is `Float_IO`) and class 2 by name (an allowlist holding `aclida_docgen-writer.adb` alone); any other `with Ada.Text_IO` or `Ada.Text_IO.` reference under `libs/*/src` fails the check. The script runs in CI (`.github/workflows/ci.yml:16`).
+Enforcement rule: `scripts/check-no-ada-text-io.sh` accepts class 1 by pattern (an `Ada.Text_IO.Float_IO` reference, and the `with Ada.Text_IO;` of a unit whose every other `Ada.Text_IO` reference is `Float_IO`) and class 2 by name (an allowlist holding `aclida_docgen-writer.adb` alone). Any other `with Ada.Text_IO` or `Ada.Text_IO.` reference under `libs/*/src` fails the check, except the exemptions listed in the amendment of 2026-12-31 at the end of this record (that list supersedes the two classes above). The script runs in CI (`.github/workflows/ci.yml:290-291`).
 
 ### Aclida.Style.Render survives
 
@@ -327,3 +327,24 @@ Enforcement rule: `scripts/check-no-ada-text-io.sh` accepts class 1 by pattern (
 * The help path still calls it. T8b moved the renderer's accumulators to `String_Type` but kept styled fragments flowing through `Render`, concatenated as `String_Type` (`libs/cli/src/aclida-cli-help-renderer.adb:8-13`); `libs/cli/src/aclida-cli-help.adb`, `libs/cli/src/aclida-cli-help-builder.adb` and `libs/cli/src/aclida-cli-help-formatters.adb` do the same.
 
 Consequence for the "Refined Structural Invariant": help text built by those units carries ANSI subsequences produced by `Render`, so it falls outside the invariant and must not be measured or wrapped after styling. Porting the help path to `Terminal_Buffer` spans, after which `Render` would have no caller in `libs/cli/src`, is an open follow-up. Removing `Render` from `aclida_style` itself would also require changing that crate's requirements.
+
+## Amendment 2026-12-31
+
+* The CI rule `scripts/check-string-types-text-io.sh` was removed in commit `6ae87fc0`, with its CI step. It restricted
+  `String_Types.Text_IO` to the body of `Aclida.Terminal`; `String_Types` is removed by ADR-0045, so the check guarded
+  nothing.
+* `scripts/check-no-ada-text-io.sh` stays in CI (`.github/workflows/ci.yml:290-291`). It reports a line of a `.ads` or
+  `.adb` file under `libs/*/src` that matches `with[[:space:]]+Ada\.Text_IO` or `Ada\.Text_IO\.`
+  (`scripts/check-no-ada-text-io.sh:149`), so it also reports `Ada.Text_IO.Stream_IO`. It skips comment-only lines,
+  and the paths that contain `/alire/cache/`, `/obj/`, `/lib/`, `/config/` or `/tests/` (lines 129-136).
+* Its exemptions are three (lines 99-117, 144-186):
+  1. the docgen writer `libs/docgen/src/aclida_docgen-writer.adb`, skipped as a whole file;
+  2. the platform writer `libs/aclida_terminal/src/aclida-terminal-platform.adb`, where a line passes if it holds
+     `Ada.Text_IO.Flush`, `.Standard_Output`, `.Standard_Error` or `.File_Type`, or is the plain
+     `with Ada.Text_IO;`;
+  3. the two files `libs/cli/src/aclida-cli-types-constrained-floats.adb` and
+     `libs/cli/src/aclida-cli-types-constrained-fixed_point.adb`, where a line passes if it holds
+     `Ada.Text_IO.Float_IO` or is the plain `with Ada.Text_IO;` (Float_IO image formatting).
+* The script looks only for references to `Ada.Text_IO`. It does not look for other output calls. The native write of
+  the terminal (`Write_All`, `libs/aclida_terminal/src/aclida-terminal-platform.adb:126-169`) names no `Ada.Text_IO`
+  entity, so the script does not check it.
