@@ -261,6 +261,28 @@ des règles de détection. Pas de constante côté termicap (pin a5401a2, termic
 J'adopte l'option `<>` d'Astra (meilleure que ma (c) : aucune dérogation au contrôle, aucune lib sœur touchée, la
 règle « jamais Unbounded en test » est respectée à la lettre). Pas de question au parent (aucune exception).
 
+- cde5010f (Astra, archivé) : U5f-8a SHIPS, 91/91. FAIT : les cas A89 n'étaient PAS sautés (au pin,
+  Has_Non_Latin1 voyait CJK / accent combinant) → aucune exécution ajoutée ; gardes unicode_error toujours vraies.
+  P3 : diagnostics_rendering:47/:51 (tranches gardent leur borne basse → copie String (1 .. n)) ;
+  constraint_diagnostics:2580/:2636 (commentaires « gardes par backend ») ; help_surface_negative_v1_renderer:9
+  (commentaire String_Type) ; golden:84 (fragment « It matches the former »).
+- e08e87ca (Haiku, archivé) : U5f-8b → a764ffae (`<>` Terminal_Identity cli), 122944d1 (common : Indefinite_Vectors
+  (Positive, String)), 5291dcc1 (style test_support `<>`), b1356174 (terminal test_support `<>`), a2537e15 (script :
+  Unbounded ignoré sous libs/docgen/tests, stderr explicite, self-test 23 cas). Vérifié : .rc
+  `RC=0 2026-12-31T03:55:29Z`, 4 360 / 0 ; status propre. RESTE : 5 lignes dans
+  libs/style/tests/src/aclida_style_hyperlink_tests.adb (préexistantes sur main, l. 14, 120-130) : agrégat
+  `Termicap.XTVERSION.XTVERSION_Result` avec `To_Unbounded_String ("xterm"/"400"/"NotAKnownTerminal"/"1")` —
+  valeurs NON vides, `<>` impossible → Q-U5f-3.
+
+## Position Q-U5f-3 (XTVERSION_Result, écrite AVANT l'avis Astra)
+Options : (a) construire via `Termicap.XTVERSION.Parse_XTVERSION_Response` depuis des octets DCS (pas d'Unbounded ;
+le fixture dépend du parseur de termicap, autre chemin) ; (b) exception explicite du contrôle pour ce seul fichier,
+au rapport (U7/termicap) ; (c) constructeur sans Unbounded dans termicap (lib sœur, humain).
+Ma position : (b). L'interdit du brief vise le stockage de texte choisi par Aclida ; ici l'Unbounded est le type
+imposé d'une valeur publique d'une lib sœur, préexistant sur main, et le gate humain du lot (A-U5e-1) porte sur
+anystrings. (a) remplace une valeur fixée par un résultat de parseur étranger (oracle moins direct). Exception à
+« jamais Unbounded » → question au parent dans tous les cas.
+
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
