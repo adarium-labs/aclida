@@ -357,9 +357,9 @@ is
    --  @param Input The string to split
    --  @param Spec The delimiter specification
    --  @return Value_List containing the split values (never empty)
-   --  Ill-formed input (KI-046 L5, decision 3a): Input is taken as code points
-   --  on every back end.  An ill-formed text is decoded
-   --  with one U+FFFD per ill-formed subpart, as on the other back ends; the
+   --  Ill-formed input (KI-046 L5, decision 3a): Input is taken as UTF-8 code points.
+   --  An ill-formed text is decoded
+   --  with one U+FFFD per ill-formed subpart; the
    --  bytes are not kept.  Argv and environment values are replaced at ingress
    --  (decisions Q11 and Q12), so the command line does not reach this function
    --  unchanged.  A Character delimiter denotes a Latin-1 code point, matched as
