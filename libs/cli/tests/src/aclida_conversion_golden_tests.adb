@@ -81,6 +81,10 @@ package body Aclida_Conversion_Golden_Tests is
    REPL  : constant WWS := Cp (16#FFFD#);   --  the replacement character
    BOM   : constant WWS := Cp (16#FEFF#);
 
+   --  Fixture encoder of the golden suite: the code points of S as UTF-8 text. It matches the former
+   --  From_Wide_Wide_String only on the fixtures of this lot, which are valid scalars and never U+FFFE or
+   --  U+FFFF: the former path raised Encoding_Error on those two, Enc.Encode returns their octets. A
+   --  surrogate or a value above U+10FFFF is not a fixture either.
    function Str (S : WWS) return Aclida.UTF_8.UTF_8_String
    is (Enc.Encode (S));
 
@@ -167,6 +171,9 @@ package body Aclida_Conversion_Golden_Tests is
    ---------------------------------------------------------------------------
 
    --  The arity layer takes UTF-8 text: the input of a golden is made well formed here (test-only).
+   --  Well-formed view of Text through To_Well_Formed. It matches the former decode then encode only on the
+   --  fixtures of this lot (valid scalars, no U+FFFE or U+FFFF, no surrogate, nothing above U+10FFFF): on
+   --  U+FFFE and U+FFFF the former path raised Encoding_Error, To_Well_Formed returns their octets.
    function Utf8_Of (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is (Aclida.UTF_8.Substitution.To_Well_Formed (Text));
 
@@ -402,11 +409,9 @@ package body Aclida_Conversion_Golden_Tests is
    end Largest_Code;
    pragma No_Inline (Largest_Code);
 
-   --  Delimiters above Latin-1 (KI-046 round 3, decision 3b).  Standard has
-   --  Character = Character (Latin-1 only): there U+2192 is not a
-   --  delimiter and the cases are skipped.  wide_string has Character =
-   --  Wide_Character (the BMP): U+1F600 is not a delimiter there and is skipped.
-   --  wide_wide_string, vss and uxstring hold every code point.
+   --  Delimiters above Latin-1 (KI-046 round 3, decision 3b).  The delimiter is a Character, which is
+   --  Latin-1 (Largest_Code = 16#FF#): U+2192 and U+1F600 are not delimiters, so the guards below are
+   --  false and these cases are skipped.  The text itself is the one UTF-8 representation (ADR-0045).
    procedure Test_Unicode_Delimiters (T : in out Golden_Test) is
       --@covers none: stated by review-verified llr_8_parse.17 (delimiter sets)
       pragma Unreferenced (T);

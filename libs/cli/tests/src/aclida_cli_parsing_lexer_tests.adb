@@ -556,9 +556,9 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --@covers none: argv code-point preservation has no test-verified LLR; no option token kind is asserted
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
-      --  "café" as its UTF-8 bytes (C3 A9 for é). Tokenize_Args validates
-      --  the bytes and passes them through unchanged, without re-encoding;
-      --  Assert_Token compares Value_Text (T) with the same byte sequence.
+      --  "café" as its UTF-8 bytes (C3 A9 for é). This test checks the bytes with Is_Well_Formed before the
+      --  call; Tokenize_Args hands the argument to Tokenize_Args_Leveled, which passes it to the token
+      --  unchanged, without re-encoding; Assert_Token compares Value_Text (T) with the same byte sequence.
       Cafe_UTF_8 : constant String := String'("caf") & Character'Val (16#C3#) & Character'Val (16#A9#);
       Defs       : constant Lexer_Option_Def_Array := [1 => (Short_Name => 'o', Requires_Value => True)];
       Args       : Vector := Empty_Vector (10);
@@ -1312,7 +1312,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    ---------------------------------------------------------------------------
    --  Code-point location vectors O1 to O4 (KI-046 study, section 7.6, Table V).
-   --  Source_Loc is in code points on every back end; a multibyte value must
+   --  Source_Loc is in code points, not bytes; a multibyte value must
    --  not shift the offsets of the tokens after it.
    ---------------------------------------------------------------------------
 

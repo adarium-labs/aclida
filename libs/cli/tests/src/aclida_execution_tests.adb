@@ -697,8 +697,8 @@ package body Aclida_Execution_Tests is
          end;
       end loop;
 
-      --  Two well-formed non-ASCII keys, E-acute capital (C3 89) and small (C3 A9): the expected result is the
-      --  String_Types comparison of the same texts (simple Unicode lower case), as before the migration
+      --  Two well-formed non-ASCII keys, E-acute capital (C3 89) and small (C3 A9): the expected result is that
+      --  the key stored as the capital is found again under the small spelling (simple Unicode case folding)
       declare
          Capital : constant String := Character'Val (16#C3#) & Character'Val (16#89#);
          Small   : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);

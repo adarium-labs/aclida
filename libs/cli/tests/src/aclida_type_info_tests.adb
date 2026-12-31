@@ -76,9 +76,6 @@ package body Aclida_Type_Info_Tests is
 
    package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
-   function Img (S : String) return String
-   is (S);
-
    function Txt (I : Aclida.CLI.Arguments.Type_Info; F : Aclida.CLI.Arguments.Type_Info_Text.Field) return String
    is (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, F));
 
@@ -138,12 +135,11 @@ package body Aclida_Type_Info_Tests is
       begin
          Assert (I.Kind = Args.Kind_Integer, "integer kind");
          Assert
-           (Img (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Minimum)) = "1"
-            and then Img
-                       (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Maximum))
+           (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Minimum) = "1"
+            and then Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Maximum)
                      = "65535",
             "bounds 1 .. 65535: "
-            & Img (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Maximum)));
+            & Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Maximum));
          Assert (I.Accepts_Radix, "radix literals");
          Assert (I.Validator_Count = 2 and then I.Has_Type_Validator, "two validators and a type validator");
          Assert
@@ -155,7 +151,7 @@ package body Aclida_Type_Info_Tests is
       Assert (not Info (Pos).Has_Type_Validator, "positional: no type validator");
       Assert
         (Info (Env).Kind = Args.Kind_Integer
-         and then Img (Txt (Info (Env), Aclida.CLI.Arguments.Type_Info_Text.Minimum)) = "1",
+         and then Txt (Info (Env), Aclida.CLI.Arguments.Type_Info_Text.Minimum) = "1",
          "environment variable");
    end Test_Integer;
 
@@ -169,19 +165,18 @@ package body Aclida_Type_Info_Tests is
    begin
       Assert (Info (B).Kind = Args.Kind_Modular, "modular kind");
       Assert
-        (Img (Txt (Info (B), Aclida.CLI.Arguments.Type_Info_Text.Minimum)) = "0"
-         and then Img (Txt (Info (B), Aclida.CLI.Arguments.Type_Info_Text.Maximum)) = "255",
+        (Txt (Info (B), Aclida.CLI.Arguments.Type_Info_Text.Minimum) = "0"
+         and then Txt (Info (B), Aclida.CLI.Arguments.Type_Info_Text.Maximum) = "255",
          "bounds 0 .. 255");
       Assert
-        (Img (Txt (Info (B), Aclida.CLI.Arguments.Type_Info_Text.Modulus)) = "256",
-         "modulus 256: " & Img (Txt (Info (B), Aclida.CLI.Arguments.Type_Info_Text.Modulus)));
+        (Txt (Info (B), Aclida.CLI.Arguments.Type_Info_Text.Modulus) = "256",
+         "modulus 256: " & Txt (Info (B), Aclida.CLI.Arguments.Type_Info_Text.Modulus));
       Assert (Info (B).Accepts_Radix, "radix literals");
       Assert
-        (Img (Txt (Info (W), Aclida.CLI.Arguments.Type_Info_Text.Modulus)) = "18446744073709551616",
-         "modulus 2**64: " & Img (Txt (Info (W), Aclida.CLI.Arguments.Type_Info_Text.Modulus)));
-      Assert
-        (Img (Txt (Info (W), Aclida.CLI.Arguments.Type_Info_Text.Maximum)) = "18446744073709551615", "max 2**64-1");
-      Assert (Img (Txt (Info (P), Aclida.CLI.Arguments.Type_Info_Text.Modulus)) = "256", "positional");
+        (Txt (Info (W), Aclida.CLI.Arguments.Type_Info_Text.Modulus) = "18446744073709551616",
+         "modulus 2**64: " & Txt (Info (W), Aclida.CLI.Arguments.Type_Info_Text.Modulus));
+      Assert (Txt (Info (W), Aclida.CLI.Arguments.Type_Info_Text.Maximum) = "18446744073709551615", "max 2**64-1");
+      Assert (Txt (Info (P), Aclida.CLI.Arguments.Type_Info_Text.Modulus) = "256", "positional");
    end Test_Modular;
 
    procedure Test_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -193,12 +188,12 @@ package body Aclida_Type_Info_Tests is
    begin
       Assert (Info (R).Kind = Args.Kind_Float, "float kind");
       Assert
-        (Img (Txt (Info (R), Aclida.CLI.Arguments.Type_Info_Text.Minimum)) = "0"
-         and then Img (Txt (Info (R), Aclida.CLI.Arguments.Type_Info_Text.Maximum)) = "1.5",
+        (Txt (Info (R), Aclida.CLI.Arguments.Type_Info_Text.Minimum) = "0"
+         and then Txt (Info (R), Aclida.CLI.Arguments.Type_Info_Text.Maximum) = "1.5",
          "bounds as the help prints them: "
-         & Img (Txt (Info (R), Aclida.CLI.Arguments.Type_Info_Text.Minimum))
+         & Txt (Info (R), Aclida.CLI.Arguments.Type_Info_Text.Minimum)
          & " .. "
-         & Img (Txt (Info (R), Aclida.CLI.Arguments.Type_Info_Text.Maximum)));
+         & Txt (Info (R), Aclida.CLI.Arguments.Type_Info_Text.Maximum));
       Assert (Info (R).Float_Digits = 6, "digits 6");
       Assert (not Info (R).Accepts_Radix, "no radix literals");
       Assert (Info (E).Kind = Args.Kind_Float and then Info (E).Float_Digits = 6, "environment variable");
@@ -213,21 +208,21 @@ package body Aclida_Type_Info_Tests is
    begin
       Assert (Info (M).Kind = Args.Kind_Fixed_Point, "fixed kind");
       Assert
-        (Img (Txt (Info (M), Aclida.CLI.Arguments.Type_Info_Text.Minimum)) = "0"
-         and then Img (Txt (Info (M), Aclida.CLI.Arguments.Type_Info_Text.Maximum)) = "100",
+        (Txt (Info (M), Aclida.CLI.Arguments.Type_Info_Text.Minimum) = "0"
+         and then Txt (Info (M), Aclida.CLI.Arguments.Type_Info_Text.Maximum) = "100",
          "bounds: "
-         & Img (Txt (Info (M), Aclida.CLI.Arguments.Type_Info_Text.Minimum))
+         & Txt (Info (M), Aclida.CLI.Arguments.Type_Info_Text.Minimum)
          & " .. "
-         & Img (Txt (Info (M), Aclida.CLI.Arguments.Type_Info_Text.Maximum)));
+         & Txt (Info (M), Aclida.CLI.Arguments.Type_Info_Text.Maximum));
       Assert
-        (Img (Txt (Info (M), Aclida.CLI.Arguments.Type_Info_Text.Delta_Image)) = "0.01",
-         "delta 0.01: " & Img (Txt (Info (M), Aclida.CLI.Arguments.Type_Info_Text.Delta_Image)));
+        (Txt (Info (M), Aclida.CLI.Arguments.Type_Info_Text.Delta_Image) = "0.01",
+         "delta 0.01: " & Txt (Info (M), Aclida.CLI.Arguments.Type_Info_Text.Delta_Image));
       Assert
-        (Img (Txt (Info (C), Aclida.CLI.Arguments.Type_Info_Text.Delta_Image)) = "0.1",
-         "delta 0.1: " & Img (Txt (Info (C), Aclida.CLI.Arguments.Type_Info_Text.Delta_Image)));
+        (Txt (Info (C), Aclida.CLI.Arguments.Type_Info_Text.Delta_Image) = "0.1",
+         "delta 0.1: " & Txt (Info (C), Aclida.CLI.Arguments.Type_Info_Text.Delta_Image));
       Assert
-        (Img (Txt (Info (C), Aclida.CLI.Arguments.Type_Info_Text.Minimum)) = "-5"
-         and then Img (Txt (Info (C), Aclida.CLI.Arguments.Type_Info_Text.Maximum)) = "5",
+        (Txt (Info (C), Aclida.CLI.Arguments.Type_Info_Text.Minimum) = "-5"
+         and then Txt (Info (C), Aclida.CLI.Arguments.Type_Info_Text.Maximum) = "5",
          "signed bounds");
    end Test_Fixed;
 
@@ -247,18 +242,17 @@ package body Aclida_Type_Info_Tests is
       Assert (I.Kind = Args.Kind_Enumeration and then I.Case_Insensitive, "enumeration, case-insensitive");
       Assert (Natural (Args.Enumeration_Value_Info_Vectors.Length (I.Values)) = 3, "three values");
       Assert
-        (Img (Aclida.CLI.Arguments.Value_Of (Value (1))) = "json"
-         and then Img (Aclida.CLI.Arguments.Image_Of (Value (1))) = "JSON",
+        (Aclida.CLI.Arguments.Value_Of (Value (1)) = "json" and then Aclida.CLI.Arguments.Image_Of (Value (1)) = "JSON",
          "json / JSON");
-      Assert (Img (Aclida.CLI.Arguments.Description_Of (Value (1))) = "JavaScript Object Notation", "json description");
+      Assert (Aclida.CLI.Arguments.Description_Of (Value (1)) = "JavaScript Object Notation", "json description");
       Assert
         (Texts (Aclida.CLI.Arguments.Aliases_Of (Value (2))) = "yml",
          "yaml alias: " & Texts (Aclida.CLI.Arguments.Aliases_Of (Value (2))));
       Assert (Texts (Aclida.CLI.Arguments.Aliases_Of (Value (1))) = "", "json: no alias");
       Assert
-        (Img (Aclida.CLI.Arguments.Value_Of (Value (3))) = "plain-text"
-         and then Img (Aclida.CLI.Arguments.Image_Of (Value (3))) = "PLAIN_TEXT",
-         "plain-text / PLAIN_TEXT: " & Img (Aclida.CLI.Arguments.Value_Of (Value (3))));
+        (Aclida.CLI.Arguments.Value_Of (Value (3)) = "plain-text"
+         and then Aclida.CLI.Arguments.Image_Of (Value (3)) = "PLAIN_TEXT",
+         "plain-text / PLAIN_TEXT: " & Aclida.CLI.Arguments.Value_Of (Value (3)));
       Assert (Aclida.CLI.Arguments.Description_Of (Value (3))'Length = 0, "no description");
       Assert
         (Natural
@@ -299,29 +293,26 @@ package body Aclida_Type_Info_Tests is
       Assert (I.Non_Empty, "non-empty");
       Assert
         (I.Has_Charset
-         and then Img (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Charset))
+         and then Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Charset)
                   = "abc",
          "charset");
       Assert
         (I.Has_Forbidden_Charset
-         and then Img
-                    (Aclida.CLI.Arguments.Type_Info_Text.Text
-                       (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Forbidden_Charset))
+         and then Aclida.CLI.Arguments.Type_Info_Text.Text
+                    (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Forbidden_Charset)
                   = "!",
          "forbidden charset");
       Assert
         (I.Has_Prefix
-         and then Img (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Prefix))
-                  = "p-",
+         and then Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Prefix) = "p-",
          "prefix");
       Assert
         (I.Has_Suffix
-         and then Img (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Suffix))
-                  = "-s",
+         and then Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Suffix) = "-s",
          "suffix");
       Assert
         (I.Has_Contains
-         and then Img (Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Contains))
+         and then Aclida.CLI.Arguments.Type_Info_Text.Text (I.Texts, Aclida.CLI.Arguments.Type_Info_Text.Contains)
                   = "mid",
          "contains");
       Assert
