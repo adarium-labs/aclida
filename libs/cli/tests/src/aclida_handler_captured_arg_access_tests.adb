@@ -13,10 +13,9 @@
 --    @relation(FUNC-HCAA-005)
 
 with Aclida.UTF_8;
-with Aclida_UTF8_Test_Text; use Aclida_UTF8_Test_Text;
 with Aclida_Execution_Mirror;
 with AUnit.Test_Cases;
-with AUnit.Assertions;      use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Containers.Indefinite_Holders;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
@@ -278,12 +277,9 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       Assert (Handler_Handle_Is_Nonnull, "Captured handle SHALL be non-null inside the handler");
       Assert (Handler_Arg_Is_Set, "Captured argument handle SHALL report Is_Set = True inside handler");
       Assert
-        (To_Latin_1 (Handler_Arg_Value_Seen.Element) = "myapp",
-         "Handler SHALL read argument value 'myapp' via captured handle");
+        (Handler_Arg_Value_Seen.Element = "myapp", "Handler SHALL read argument value 'myapp' via captured handle");
       Assert (Handler_Opt_Is_Set, "Captured option handle SHALL report Is_Set = True inside handler");
-      Assert
-        (To_Latin_1 (Handler_Opt_Value_Seen.Element) = "8080",
-         "Handler SHALL read option value '8080' via captured handle");
+      Assert (Handler_Opt_Value_Seen.Element = "8080", "Handler SHALL read option value '8080' via captured handle");
       Assert (Handler_Flag_Is_Set, "Captured flag handle SHALL report Is_Set = True inside handler");
       Assert (Exe.Is_Success (Exec_Res), "Execution SHALL succeed when handler uses only captured handles");
    end Test_Handler_Uses_Captured_Handle_Not_Context_Lookup;
