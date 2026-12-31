@@ -323,3 +323,7 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   question humaine porte une recommandation). P2 restants (Q4 renvoi au lot ultérieur ; Q1 compilation vs exécution)
   et P3 K5 (citer les 6 tests d'octets kernel.ads:89-94) : à appliquer avec l'application des ADR après accord parent.
   Paquet d'amendements ADR-0046/0019/0045 envoyé au parent.
+- 2026-12-31 U7-4a (stdlib) Haiku 4c5d9a89 → 2b295c23 3fe4af21 32c848ab ; RC 0 build, run_e2e utf8_interop (5 OK),
+  pre-review. Revue Astra 8cbaccf5 DO NOT SHIP (refus 1/2) : P1 push guide-only → `fast` sans e2e (tools/ci/ci_plan.sh:62
+  FAST_JOBS) ; P2 blocs de sortie affichés non comparés aux attentes bbt ; P2 unbounded_round_trip.adb:40 test vacant ;
+  P3 comparateur vacant si 0 paire. Fix → Haiku neuf.
