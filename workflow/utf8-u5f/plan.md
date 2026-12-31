@@ -50,7 +50,7 @@ Par sous-lot : compilation des tests + `gmake test` (flock, -j2), script restrei
 | U5f-5 | i18n + environnement (adaptateur → `Ada.Environment_Variables`) | 10 | 198 lignes | SHIPS (r2) |
 | U5f-6 | commandes, hooks, exécution, captured run, dispatch | 20 | 144 lignes | SHIPS (r3) |
 | U5f-7 | complétion, suggestions, unicode | 4 | 46 lignes | SHIPS (r2) |
-| U5f-8 | 8a cli help/diagnostics/erreurs (+Unbounded) ; 8b Unbounded common/style/aclida_terminal | 20 + ? | 89 + 43 | 8a review ; 8b todo |
+| U5f-8 | 8a cli help/diagnostics/erreurs (+Unbounded) ; 8b Unbounded common/style/aclida_terminal | 20 + ? | 89 + 43 | 8a SHIPS ; 8b review r2 |
 | U5f-9 | docs : ligne U5f/U7 de `migration-plan.md` (commit docs séparé) | 1 | — | todo |
 | Clôture | rebase (si U6 mergé), `closing` + `ci-local-fast` VPS, report.md | — | — | todo |
 

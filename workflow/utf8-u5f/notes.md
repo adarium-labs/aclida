@@ -293,6 +293,13 @@ ma (b) → question au parent envoyée (Q-U5f-3, questions.md) ; défaut sans r�
   normaliser le chemin et comparer au chemin absolu de libs/docgen/tests sous la racine (frontière de répertoire),
   témoins `..` / absolu / homonyme. Reste du diff conforme (12 `<>` = Null_Unbounded_String ; common identique).
   Refus U5f-8b : 1.
+- 906d5aa2 (Haiku, archivé) : 894664d2 (script : exclusion docgen ancrée au chemin absolu normalisé, self-test
+  27 cas), 9fbb59a2 (XTVERSION via Parse_XTVERSION_Response, auxiliaire Parse_XTV_Frame + Assert Status =
+  Success ; Unbounded retiré), 002b4590 (4 P3). Vérifié : .rc `RC=0 2026-12-31T04:18:36Z`, 4 360 / 0 ;
+  check_help_surface RC 0 ; SCRIPT SANS ARGUMENT : 0 finding (OBJECTIF DU LOT ATTEINT) ; status propre ; delta
+  +92/−25. Question du codeur (valeurs xterm/400 non assertées faute de `=` Unbounded) → réponse orchestrateur :
+  contrôle Status seul accepté (conforme à l'avis Astra 4a31e254 ; les assertions de comportement existantes —
+  OSC 8 actif pour xterm, absent pour l'inconnu — vérifient l'effet des valeurs).
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
