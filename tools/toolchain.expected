@@ -105,7 +105,8 @@ pinned_gnat_native_i18n_extract=15.2.1
 # not by compiler, so after a switch they may hold `.ali` files from both
 # compilers and a bind fails with `<unit>.ali is incorrectly formatted` or a
 # SIGTRAP in `register_foreign_thread`.  The 2026-10-27 alignment hit two such
-# bind failures (`a-szuvau.ali` and `umwi-properties.ali`); both cleared on a plain re-run of the same target, which points at
-# a stale mixed-compiler object in that cache, though the cause was not
-# isolated.  That state is OUTSIDE the repository: report it and leave the
-# cache alone; clearing the affected directories is the operator's call.
+# bind failures (`a-szuvau.ali` and `umwi-properties.ali`); both cleared on a
+# plain re-run of the same target, which points at a stale mixed-compiler
+# object in that cache, though the cause was not isolated.  That state is
+# OUTSIDE the repository: report it and leave the cache alone; clearing the
+# affected directories is the operator's call.
