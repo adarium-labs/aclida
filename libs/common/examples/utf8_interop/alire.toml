@@ -1,0 +1,26 @@
+# UTF-8 interop example
+#
+# The programs of docs/guide/how-to/convert-text-at-the-boundary.md, compiled as is.
+# tools/check_readme_example.sh keeps each src/*.adb equal to its block of that page.
+#
+# Usage:
+#   alr build
+#   ./bin/unbounded_round_trip
+#   ./bin/latin1_round_trip
+#   ./bin/wide_wide_round_trip
+#   ./bin/validate_octets
+#
+# `executables` declares the programs for `alr run <name>` (as in libs/cli/examples).
+
+name = "utf8_interop"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "UTF-8 interop: Unbounded, Latin-1, Wide_Wide, validation"
+licenses = "Apache-2.0 WITH LLVM-exception"
+executables = ["unbounded_round_trip", "latin1_round_trip", "wide_wide_round_trip", "validate_octets"]
+
+[[depends-on]]
+aclida_common = "*"
+
+[[pins]]
+aclida_common = { path = "../.." }
