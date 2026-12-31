@@ -207,6 +207,18 @@ liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbound
   orchestrateur (application de la règle existante « fixture mal formée reste String ») : OUI, String.
   Écarts à la revue : `Utf8` retiré dans suggestions (contrôle par prédicat au lieu de To_Well_Formed) ;
   completion To_Latin_1 identité → renames du helper ; commentaire unicode_completion:11 « String_Type ».
+- facea29e (Astra, archivé) : U5f-7 DO NOT SHIP, 64/64. P1 completion_tests.adb:174 `Has_Item` projette la valeur
+  produite en Latin-1 puis compare à l'attendu brut → `Assert (not Has_Item (..., "-é"))` (:4490) passe même si
+  `-é` est reproposé → comparer `Value_Of (...) = Value` directement ; helper réservé aux anciens appels de
+  projection. P3 shell_backend:1524 `Doc` instantané en holder → constante dans un declare au point de capture.
+  Utf8 (suggestions) OK : toutes les fixtures valides. Refus U5f-7 : 1.
+- ad82eb1b (Sonnet, archivé) : U5f-6 fix r2 → 6e1004ad (helper To_Latin_1 en parcours direct, sous-parties
+  maximales comme `Next` anystrings_utf_8_replace.adb:31-123 au pin ; nouvelle unité aclida_utf8_test_text_tests,
+  5 routines, `--@covers none`), edaac2bc (domaine golden :84/:177 ; commentaires golden Test_Unicode_Delimiters,
+  lexer :559 et :1315, execution :700 ; `Img` retiré, 36 appels). 6/6 CONFIRMÉS. Vérifié : .rc
+  `RC=0 2026-12-31T02:33:56Z` ; 4 360 tests (cli 3 476 = +5), 0 échec ; status propre ; delta 9 fichiers
+  +293/−99 → Astra (algorithme). Les P2/P3 en attente ci-dessous sont TRAITÉS par edaac2bc (sauf golden:416 :
+  backlog).
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
