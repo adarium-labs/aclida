@@ -245,3 +245,6 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
     harnais de tests de l'extracteur au backlog.
   - O-7 DÉCIDÉ (accord Terra 6.1 36aa700d) = A1 ; O-8 DÉCIDÉ (accord) = A2. Backlog : harnais i18n_extract ; contrôle
     général de frontière d'encodage (Stream_IO, natifs).
+- 2026-12-31 U7-2 oracle-passed : 4c7aef73..64dd2d9f + fix r1 7c193e13 5e5aed0f 6ae87fc0 (Haiku 8d9f047c) ; Astra
+  99fab390 SHIPS r1 (4 P2, 3 P3 corrigés ; P2 engine/workflow/tasks → U7-3), Terra 6.1 803106fd SHIPS r2 (P3 ADR-0019:297
+  → U7-5). 0 refus. RC 0 build/test-cli/pre-review (fichiers /tmp/u7-2f-*.rc vérifiés).
