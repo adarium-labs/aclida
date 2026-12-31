@@ -310,3 +310,11 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   exigent du code (contrat actif → ghost ignoré, utf_16_walk.adb:15) ; P2 ADR-0019 « exactly two exception classes »
   (l.314) à marquer superseded ; P3 A-5/A-6 phrases complètes. Inventaire, citations, règle 2, ADR-0003 validés.
   Fix r3 → Sonnet neuf (échelle : Opus après 2 refus Sonnet).
+- 2026-12-31 U7-5 Sonnet 82903042 → 224efb3e (RC 0). Revue r4 Astra 4f92bb90 DO NOT SHIP (refus 4 ; 2e refus Sonnet) :
+  P1 N1/Q3 incomplets (Step_Written, Lemma_Step_Written conjoints ordinaires ; 3 lemmes du kernel .ads:86-94) ;
+  P1 table de retrait fausse dans les deux sens (value_slices.adb:13 Loop_Invariant → Boundary_After ghost ignoré ;
+  wtf8_steps.ads:30) ; P2 Q3 modèles importés (wtf8_encode.ads:28,66) ; P3 A-5 bornes.
+  RE-PLANIFICATION (orchestrateur, planification pure) : la table exhaustive d'impact de retrait par (site, kind) est
+  spéculative et source d'erreurs ; elle sort des brouillons. Les questions disent : tout retrait = lot dédié (code +
+  preuve) dont l'analyse d'impact est faite dans ce lot. N1 garde l'analyse exacte des 4 sites Pre => Ignore seulement.
+  ESCALADE annoncée : Opus 5.5 (dernière tentative), puis parent.
