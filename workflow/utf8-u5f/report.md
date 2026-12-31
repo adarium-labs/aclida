@@ -1,7 +1,8 @@
 # utf8-u5f — rapport de lot
 
 Lot U5f (ADR-0045 ; décision humaine A-U5e-1 = A) : retirer anystrings des suites de test pour qu'U7 retire
-anystrings des manifestes. Branche `feat/utf8-u5f-tests`, base main `c95effdc` (inchangé : pas de rebase).
+anystrings des manifestes. Branche `feat/utf8-u5f-tests`, rebasée sur main `9c3d355b` (merge d'U6 ; 71 commits rejoués sans conflit, patches
+identiques ; sauvegarde locale `backup/u5f-pre-rebase`, à supprimer après merge).
 Rien poussé vers origin (seulement vers les bares des hôtes par `gmake remote-gate`).
 
 ## 1. Résultat
@@ -27,12 +28,16 @@ Rien poussé vers origin (seulement vers les bares des hôtes par `gmake remote-
 | U5f-8b Unbounded autres crates | a764ffae … a2537e15, 894664d2, 9fbb59a2, 002b4590, b20215ce | Terra r1, r2 | 1 |
 | U5f-9 docs | 54c1c14c (migration-plan U5f/U7) | — | — |
 
-## 3. Gate de clôture @ d40bfef9
-- Tour `pc-amd@pc-amd-wsl`, preset `closing` (run e152dd480e12464682864e1a59b21c35) : 25/26 RC 0 (build-dev,
-  build-style-dev/release, build-release, build-all-crates, test-cli, test, check-client, probe-help-surface,
-  probe-framework-only, probe-execution-context, e2e, prove, prove-diff ×7 crates, flow, reqs, pot, dco,
-  pre-review sans waiver). `coverage` RC 2 — voir § 5.
-- VPS `heziode@paseo-agents`, `ci-local-fast` (run 0379952221d041d485116de1fb12cbb5) : state=ok, RC 0.
+## 3. Gate de clôture @ 1f4694793618b9beab919b2f2a81eb17e2cc13ee (tête rebasée)
+- Tour `pc-amd@pc-amd-wsl`, preset `closing` complet, run `48f0f5ec195944ca860253fd4f89b50c` : state=ok, gate_rc=0 ;
+  26/26 étapes RC 0 (build-dev, build-style-dev/release, build-release, build-all-crates, test-cli, test,
+  check-client, probe-help-surface, probe-framework-only, probe-execution-context, e2e, prove (à froid),
+  prove-diff ×7 crates, flow, coverage, reqs, pot, dco, pre-review sans waiver). `.rc` et `head=` des `.meta`
+  vérifiés par l'orchestrateur.
+- VPS `heziode@paseo-agents`, `ci-local-fast`, run `9bd94094bc0b43d0834191ffc96c7f8b` : state=ok, gate_rc=0.
+- Script U5f : `--self-test` 29 cas RC 0 ; arbre « 0 finding(s) » RC 0.
+- Run antérieur (avant rebase, @ d40bfef9, e152dd48… / 03799522…) : 25/26, `coverage` RC 2 (ratchet
+  aclida_docgen-errors.adb 20 → 21, régression de main corrigée par U6) — remplacé par le run ci-dessus.
 
 ## 4. Décisions prises sans l'humain (consensus orchestrateur + Codex aveugle, ou planification)
 - O-U5f-P1 (planification) : cascade des helpers → adaptateurs anystrings temporaires aux points d'appel, retirés
@@ -55,12 +60,11 @@ Rien poussé vers origin (seulement vers les bares des hôtes par `gmake remote-
 - Question de codeur U5f-8b : fixtures XTVERSION contrôlées par `Status = Success` seulement (comparaison des
   valeurs impossible sans Unbounded ; les assertions de comportement en vérifient l'effet).
 
-## 5. Questions ouvertes au parent
-- Q-U5f-3 (XTVERSION_Result de termicap à champs Unbounded non vides) : défaut (a) appliqué (parseur public
-  `Parse_XTVERSION_Response` + `Status = Success`), réversible ; (b) dérogation, (c) constructeur termicap.
-- Q-U5f-4 (ratchet couverture `aclida_docgen-errors.adb` 20 → 21) : régression de MAIN (commits U5e b77c6e5d,
-  76f29159 ; baseline 51707a35 antérieure), non causée par U5f (diff libs/docgen vide). Recommandé : test docgen par
-  U6 ; sinon autorisation à U5f ou baseline (humain).
+## 5. Questions au parent (toutes répondues)
+- A-U5f-3 : (a) accepté — fixtures XTVERSION par `Parse_XTVERSION_Response` + `Status = Success`, aucune
+  dérogation ; exclusion Unbounded sous libs/docgen/tests acceptée (backlog, lot docgen dédié).
+- A-U5f-4 : ratchet aclida_docgen-errors.adb (régression de main, commits U5e b77c6e5d / 76f29159) résolu par le
+  test docgen d'U6 ; aucune baseline ; coverage RC 0 au run 48f0f5ec….
 
 ## 6. Faits utiles aux lots suivants
 - Source pinnée d'anystrings (tools/ci/siblings.txt, c5ca8f6) : `/home/heziode/.paseo/worktrees/2sulhz1d/anystring`.
@@ -70,7 +74,8 @@ Rien poussé vers origin (seulement vers les bares des hôtes par `gmake remote-
 - Revues : Terra 6.1 tronque les gros diffs → Astra par fichier pour les sous-lots, Terra pour < ~300 lignes.
 
 ## 7. Backlog par destinataire
-- U6 : `Ada.Strings.Unbounded` dans ~12 fichiers de `libs/docgen/tests` (exclus du contrôle U5f) ; Q-U5f-4.
+- Lot docgen dédié (prévu au rapport U6 pour libs/docgen/src) : `Ada.Strings.Unbounded` dans 13 fichiers de
+  `libs/docgen/tests` (exclus du contrôle U5f, accord parent A-U5f-3).
 - U7 : retirer anystrings des manifestes (les tests n'en dépendent plus) ; promouvoir éventuellement
   `check_no_anystrings.sh` en gate permanent sous tools/ (avec l'exclusion docgen levée après U6).
 - KI-051 K6 : supprimer l'identité `Aclida_UTF8_Test_Text.To_String_Type` et ses enveloppes.

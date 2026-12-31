@@ -14,3 +14,13 @@ Clôture U5f : seule l'étape `coverage` échoue (ratchet aclida_docgen-errors.a
 « message trop long » de Message_Image plus atteinte). Cause : commits de main b77c6e5d / 76f29159 (clôture U5e),
 pas U5f (diff libs/docgen vide). Options : (1) un test docgen qui atteint L113, écrit par U6 (périmètre docgen) ;
 (2) U5f autorisé à l'écrire dans libs/docgen/tests ; (3) baseline ajustée (humain). Sans réponse : U5f attend.
+
+## A-U5f-3 (parent, 2026-12-31)
+(a) accepté : fixtures XTVERSION construites par `Parse_XTVERSION_Response` + `Status = Success` (consensus
+orchestrateur + Astra), aucune dérogation, test seulement. Exclusion d'`Ada.Strings.Unbounded` sous
+libs/docgen/tests acceptée, au backlog avec le lot docgen dédié.
+
+## A-U5f-4 (parent, 2026-12-31)
+Résolue par les faits : U6 mergé (main 9c3d355b) contient le test docgen qui restaure Message_Image. Rebase sur
+9c3d355b, `closing` complet tour + `ci-local-fast` VPS sur la tête rebasée, aucune baseline. Vérifié : coverage
+RC 0 au run 48f0f5ec195944ca860253fd4f89b50c.

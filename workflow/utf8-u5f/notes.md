@@ -336,3 +336,13 @@ deltas (< ~300 lignes).
 
 ## Prochaine action
 Avis Astra Q-U5f-1 + revue Terra U5f-1 → fix éventuel (Haiku neuf) → U5f-2.
+- Clôture r2 (runner 116359d4, archivé) @ 1f469479 : tour closing run 48f0f5ec… state=ok 26/26 RC 0 (coverage RC 0 ;
+  .rc et head= des .meta vérifiés par moi par ssh lecture seule) ; VPS ci-local-fast run 9bd94094… state=ok.
+  Script U5f self-test 29 / 0 finding. A-U5f-3 et A-U5f-4 écrites (questions.md). → « prêt à merger » au parent.
+
+## Agents en vol (fin de lot)
+Aucun.
+
+## Prochaine action
+Attendre la décision de merge du parent ; après merge : supprimer la branche locale backup/u5f-pre-rebase et
+resynchroniser .proof-cache (parent).

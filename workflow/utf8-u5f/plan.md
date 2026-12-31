@@ -52,7 +52,7 @@ Par sous-lot : compilation des tests + `gmake test` (flock, -j2), script restrei
 | U5f-7 | complétion, suggestions, unicode | 4 | 46 lignes | SHIPS (r2) |
 | U5f-8 | 8a cli help/diagnostics/erreurs (+Unbounded) ; 8b Unbounded common/style/aclida_terminal | 20 + ? | 89 + 43 | SHIPS (8a ; 8b r2) |
 | U5f-9 | docs : ligne U5f/U7 de `migration-plan.md` (commit docs séparé) | 1 | — | fait (54c1c14c) |
-| Clôture | `closing` tour + `ci-local-fast` VPS, report.md | — | — | in-progress |
+| Clôture | `closing` tour (48f0f5ec) + `ci-local-fast` VPS (9bd94094) @ 1f469479 | — | — | oracle-passed |
 
 Ordre : U5f-1 seul d'abord (les helpers propagent `String_Type`) ; puis U5f-2…U5f-8 en séquence (un seul écrivain),
 chacun avec revue Terra avant le suivant (P2 non bloquants, règle 21).
