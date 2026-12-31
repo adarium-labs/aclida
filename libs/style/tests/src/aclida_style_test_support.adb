@@ -5,7 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Ada.Strings.Unbounded;
 with Termicap.DA1;
 with Termicap.Dimensions;
 with Termicap.Terminal_Id;
@@ -23,9 +22,9 @@ package body Aclida_Style_Test_Support is
       --  empty strings for all string fields.
       Identity : constant Termicap.Terminal_Id.Terminal_Identity :=
         (Kind            => Termicap.Terminal_Id.Unknown,
-         Program_Name    => Ada.Strings.Unbounded.Null_Unbounded_String,
-         Program_Version => Ada.Strings.Unbounded.Null_Unbounded_String,
-         Term_Value      => Ada.Strings.Unbounded.Null_Unbounded_String,
+         Program_Name    => <>,
+         Program_Version => <>,
+         Term_Value      => <>,
          Is_Multiplexer  => False);
 
       --  Conservative DA1: not supported.
