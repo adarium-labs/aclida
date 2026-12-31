@@ -342,3 +342,4 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
 - 2026-12-31 U7-4b Haiku b9877ebc → 9d69d705 62cb469f : vss_text 26.2.0 + uxstrings 0.9.2+alpha-20260610 (UXS5) dans
   le seul manifeste utf8_interop, VSS compile sous GNAT 16 (pas de repli) ; RC 0 build/e2e/readme/pre-review ;
   mutations RC 1 ; contrôle de clôture libs/* propre. Revue en cours.
+- 2026-12-31 U7-4 oracle-passed : U7-4b Terra 6.1 ab516a15 SHIPS (0 finding). Refus U7-4 total : 1.
