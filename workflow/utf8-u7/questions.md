@@ -69,3 +69,9 @@ A-U7-4 — 2026-12-31 — humain : TOUT APPROUVÉ. A (ADR-0046 règle 4 + Annexe
 unité après mesure ; Q-A3 garder Pre => Ignore (4 sites) maintenant, lot « réduire » optionnel (backlog) ; Q-A4 retirer
 les 2 Pre => Check de tests dans un lot ultérieur (backlog). B (note datée ADR-0019) : appliquer. C (ADR-0045 A-1..A-9) :
 appliquer. Application mot pour mot par un codeur, revue.
+
+## Q8 — 2026-12-31 — orchestrateur — U7-6 ratchet couverture (candidat /tmp/u7-cov-candidate.json, run tour 282ba2d7)
+
+A-U7-5 — 2026-12-31 — humain (via parent) : (a) committer le candidat TEL QUEL (87,34 → 91,25 %, aucune hausse) dans un
+commit dédié `chore(coverage): ratchet the coverage baseline after U7` ; baselines de preuve inchangées ; closing complet
+sur la tête rebasée (check-coverage valide la nouvelle base) + ci-local-fast VPS, puis READY-TO-MERGE.
