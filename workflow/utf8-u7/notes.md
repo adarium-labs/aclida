@@ -255,3 +255,7 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   CLAUDE.md (parent, après merge) » : lignes périmées + remplacement (siblings anystring/vss_text, compte de tests
   3,004 → 3476, « anystrings stays on standard until U7 », mentions backend wide/reflow vraies ou non). Tâche lecture
   seule à déléguer en U7-7.
+- 2026-12-31 U7-3 revue r1 Astra 628b1e39 DO NOT SHIP (refus 1/2) : P1 docs/AGENTS.md:20 ; P1 ada-lessons-learned.md
+  :224,324,385 ; P1 road-to-1.0.0.md:86,106-107 + STATUS.md:229 ; P2 ci-caching.md, « every crate » → libs/ (tracer),
+  06-shell-completion.md:129, boundaries.md:40, 05-deployment-view.md (Docgen → Terminal) ; P3 run-ci-locally.md.
+  Fix r1 → Haiku neuf (échelle : Sonnet seulement après 2 refus).
