@@ -10,7 +10,6 @@ with AUnit.Test_Caller;
 with Aclida_Candidate_Words;
 
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
 with Aclida_UTF8_Test_Text;
 
 with Aclida.CLI.Arguments;
@@ -64,9 +63,9 @@ package body Aclida_Error_Styles_Tests is
    function Colour_Caps return Termicap.Capabilities.Terminal_Capabilities is
       Identity : constant Termicap.Terminal_Id.Terminal_Identity :=
         (Kind            => Termicap.Terminal_Id.Unknown,
-         Program_Name    => Ada.Strings.Unbounded.Null_Unbounded_String,
-         Program_Version => Ada.Strings.Unbounded.Null_Unbounded_String,
-         Term_Value      => Ada.Strings.Unbounded.Null_Unbounded_String,
+         Program_Name    => <>,
+         Program_Version => <>,
+         Term_Value      => <>,
          Is_Multiplexer  => False);
       DA1      : constant Termicap.DA1.DA1_Capabilities :=
         (Supported => False, Level => Termicap.DA1.Unknown, Flags => [others => False]);

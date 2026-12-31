@@ -11,7 +11,6 @@ with AUnit.Test_Caller;
 
 with Ada.Containers.Indefinite_Vectors;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
@@ -82,9 +81,9 @@ package body Aclida_Help_Configuration_Tests is
    function Makcaps (Colour : Termicap.Color.Color_Level) return Termicap.Capabilities.Terminal_Capabilities is
       Identity : constant Termicap.Terminal_Id.Terminal_Identity :=
         (Kind            => Termicap.Terminal_Id.Unknown,
-         Program_Name    => Ada.Strings.Unbounded.Null_Unbounded_String,
-         Program_Version => Ada.Strings.Unbounded.Null_Unbounded_String,
-         Term_Value      => Ada.Strings.Unbounded.Null_Unbounded_String,
+         Program_Name    => <>,
+         Program_Version => <>,
+         Term_Value      => <>,
          Is_Multiplexer  => False);
       DA1      : constant Termicap.DA1.DA1_Capabilities :=
         (Supported => False, Level => Termicap.DA1.Unknown, Flags => [others => False]);
