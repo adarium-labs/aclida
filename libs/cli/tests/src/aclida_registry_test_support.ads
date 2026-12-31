@@ -7,8 +7,8 @@
 
 --  Package: Aclida_Registry_Test_Support
 --
---  Purpose: A command registry is about 9 MB under the vss backend (KI-037),
---           more than the 8 MB main stack. A test therefore never declares a
+--  Purpose: A command registry is large (KI-037),
+--           more than the main stack. A test therefore never declares a
 --           registry as a local object. It declares a Scoped_Registry, which
 --           allocates the registry on the heap and frees it when the holder
 --           leaves scope (also on an exception, for example a failed Assert).

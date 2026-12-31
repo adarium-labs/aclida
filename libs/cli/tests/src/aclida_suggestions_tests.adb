@@ -270,9 +270,8 @@ package body Aclida_Suggestions_Tests is
       Assert (not Has_Suggestions (Suggestions), "Distance > 3 should not produce suggestions");
    end Test_Command_Distance_Threshold;
 
-   --  Fixtures: values built from UTF-8 bytes, so every back end carries the
-   --  same code points.  U+00E9 is 2 bytes on standard; U+1F600 is 4 bytes
-   --  on standard and 2 UTF-16 units on wide_string (KI-046 H).
+   --  Fixtures: values built from UTF-8 bytes, so every run carries the
+   --  same code points.  U+00E9 is 2 octets; U+1F600 is 4 octets (KI-046 H).
    function From_Bytes (Raw : String) return Aclida.UTF_8.UTF_8_String is
    begin
       Assert (Aclida.UTF_8.Is_Well_Formed (Raw), "fixture: the bytes must be well-formed UTF-8");

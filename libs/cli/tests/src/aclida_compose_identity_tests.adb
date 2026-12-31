@@ -147,7 +147,7 @@ package body Aclida_Compose_Identity_Tests is
       --@covers llr_16_i18n.7
       pragma Unreferenced (T);
       --  «{0}» with the parameter é—✓, built from code points so the source
-      --  encoding never matters and every anystrings backend sees the same
+      --  encoding never matters and the test sees the same
       --  code-point sequence.
       --  The UTF-8 octets of « (U+00AB), é (U+00E9), — (U+2014), ✓ (U+2713) and » (U+00BB).
       Open_Quote  : constant String := Character'Val (16#C2#) & Character'Val (16#AB#);

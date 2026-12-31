@@ -10,10 +10,9 @@
 --  Purpose: AUnit regression suite for non-ASCII argv values dispatched
 --           through Root_Command.Run: an option value, an attached
 --           "--opt=value" value and a positional after "--" must reach the
---           captured handle as the SAME code points on every anystrings
---           backend.  Guards the former Tokenize_Args UTF-8 byte round-trip
---           (To_String_Type re-read the bytes as Latin-1 on the wide
---           backends, double-encoding every non-ASCII argument).
+--           captured handle as the SAME code points.  Guards the former
+--           Tokenize_Args UTF-8 byte round-trip (To_String_Type re-read the bytes
+--           as Latin-1, double-encoding every non-ASCII argument).
 --
 --  Requirements Coverage:
 --    * FUNC-CMD-011 - Root command entry point (explicit-argv Run seam).

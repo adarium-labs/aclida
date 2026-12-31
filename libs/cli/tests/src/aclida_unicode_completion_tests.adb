@@ -8,9 +8,8 @@
 --  T8d (ADR-0019): asserts that a non-Latin-1 app name (carrying U+2026
 --  and an emoji ZWJ sequence in its descriptive part) flows byte-for-byte
 --  through the bash completion-script generator. Bash is enough: the
---  four shell backends share the same String_Type accumulator pattern
---  (T8 Phase 2a, commits 742e22f and 8559f06), so one cover is
---  representative for the regression test.
+--  four shell backends share the same accumulator pattern (T8 Phase 2a,
+--  commits 742e22f and 8559f06), so one cover is representative for the regression test.
 
 with Aclida.UTF_8;
 with AUnit.Test_Cases;

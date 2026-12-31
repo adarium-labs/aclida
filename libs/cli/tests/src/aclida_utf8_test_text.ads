@@ -7,7 +7,7 @@
 
 --  Package: Aclida_UTF8_Test_Text
 --
---  Purpose: Test-support bridge from String_Type literal wraps to the UTF-8 text contract
+--  Purpose: Test-support bridge from literal wraps to the UTF-8 text contract
 --           (ADR-0045, utf8-u5a migration-plan principle 5).
 --
 --  Responsibilities:
@@ -16,9 +16,7 @@
 --    * Leave the octets unchanged: no conversion, no bound, no replacement.
 --
 --  Design Notes:
---    Ada resolves the overload by the expected type: when a test unit `use`s this package
---    next to String_Types, a literal wrap that feeds a UTF-8 parameter picks this identity,
---    and one that feeds a String_Type keeps the String_Types version.
+--    Ada resolves the overload by the expected type: a literal wrap that feeds a UTF-8 parameter picks this identity.
 --
 --  @summary
 --  Test-support identity for the UTF-8 text contract (utf8-u5a, migration-plan principle 5).
@@ -36,7 +34,7 @@ package Aclida_UTF8_Test_Text is
    function To_String_Type (Item : String) return String
    is (Item);
 
-   --  Latin-1 projection of a UTF-8 text, as the former anystrings To_Latin_1 (pin c5ca8f6) gave it.
+   --  Latin-1 projection of a UTF-8 text (the oracle of the test suites).
    --  Input is taken as String, so a non-well-formed octet string (for example a lone FF) is accepted
    --  and projected, not rejected by a predicate. The oracle is independent of the production decoder
    --  and substituter: it walks Text directly, left to right, and never forms an index past Text'Last.

@@ -20,8 +20,7 @@
 --
 --  Design Notes:
 --    A task with Storage_Size => 8 * 1024 * 1024 is used rather than an
---    e2e ulimit so every anystrings backend exercises it through
---    libs/cli/tests/scripts/run-all-backends.sh.  A Storage_Error raised in
+--    e2e ulimit so the normal test run exercises it.  A Storage_Error raised in
 --    the task is recorded, not propagated, so the enclosing assertion can
 --    report the failure with a readable message.
 --

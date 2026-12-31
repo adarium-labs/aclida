@@ -9,7 +9,7 @@
 --  help document through the public Builder/Renderer handle API, installs a
 --  v2 Renderer_Func that pulls its section through the public help facade,
 --  renders, frees, and prints the byte size of the public help types so the
---  ADR-0036 report can name the largest one per anystrings backend.
+--  ADR-0036 report can name the largest one.
 --
 --  Every size is asserted against MAX_PUBLIC_HELP_TYPE_BYTES (8 KiB,
 --  llr_12_help.27); the first violation makes the probe exit non-zero.

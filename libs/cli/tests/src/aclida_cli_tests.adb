@@ -284,15 +284,12 @@ procedure Aclida_Cli_Tests is
 
    --  The Root_Command record and the transient Cmd.Command temporaries used
    --  inside New_Root_Command default-initialise large inline SPARK formal
-   --  containers (Metadata_Map of 50 String_Type pairs, Option_Vector of 100
-   --  entries, ...). On Unicode-aware string backends (e.g. VSS, UXString)
-   --  each String_Type occupies ~256 bytes instead of the ~16 bytes a
-   --  Standard.Unbounded_String uses, multiplying the stack pressure roughly
-   --  16x. The default Linux main-thread stack of 8 MiB is then insufficient
+   --  containers (Metadata_Map, Option_Vector, ...). Those temporaries are big
+   --  enough that the default Linux main-thread stack of 8 MiB is insufficient
    --  for the AUnit harness because every test re-creates a fresh fixture
    --  through Make_*_Root. Running the harness on a dedicated task with an
    --  explicit Storage_Size shields the binary from the system rlimit and
-   --  keeps the suite green regardless of the chosen backend.
+   --  keeps the suite green.
    --  The run status crosses the task boundary: a task's result is not the
    --  main program's, and Set_Exit_Status has to be called from the main.
    protected Status_Box is
@@ -325,7 +322,7 @@ procedure Aclida_Cli_Tests is
       Status_Box.Set (Run (Reporter));
    end Test_Runner_Task;
 
-   --  Peak resident set size of the whole run (KI-051 K1b, vss protocol step 1).
+   --  Peak resident set size of the whole run (KI-051 K1b).
    procedure Print_Peak_Memory is
       File : Ada.Text_IO.File_Type;
    begin

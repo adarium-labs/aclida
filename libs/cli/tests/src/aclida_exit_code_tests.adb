@@ -786,9 +786,8 @@ package body Aclida_Exit_Code_Tests is
    end Test_Render_Typed_Codes_In_Order;
 
    --  llr_7_exit_codes.12: build the same root at a narrow width and pin the
-   --  exact rendered bytes.  The test runs on all five anystrings backends
-   --  through run-all-backends.sh, so byte equality here IS the cross-backend
-   --  determinism requirement (same code order, same wrapping).
+   --  exact rendered bytes.  Byte equality here is the determinism requirement
+   --  (same code order, same wrapping).
    procedure Test_Render_Exit_Section_Narrow_Pinned (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.12
       pragma Unreferenced (T);
@@ -798,9 +797,8 @@ package body Aclida_Exit_Code_Tests is
 
       --  Exact expected bytes of the exit-code section at width 40: the
       --  section title, then every code in ascending order, each as
-      --  "  <code>  <description>" with a single LF.  The test runs on all
-      --  five anystrings backends through run-all-backends.sh, so byte
-      --  equality here IS llr_7_exit_codes.12 (same order, same wrapping).
+      --  "  <code>  <description>" with a single LF.  Byte equality here is
+      --  llr_7_exit_codes.12 (same order, same wrapping).
       Expected_Section : constant String :=
         "Exit status:"
         & ASCII.LF

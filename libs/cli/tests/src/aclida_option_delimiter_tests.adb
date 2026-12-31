@@ -109,7 +109,7 @@ package body Aclida_Option_Delimiter_Tests is
    function Span_Of (Raw, Delimiters : Aclida.UTF_8.UTF_8_String; Index : Positive) return Ari.Field_Span
    is (Span_Of_Field (Ari.Delimited_Field_Vectors.Element (Split_Text (Raw, Delimiters, Positive'Last).Fields, Index)));
 
-   --  Plain String search (no anystrings overload involved).
+   --  Plain String search.
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
 

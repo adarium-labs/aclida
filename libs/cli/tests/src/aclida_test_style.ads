@@ -6,12 +6,12 @@
 -------------------------------------------------------------------------------
 --  @summary
 --  Test-support facade over the text functions of Aclida.Style with the
---  String_Type profiles the CLI uses (ADR-0045, utf8-string-type U4-S).
+--  UTF_8_String profiles the CLI uses (ADR-0045, utf8-string-type U4-S).
 --
 --  @description
---  The CLI test suites hold their expected text as String_Type. This package
+--  The CLI test suites hold their expected text as UTF_8_String. This package
 --  calls the text functions of Aclida.Style (Render, Strip_Ansi, Visible_Width)
---  with the String_Type profiles, so the tests compare against the same
+--  with the UTF_8_String profiles, so the tests compare against the same
 --  representation as the CLI output. Text arguments are converted through
 --  Aclida_Test_Terminal.To_Text, which states the contract that Render's
 --  precondition relies on.

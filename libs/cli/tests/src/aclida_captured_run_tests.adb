@@ -1213,11 +1213,9 @@ package body Aclida_Captured_Run_Tests is
 
    --  A huge delimited value is refused after the first fields past the
    --  capacity, not after extracting every field (each extraction is O(N)):
-   --  20,000 fields end in well under 5 s (the former loop needed 74 s).  Only
-   --  the standard backend, whose indexing is O(1), is timed: an indexed
-   --  backend such as uxstring pays O(N) per character elsewhere in the
-   --  pipeline, so its absolute time says nothing about this loop.  The
-   --  overflow itself is checked on every backend by the tests above.
+   --    20,000 fields end in well under 5 s (the former loop needed 74 s).  The loop
+   --    is timed only when Has_Constant_Time_Indexing holds.  The overflow itself is
+   --    checked by the tests above.
    --  llr_8_parse.53.
    --  @relation(FUNC-PARSE-015)
    procedure Test_Context_Capacity_Huge_Value_Is_Fast (T : in out AUnit.Test_Cases.Test_Case'Class) is

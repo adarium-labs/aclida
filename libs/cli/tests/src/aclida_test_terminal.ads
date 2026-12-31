@@ -6,15 +6,15 @@
 -------------------------------------------------------------------------------
 
 --  @summary
---  Test-support facade over Aclida.Terminal with the String_Type profiles the
+--  Test-support facade over Aclida.Terminal with the UTF_8_String profiles the
 --  CLI uses (ADR-0045, utf8-string-type U4-T, decision O-U4-1).
 --
 --  @description
---  The CLI test suites hold their expected text as String_Type. The CLI's own
+--  The CLI test suites hold their expected text as UTF_8_String. The CLI's own
 --  transitional seam (Aclida.CLI.Terminal_Seam) is a private child, so the
 --  test crate cannot name it; this public copy gives the same profiles. Text
 --  crosses with To_Text, which has the contract of the seam's To_Text. The package goes
---  away with the seam when U5 moves the CLI to UTF_8_String.
+--  away with the seam.
 
 with Aclida.Style;
 with Aclida.Terminal;

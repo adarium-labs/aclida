@@ -122,7 +122,7 @@ package body Aclida_CLI_Hooks_Tests is
       Result := Hks.Hook_Types.Hook_Continue;
    end Continue_Hook_2;
 
-   --  Track execution order via a String_Type log
+   --  Track execution order via a UTF_8_String log
    package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
    Execution_Order_Log : Text_Holders.Holder := Text_Holders.To_Holder ("");

@@ -50,8 +50,7 @@ package body Aclida_Unicode_Help_Tests is
 
    --  UTF-8 byte sequences used as substrings to look for inside the
    --  rendered output. Encoded byte-by-byte (Character'Val (...)) so the
-   --  literals stay 7-bit ASCII in the source file and survive every
-   --  anystrings backend's source-encoding assumption.
+   --  literals stay 7-bit ASCII in the source file and survive any source encoding.
    --
    --    U+2026 HORIZONTAL ELLIPSIS                     -> E2 80 A6
    --    U+1F468 U+200D U+1F4BB  (man technologist ZWJ) -> F0 9F 91 A8

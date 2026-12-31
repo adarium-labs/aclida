@@ -228,7 +228,7 @@ package body Aclida.CLI.Ingress_Tests is
       Assert (Term.To_Text (Good) = Cafe, "a valid multi-octet text is kept");
    end Test_Terminal_Seam_To_Text;
 
-   --  Make_Error (String_Type) with the production limit: a short message, well formed or not.
+   --  Make_Error (UTF_8_String) with the production limit: a short message, well formed or not.
    procedure Test_Make_Error_Production_Limit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, message above the conversion limit: no LLR states the message limit (O-U3-11)
       pragma Unreferenced (T);

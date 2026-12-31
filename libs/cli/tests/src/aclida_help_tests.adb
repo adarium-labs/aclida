@@ -466,18 +466,11 @@ package body Aclida_Help_Tests is
 
    --  Regression coverage for the Bucket D / ADR-0019 class of bugs: the
    --  T7-rewritten help-layout pipeline must carry non-Latin-1 codepoints
-   --  end-to-end without round-tripping through To_Latin_1, which used to
-   --  replace any codepoint > U+00FF with '?' on the vss / wide_string /
-   --  wide_wide_string / uxstring anystrings backends.
+   --  end-to-end without round-tripping through To_Latin_1, which would
+   --  replace any codepoint > U+00FF with '?'.
    --
-   --  The Latin-1 character U+00E9 is constructed directly via
-   --  Character_Type'Val (16#E9#) (representable on every backend). The
-   --  non-Latin-1 character U+2026 is constructed via From_UTF_8 so the
-   --  test compiles on every backend; backends whose Character_Type is
-   --  Latin-1-only (standard) cannot carry U+2026 in a Aclida.UTF_8.UTF_8_String at
-   --  all, so the Bucket D corruption is not reachable there and the
-   --  assertion is skipped gracefully (test PASSES trivially) -- the
-   --  meaningful evidence is collected on vss / wide / uxstring.
+   --  The expected values are spelled out as UTF-8 octets below, so they do
+   --  not depend on the encoding of the source file.
 
    type Unicode_Help_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
@@ -515,10 +508,7 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
 
       --  U+00E9 LATIN SMALL LETTER E WITH ACUTE, encoded as UTF-8 bytes C3 A9.
-      --  Decoding through From_UTF_8 (rather than From_Character) gives the
-      --  expected value the same representation as the description on every
-      --  backend: one code point where Character_Type carries it, the C3 A9
-      --  bytes on the byte-oriented standard backend.
+      --  The expected value is those two octets.
       E_Acute_S : constant Aclida.UTF_8.UTF_8_String := Character'Val (16#C3#) & Character'Val (16#A9#);
       Ellipsis  : constant Aclida.UTF_8.UTF_8_String :=
         Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);

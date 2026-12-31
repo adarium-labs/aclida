@@ -640,9 +640,8 @@ package body Aclida_Validation_Tests is
       Assert (Single_Results.Is_Failure (Matches_Pattern ("hello", "h?o")), "'hello' should not match 'h?o'");
    end Test_Matches_Pattern;
 
-   --  '?' is one code point, '*' any sequence of code points, on every back
-   --  end (KI-046 H, 2026-11-18): U+00E9 is 2 bytes on standard and U+1F600
-   --  is 4 bytes on standard and 2 UTF-16 units on wide_string.
+   --  '?' is one code point, '*' any sequence of code points (KI-046 H,
+   --  2026-11-18): U+00E9 is 2 octets and U+1F600 is 4 octets.
    procedure Test_Matches_Pattern_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);

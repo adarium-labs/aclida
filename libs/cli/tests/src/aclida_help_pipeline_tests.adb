@@ -1358,8 +1358,7 @@ package body Aclida_Help_Pipeline_Tests is
       --  Verify the static ASCII prefix of the usage line is present.
       Assert
         (Contains (Output, Expected_Usage_Head), "Usage line must list positional placeholders in registration order");
-      --  Verify the variadic token using a Aclida.UTF_8.UTF_8_String comparison so the test
-      --  is correct on both UTF-8 and ASCII-fallback anystrings backends.
+      --  Verify the variadic token using a Aclida.UTF_8.UTF_8_String comparison.
       Assert
         (Ada.Strings.Fixed.Index (Full_Output, Expected_Src_Token) > 0,
          "Usage line must end with the variadic token <sources"

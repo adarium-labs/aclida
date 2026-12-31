@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 --
 --  Purpose: Verify FUNC-VCAR-001..007 — validation callbacks take
---           Argument_Access (captured handle) instead of String_Type name.
+--           Argument_Access (captured handle) instead of a text name.
 --
 --  Requirements Verification:
 --    @relation(FUNC-VCAR-001)

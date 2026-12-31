@@ -115,7 +115,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    --  SECTION 1: Callback Contract (FUNC-VCAR-001, FUNC-VCAR-002)
    --
    --  Tests that Argument_Present_Function and Argument_Value_Function accept
-   --  `not null Argument_Access` and return Boolean / String_Type respectively.
+   --  `not null Argument_Access` and return Boolean / text respectively.
    ---------------------------------------------------------------------------
 
    type Callback_Contract_Test is new AUnit.Test_Cases.Test_Case with null record;
@@ -376,7 +376,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    procedure Test_Get_Referenced_Arguments_Returns_String_Labels (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_5_validation_callback_arg_ref.3
       --  @relation(FUNC-VCAR-003)
-      --  Get_Referenced_Arguments returns String_Type display labels (the
+      --  Get_Referenced_Arguments returns text display labels (the
       --  "labelling/display concern" per FUNC-VCAR-003 comment), not
       --  Argument_Access handles. The runtime-dispatch identity is stored
       --  separately as an Argument_Access_Array.
@@ -405,7 +405,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       --  Present_Condition record uses `Target : not null Argument_Access`
-      --  (renamed from `Option_Name : String_Type` in the old API).
+      -- .
       --  Constructing via Present() is the public API; the Target field is
       --  private but its presence is observable through evaluation behaviour.
       pragma Unreferenced (T);
@@ -528,7 +528,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       --@covers llr_5_validation_callback_arg_ref.5
       --  @relation(FUNC-VCAR-005)
       --  The entire Evaluate call chain compiles and runs using only
-      --  Argument_Access-based callbacks. No String_Type-name callback is
+      --  Argument_Access-based callbacks. No name-based callback is
       --  imported or called in this suite, satisfying FUNC-VCAR-005.
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Absent_Arg);
