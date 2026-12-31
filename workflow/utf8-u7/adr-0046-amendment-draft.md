@@ -28,20 +28,21 @@ New rule, appended to `## Decision Outcome` after rule 3:
    written: "The capacity contracts of `style` and `reflow` (lot B5) are discharged by proof, at the SPARK On callers, and
    by tests that compare exact lengths. They are not discharged by run-time checks." Rule 4 does not weaken it.
 
-   a. **Authorization is per site.** A pragma line is authorized only if § 3 lists it with status `A15` or `A-U5b-10`, and
-      only for the check kinds that the decision names. Any other pragma line, any other unit, and any other check kind is
+   a. **Authorization is per site.** A pragma line is authorized only if § 3 lists it with status `A15` (for its `Ghost`
+      kind only; the other kinds of a row marked `A15 (Ghost) + OPEN` are open) or `A-U5b-10`, and only for the check kinds
+      that the decision names. Any other pragma line, any other unit, and any other check kind is
       not authorized by this rule. A new unit, a new site or a new suppressed check kind needs a new human decision,
       recorded in the lot's questions file before it lands (rule 17 of `workflow/utf8-u5e/notes.md`).
 
    b. **Authorized by a recorded human decision.**
-      * `Ghost => Ignore`, and nothing else, at the sites marked `A15` in § 3 (17 units of `libs/common/src`, the list of
+      * `Ghost => Ignore`, and nothing else, at the sites marked `A15` or `A15 (Ghost) + OPEN` in § 3 (17 units of `libs/common/src`, the list of
         `workflow/utf8-u3/ready-to-merge.md` § 2, plus the precedent `aclida-utf_8-case_mapping.ads:38`). Human answer A15
         (2026-12-06, `workflow/utf8-u3/questions.md` l. 797): "oui, `Assertion_Policy (Ghost => Ignore)` limité aux unités
         concernées".
       * `Ghost` and `Post` in `libs/cli/src/aclida-cli-value_slices.ads:41`, and `Ghost` and `Loop_Invariant` in
         `libs/cli/src/aclida-cli-value_slices.adb:13`, for the unit `Aclida.CLI.Value_Slices` only. Human answer A-U5b-10
         (2026-12-17, `workflow/utf8-u5b/questions.md` l. 518). The `Assert => Ignore` of the child units
-        `aclida-cli-value_slices-lemmas.adb:11` is not in that answer: it is open (d).
+        `aclida-cli-value_slices-lemmas.adb:11` is not in that answer: it is open (c).
 
    c. **Open: no recorded human decision.** The sites marked `OPEN` in § 3 are **not** authorized by this amendment. The
       record holds no human answer for them. The parent arbitration of session 6 (`workflow/utf8-u3/notes.md` l. 551-559,
