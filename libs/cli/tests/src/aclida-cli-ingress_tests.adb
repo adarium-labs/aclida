@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Ada.Command_Line;
-with Ada.Strings.Unbounded;
+with Ada.Containers.Indefinite_Holders;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 with Aclida.CLI.Ingress;
@@ -20,7 +20,6 @@ with Aclida.Errors;
 with Aclida.Style;
 with Aclida.Terminal;
 with Aclida.UTF_8;
-with String_Types;     use String_Types;
 
 with Aclida_Test_Terminal;
 
@@ -217,16 +216,16 @@ package body Aclida.CLI.Ingress_Tests is
         & Character'Val (16#E2#)
         & Character'Val (16#9C#)
         & Character'Val (16#93#);
-      Bad         : constant String_Type := To_String_Type (Ill_Formed);
-      Good        : constant String_Type := To_String_Type (Cafe);
+      Bad         : constant String := Ill_Formed;
+      Good        : constant Aclida.UTF_8.UTF_8_String := Cafe;
    begin
-      Assert (Term.To_Text (String_Types.To_UTF_8 (Bad)) = Replacement & "(", "facade: C3 28 becomes U+FFFD then (");
+      Assert (Term.To_Text (Bad) = Replacement & "(", "facade: C3 28 becomes U+FFFD then (");
       Assert
         (Aclida.Terminal.Text (Seam.Plain (Cafe_Check)) = Cafe_Check, "seam Plain: non-ASCII text octet for octet");
       Assert
         (Aclida.Terminal.Text (Seam.Styled (Aclida.Style.Default_Style, Cafe_Check)) = Cafe_Check,
          "seam Styled: non-ASCII text octet for octet");
-      Assert (Term.To_Text (String_Types.To_UTF_8 (Good)) = Cafe, "a valid multi-octet text is kept");
+      Assert (Term.To_Text (Good) = Cafe, "a valid multi-octet text is kept");
    end Test_Terminal_Seam_To_Text;
 
    --  Make_Error (String_Type) with the production limit: a short message, well formed or not.
@@ -256,12 +255,14 @@ package body Aclida.CLI.Ingress_Tests is
    --  An ill-formed application text reaches a description through the seam
    --  (O-U5b-25): the described text carries U+FFFD in its place.  Descriptions
    --  never validate, so only the described text changes.
-   Described_Text : Ada.Strings.Unbounded.Unbounded_String;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
+   Described_Text : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
    procedure Capture_Fail (Message : Aclida.UTF_8.UTF_8_String; Depth : Natural) is
       pragma Unreferenced (Depth);
    begin
-      Ada.Strings.Unbounded.Set_Unbounded_String (Described_Text, Message);
+      Described_Text.Replace_Element (Message);
    end Capture_Fail;
 
    procedure Ignore_Constant (Op : Aclida.CLI.Validation.Descriptions.Rule_Op; Depth : Natural) is
@@ -360,14 +361,12 @@ package body Aclida.CLI.Ingress_Tests is
       --@covers none: texte décrit par la frontière (O-U5b-25), aucune LLR dédiée
       pragma Unreferenced (T);
       --  0xFF is never well-formed UTF-8; the seam replaces it by one U+FFFD.
-      Bad      : constant String_Type := To_String_Type ("ab" & Character'Val (16#FF#) & "c");
+      Bad      : constant String := "ab" & Character'Val (16#FF#) & "c";
       Replaced : constant String :=
         "ab" & Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#) & "c";
    begin
-      Walk_Fail (Aclida.CLI.Validation.Descriptions.Fail (Aclida.CLI.Text_Seam.Message_Text_Of (To_UTF_8 (Bad))), 0);
-      Assert
-        (Ada.Strings.Unbounded.To_String (Described_Text) = Replaced,
-         "the described message carries U+FFFD for the ill-formed octet");
+      Walk_Fail (Aclida.CLI.Validation.Descriptions.Fail (Aclida.CLI.Text_Seam.Message_Text_Of (Bad)), 0);
+      Assert (Described_Text.Element = Replaced, "the described message carries U+FFFD for the ill-formed octet");
    end Test_Ill_Formed_Text_Described;
 
 end Aclida.CLI.Ingress_Tests;

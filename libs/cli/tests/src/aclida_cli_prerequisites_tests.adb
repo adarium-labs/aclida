@@ -22,7 +22,8 @@ with AUnit.Test_Caller;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
-with String_Types; use String_Types;
+with Aclida_UTF8_Test_Text; use Aclida_UTF8_Test_Text;
+with Ada.Containers.Indefinite_Holders;
 
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
@@ -405,9 +406,8 @@ package body Aclida_CLI_Prerequisites_Tests is
       end Read_Failed_Index;
 
       procedure Read_Error_Message is
-         Value : String_Type;
+         Value : Aclida.UTF_8.UTF_8_String := Pri.Error_Message_Of (Result);
       begin
-         Value := To_String_Type (Pri.Error_Message_Of (Result));
          pragma Unreferenced (Value);
       end Read_Error_Message;
    begin
@@ -517,8 +517,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert (not Pri.Is_Satisfied (Result), "a missing file shall fail the file prerequisite");
       Assert (Pri.Failed_Index_Of (Result) = 1, "the failing file prerequisite shall be reported at its index");
       Assert
-        (To_String_Type (Pri.Error_Message_Of (Result))
-         = To_String_Type ("the command 'deploy' requires the file '/nonexistent/aclida-p7/config.toml'"),
+        (Pri.Error_Message_Of (Result) = "the command 'deploy' requires the file '/nonexistent/aclida-p7/config.toml'",
          "the default file message shall name the command and the path");
    end Test_File_Prerequisite_Missing_Fails_Default_Message;
 
@@ -567,8 +566,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Evaluate_Single (Pri.Require_Directory (Probe), Result);
       Assert (not Pri.Is_Satisfied (Result), "an ordinary file shall not satisfy the directory prerequisite");
       Assert
-        (To_String_Type (Pri.Error_Message_Of (Result))
-         = To_String_Type ("the command 'deploy' requires the directory '" & Probe & "'"),
+        (Pri.Error_Message_Of (Result) = "the command 'deploy' requires the directory '" & Probe & "'",
          "the default directory message shall name the command and the path");
 
       Aclida_Integration_Support.Remove_Scratch_Dir (Scratch);
@@ -607,8 +605,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Evaluate_Single (Pri.Require_Environment (Name), Result);
       Assert (not Pri.Is_Satisfied (Result), "an absent variable shall fail the presence prerequisite");
       Assert
-        (To_String_Type (Pri.Error_Message_Of (Result))
-         = To_String_Type ("the command 'deploy' requires the environment variable '" & Name & "'"),
+        (Pri.Error_Message_Of (Result) = "the command 'deploy' requires the environment variable '" & Name & "'",
          "the default presence message shall name the command and the variable");
 
       Aclida_Integration_Support.Set_Env (Name, "release");
@@ -648,7 +645,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert (not Pri.Is_Satisfied (Result), "a present-empty variable is not equal to a non-empty expected value");
       Assert (not Pri.Is_Callback_Raised (Result), "the comparison does not raise");
       Assert
-        (not Contains_Text (To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result))), "length limit"),
+        (not Contains_Text (To_Latin_1 (Pri.Error_Message_Of (Result)), "length limit"),
          "the failure is the prerequisite message, not an ingress length diagnostic");
 
       Aclida_Integration_Support.Restore_Env;
@@ -746,11 +743,10 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert (not Pri.Is_Satisfied (Result), "a raising predicate shall fail the chain");
       Assert (Pri.Is_Callback_Raised (Result), "a predicate that raised shall be reported as Callback_Raised");
       Assert
-        (To_String_Type (Pri.Exception_Name_Of (Result))
-         = To_String_Type (Ada.Exceptions.Exception_Name (Program_Error'Identity)),
+        (Pri.Exception_Name_Of (Result) = Ada.Exceptions.Exception_Name (Program_Error'Identity),
          "the Callback_Raised outcome shall name the propagated exception");
       Assert
-        (Contains_Text (To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result))), "guard exploded"),
+        (Contains_Text (To_Latin_1 (Pri.Error_Message_Of (Result)), "guard exploded"),
          "the Callback_Raised outcome shall carry the exception message");
       Assert (Pri.Failed_Index_Of (Result) = 1, "the raising prerequisite shall be the reported failure");
    end Test_Callback_Raised_Distinguishes_Raise_From_Failure;
@@ -833,8 +829,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Evaluate_Chain (Command_Definition, Other_Context, Result);
       Assert (not Pri.Is_Satisfied (Result), "a key set to another value shall fail the equality prerequisite");
       Assert
-        (To_String_Type (Pri.Error_Message_Of (Result)) = To_String_Type ("release profile required"),
-         "the custom message shall report the failure");
+        (Pri.Error_Message_Of (Result) = "release profile required", "the custom message shall report the failure");
 
       Evaluate_Chain (Command_Definition, Right_Context, Result);
       Assert (Pri.Is_Satisfied (Result), "a key set to the expected value shall satisfy the prerequisite");
@@ -1081,8 +1076,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
       Assert (not Pri.Is_Satisfied (Result), "Missing metadata should fail the prerequisite chain");
       Assert
-        (To_String_Type (Pri.Error_Message_Of (Result))
-         = To_String_Type ("release metadata is required before deployment"),
+        (Pri.Error_Message_Of (Result) = "release metadata is required before deployment",
          "Custom failure messages should be returned unchanged");
    end Test_Custom_Failure_Message_Is_Reported;
 
@@ -1099,7 +1093,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
       Evaluate_Chain (Command_Definition, Context, Result);
       declare
-         Message_Text : constant String := To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result)));
+         Message_Text : constant String := To_Latin_1 (Pri.Error_Message_Of (Result));
       begin
          Assert (not Pri.Is_Satisfied (Result), "Missing environment variables should fail evaluation");
          Assert (Message_Text'Length > 0, "Default failure message should not be empty");
@@ -1127,12 +1121,11 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert (not Pri.Is_Satisfied (Result), "A raising predicate should not satisfy the chain");
       Assert (Pri.Is_Callback_Raised (Result), "A raising predicate should be reported as Callback_Raised");
       Assert
-        (To_String_Type (Pri.Exception_Name_Of (Result))
-         = To_String_Type (Ada.Exceptions.Exception_Name (Program_Error'Identity)),
+        (Pri.Exception_Name_Of (Result) = Ada.Exceptions.Exception_Name (Program_Error'Identity),
          "The Callback_Raised outcome should carry the propagated exception name");
       Assert (Pri.Failed_Index_Of (Result) = 1, "The raising prerequisite should be the reported failure");
       Assert
-        (Contains_Text (To_Latin_1 (To_String_Type (Pri.Error_Message_Of (Result))), "guard exploded"),
+        (Contains_Text (To_Latin_1 (Pri.Error_Message_Of (Result)), "guard exploded"),
          "The Callback_Raised message should carry the exception message");
    end Test_Raising_Predicate_Is_Callback_Raised;
 
@@ -1199,7 +1192,9 @@ package body Aclida_CLI_Prerequisites_Tests is
    --  decision 2026-11-06): the error state, exit code 3 and the message.
    Finalizer_Has_Error : Boolean := False;
    Finalizer_Exit      : Integer := 0;
-   Finalizer_Message   : String_Type := Empty_String;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
+   Finalizer_Message : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
    procedure Observe_Predicate_Finalize
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
@@ -1208,7 +1203,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    begin
       Finalizer_Has_Error := Ctx.Has_Error (Context);
       Finalizer_Exit := Ctx.Get_Exit_Code (Context);
-      Finalizer_Message := To_String_Type (Ctx.Get_Error_Message (Context));
+      Finalizer_Message.Replace_Element (Ctx.Get_Error_Message (Context));
       Result := Hks.Hook_Types.Hook_Continue;
    end Observe_Predicate_Finalize;
 
@@ -1225,7 +1220,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Reset_Test_State;
       Finalizer_Has_Error := False;
       Finalizer_Exit := 0;
-      Finalizer_Message := Empty_String;
+      Finalizer_Message.Replace_Element ("");
       Cmd.Add_Prerequisite
         (Net, Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => "guard"));
       Root.Add_Subcommand (App, Net, Net_Id, Handler => Recording_Handler'Access);
@@ -1242,7 +1237,7 @@ package body Aclida_CLI_Prerequisites_Tests is
         (Finalizer_Exit = Integer (Aclida.Defaults.Exit_Internal),
          "the finalizer observes exit code 3, got" & Integer'Image (Finalizer_Exit));
       Assert
-        (Contains_Text (To_Latin_1 (Finalizer_Message), "guard exploded"),
+        (Contains_Text (To_Latin_1 (Finalizer_Message.Element), "guard exploded"),
          "the finalizer observes the exception message");
    end Test_Raising_Predicate_Finalizer_Observes_Callback_Error;
 
@@ -1275,7 +1270,7 @@ package body Aclida_CLI_Prerequisites_Tests is
          "Prerequisite failures should use the dedicated execution error status");
       Assert (Exec.Exit_Code_Of (Result) /= 0, "Prerequisite failures should produce a non-zero exit code");
       Assert
-        (To_Latin_1 (To_String_Type (Exec.Error_Message_Of (Result))) = "release approval is required",
+        (To_Latin_1 (Exec.Error_Message_Of (Result)) = "release approval is required",
          "Execution errors should surface the prerequisite failure message");
       Assert (not Pre_Hook_Called, "Pre-run hooks should not execute when prerequisites fail");
       Assert (not Handler_Called, "Handlers should not execute when prerequisites fail");

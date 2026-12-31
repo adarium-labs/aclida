@@ -12,10 +12,12 @@
 --    @relation(FUNC-HCAA-004)
 --    @relation(FUNC-HCAA-005)
 
+with Aclida.UTF_8;
+with Aclida_UTF8_Test_Text; use Aclida_UTF8_Test_Text;
 with Aclida_Execution_Mirror;
 with AUnit.Test_Cases;
-with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
+with AUnit.Assertions;      use AUnit.Assertions;
+with Ada.Containers.Indefinite_Holders;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
@@ -78,11 +80,13 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    Shared_Port_Option  : Args.Nullable_Argument_Access := null;
    Shared_Verbose_Flag : Args.Flag_Access := null;
 
-   Handler_Was_Called        : Boolean := False;
-   Handler_Arg_Is_Set        : Boolean := False;
-   Handler_Arg_Value_Seen    : String_Type := Empty_String;
+   Handler_Was_Called : Boolean := False;
+   Handler_Arg_Is_Set : Boolean := False;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
+   Handler_Arg_Value_Seen    : Text_Holders.Holder := Text_Holders.To_Holder ("");
    Handler_Opt_Is_Set        : Boolean := False;
-   Handler_Opt_Value_Seen    : String_Type := Empty_String;
+   Handler_Opt_Value_Seen    : Text_Holders.Holder := Text_Holders.To_Holder ("");
    Handler_Flag_Is_Set       : Boolean := False;
    Handler_Handle_Is_Nonnull : Boolean := False;
 
@@ -90,9 +94,9 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    begin
       Handler_Was_Called := False;
       Handler_Arg_Is_Set := False;
-      Handler_Arg_Value_Seen := Empty_String;
+      Handler_Arg_Value_Seen.Replace_Element ("");
       Handler_Opt_Is_Set := False;
-      Handler_Opt_Value_Seen := Empty_String;
+      Handler_Opt_Value_Seen.Replace_Element ("");
       Handler_Flag_Is_Set := False;
       Handler_Handle_Is_Nonnull := False;
    end Reset_Shared_State;
@@ -110,13 +114,13 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       if Shared_Name_Arg /= null then
          Handler_Arg_Is_Set := Shared_Name_Arg.Is_Set;
          if Shared_Name_Arg.Is_Set then
-            Handler_Arg_Value_Seen := To_String_Type (String_Args.Get_Value (Shared_Name_Arg));
+            Handler_Arg_Value_Seen.Replace_Element (String_Args.Get_Value (Shared_Name_Arg));
          end if;
       end if;
       if Shared_Port_Option /= null then
          Handler_Opt_Is_Set := Shared_Port_Option.Is_Set;
          if Shared_Port_Option.Is_Set then
-            Handler_Opt_Value_Seen := To_String_Type (String_Args.Get_Value (Shared_Port_Option));
+            Handler_Opt_Value_Seen.Replace_Element (String_Args.Get_Value (Shared_Port_Option));
          end if;
       end if;
       if Shared_Verbose_Flag /= null then
@@ -274,11 +278,12 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       Assert (Handler_Handle_Is_Nonnull, "Captured handle SHALL be non-null inside the handler");
       Assert (Handler_Arg_Is_Set, "Captured argument handle SHALL report Is_Set = True inside handler");
       Assert
-        (To_Latin_1 (Handler_Arg_Value_Seen) = "myapp",
+        (To_Latin_1 (Handler_Arg_Value_Seen.Element) = "myapp",
          "Handler SHALL read argument value 'myapp' via captured handle");
       Assert (Handler_Opt_Is_Set, "Captured option handle SHALL report Is_Set = True inside handler");
       Assert
-        (To_Latin_1 (Handler_Opt_Value_Seen) = "8080", "Handler SHALL read option value '8080' via captured handle");
+        (To_Latin_1 (Handler_Opt_Value_Seen.Element) = "8080",
+         "Handler SHALL read option value '8080' via captured handle");
       Assert (Handler_Flag_Is_Set, "Captured flag handle SHALL report Is_Set = True inside handler");
       Assert (Exe.Is_Success (Exec_Res), "Execution SHALL succeed when handler uses only captured handles");
    end Test_Handler_Uses_Captured_Handle_Not_Context_Lookup;

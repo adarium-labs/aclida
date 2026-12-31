@@ -41,7 +41,8 @@ with Ada.Containers;
 with Ada.Strings.Fixed;
 
 --  Core CLI packages
-with String_Types;         use String_Types;
+with Aclida.UTF_8;
+with Ada.Containers.Indefinite_Holders;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Lexer.Test_Seam;
 with Aclida.CLI.Parsing.Parser;
@@ -112,7 +113,6 @@ package body Aclida_Integration_Tests is
    package Err renames Aclida.CLI.Errors;
 
    --  Helper for string array creation
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    --  Check if substring exists in text
    function Contains (Text : String; Substring : String) return Boolean is
@@ -126,9 +126,11 @@ package body Aclida_Integration_Tests is
 
    Handler_Called        : Boolean := False;
    Handler_Context_Valid : Boolean := False;
-   Handler_Arg_Value     : String_Type := Empty_String;
-   Handler_Option_Value  : String_Type := Empty_String;
-   Handler_Flag_Value    : Boolean := False;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
+   Handler_Arg_Value    : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Handler_Option_Value : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Handler_Flag_Value   : Boolean := False;
 
    --  Captured argument/flag handles used across handler + test setup pairs
    Shared_File_Arg     : Args.Nullable_Argument_Access := null;
@@ -146,8 +148,8 @@ package body Aclida_Integration_Tests is
    begin
       Handler_Called := False;
       Handler_Context_Valid := False;
-      Handler_Arg_Value := Empty_String;
-      Handler_Option_Value := Empty_String;
+      Handler_Arg_Value.Replace_Element ("");
+      Handler_Option_Value.Replace_Element ("");
       Handler_Flag_Value := False;
       Shared_File_Arg := null;
       Shared_Verbose_Flag := null;
@@ -174,7 +176,7 @@ package body Aclida_Integration_Tests is
    begin
       Handler_Called := True;
       if Shared_File_Arg /= null and then Shared_File_Arg.Is_Set then
-         Handler_Arg_Value := +String_Args.Get_Value (Shared_File_Arg);
+         Handler_Arg_Value.Replace_Element (String_Args.Get_Value (Shared_File_Arg));
       end if;
    end Arg_Checking_Handler;
 
@@ -184,7 +186,7 @@ package body Aclida_Integration_Tests is
    begin
       Handler_Called := True;
       if Ctx.On_Command_Line (Opt_Result) then
-         Handler_Option_Value := +Ctx.Get_Value (Opt_Result);
+         Handler_Option_Value.Replace_Element (Ctx.Get_Value (Opt_Result));
       end if;
       if Shared_Verbose_Flag /= null then
          Handler_Flag_Value := Shared_Verbose_Flag.Is_Set;
@@ -394,7 +396,7 @@ package body Aclida_Integration_Tests is
          end;
 
          Assert (Handler_Called, "Handler should be called");
-         Assert (As_UTF_8 (Handler_Option_Value) = "result.txt", "Option value should be 'result.txt'");
+         Assert (Handler_Option_Value.Element = "result.txt", "Option value should be 'result.txt'");
          Assert (Handler_Flag_Value, "Verbose flag should be true");
       end;
    end Test_Full_Pipeline_With_Options;
@@ -437,7 +439,7 @@ package body Aclida_Integration_Tests is
          end;
 
          Assert (Handler_Called, "Handler should be called");
-         Assert (As_UTF_8 (Handler_Arg_Value) = "input.txt", "Argument value should be 'input.txt'");
+         Assert (Handler_Arg_Value.Element = "input.txt", "Argument value should be 'input.txt'");
       end;
    end Test_Full_Pipeline_With_Args;
 

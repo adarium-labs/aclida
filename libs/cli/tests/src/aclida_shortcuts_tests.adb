@@ -20,7 +20,7 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with String_Types; use String_Types;
+with Ada.Containers.Indefinite_Holders;
 with Aclida.Errors;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Shortcuts;
@@ -89,8 +89,6 @@ package body Aclida_Shortcuts_Tests is
    --  Helpers
    ---------------------------------------------------------------------------
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    --  Consultation counters observed by Counting_Stub_Shortcut_Provider.
    --  Package-body scope so tests can pass 'Access without accessibility
    --  gymnastics.  Each test resets the counters it cares about.
@@ -107,9 +105,11 @@ package body Aclida_Shortcuts_Tests is
    --  invocation so first-Found-wins and failed-provider-continues can
    --  observe which providers the walk actually reached.
 
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
    type Counting_Stub_Shortcut_Provider is new SC.Shortcut_Provider with record
-      Provider_Name   : String_Type := Empty_String;
-      Match_Token     : String_Type := Empty_String;
+      Provider_Name   : Text_Holders.Holder := Text_Holders.To_Holder ("");
+      Match_Token     : Text_Holders.Holder := Text_Holders.To_Holder ("");
       Canned_Tokens   : SC.Token_Vector := SC.Empty_Tokens;
       Outcome_On_Hit  : SC.Lookup_Status := SC.Found;
       Consult_Counter : Nat_Ptr := null;
@@ -138,7 +138,7 @@ package body Aclida_Shortcuts_Tests is
    overriding
    function Name (Self : Counting_Stub_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_UTF_8 (Self.Provider_Name);
+      return Self.Provider_Name.Element;
    end Name;
 
    overriding
@@ -159,7 +159,7 @@ package body Aclida_Shortcuts_Tests is
    begin
       Result :=
         SC.Make_Failure
-          (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"counting-stub: Add not supported"))));
+          (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed ("counting-stub: Add not supported")));
    end Add;
 
    overriding
@@ -170,14 +170,13 @@ package body Aclida_Shortcuts_Tests is
    begin
       Result :=
         SC.Make_Failure
-          (Errs.Make_Error
-             (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"counting-stub: Remove not supported"))));
+          (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed ("counting-stub: Remove not supported")));
    end Remove;
 
    overriding
    function Lookup (Self : Counting_Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result
    is
-      Matches : constant Boolean := Length (Self.Match_Token) = 0 or else To_UTF_8 (Self.Match_Token) = Token;
+      Matches : constant Boolean := Self.Match_Token.Element'Length = 0 or else Self.Match_Token.Element = Token;
    begin
       if Self.Consult_Counter /= null then
          Self.Consult_Counter.all := Self.Consult_Counter.all + 1;
@@ -195,8 +194,7 @@ package body Aclida_Shortcuts_Tests is
          when SC.Failed =>
             return
               SC.Make_Failed
-                (Errs.Make_Error
-                   (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"counting-stub provider failure"))));
+                (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed ("counting-stub provider failure")));
       end case;
    end Lookup;
 
@@ -206,8 +204,8 @@ package body Aclida_Shortcuts_Tests is
    ---------------------------------------------------------------------------
 
    type Stub_Shortcut_Provider is new SC.Shortcut_Provider with record
-      Provider_Name  : String_Type := Empty_String;
-      Match_Token    : String_Type := Empty_String;   --  empty = match any
+      Provider_Name  : Text_Holders.Holder := Text_Holders.To_Holder ("");
+      Match_Token    : Text_Holders.Holder := Text_Holders.To_Holder ("");   --  empty = match any
       Canned_Tokens  : SC.Token_Vector := SC.Empty_Tokens;
       Outcome_On_Hit : SC.Lookup_Status := SC.Found;
    end record;
@@ -235,12 +233,12 @@ package body Aclida_Shortcuts_Tests is
    overriding
    function Name (Self : Stub_Shortcut_Provider) return Aclida.UTF_8.UTF_8_String is
    begin
-      return To_UTF_8 (Self.Provider_Name);
+      return Self.Provider_Name.Element;
    end Name;
 
    overriding
    function Lookup (Self : Stub_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
-      Matches : constant Boolean := Length (Self.Match_Token) = 0 or else To_UTF_8 (Self.Match_Token) = Token;
+      Matches : constant Boolean := Self.Match_Token.Element'Length = 0 or else Self.Match_Token.Element = Token;
    begin
       if not Matches then
          return SC.Make_Absent;
@@ -255,8 +253,7 @@ package body Aclida_Shortcuts_Tests is
          when SC.Failed =>
             return
               SC.Make_Failed
-                (Errs.Make_Error
-                   (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"stub shortcut provider failure"))));
+                (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed ("stub shortcut provider failure")));
       end case;
    end Lookup;
 
@@ -277,8 +274,7 @@ package body Aclida_Shortcuts_Tests is
       pragma Unreferenced (Self, Token, Expansion);
    begin
       Result :=
-        SC.Make_Failure
-          (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"stub: Add not supported"))));
+        SC.Make_Failure (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed ("stub: Add not supported")));
    end Add;
 
    overriding
@@ -288,8 +284,7 @@ package body Aclida_Shortcuts_Tests is
       pragma Unreferenced (Self, Token);
    begin
       Result :=
-        SC.Make_Failure
-          (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"stub: Remove not supported"))));
+        SC.Make_Failure (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed ("stub: Remove not supported")));
    end Remove;
 
    ---------------------------------------------------------------------------
@@ -316,9 +311,7 @@ package body Aclida_Shortcuts_Tests is
    begin
       Save_Call_Count := Save_Call_Count + 1;
       if Save_Should_Fail then
-         Result :=
-           SC.Make_Failure
-             (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+Save_Failure_Message))));
+         Result := SC.Make_Failure (Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (Save_Failure_Message)));
       else
          Result := SC.Make_Success;
       end if;
@@ -439,8 +432,7 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Make_Failed_Error_Round_Trip (T : in out Shortcuts_Test) is
       --@covers none: shortcut Lookup_Result three-state round-trip; governed by the review-verified llr_20_shell.18
       pragma Unreferenced (T);
-      E : constant Errs.String_Error :=
-        Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"provider blew up")));
+      E : constant Errs.String_Error := Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed ("provider blew up"));
       R : constant SC.Lookup_Result := SC.Make_Failed (E);
    begin
       Assert (SC.Status (R) = SC.Failed, "Make_Failed must set Status = Failed");
@@ -470,7 +462,7 @@ package body Aclida_Shortcuts_Tests is
       --  llr_20_shell.21
       pragma Unreferenced (T);
       E : constant Errs.String_Error :=
-        Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"mutation rejected")));
+        Errs.Make_Error (Aclida.UTF_8.Substitution.To_Well_Formed ("mutation rejected"));
       R : constant SC.Result_Type := SC.Make_Failure (E);
    begin
       Assert (SC.Is_Failure (R), "Make_Failure must be Is_Failure");
@@ -540,8 +532,8 @@ package body Aclida_Shortcuts_Tests is
          P      : constant Stub_Shortcut_Provider :=
            (SC.Shortcut_Provider
             with
-              Provider_Name  => +"stub-provider",
-              Match_Token    => +"radd",
+              Provider_Name  => Text_Holders.To_Holder ("stub-provider"),
+              Match_Token    => Text_Holders.To_Holder ("radd"),
               Canned_Tokens  => Toks,
               Outcome_On_Hit => SC.Found);
          R_Hit  : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup ("radd");
@@ -644,8 +636,8 @@ package body Aclida_Shortcuts_Tests is
    Named_Stub      : aliased Stub_Shortcut_Provider :=
      (SC.Shortcut_Provider
       with
-        Provider_Name  => +"stub-provider",
-        Match_Token    => Empty_String,
+        Provider_Name  => Text_Holders.To_Holder ("stub-provider"),
+        Match_Token    => Text_Holders.To_Holder (""),
         Canned_Tokens  => SC.Empty_Tokens,
         Outcome_On_Hit => SC.Found);
 
@@ -781,8 +773,8 @@ package body Aclida_Shortcuts_Tests is
       P      : aliased Stub_Shortcut_Provider :=
         (SC.Shortcut_Provider
          with
-           Provider_Name  => +"stub",
-           Match_Token    => Empty_String,
+           Provider_Name  => Text_Holders.To_Holder ("stub"),
+           Match_Token    => Text_Holders.To_Holder (""),
            Canned_Tokens  => SC.Empty_Tokens,
            Outcome_On_Hit => SC.Absent);
       Result : SC.Result_Type := SC.Make_Success;
@@ -803,8 +795,8 @@ package body Aclida_Shortcuts_Tests is
       P         : aliased Stub_Shortcut_Provider :=
         (SC.Shortcut_Provider
          with
-           Provider_Name  => +"stub",
-           Match_Token    => Empty_String,
+           Provider_Name  => Text_Holders.To_Holder ("stub"),
+           Match_Token    => Text_Holders.To_Holder (""),
            Canned_Tokens  => SC.Empty_Tokens,
            Outcome_On_Hit => SC.Absent);
       Result    : SC.Result_Type := SC.Make_Success;
@@ -931,16 +923,16 @@ package body Aclida_Shortcuts_Tests is
       SC.Append (Toks, "commit");
       SC.Append (Toks, "-v");
 
-      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
-      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"--message")));
-      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"hello")));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("ci"));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("--message"));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("hello"));
 
       declare
          P : aliased Counting_Stub_Shortcut_Provider :=
            (SC.Shortcut_Provider
             with
-              Provider_Name   => +"stub",
-              Match_Token     => +"ci",
+              Provider_Name   => Text_Holders.To_Holder ("stub"),
+              Match_Token     => Text_Holders.To_Holder ("ci"),
               Canned_Tokens   => Toks,
               Outcome_On_Hit  => SC.Found,
               Consult_Counter => Fw_Provider_A_Consults'Access);
@@ -984,23 +976,23 @@ package body Aclida_Shortcuts_Tests is
       SC.Append (Toks_B, "B1");
       SC.Append (Toks_B, "B2");
 
-      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
-      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"extra")));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("ci"));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("extra"));
 
       declare
          P_A : aliased Counting_Stub_Shortcut_Provider :=
            (SC.Shortcut_Provider
             with
-              Provider_Name   => +"prov-A",
-              Match_Token     => +"ci",
+              Provider_Name   => Text_Holders.To_Holder ("prov-A"),
+              Match_Token     => Text_Holders.To_Holder ("ci"),
               Canned_Tokens   => Toks_A,
               Outcome_On_Hit  => SC.Found,
               Consult_Counter => Fw_Provider_A_Consults'Access);
          P_B : aliased Counting_Stub_Shortcut_Provider :=
            (SC.Shortcut_Provider
             with
-              Provider_Name   => +"prov-B",
-              Match_Token     => +"ci",
+              Provider_Name   => Text_Holders.To_Holder ("prov-B"),
+              Match_Token     => Text_Holders.To_Holder ("ci"),
               Canned_Tokens   => Toks_B,
               Outcome_On_Hit  => SC.Found,
               Consult_Counter => Fw_Provider_B_Consults'Access);
@@ -1040,23 +1032,23 @@ package body Aclida_Shortcuts_Tests is
       SC.Append (Toks_OK, "good");
       SC.Append (Toks_OK, "tokens");
 
-      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
-      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"trailing")));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("ci"));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("trailing"));
 
       declare
          P_Fail : aliased Counting_Stub_Shortcut_Provider :=
            (SC.Shortcut_Provider
             with
-              Provider_Name   => +"failing",
-              Match_Token     => +"ci",
+              Provider_Name   => Text_Holders.To_Holder ("failing"),
+              Match_Token     => Text_Holders.To_Holder ("ci"),
               Canned_Tokens   => SC.Empty_Tokens,
               Outcome_On_Hit  => SC.Failed,
               Consult_Counter => Fp_Failed_Provider_Consults'Access);
          P_OK   : aliased Counting_Stub_Shortcut_Provider :=
            (SC.Shortcut_Provider
             with
-              Provider_Name   => +"ok",
-              Match_Token     => +"ci",
+              Provider_Name   => Text_Holders.To_Holder ("ok"),
+              Match_Token     => Text_Holders.To_Holder ("ci"),
               Canned_Tokens   => Toks_OK,
               Outcome_On_Hit  => SC.Found,
               Consult_Counter => Fp_Success_Provider_Consults'Access);
@@ -1163,31 +1155,31 @@ package body Aclida_Shortcuts_Tests is
       Root.Enable_Shortcuts (R);
       SC.Append (Toks_OK, "good");
 
-      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"ci")));
-      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed (To_UTF_8 (+"trailing")));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("ci"));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("trailing"));
 
       declare
          P_Fail_1 : aliased Counting_Stub_Shortcut_Provider :=
            (SC.Shortcut_Provider
             with
-              Provider_Name   => +"failing-1",
-              Match_Token     => +"ci",
+              Provider_Name   => Text_Holders.To_Holder ("failing-1"),
+              Match_Token     => Text_Holders.To_Holder ("ci"),
               Canned_Tokens   => SC.Empty_Tokens,
               Outcome_On_Hit  => SC.Failed,
               Consult_Counter => Fp_Failed_Provider_Consults'Access);
          P_Fail_2 : aliased Counting_Stub_Shortcut_Provider :=
            (SC.Shortcut_Provider
             with
-              Provider_Name   => +"failing-2",
-              Match_Token     => +"ci",
+              Provider_Name   => Text_Holders.To_Holder ("failing-2"),
+              Match_Token     => Text_Holders.To_Holder ("ci"),
               Canned_Tokens   => SC.Empty_Tokens,
               Outcome_On_Hit  => SC.Failed,
               Consult_Counter => Fp_Failed_Provider_Consults'Access);
          P_OK     : aliased Counting_Stub_Shortcut_Provider :=
            (SC.Shortcut_Provider
             with
-              Provider_Name   => +"ok",
-              Match_Token     => +"ci",
+              Provider_Name   => Text_Holders.To_Holder ("ok"),
+              Match_Token     => Text_Holders.To_Holder ("ci"),
               Canned_Tokens   => Toks_OK,
               Outcome_On_Hit  => SC.Found,
               Consult_Counter => Fp_Success_Provider_Consults'Access);
@@ -2021,16 +2013,16 @@ package body Aclida_Shortcuts_Tests is
    procedure Run_Capture
      (App      : Root.Root_Command_Access;
       Argv     : Aclida.CLI.Native_Vectors.Vector;
-      Out_Text : out String_Type;
-      Err_Text : out String_Type;
+      Out_Text : out Text_Holders.Holder;
+      Err_Text : out Text_Holders.Holder;
       Code     : out Root.Exit_Code)
    is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
    begin
       Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
-      Out_Text := +Term.Captured (Out_Sink);
-      Err_Text := +Term.Captured (Err_Sink);
+      Out_Text.Replace_Element (Term.Captured (Out_Sink));
+      Err_Text.Replace_Element (Term.Captured (Err_Sink));
    end Run_Capture;
 
    procedure Test_Builtin_Add_At_Full_Provider (T : in out Shortcuts_Test) is
@@ -2039,8 +2031,8 @@ package body Aclida_Shortcuts_Tests is
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       P        : aliased Minimal_Provider;
-      Out_Text : String_Type;
-      Err_Text : String_Type;
+      Out_Text : Text_Holders.Holder;
+      Err_Text : Text_Holders.Holder;
       Code     : Root.Exit_Code;
    begin
       Fill_Entries (P.Items);
@@ -2052,12 +2044,12 @@ package body Aclida_Shortcuts_Tests is
       Minimal_Add_Calls := 0;
       Run_Capture (R, Line ("shortcut", "add", "brand-new", "word"), Out_Text, Err_Text, Code);
       Assert (Code = 1, "A new token at a full provider exits 1");
-      Assert (Length (Out_Text) = 0, "The refusal writes nothing on stdout");
+      Assert (Out_Text.Element'Length = 0, "The refusal writes nothing on stdout");
       Assert
-        (Ada.Strings.Fixed.Index (To_UTF_8 (Err_Text), "cannot add the shortcut 'brand-new'") > 0,
+        (Ada.Strings.Fixed.Index (Err_Text.Element, "cannot add the shortcut 'brand-new'") > 0,
          "The diagnostic names the shortcut");
       Assert
-        (Ada.Strings.Fixed.Index (To_UTF_8 (Err_Text), "the shortcut provider is full") > 0,
+        (Ada.Strings.Fixed.Index (Err_Text.Element, "the shortcut provider is full") > 0,
          "The note says the provider is full");
       Assert (Minimal_Add_Calls = 0, "The refusal does not call Add");
       Assert (P.Shortcut_Count = SC.Max_Shortcut_Entries, "The count is unchanged after the refusal");
@@ -2066,7 +2058,7 @@ package body Aclida_Shortcuts_Tests is
       Minimal_Add_Calls := 0;
       Run_Capture (R, Line ("shortcut", "add", Fill_Token (1), "replaced"), Out_Text, Err_Text, Code);
       Assert (Code = Root.Exit_Success, "Replacing a held token at a full provider exits 0");
-      Assert (Length (Err_Text) = 0, "The replacement writes nothing on stderr");
+      Assert (Err_Text.Element'Length = 0, "The replacement writes nothing on stderr");
       Assert (Minimal_Add_Calls = 1, "The replacement calls Add once");
       Assert (P.Shortcut_Count = SC.Max_Shortcut_Entries, "The count is unchanged after the replacement");
       Assert (P.Shortcut_Count (Fill_Token (1)) = 1, "Add received the held token");
