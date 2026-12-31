@@ -90,6 +90,7 @@ with Aclida_Env_Prefix_Runtime_Tests;
 with Aclida_I18n_Failure_Tests;
 with Aclida_I18n_Tests;
 with Aclida_Utf8_Argv_Tests;
+with Aclida_UTF8_Test_Text_Tests;
 with Aclida_Delimiter_Dispatch_Tests;
 with Aclida_Occurrence_Policy_Tests;
 with Aclida_Option_Arity_Tests;
@@ -225,6 +226,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_I18n_Tests.Suite);
       Result.Add_Test (Aclida_I18n_Failure_Tests.Suite);
       Result.Add_Test (Aclida_Utf8_Argv_Tests.Suite);
+      Result.Add_Test (Aclida_UTF8_Test_Text_Tests.Suite);
       Result.Add_Test (Aclida_Delimiter_Dispatch_Tests.Suite);
       Result.Add_Test (Aclida_Occurrence_Policy_Tests.Suite);
       Result.Add_Test (Aclida_Option_Arity_Tests.Suite);

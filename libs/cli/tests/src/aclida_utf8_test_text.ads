@@ -36,12 +36,18 @@ package Aclida_UTF8_Test_Text is
    function To_String_Type (Item : String) return String
    is (Item);
 
-   --  Latin-1 projection of a UTF-8 text, as the former anystrings To_Latin_1 (pin c5ca8f6) gave it:
-   --  the text is first made well-formed by U+FFFD substitution of each maximal ill-formed subpart
-   --  (Unicode 3.9), then each code point is projected: a code point up to U+00FF gives the octet of
-   --  that value, a higher one gives '?'. A leading byte order mark (EF BB BF) is not stripped: it
-   --  gives '?' like any code point above U+00FF. Input is taken as String, so a non-well-formed
-   --  octet string (for example a lone FF) is accepted and projected, not rejected by a predicate.
+   --  Latin-1 projection of a UTF-8 text, as the former anystrings To_Latin_1 (pin c5ca8f6) gave it.
+   --  Input is taken as String, so a non-well-formed octet string (for example a lone FF) is accepted
+   --  and projected, not rejected by a predicate. The oracle is independent of the production decoder
+   --  and substituter: it walks Text directly, left to right, and never forms an index past Text'Last.
+   --  At each position it reads either
+   --    * one well-formed sequence (Unicode Table 3-7: shortest form, no surrogate, at most U+10FFFF),
+   --      which gives the octet of its scalar when that is at most U+00FF, else '?'; or
+   --    * one maximal ill-formed subpart (Unicode 3.9, as Decode_Replacing at the pin): the lead byte
+   --      and the continuation bytes the table accepts after it, the first refused byte not consumed;
+   --      a byte that is never a lead (80 .. C1, F5 .. FF) is a subpart of one byte; it gives one '?'.
+   --  A leading byte order mark (EF BB BF, U+FEFF) is not stripped: it gives '?' like any scalar above
+   --  U+00FF. The result is never longer than Text, as each sequence or subpart gives one octet.
    function To_Latin_1 (Text : String) return String;
 
 end Aclida_UTF8_Test_Text;
