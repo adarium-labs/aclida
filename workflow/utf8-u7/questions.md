@@ -27,3 +27,12 @@ Options :
 Recommandation : (a) pour U7-2, (b) en backlog si l'extracteur gagne un harnais.
 
 Sans réponse : (a) reste en vigueur, et le rapport U7-2 signale l'écart à la règle d'auto-revue n° 2.
+
+A1 — 2026-12-31 — orchestrateur (O-7, accord avis Codex aveugle Terra 6.1 36aa700d) : (a) supprimer
+`scripts/check-string-types-text-io.sh` et son étape `.github/workflows/ci.yml:293-294` au round de fix U7-2. Ne pas
+écrire que `check-no-ada-text-io.sh` garde toute la frontière d'encodage (il ne couvre pas Stream_IO/appels natifs).
+ADR-0019:297 reste historique (O-5) ; contrôle de frontière plus général = backlog.
+
+A2 — 2026-12-31 — orchestrateur (O-8, accord avis Codex) : (a) preuve acceptée pour U7 (`regen_pot.sh --check` RC 0 +
+aucun appel `String_Types`). Backlog : harnais de l'extracteur, fixture d'un appel de conversion dans un site extrait →
+diagnostic Not_Static, aucune entrée extraite.

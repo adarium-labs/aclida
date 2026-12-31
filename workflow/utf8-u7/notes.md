@@ -243,3 +243,5 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
     ADR-0045 ; la frontière d'encodage ADR-0019 reste gardée par `scripts/check-no-ada-text-io.sh`), en round de fix U7-2.
   - O-8 (Q2) preuve i18n_extract : accepter `regen_pot.sh --check` RC 0 + aucun appel `String_Types` dans les sources ;
     harnais de tests de l'extracteur au backlog.
+  - O-7 DÉCIDÉ (accord Terra 6.1 36aa700d) = A1 ; O-8 DÉCIDÉ (accord) = A2. Backlog : harnais i18n_extract ; contrôle
+    général de frontière d'encodage (Stream_IO, natifs).
