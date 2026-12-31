@@ -58,9 +58,9 @@ package body I18n_Extract.Walk is
 
    function Static_String (Of_Expr : Expr) return String;
    --  The bytes of a string actual when it is built from string literals
-   --  only: string literals, String' (…) qualifiers, parenthesizations,
-   --  "&" chains and String_Types.To_String_Type (…) wrappers.  Raises
-   --  Not_Static for anything else (identifiers, function calls, …).
+   --  only: string literals, String' (…) qualifiers, parenthesizations and
+   --  "&" chains.  Raises Not_Static for anything else (identifiers,
+   --  function calls, …).
    --  @param Of_Expr The actual expression
    --  @return Its concatenated literal bytes
    --  @exception Not_Static The expression is not a static string
@@ -102,34 +102,6 @@ package body I18n_Extract.Walk is
                   Append (Acc, Static_String (E));
                end loop;
                return To_String (Acc);
-            end;
-
-         when Ada_Call_Expr      =>
-            --  The only call that preserves staticness is the String_Type
-            --  constructor String_Types.To_String_Type (<literal>).
-            declare
-               Call : constant Call_Expr := Of_Expr.As_Call_Expr;
-               Decl : Basic_Decl;
-            begin
-               if Call.F_Name.Is_Null then
-                  raise Not_Static;
-               end if;
-
-               Decl := Call.F_Name.P_Referenced_Decl;
-
-               if not Decl.Is_Null
-                 and then To_UTF8 (Decl.P_Fully_Qualified_Name) = "String_Types.To_String_Type"
-                 and then not Call.F_Suffix.Is_Null
-                 and then Call.F_Suffix.Kind in Ada_Basic_Assoc_List
-                 and then Integer (Call.F_Suffix.Children_Count) = 1
-               then
-                  return Static_String (As_Param_Assoc (Call.F_Suffix.Child (1)).F_R_Expr);
-               end if;
-
-               raise Not_Static;
-            exception
-               when Property_Error | Precondition_Failure =>
-                  raise Not_Static;
             end;
 
          when others             =>

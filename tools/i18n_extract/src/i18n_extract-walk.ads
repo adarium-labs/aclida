@@ -17,8 +17,8 @@
 --      declaration, which P_Fully_Qualified_Name names canonically.
 --    * Map the actuals to the formals by name or position (the same
 --      parameter orders as the Call_Sites specs).
---    * Certify string actuals static: unwrap To_String_Type calls,
---      String'(...) qualifiers and "&" chains down to string literals.
+--    * Certify string actuals static: unwrap String'(...) qualifiers,
+--      parenthesizations and "&" chains down to string literals.
 --    * Classify: a static framework msgid feeds the skeleton; a dynamic
 --      msgid is application-catalogue only when by design (pass-through
 --      app-text or a Config-derived Tr_Template) and an extraction
