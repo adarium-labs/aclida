@@ -275,3 +275,15 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   Unbounded_String, Is_Well_Formed + constructeur vérifié ; VSS et UXStrings dans un 2e crate d'exemple optionnel
   tiré du registre Alire, construit par une étape existante ; anystrings : ligne non compilée (lib retirée), renvoi
   à sa doc. Ajout de dépendances dev → question parent si Codex ne confirme pas la justification ADR-0045 A4.
+- 2026-12-31 U7-4 avis Codex Astra b0c6185c : un seul crate `libs/common/examples/utf8_interop/` (tests bbt, étape e2e
+  existante tools/run_e2e.sh:72,107,129), comparateur tools/check_readme_example.sh + listes d'exclusion
+  (tools/ci/paths_ignore.txt:16, ci.yml:118) ; VSS/UXStrings deps du seul exemple ; anystrings non compilé ; écart API
+  Validate vs ADR-0045 l.430. O-9 révisé (accord, crate unique) ; Q1-Q3 U7-4 envoyées au parent (deps exemple,
+  ligne anystrings, ADR-0045 constructeur) — EN ATTENTE.
+- 2026-12-31 U7-5 livré : Haiku fb07d8ce (fermé par Paseo pendant le gate : OOM gnat1, relancé par message) ;
+  854b8282 5c15895c 4f5ec5ab eb77ecf6 ; RC 0 build (alr build -- -s -m -m2 -j2 à la main), diff comment-only, liens,
+  pre-review. KI-004, KI-037 clos obsolètes ; KI-001 laissé ouvert (Q3) ; KI-046 déjà clos. Brouillons :
+  adr-0045-check.md (A-1..A-7), adr-0046-amendment-draft.md (+ note ADR-0019).
+- PIÈGE : `gmake build` (Makefile:232) n'applique PAS ACLIDA_CI_BUILD_SWITCHES (alr build sans `--`) → gprbuild -j0 →
+  OOM gnat1 possible. Dans les packets : `cd libs/cli && alr build -- -s -m -m2 -j2` sous flock après
+  `gmake check-toolchain-libs`, ou cibles qui passent CI_GPRBUILD_SWITCHES. Outillage → backlog.
