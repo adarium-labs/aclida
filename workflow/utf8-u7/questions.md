@@ -49,3 +49,23 @@ savoir si l'ICE se reproduit encore sur l'arbre UTF-8.
 Décision demandée : (a) laisser KI-001 ouvert et lancer un reproducteur sur l'arbre courant (lot séparé, build) ;
 (b) le clore « obsolète » si l'on admet que le motif ne déclenche plus l'ICE (à vérifier par build) ; (c) autre.
 Le retrait du workaround `aclida_cli.gpr:49` est un changement de code : hors U7-5.
+
+## Q4-Q6 — 2026-12-31 — orchestrateur — U7-4 page interop (relayées au parent)
+Q4 deps vss_text/uxstrings dans le seul manifeste d'exemple ; Q5 ligne anystrings sans code ; Q6 ADR-0045 constructeur
+vérifié (fait démenti : Validate n'établit pas Is_Well_Formed).
+
+A-U7-1 — 2026-12-31 — humain (via parent) : (a) vss_text 26.2.0 + uxstrings 0.9.2 (registre Alire) AUTORISÉS dans le
+seul manifeste libs/common/examples/utf8_interop, au titre d'A4 ; les 7 crates libs/* restent hors clôture. Si vss_text
+ne compile pas sous GNAT 16 : repli VSS en extrait non compilé, à signaler au parent.
+A-U7-2 — 2026-12-31 — humain : (a) ligne anystrings sans code (To_UTF_8 / From_UTF_8, renvoi anystring/docs/text-model.md
+§ 5), exception explicite à « chaque exemple compilé ».
+A-U7-3 — 2026-12-31 — humain : (a) amendement texte ADR-0045 (Is_Well_Formed établit le prédicat, Validation.Validate
+donne l'offset), pas de nouvelle API.
+
+## Q7 — 2026-12-31 — orchestrateur — U7-5 paquet ADR (@64ae3450, workflow/utf8-u7/adr-0046-amendment-draft.md, adr-0045-check.md)
+
+A-U7-4 — 2026-12-31 — humain : TOUT APPROUVÉ. A (ADR-0046 règle 4 + Annexe A, 69 sites) : Q-A1 garder Ghost => Ignore
+(40, extension A15) ; Q-A2 garder Post/Assert/Loop_*/Refined_Post/Type_Invariant => Ignore (33), lot ultérieur unité par
+unité après mesure ; Q-A3 garder Pre => Ignore (4 sites) maintenant, lot « réduire » optionnel (backlog) ; Q-A4 retirer
+les 2 Pre => Check de tests dans un lot ultérieur (backlog). B (note datée ADR-0019) : appliquer. C (ADR-0045 A-1..A-9) :
+appliquer. Application mot pour mot par un codeur, revue.
