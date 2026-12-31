@@ -287,3 +287,6 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
 - PIÈGE : `gmake build` (Makefile:232) n'applique PAS ACLIDA_CI_BUILD_SWITCHES (alr build sans `--`) → gprbuild -j0 →
   OOM gnat1 possible. Dans les packets : `cd libs/cli && alr build -- -s -m -m2 -j2` sous flock après
   `gmake check-toolchain-libs`, ou cibles qui passent CI_GPRBUILD_SWITCHES. Outillage → backlog.
+  Position orchestrateur AVANT avis Codex (O-10, Q3 KI-001) : (a) garder KI-001 ouvert (motif déclencheur toujours
+  présent : array of Stored_String contrôlé, contournement -fno-tree-loop-vectorize actif aclida_cli.gpr:49) ;
+  reproducer GNAT 16 aarch64 sur l'arbre UTF-8 = backlog, hors U7.
