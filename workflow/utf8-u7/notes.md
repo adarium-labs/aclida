@@ -263,3 +263,15 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   6.1 954e7f83 DO NOT SHIP (refus 2/2) : P1 docs/proof/boundaries.md:201 B-ARITY-1 « in force » mais contrat/preuve
   décrivent Split_Code_Points retiré (courant : Split_Octets) ; P2 :237 « moot » englobe à tort la preuve T3 du corps
   Boolean. ESCALADE annoncée : Sonnet 5.5 neuf (2 refus Haiku).
+- 2026-12-31 U7-3 oracle-passed : Sonnet a5e1ed91 → 65169448 (B-ARITY-1 courant + History, B-BOOL-1, B-SLICE-1) ;
+  Astra 1e4947ae SHIPS r3. Refus 2 (Haiku). Restes P2/P3 r3 (boundaries.md:201 « split proved » → « baseline sans
+  check non prouvé » + tests ; :11 en-tête History ; :232 Slice aussi appelé par root_command 4810/7225/8914 ; :240
+  lignes enumerations.adb:26, booleans.adb:13) + commentaire arity.ads:361-362 « every back end » → reportés en U7-5.
+- Backlog : déclarations Off d'Arity sans entrée de registre (Natural_Image, Validate_Arity, Describe_Arity,
+  Validate_Value_List, Parse_And_Validate) — antérieur à U7 ; défaut de format B-CB-2 « *Evidence* » collé.
+- U7-4 : aucun crate d'exemple de guide n'existe ; exemples VSS/UXStrings compilés = dépendances dev. Avis Codex demandé.
+  Position orchestrateur AVANT avis (O-9) : nouveau crate `docs/guide/examples/utf8_interop` (ou libs/cli/examples/
+  utf8_interop) compilé+exécuté par une étape existante (e2e/examples) pour String Latin-1, Wide_Wide_String,
+  Unbounded_String, Is_Well_Formed + constructeur vérifié ; VSS et UXStrings dans un 2e crate d'exemple optionnel
+  tiré du registre Alire, construit par une étape existante ; anystrings : ligne non compilée (lib retirée), renvoi
+  à sa doc. Ajout de dépendances dev → question parent si Codex ne confirme pas la justification ADR-0045 A4.
