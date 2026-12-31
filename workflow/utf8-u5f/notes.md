@@ -283,6 +283,16 @@ imposé d'une valeur publique d'une lib sœur, préexistant sur main, et le gate
 anystrings. (a) remplace une valeur fixée par un résultat de parseur étranger (oracle moins direct). Exception à
 « jamais Unbounded » → question au parent dans tous les cas.
 
+## Avis Astra 4a31e254 (Q-U5f-3, aveugle, lu APRÈS ma position) — archivé
+(a) parseur public pur `Termicap.XTVERSION.Parse_XTVERSION_Response` (termicap-xtversion.ads:199, format :166)
+sur `ESC P > | xterm(400) ESC \` et `… NotAKnownTerminal(1) …`, auxiliaire local qui asserte `Status = Success`
+(Parse_Error garde aussi le support passif, hyperlinks.adb:203) ; aucun accord humain nécessaire. DIVERGENCE avec
+ma (b) → question au parent envoyée (Q-U5f-3, questions.md) ; défaut sans réponse : (a).
+- 1f4742f7 (Terra, archivé) : U5f-8b DO NOT SHIP, 19/19. P1 check_no_anystrings.sh:67 : motif
+  `*/libs/docgen/tests/*` exempte aussi `libs/docgen/tests/../../cli/...` et un arbre homonyme extérieur →
+  normaliser le chemin et comparer au chemin absolu de libs/docgen/tests sous la racine (frontière de répertoire),
+  témoins `..` / absolu / homonyme. Reste du diff conforme (12 `<>` = Null_Unbounded_String ; common identique).
+  Refus U5f-8b : 1.
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
