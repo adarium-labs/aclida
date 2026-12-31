@@ -139,8 +139,20 @@ liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbound
   Écarts à la revue : `To_Wide_Wide_String (To_String_Type X)` encodé → `Aclida.UTF_8.Substitution.To_Well_Formed`;
   2 gardes `if Octets = Bad then` retirées (avertissement « toujours vrai ») ; 3 fixtures mal formées restent
   String ; identité `Img` (type_info) gardée ; commentaire wide_string résiduel golden ~l. 407 ; 5 cycles de fix.
-- P3 en attente (prochain packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
-  wide_string) ; identité `Img` (type_info) à retirer si la revue le confirme.
+- 67f1d490 (Astra, archivé) : U5f-4 SHIPS, 92/92 hunks. To_Well_Formed = ancien Decode_Replacing (préfixe maximal,
+  U+FFFD) ; gardes `Octets = Bad` toujours vraies, assertions désormais inconditionnelles. P2 golden :84/:178
+  (Enc.Encode ≠ From_Wide_Wide_String hors fixtures : U+FFFE/U+FFFF, substituts, > U+10FFFF) → commenter le
+  domaine des helpers. P3 type_info:79 `Img` identité → retirer. P3 golden:416 (Largest_Code = 255 : test U+2192 /
+  U+1F600 vide sur standard, comme avant) → BACKLOG rapport (ajouter des assertions sort du « comportement
+  inchangé »). U5f-4 : SHIPS.
+- dbab299e (Haiku, archivé) : U5f-5 → a83d257c (5 suites env, dont env_read_failure), 649e72e8 (i18n + adaptateur).
+  Vérifié : .rc `RC=0 2026-12-31T00:33:37Z`, 4 355 / 0 ; arbre 330 ; status propre. Adaptateur : ancien
+  standard_environment.adb:14-25 (existe → Replace_Ill_Formed ; absent → "" ; exception → "") → Env_Value local =
+  Exists ? To_Well_Formed (Value) : "". Écart : `To_Latin_1` (translittération ≤ U+FF, sinon `?`) réduit à
+  l'identité ; règle orchestrateur (planification, cohérente avec U5f-3/4) : identité acceptée SEULEMENT si toutes
+  les entrées sont ASCII (alors retirer le helper) ; sinon reproduire → à vérifier par la revue.
+- P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
+  wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
 ## Changement de profil de relecteur (parent 2026-12-31 ; repli, PAS une escalade de codeur)
 Trois revues Terra tronquées sur gros diffs → pour le reste d'U5f, revues de sous-lot directement sur
