@@ -23,7 +23,7 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
+with Ada.Containers.Indefinite_Holders;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
@@ -56,6 +56,7 @@ with Aclida_Occurrence_Test_Support;
 with Aclida_Test_Terminal;
 
 package body Aclida_Captured_Run_Tests is
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
    package Args renames Aclida.CLI.Arguments;
    package AST renames Aclida.CLI.Parsing.AST;
@@ -140,7 +141,7 @@ package body Aclida_Captured_Run_Tests is
    --  What an On_Finalize hook observes of the run (human decision 2026-11-05).
    Observed_Has_Error : Boolean := False;
    Observed_Exit      : Integer := 0;
-   Observed_Message   : String_Type := To_String_Type ("");
+   Observed_Message   : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
    procedure Observe_Finalize_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
@@ -149,7 +150,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := Ctx.Has_Error (Context);
       Observed_Exit := Ctx.Get_Exit_Code (Context);
-      Observed_Message := To_String_Type (Ctx.Get_Error_Message (Context));
+      Observed_Message.Replace_Element (Ctx.Get_Error_Message (Context));
       Result := Hks.Hook_Types.Hook_Continue;
    end Observe_Finalize_Hook;
 
@@ -449,13 +450,13 @@ package body Aclida_Captured_Run_Tests is
    Outer_Finalize_Calls     : Natural := 0;
    Inner_Finalize_Calls     : Natural := 0;
    Outer_Finalize_Had_Error : Boolean := False;
-   Outer_Finalize_Error     : String_Type := To_String_Type ("");
+   Outer_Finalize_Error     : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
    --  The nested Run's exit code and the outer option value around it.
    Nested_Inner_Code  : Root.Exit_Code := Root.Exit_Success;
    Outer_Value_Handle : Args.Nullable_Argument_Access := null;
-   Outer_Read_Before  : String_Type := To_String_Type ("");
-   Outer_Read_After   : String_Type := To_String_Type ("");
+   Outer_Read_Before  : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Outer_Read_After   : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
    --  A middleware invoked through a nested Execute_Command from the outer
    --  handler, while the outer Run is in progress.
@@ -471,7 +472,7 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := Outer_Finalize_Calls + 1;
       Outer_Finalize_Had_Error := Ctx.Has_Error (Context);
       if Ctx.Has_Error (Context) then
-         Outer_Finalize_Error := To_String_Type (Ctx.Get_Error_Message (Context));
+         Outer_Finalize_Error.Replace_Element (Ctx.Get_Error_Message (Context));
       end if;
       Result := Hks.Hook_Types.Hook_Continue;
    end Count_Outer_Finalize_Hook;
@@ -488,14 +489,14 @@ package body Aclida_Captured_Run_Tests is
    procedure Capture_Outer_Before is
    begin
       if Outer_Value_Handle /= null then
-         Outer_Read_Before := To_String_Type (Occ.Values_Image (Outer_Value_Handle));
+         Outer_Read_Before.Replace_Element (Occ.Values_Image (Outer_Value_Handle));
       end if;
    end Capture_Outer_Before;
 
    procedure Capture_Outer_After is
    begin
       if Outer_Value_Handle /= null then
-         Outer_Read_After := To_String_Type (Occ.Values_Image (Outer_Value_Handle));
+         Outer_Read_After.Replace_Element (Occ.Values_Image (Outer_Value_Handle));
       end if;
    end Capture_Outer_After;
 
@@ -602,8 +603,6 @@ package body Aclida_Captured_Run_Tests is
    end Raising_Translation;
 
    use type Root.Exit_Code;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    function Starts_With (S : String; Prefix : String) return Boolean
    is (S'Length >= Prefix'Length and then S (S'First .. S'First + Prefix'Length - 1) = Prefix);
@@ -1210,7 +1209,7 @@ package body Aclida_Captured_Run_Tests is
    --  O(1).  A function, not a static test, so the other backends do not see
    --  unreachable code.
    function Has_Constant_Time_Indexing return Boolean
-   is (Character_Type'Pos (Character_Type'Last) = 255);
+   is (Character'Pos (Character'Last) = 255);
 
    --  A huge delimited value is refused after the first fields past the
    --  capacity, not after extracting every field (each extraction is O(N)):
@@ -1357,7 +1356,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := False;
       Observed_Exit := 0;
-      Observed_Message := +"";
+      Observed_Message.Replace_Element ("");
       Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
       Root.Set_Handler (App, Raising_Program_Handler'Access);
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
@@ -1367,8 +1366,8 @@ package body Aclida_Captured_Run_Tests is
       Assert
         (Observed_Exit = Integer (Root.Exit_Internal), "the finalizer observes exit code 3, got" & Observed_Exit'Image);
       Assert
-        (Has (As_UTF_8 (Observed_Message), "loud failure"),
-         "the finalizer observes the exception message; got: " & As_UTF_8 (Observed_Message));
+        (Has (Observed_Message.Element, "loud failure"),
+         "the finalizer observes the exception message; got: " & Observed_Message.Element);
    end Test_Handler_Finalizer_Observes_Callback_Error;
 
    --  A raising On_Pre_Handler hook: the On_Finalize hook observes the
@@ -1384,7 +1383,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := False;
       Observed_Exit := 0;
-      Observed_Message := +"";
+      Observed_Message.Replace_Element ("");
       Root.Register_Global_Hook (App, Hks.On_Pre_Handler, Raising_Named_Hook'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
       Root.Set_Handler (App, Quiet_Program_Handler'Access);
@@ -1395,8 +1394,8 @@ package body Aclida_Captured_Run_Tests is
       Assert
         (Observed_Exit = Integer (Root.Exit_Internal), "the finalizer observes exit code 3, got" & Observed_Exit'Image);
       Assert
-        (Has (As_UTF_8 (Observed_Message), "PROGRAM_ERROR") and then Has (As_UTF_8 (Observed_Message), "hook boom"),
-         "the finalizer observes the exception name and message; got: " & As_UTF_8 (Observed_Message));
+        (Has (Observed_Message.Element, "PROGRAM_ERROR") and then Has (Observed_Message.Element, "hook boom"),
+         "the finalizer observes the exception name and message; got: " & Observed_Message.Element);
    end Test_Pre_Hook_Raise_Finalizer_Observes_Callback_Error;
 
    --  A raising On_Post_Handler hook after a successful handler: the
@@ -1411,7 +1410,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := False;
       Observed_Exit := 0;
-      Observed_Message := +"";
+      Observed_Message.Replace_Element ("");
       Root.Register_Global_Hook (App, Hks.On_Post_Handler, Raising_Named_Hook'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
       Root.Set_Handler (App, Quiet_Program_Handler'Access);
@@ -1422,8 +1421,8 @@ package body Aclida_Captured_Run_Tests is
       Assert
         (Observed_Exit = Integer (Root.Exit_Internal), "the finalizer observes exit code 3, got" & Observed_Exit'Image);
       Assert
-        (Has (As_UTF_8 (Observed_Message), "hook boom"),
-         "the finalizer observes the exception message; got: " & As_UTF_8 (Observed_Message));
+        (Has (Observed_Message.Element, "hook boom"),
+         "the finalizer observes the exception message; got: " & Observed_Message.Element);
    end Test_Post_Hook_Raise_Finalizer_Observes_Callback_Error;
 
    --  A handler that chose exit code 4, then a raising post hook: the
@@ -1438,7 +1437,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := True;
       Observed_Exit := 0;
-      Observed_Message := +"";
+      Observed_Message.Replace_Element ("");
       Root.Register_Global_Hook (App, Hks.On_Post_Handler, Raising_Named_Hook'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
       Root.Set_Handler (App, Exit_Four_Program_Handler'Access);
@@ -1553,7 +1552,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := False;
       Observed_Exit := 0;
-      Observed_Message := +"";
+      Observed_Message.Replace_Element ("");
       Root.Register_Global_Hook (App, Hks.On_Post_Handler, Raising_Named_Hook'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
       Root.Set_Handler (App, Exit_Four_Error_Program_Handler'Access);
@@ -1563,8 +1562,8 @@ package body Aclida_Captured_Run_Tests is
       Assert (Observed_Has_Error, "the finalizer observes the handler's error after a raising post hook");
       Assert (Observed_Exit = 4, "the finalizer observes exit code 4, got" & Observed_Exit'Image);
       Assert
-        (Has (As_UTF_8 (Observed_Message), "handler failed"),
-         "the finalizer observes the handler's message; got: " & As_UTF_8 (Observed_Message));
+        (Has (Observed_Message.Element, "handler failed"),
+         "the finalizer observes the handler's message; got: " & Observed_Message.Element);
    end Test_Handler_Error_Then_Post_Hook_Raise_Finalizer_Observes_Error;
 
    --  A handler failure with no raise: the On_Finalize hook observes the
@@ -1579,7 +1578,7 @@ package body Aclida_Captured_Run_Tests is
    begin
       Observed_Has_Error := False;
       Observed_Exit := 0;
-      Observed_Message := +"";
+      Observed_Message.Replace_Element ("");
       Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
       Root.Set_Handler (App, Exit_Four_Error_Program_Handler'Access);
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
@@ -3683,8 +3682,8 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := 0;
       Inner_Finalize_Calls := 0;
       Nested_Inner_Code := Root.Exit_Success;
-      Outer_Read_Before := +"";
-      Outer_Read_After := +"";
+      Outer_Read_Before.Replace_Element ("");
+      Outer_Read_After.Replace_Element ("");
       Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
       Code := Root.Run (App, Occ.Argv ("outer --output outer-value"), Out_Sink, Err_Sink);
@@ -3693,10 +3692,10 @@ package body Aclida_Captured_Run_Tests is
       Assert
         (Has (Term.Captured (Err_Sink), "nested Run is not supported"),
          "the nested Run must fail loudly; stderr: " & Term.Captured (Err_Sink));
-      Assert (Outer_Read_Before = To_String_Type ("outer-value"), "the option is read before the nested call");
+      Assert (Outer_Read_Before.Element = "outer-value", "the option is read before the nested call");
       Assert
-        (Outer_Read_After = To_String_Type ("outer-value"),
-         "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+        (Outer_Read_After.Element = "outer-value",
+         "the outer parsed value must survive the nested Run; got: " & Outer_Read_After.Element);
       Assert
         (Inner_Finalize_Calls = 0,
          "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
@@ -3720,8 +3719,8 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := 0;
       Inner_Finalize_Calls := 0;
       Nested_Inner_Code := Root.Exit_Success;
-      Outer_Read_Before := +"";
-      Outer_Read_After := +"";
+      Outer_Read_Before.Replace_Element ("");
+      Outer_Read_After.Replace_Element ("");
       Root.Register_Hook (App, Hks.On_Pre_Handler, Hook_Calls_Run'Access, Sub);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Sub);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
@@ -3731,10 +3730,10 @@ package body Aclida_Captured_Run_Tests is
          Assert (R.Code = Root.Exit_Success, "the outer run still succeeds, got" & R.Code'Image);
          Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
          Assert (Has (R.Stderr, "nested Run is not supported"), "the nested Run must fail loudly; stderr: " & R.Stderr);
-         Assert (Outer_Read_Before = To_String_Type ("outer-value"), "the option is read before the nested call");
+         Assert (Outer_Read_Before.Element = "outer-value", "the option is read before the nested call");
          Assert
-           (Outer_Read_After = To_String_Type ("outer-value"),
-            "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+           (Outer_Read_After.Element = "outer-value",
+            "the outer parsed value must survive the nested Run; got: " & Outer_Read_After.Element);
          Assert
            (Inner_Finalize_Calls = 0,
             "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
@@ -3761,8 +3760,8 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := 0;
       Inner_Finalize_Calls := 0;
       Nested_Inner_Code := Root.Exit_Success;
-      Outer_Read_Before := +"";
-      Outer_Read_After := +"";
+      Outer_Read_Before.Replace_Element ("");
+      Outer_Read_After.Replace_Element ("");
       Mw_Sink_Runs := 0;
       Mw_Engine := Exec.Create_Engine;
       Exec.Attach_Handler (Mw_Engine, 7, Mw_Sink_Handler'Access);
@@ -3778,10 +3777,10 @@ package body Aclida_Captured_Run_Tests is
          Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
          Assert (Has (R.Stderr, "nested Run is not supported"), "the nested Run must fail loudly; stderr: " & R.Stderr);
          Assert (Mw_Sink_Runs = 1, "the middleware chain completes, got" & Natural'Image (Mw_Sink_Runs));
-         Assert (Outer_Read_Before = To_String_Type ("outer-value"), "the option is read before the nested call");
+         Assert (Outer_Read_Before.Element = "outer-value", "the option is read before the nested call");
          Assert
-           (Outer_Read_After = To_String_Type ("outer-value"),
-            "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+           (Outer_Read_After.Element = "outer-value",
+            "the outer parsed value must survive the nested Run; got: " & Outer_Read_After.Element);
          Assert
            (Inner_Finalize_Calls = 0,
             "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
@@ -3807,10 +3806,10 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := 0;
       Inner_Finalize_Calls := 0;
       Nested_Inner_Code := Root.Exit_Success;
-      Outer_Read_Before := +"";
-      Outer_Read_After := +"";
+      Outer_Read_Before.Replace_Element ("");
+      Outer_Read_After.Replace_Element ("");
       Outer_Finalize_Had_Error := False;
-      Outer_Finalize_Error := +"";
+      Outer_Finalize_Error.Replace_Element ("");
       Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
       begin
@@ -3834,11 +3833,11 @@ package body Aclida_Captured_Run_Tests is
          --  error state and its message are what it reads.
          Assert (Outer_Finalize_Had_Error, "the outer finalizer observes the recorded callback error");
          Assert
-           (Has (As_UTF_8 (Outer_Finalize_Error), "outer constraint boom"),
-            "the outer finalizer observes the outer callback message; got: " & As_UTF_8 (Outer_Finalize_Error));
+           (Has (Outer_Finalize_Error.Element, "outer constraint boom"),
+            "the outer finalizer observes the outer callback message; got: " & Outer_Finalize_Error.Element);
          Assert
-           (Outer_Read_After = To_String_Type ("outer-value"),
-            "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+           (Outer_Read_After.Element = "outer-value",
+            "the outer parsed value must survive the nested Run; got: " & Outer_Read_After.Element);
       end;
    end Test_Nested_Run_Outer_Constraint_Keeps_Outer_Scope;
 
@@ -3863,8 +3862,8 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := 0;
       Inner_Finalize_Calls := 0;
       Nested_Inner_Code := Root.Exit_Success;
-      Outer_Read_Before := +"";
-      Outer_Read_After := +"";
+      Outer_Read_Before.Replace_Element ("");
+      Outer_Read_After.Replace_Element ("");
       Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
       declare
@@ -3881,8 +3880,8 @@ package body Aclida_Captured_Run_Tests is
          Assert
            (Has (R.Stderr, "outer stderr still active"), "the outer stderr sink is still active; stderr: " & R.Stderr);
          Assert
-           (Outer_Read_After = To_String_Type ("outer-value"),
-            "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+           (Outer_Read_After.Element = "outer-value",
+            "the outer parsed value must survive the nested Run; got: " & Outer_Read_After.Element);
          Assert
            (Inner_Finalize_Calls = 0,
             "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
@@ -3914,10 +3913,10 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Calls := 0;
       Inner_Finalize_Calls := 0;
       Outer_Finalize_Had_Error := False;
-      Outer_Finalize_Error := +"";
+      Outer_Finalize_Error.Replace_Element ("");
       Nested_Inner_Code := Root.Exit_Success;
-      Outer_Read_Before := +"";
-      Outer_Read_After := +"";
+      Outer_Read_Before.Replace_Element ("");
+      Outer_Read_After.Replace_Element ("");
       Translation_Calls := 0;
       Raising_Translation_At := 1;
       Root.Set_Translation_Function (App, Raising_Translation'Access);
@@ -3947,8 +3946,8 @@ package body Aclida_Captured_Run_Tests is
       Assert (Outer_Finalize_Calls = 1, "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
       Assert (not Outer_Finalize_Had_Error, "the rejection must not set the outer last error");
       Assert
-        (Outer_Read_After = To_String_Type ("outer-value"),
-         "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+        (Outer_Read_After.Element = "outer-value",
+         "the outer parsed value must survive the nested Run; got: " & Outer_Read_After.Element);
    end Test_Nested_Run_Raising_Translation_Still_Rejected;
 
    --  A translation callback that raises while the run reports a handler failure
@@ -4024,15 +4023,15 @@ package body Aclida_Captured_Run_Tests is
 
    --  The translator of these tests counts its calls and the parameters it
    --  is given, and raises on the call numbered Spy_Fail_At, from the call
-   --  Spy_Fail_From on, or for the msgid Spy_Fail_Msgid (0 and empty: never).
+   --  Spy_Fail_From on, or for the msgid Spy_Fail_Msgid.Element (0 and empty: never).
    --  Otherwise it answers the msgid itself.
    Spy_Calls      : Natural := 0;
    Spy_Fail_At    : Natural := 0;
    Spy_Fail_From  : Natural := 0;
-   Spy_Fail_Msgid : String_Type := +"";
-   Spy_Seen       : String_Type := +"";
+   Spy_Fail_Msgid : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Spy_Seen       : Text_Holders.Holder := Text_Holders.To_Holder ("");
    --  The msgids it was asked for, in order, each followed by '|'.
-   Spy_Msgids     : String_Type := +"";
+   Spy_Msgids     : Text_Holders.Holder := Text_Holders.To_Holder ("");
    --  When set, a failing call raises without a message (an empty Message).
    Spy_Bare_Raise : Boolean := False;
 
@@ -4040,15 +4039,14 @@ package body Aclida_Captured_Run_Tests is
       Fails : Boolean;
    begin
       Spy_Calls := Spy_Calls + 1;
-      Spy_Msgids := Spy_Msgids & Aclida.CLI.I18n.Msgid (Request) & To_String_Type ("|");
+      Spy_Msgids.Replace_Element (Spy_Msgids.Element & Aclida.CLI.I18n.Msgid (Request) & "|");
       for I in 1 .. Aclida.CLI.I18n.Param_Count (Request) loop
-         Spy_Seen := Spy_Seen & Aclida.CLI.I18n.Param (Request, I) & To_String_Type ("|");
+         Spy_Seen.Replace_Element (Spy_Seen.Element & Aclida.CLI.I18n.Param (Request, I) & "|");
       end loop;
       Fails :=
         (Spy_Fail_At > 0 and then Spy_Calls = Spy_Fail_At)
         or else (Spy_Fail_From > 0 and then Spy_Calls >= Spy_Fail_From)
-        or else (Length (Spy_Fail_Msgid) > 0
-                 and then To_String_Type (Aclida.CLI.I18n.Msgid (Request)) = Spy_Fail_Msgid);
+        or else (Spy_Fail_Msgid.Element'Length > 0 and then Aclida.CLI.I18n.Msgid (Request) = Spy_Fail_Msgid.Element);
       if Fails then
          if Spy_Bare_Raise then
             --  An empty message: GNAT would otherwise add the raise location to it.
@@ -4059,19 +4057,20 @@ package body Aclida_Captured_Run_Tests is
       return Aclida.CLI.I18n.Msgid (Request);
    end Spy_Translation;
 
-   procedure Spy_Reset (Fail_At : Natural := 0; Fail_From : Natural := 0; Fail_Msgid : String_Type := +"") is
+   procedure Spy_Reset (Fail_At : Natural := 0; Fail_From : Natural := 0; Fail_Msgid : Aclida.UTF_8.UTF_8_String := "")
+   is
    begin
       Spy_Calls := 0;
       Spy_Fail_At := Fail_At;
       Spy_Fail_From := Fail_From;
-      Spy_Fail_Msgid := Fail_Msgid;
-      Spy_Seen := +"";
-      Spy_Msgids := +"";
+      Spy_Fail_Msgid.Replace_Element (Fail_Msgid);
+      Spy_Seen.Replace_Element ("");
+      Spy_Msgids.Replace_Element ("");
       Spy_Bare_Raise := False;
    end Spy_Reset;
 
    --  The msgid of the probe hooks below: a translator call of their own, so a
-   --  test can make exactly that call fail (Spy_Fail_Msgid => "probe").
+   --  test can make exactly that call fail (Spy_Fail_Msgid.Element => "probe").
    Probe_Msgid : constant String := "probe";
 
    --  A global hook that consults the translator, then continues.
@@ -4079,7 +4078,7 @@ package body Aclida_Captured_Run_Tests is
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Context, Hook_Ctx);
-      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
+      Ignored : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error");
       pragma Unreferenced (Ignored);
    begin
       Result := Hks.Hook_Types.Hook_Continue;
@@ -4092,7 +4091,7 @@ package body Aclida_Captured_Run_Tests is
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Context, Hook_Ctx, Result);
-      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
+      Ignored : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error");
       pragma Unreferenced (Ignored);
    begin
       raise Constraint_Error with "hook boom";
@@ -4108,15 +4107,17 @@ package body Aclida_Captured_Run_Tests is
 
    --  Run ARGV on App with captured sinks; returns the exit code.
    function Run_Spy
-     (App : Root.Root_Command_Access; Argv : String; Out_Text : out String_Type; Err_Text : out String_Type)
-      return Root.Exit_Code
+     (App      : Root.Root_Command_Access;
+      Argv     : String;
+      Out_Text : out Text_Holders.Holder;
+      Err_Text : out Text_Holders.Holder) return Root.Exit_Code
    is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : constant Root.Exit_Code := Root.Run (App, Occ.Argv (Argv), Out_Sink, Err_Sink);
    begin
-      Out_Text := String_Types.To_String_Type (Term.Captured (Out_Sink));
-      Err_Text := String_Types.To_String_Type (Term.Captured (Err_Sink));
+      Out_Text.Replace_Element (Term.Captured (Out_Sink));
+      Err_Text.Replace_Element (Term.Captured (Err_Sink));
       return Code;
    end Run_Spy;
 
@@ -4132,20 +4133,20 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Hook'Access);
       Code := Run_Spy (App, "--nope", Out_Text, Err_Text);
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err : constant String := Err_Text.Element;
       begin
          Assert (Code = Root.Exit_Internal, "a translator failure first decides the run: exit 3, got" & Code'Image);
          Assert (Has (Err, "unknown option"), "the parse error is written: " & Err);
          Assert (Has (Err, "translation boom"), "the translator record is written: " & Err);
          Assert
            (Pos (Err, "unknown option") < Pos (Err, "translation boom"), "the record follows the parse error: " & Err);
-         Assert_Text (To_UTF_8 (Out_Text), "", "row 2: stdout is empty");
+         Assert_Text (Out_Text.Element, "", "row 2: stdout is empty");
          Assert_Text
            (Err,
             "error: unknown option '--nope'"
@@ -4169,17 +4170,17 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type ("unknown option '{0}'"));
+      Spy_Reset (Fail_Msgid => "unknown option '{0}'");
       Code := Run_Spy (App, "--nope", Out_Text, Err_Text);
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err : constant String := Err_Text.Element;
       begin
          Assert (Code = Root.Exit_Usage_Error, "a parse error taken first keeps the usage code, got" & Code'Image);
          Assert (Has (Err, "unknown option"), "the parse error uses its default text: " & Err);
          Assert (Pos (Err, "unknown option") < Pos (Err, "translation boom"), "the parse error comes first: " & Err);
-         Assert_Text (To_UTF_8 (Out_Text), "", "row 3: stdout is empty");
+         Assert_Text (Out_Text.Element, "", "row 3: stdout is empty");
          Assert_Text
            (Err,
             "error: unknown option '--nope'"
@@ -4204,18 +4205,18 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Spy_Bare_Raise := True;
       Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Hook'Access);
       Code := Run_Spy (App, "", Out_Text, Err_Text);
       Spy_Bare_Raise := False;
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err : constant String := Err_Text.Element;
       begin
          Assert (Code = Root.Exit_Internal, "a failing translator ends the run with exit 3, got" & Code'Image);
-         Assert_Text (To_UTF_8 (Out_Text), "", "stdout is empty");
+         Assert_Text (Out_Text.Element, "", "stdout is empty");
          Assert_Text (Err, "error: CONSTRAINT_ERROR" & LF, "exact stderr: the exception name alone is the record");
       end;
    end Test_Run_Translator_Failure_Without_Message;
@@ -4227,19 +4228,19 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type ("the hook at {0} raised the exception '{1}': {2}"));
+      Spy_Reset (Fail_Msgid => "the hook at {0} raised the exception '{1}': {2}");
       Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Then_Raise_Hook'Access);
       Code := Run_Spy (App, "", Out_Text, Err_Text);
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err : constant String := Err_Text.Element;
       begin
          Assert (Code = Root.Exit_Internal, "the raised hook ends the run with exit 3, got" & Code'Image);
          Assert (Has (Err, "hook boom"), "the hook's exception is reported: " & Err);
          Assert (Has (Err, "translation boom"), "the translator failure is reported too: " & Err);
          Assert (Pos (Err, "hook boom") < Pos (Err, "translation boom"), "the hook's report comes first: " & Err);
-         Assert_Text (To_UTF_8 (Out_Text), "", "row 4: stdout is empty");
+         Assert_Text (Out_Text.Element, "", "row 4: stdout is empty");
          Assert_Text
            (Err,
             "error: the hook at On_Pre_Parse raised the exception 'CONSTRAINT_ERROR': hook boom"
@@ -4258,13 +4259,13 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Then_Raise_Hook'Access);
       Code := Run_Spy (App, "", Out_Text, Err_Text);
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err : constant String := Err_Text.Element;
       begin
          Assert (Code = Root.Exit_Internal, "the raised hook ends the run with exit 3, got" & Code'Image);
          --  The second consultation is answered by the spy with the msgid itself:
@@ -4272,9 +4273,9 @@ package body Aclida_Captured_Run_Tests is
          Assert (Has (Err, "the hook at"), "the hook's report is written: " & Err);
          Assert (not Has (Err, "translation boom"), "the rolled-back record must not be written: " & Err);
          Assert
-           (Pos (To_UTF_8 (Spy_Msgids), Probe_Msgid & "|the hook at {0} raised") > 0,
+           (Pos (Spy_Msgids.Element, Probe_Msgid & "|the hook at {0} raised") > 0,
             "the guard is restored: the hook's own text consults the translator right after the probe: "
-            & To_UTF_8 (Spy_Msgids));
+            & Spy_Msgids.Element);
       end;
    end Test_Run_Rolled_Back_Hook_Restores_Guard;
 
@@ -4287,26 +4288,26 @@ package body Aclida_Captured_Run_Tests is
       App_Ok             : constant Root.Root_Command_Access := Spy_App;
       App_Bad            : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Root.Register_Global_Hook (App_Ok, Hks.On_Finalize, Probe_Hook'Access);
       Code := Run_Spy (App_Ok, "", Out_Text, Err_Text);
       Assert
         (Code = Root.Exit_Internal,
          "a translator failure in On_Finalize decides a successful run: exit 3, got" & Code'Image);
-      Assert_Text (To_UTF_8 (Err_Text), "error: CONSTRAINT_ERROR: translation boom" & LF, "row 7: exact stderr");
-      Assert_Text (To_UTF_8 (Out_Text), "", "row 7: stdout is empty");
-      Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is written: " & To_UTF_8 (Err_Text));
+      Assert_Text (Err_Text.Element, "error: CONSTRAINT_ERROR: translation boom" & LF, "row 7: exact stderr");
+      Assert_Text (Out_Text.Element, "", "row 7: stdout is empty");
+      Assert (Has (Err_Text.Element, "translation boom"), "the record is written: " & Err_Text.Element);
 
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Root.Register_Global_Hook (App_Bad, Hks.On_Finalize, Probe_Hook'Access);
       --  The spy answers the parse error's msgid verbatim (the template, unsubstituted), and the
       --  framework renders what the translator returns verbatim (FUNC-I18N-004).
       Code := Run_Spy (App_Bad, "--nope", Out_Text, Err_Text);
-      Assert_Text (To_UTF_8 (Out_Text), "", "row 8: stdout is empty");
+      Assert_Text (Out_Text.Element, "", "row 8: stdout is empty");
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err : constant String := Err_Text.Element;
       begin
          Assert (Code = Root.Exit_Usage_Error, "a usage error decided first keeps its code, got" & Code'Image);
          Assert
@@ -4335,7 +4336,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
       Spy_Reset (Fail_At => 1);
       Code := Run_Spy (App, "--help", Out_Text, Err_Text);
@@ -4343,10 +4344,10 @@ package body Aclida_Captured_Run_Tests is
       --  The first lookup failed, so the translator is off for the rest of the run:
       --  the whole help text is the default text, as it is written without a translator.
       Assert
-        (To_UTF_8 (Out_Text) = Run_Captured (New_App, "--help").Stdout,
-         "the help text is the complete default text: " & To_UTF_8 (Out_Text));
-      Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is written on stderr: " & To_UTF_8 (Err_Text));
-      Assert_Text (To_UTF_8 (Err_Text), "error: CONSTRAINT_ERROR: translation boom" & LF, "row 13: exact stderr");
+        (Out_Text.Element = Run_Captured (New_App, "--help").Stdout,
+         "the help text is the complete default text: " & Out_Text.Element);
+      Assert (Has (Err_Text.Element, "translation boom"), "the record is written on stderr: " & Err_Text.Element);
+      Assert_Text (Err_Text.Element, "error: CONSTRAINT_ERROR: translation boom" & LF, "row 13: exact stderr");
    end Test_Run_Help_With_Translator_Failure;
 
    --  Row 14: a help request after an earlier failure of the run: the record is
@@ -4356,19 +4357,19 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Hook'Access);
       Code := Run_Spy (App, "--help", Out_Text, Err_Text);
       declare
-         Err   : constant String := To_UTF_8 (Err_Text);
+         Err   : constant String := Err_Text.Element;
          First : constant Natural := Pos (Err, "translation boom");
       begin
          Assert (Code = Root.Exit_Internal, "the earlier failure decides the help run: 3, got" & Code'Image);
          Assert (First > 0, "the record is written: " & Err);
          Assert_Text
-           (To_UTF_8 (Out_Text), Run_Captured (New_App, "--help").Stdout, "row 14: the help text is the default text");
+           (Out_Text.Element, Run_Captured (New_App, "--help").Stdout, "row 14: the help text is the default text");
          Assert_Text (Err, "error: CONSTRAINT_ERROR: translation boom" & LF, "row 14: exact stderr");
          Assert (Pos (Err (First + 1 .. Err'Last), "translation boom") = 0, "the record is written once: " & Err);
       end;
@@ -4382,7 +4383,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Propagated         : Boolean := False;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
       Code               : Root.Exit_Code;
       Calls_Before       : Natural;
    begin
@@ -4400,7 +4401,7 @@ package body Aclida_Captured_Run_Tests is
       end;
       Assert (Propagated, "a standalone Generate_Help propagates the translator's exception (Q4)");
 
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Hook'Access);
       Code := Run_Spy (App, "", Out_Text, Err_Text);
       Assert (Code = Root.Exit_Internal, "the probe run records a failure, got" & Code'Image);
@@ -4423,12 +4424,12 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type ("error"));
+      Spy_Reset (Fail_Msgid => "error");
       Code := Run_Spy (App, "--nope", Out_Text, Err_Text);
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err : constant String := Err_Text.Element;
       begin
          Assert (Code = Root.Exit_Usage_Error, "the parse error keeps its usage code, got" & Code'Image);
          Assert (Has (Err, "unknown option"), "the parse error is written in default texts: " & Err);
@@ -4438,21 +4439,21 @@ package body Aclida_Captured_Run_Tests is
 
    --  llr_16_i18n.11: a redacted sensitive value reaches the translator as the
    --  marker, and the callback-error report masks the exception message.
-   Observed_Redacted_Message : String_Type := +"";
+   Observed_Redacted_Message : Text_Holders.Holder := Text_Holders.To_Holder ("");
    Observed_Redacted_Calls   : Natural := 0;
 
    procedure Capture_Redacted (Name : Aclida.UTF_8.UTF_8_String; Message : Aclida.UTF_8.UTF_8_String) is
       pragma Unreferenced (Name);
    begin
       Observed_Redacted_Calls := Observed_Redacted_Calls + 1;
-      Observed_Redacted_Message := To_String_Type (Message);
+      Observed_Redacted_Message.Replace_Element (Message);
    end Capture_Redacted;
 
    procedure Test_Redacted_Consultation_Masks_Failure_Report (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.11 llr_16_i18n.10
       pragma Unreferenced (T);
-      Default : constant String_Type := To_String_Type ("default");
-      Shown   : String_Type;
+      Default : constant Aclida.UTF_8.UTF_8_String := "default";
+      Shown   : Text_Holders.Holder;
    begin
       Aclida.CLI.I18n.Activate (Spy_Translation'Access, "fr");
       Aclida.CLI.I18n.Failure_Test_Seam.Clear_Translator_Disabled;
@@ -4461,20 +4462,18 @@ package body Aclida_Captured_Run_Tests is
       Observed_Redacted_Calls := 0;
       Spy_Reset (Fail_At => 1);
       begin
-         Shown :=
-           String_Types.To_String_Type
-             (Aclida.CLI.I18n.Call_Sites.Tr_Template
-                (Msgid   => "value {0}",
-                 Ctxt    => "error",
-                 Params  => [1 => Aclida.CLI.I18n.Call_Sites.To_Param ("<redacted>")],
-                 Default => Aclida_Parse_Support.To_UTF (String_Types.To_UTF_8 (Default))));
-         Assert (Shown = Default, "the default stands for the failing call");
+         Shown.Replace_Element
+           (Aclida.CLI.I18n.Call_Sites.Tr_Template
+              (Msgid   => "value {0}",
+               Ctxt    => "error",
+               Params  => [1 => Aclida.CLI.I18n.Call_Sites.To_Param ("<redacted>")],
+               Default => Aclida_Parse_Support.To_UTF (Default)));
+         Assert (Shown.Element = Default, "the default stands for the failing call");
          Assert (Observed_Redacted_Calls = 1, "the failure is observed once, calls:" & Observed_Redacted_Calls'Image);
          Assert
-           (Observed_Redacted_Message = To_String_Type ("<redacted>"),
-            "a redacted consultation masks the report: " & To_UTF_8 (Observed_Redacted_Message));
-         Assert
-           (Spy_Seen = To_String_Type ("<redacted>|"), "the translator sees the marker only: " & To_UTF_8 (Spy_Seen));
+           (Observed_Redacted_Message.Element = "<redacted>",
+            "a redacted consultation masks the report: " & Observed_Redacted_Message.Element);
+         Assert (Spy_Seen.Element = "<redacted>|", "the translator sees the marker only: " & Spy_Seen.Element);
       exception
          when others =>
             --  Restore the process-wide state whatever failed, so no later test inherits it.
@@ -4508,7 +4507,7 @@ package body Aclida_Captured_Run_Tests is
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Stderr, Term.Never);
       Code     : Root.Exit_Code;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Probe_Hook'Access);
       Aclida.Terminal.Platform.Test_Seam.Force_Flush_Failure (2);
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
@@ -4542,15 +4541,15 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
       Handler_Calls := 0;
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Root.Set_Handler (App, Counting_Handler'Access);
       Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Hook'Access);
       Code := Run_Spy (App, "", Out_Text, Err_Text);
       declare
-         Err   : constant String := To_UTF_8 (Err_Text);
+         Err   : constant String := Err_Text.Element;
          First : constant Natural := Pos (Err, "translation boom");
       begin
          Assert (Handler_Calls = 1, "the handler runs: a translator failure ends no stage");
@@ -4559,7 +4558,7 @@ package body Aclida_Captured_Run_Tests is
          Assert
            (Pos (Err (First + 1 .. Err'Last), "translation boom") = 0, "the callback-error is written once: " & Err);
          Assert (Has (Err, "CONSTRAINT_ERROR: translation boom"), "the record names the exception: " & Err);
-         Assert_Text (To_UTF_8 (Out_Text), "", "row 1: the run's own stdout is unchanged");
+         Assert_Text (Out_Text.Element, "", "row 1: the run's own stdout is unchanged");
          Assert_Text (Err, "error: CONSTRAINT_ERROR: translation boom" & LF, "row 1: exact stderr");
       end;
    end Test_Run_Translator_Failure_In_Successful_Run;
@@ -4573,12 +4572,12 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Slot_Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type (Integer_Msgid));
+      Spy_Reset (Fail_Msgid => Integer_Msgid);
       Code := Run_Spy (App, "--slot 99", Out_Text, Err_Text);
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err : constant String := Err_Text.Element;
       begin
          Assert (Code = Root.Exit_Usage_Error, "the conversion error was first: usage code, got" & Code'Image);
          Assert (Has (Err, "not an integer"), "the conversion error is written in its default text: " & Err);
@@ -4595,15 +4594,15 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Slot_Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type (Integer_Msgid));
+      Spy_Reset (Fail_Msgid => Integer_Msgid);
       Code := Run_Spy (App, "--slot 99 --help", Out_Text, Err_Text);
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err : constant String := Err_Text.Element;
       begin
          Assert (Code = Root.Exit_Usage_Error, "the conversion error was first: usage code, got" & Code'Image);
-         Assert (Length (Out_Text) > 0, "the help text is written");
+         Assert (Out_Text.Element'Length > 0, "the help text is written");
          Assert (Has (Err, "not an integer"), "the conversion error is written: " & Err);
          Assert (Has (Err, "translation boom"), "the translator record is written: " & Err);
          Assert
@@ -4619,13 +4618,13 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
       Root.Add_Option (App, New_Output (With_Default => False));
-      Spy_Reset (Fail_Msgid => To_String_Type ("the option '{0}' is required"));
+      Spy_Reset (Fail_Msgid => "the option '{0}' is required");
       Code := Run_Spy (App, "", Out_Text, Err_Text);
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err : constant String := Err_Text.Element;
       begin
          Assert (Code = Root.Exit_Usage_Error, "the missing option was first: usage code, got" & Code'Image);
          Assert (Has (Err, "is required"), "the error is written in its default text: " & Err);
@@ -4641,14 +4640,14 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Root.Set_Handler (App, Failing_Handler'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Probe_Hook'Access);
       Code := Run_Spy (App, "", Out_Text, Err_Text);
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err : constant String := Err_Text.Element;
       begin
          Assert (Integer (Code) = 4, "the handler's failure was first: its code 4 stands, got" & Code'Image);
          Assert (Has (Err, "handler failed"), "the handler's error line is written: " & Err);
@@ -4659,7 +4658,7 @@ package body Aclida_Captured_Run_Tests is
    --  A handler that consults the translator (which fails) and then fails itself:
    --  the translator failure is the first one, so the code is 3 (first failure wins).
    procedure Probe_Then_Fail_Handler (Context : in out Ctx.Execution_Context) is
-      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
+      Ignored : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error");
       pragma Unreferenced (Ignored);
    begin
       Ctx.Set_Error (Context, "handler failed");
@@ -4671,13 +4670,13 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Root.Set_Handler (App, Probe_Then_Fail_Handler'Access);
       Code := Run_Spy (App, "", Out_Text, Err_Text);
       Assert (Code = Root.Exit_Internal, "the translator failed first: exit 3, got" & Code'Image);
-      Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is written: " & To_UTF_8 (Err_Text));
+      Assert (Has (Err_Text.Element, "translation boom"), "the record is written: " & Err_Text.Element);
    end Test_Run_Translator_First_Then_Handler_Error_Exits_3;
 
    --  F4: a shortcut provider runs while the argv is expanded, before the run's
@@ -4714,7 +4713,7 @@ package body Aclida_Captured_Run_Tests is
    overriding
    function Lookup (Self : Probing_Shortcut_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
       pragma Unreferenced (Self, Token);
-      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
+      Ignored : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error");
       pragma Unreferenced (Ignored);
    begin
       return SC.Make_Absent;
@@ -4757,7 +4756,7 @@ package body Aclida_Captured_Run_Tests is
       Result             : SC.Result_Type := SC.Make_Success;
       Outcome            : Aclida.CLI.Callback_Outcome.Outcome;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
       Root.Enable_Shortcuts (App);
       Root.Register_Shortcut_Provider (App, Probing_Provider'Access, Result, Outcome);
@@ -4768,19 +4767,19 @@ package body Aclida_Captured_Run_Tests is
       Code := Run_Spy (App, "x", Out_Text, Err_Text);
       Assert (Spy_Calls > 0, "the first run installed the translator, exit" & Code'Image);
 
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Code := Run_Spy (App, "x", Out_Text, Err_Text);
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err : constant String := Err_Text.Element;
       begin
          Assert (Code /= Root.Exit_Success, "the run does not succeed, got" & Code'Image);
          Assert
            (Has (Err, "the shortcut provider raised"),
             "the provider's failure is reported as a provider failure: " & Err);
          Assert
-           (Pos (To_UTF_8 (Spy_Msgids), Probe_Msgid) > 0
-            and then Pos (To_UTF_8 (Spy_Msgids), Probe_Msgid) < Length (Spy_Msgids),
-            "the translator is consulted again after the provider's failure: " & To_UTF_8 (Spy_Msgids));
+           (Pos (Spy_Msgids.Element, Probe_Msgid) > 0
+            and then Pos (Spy_Msgids.Element, Probe_Msgid) < Spy_Msgids.Element'Length,
+            "the translator is consulted again after the provider's failure: " & Spy_Msgids.Element);
       end;
    end Test_Run_Shortcut_Provider_Failure_Leaves_No_Guard;
 
@@ -5740,16 +5739,16 @@ package body Aclida_Captured_Run_Tests is
       List               : Cmd.Command := Cmd.Make_Command ("list", "List remotes");
       List_Id            : Cmd.Command_Id;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
       Root.Add_Subcommand (App, Remote, Remote_Id, null);
       Root.Add_Subcommand (App, Remote_Id, List, List_Id, null);
       Root.Set_Translation_Function (App, Spy_Translation'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Probe_Hook'Access);
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Code := Run_Spy (App, "remote", Out_Text, Err_Text);
       Assert (Code = Root.Exit_Internal, "the translator failure decides a bare group run: 3, got" & Code'Image);
-      Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is written: " & To_UTF_8 (Err_Text));
+      Assert (Has (Err_Text.Element, "translation boom"), "the record is written: " & Err_Text.Element);
    end Test_Run_Bare_Group_With_Translator_Failure_Exits_3;
 
    --  Rows 5 and 6 on the middleware chain.  The translator seam is armed as a run
@@ -5762,7 +5761,7 @@ package body Aclida_Captured_Run_Tests is
    end Record_To_Reported;
 
    procedure Probe_Middleware (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
-      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
+      Ignored : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error");
       pragma Unreferenced (Ignored);
    begin
       Exec.Proceed (Next, Context);
@@ -5770,7 +5769,7 @@ package body Aclida_Captured_Run_Tests is
 
    procedure Probe_Then_Raise_Middleware (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
       pragma Unreferenced (Context, Next);
-      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
+      Ignored : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error");
       pragma Unreferenced (Ignored);
    begin
       raise Constraint_Error with "middleware boom";
@@ -5779,7 +5778,7 @@ package body Aclida_Captured_Run_Tests is
    --  Execute a one-command engine whose only middleware is Mw, with the seam
    --  armed; returns the reported texts and the guard before the seam is disarmed.
    procedure Execute_With_Armed_Seam
-     (Mw : Exec.Middleware_Procedure; Reported : out String_Type; Guard : out Boolean; Calls : out Natural)
+     (Mw : Exec.Middleware_Procedure; Reported : out Text_Holders.Holder; Guard : out Boolean; Calls : out Natural)
    is
       Engine : Exec.Execution_Engine := Exec.Create_Engine;
       Path   : Cmd.Command_Path (Cmd.Max_Path_Depth);
@@ -5791,19 +5790,17 @@ package body Aclida_Captured_Run_Tests is
       declare
          Context : Ctx.Execution_Context := Ctx.Create_Context (7, Path);
       begin
-         Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+         Spy_Reset (Fail_Msgid => Probe_Msgid);
          Aclida.CLI.I18n.Activate (Spy_Translation'Access, "fr");
          Aclida.CLI.I18n.Failure_Test_Seam.Clear_Translator_Disabled;
          Aclida.CLI.I18n.Failure_Test_Seam.Set_Policy (Aclida.CLI.I18n.Fallback);
          Aclida.CLI.I18n.Failure_Test_Seam.Set_Observer (Record_To_Reported'Access);
          Diag.Clear_Reported;
          Aclida_Execution_Mirror.Execute_Checked (Engine, Context, Result);
-         Reported := +"";
+         Reported.Replace_Element ("");
          for K in 1 .. Diag.Length (Diag.Reported) loop
-            Reported :=
-              Reported
-              & To_String_Type (Aclida.CLI.I18n.Text (Diag.Message (Diag.Element (Diag.Reported, K))))
-              & To_String_Type ("|");
+            Reported.Replace_Element
+              (Reported.Element & Aclida.CLI.I18n.Text (Diag.Message (Diag.Element (Diag.Reported, K))) & "|");
          end loop;
          Guard := Aclida.CLI.I18n.Failure_Test_Seam.Translator_Disabled;
          Calls := Spy_Calls;
@@ -5833,20 +5830,20 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Middleware_Rollback_Restores_Guard_And_Record (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.9 llr_7_exit_codes.20 llr_1_cmd.22
       pragma Unreferenced (T);
-      Reported : String_Type;
+      Reported : Text_Holders.Holder;
       Guard    : Boolean;
       Calls    : Natural;
    begin
       Execute_With_Armed_Seam (Probe_Then_Raise_Middleware'Access, Reported, Guard, Calls);
       declare
-         Text : constant String := To_UTF_8 (Reported);
+         Text : constant String := Reported.Element;
       begin
          Assert (not Has (Text, "translation boom"), "the rolled-back translator record is gone: " & Text);
          Assert (not Guard, "the guard is restored with the list");
          Assert
-           (Pos (To_UTF_8 (Spy_Msgids), Probe_Msgid) > 0
-            and then Pos (To_UTF_8 (Spy_Msgids), Probe_Msgid) < Length (Spy_Msgids),
-            "the frame's own text consulted the translator again: " & To_UTF_8 (Spy_Msgids));
+           (Pos (Spy_Msgids.Element, Probe_Msgid) > 0
+            and then Pos (Spy_Msgids.Element, Probe_Msgid) < Spy_Msgids.Element'Length,
+            "the frame's own text consulted the translator again: " & Spy_Msgids.Element);
          Assert (Calls >= 2, "the translator was consulted after the roll-back, calls:" & Calls'Image);
       end;
    end Test_Middleware_Rollback_Restores_Guard_And_Record;
@@ -5856,13 +5853,13 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Middleware_Without_Rollback_Keeps_Record (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.9 llr_7_exit_codes.20
       pragma Unreferenced (T);
-      Reported : String_Type;
+      Reported : Text_Holders.Holder;
       Guard    : Boolean;
       Calls    : Natural;
    begin
       Execute_With_Armed_Seam (Probe_Middleware'Access, Reported, Guard, Calls);
       declare
-         Text  : constant String := To_UTF_8 (Reported);
+         Text  : constant String := Reported.Element;
          First : constant Natural := Pos (Text, "translation boom");
       begin
          Assert (First > 0, "the translator record stays: " & Text);
@@ -5891,13 +5888,13 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Secret_Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
       Spy_Reset;
       Code := Run_Spy (App, "--pin 99999999", Out_Text, Err_Text);
       declare
-         Seen : constant String := To_UTF_8 (Spy_Seen);
-         Err  : constant String := To_UTF_8 (Err_Text);
+         Seen : constant String := Spy_Seen.Element;
+         Err  : constant String := Err_Text.Element;
       begin
          Assert (Code = Root.Exit_Usage_Error, "the conversion fails: usage code, got" & Code'Image);
          Assert (not Has (Seen, "99999999"), "the translator never sees the value: " & Seen);
@@ -5912,18 +5909,18 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Secret_Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type (Integer_Msgid));
+      Spy_Reset (Fail_Msgid => Integer_Msgid);
       Code := Run_Spy (App, "--pin 99999999", Out_Text, Err_Text);
       declare
-         Err : constant String := To_UTF_8 (Err_Text);
+         Err : constant String := Err_Text.Element;
       begin
          Assert (Code = Root.Exit_Usage_Error, "the conversion error was first: usage code, got" & Code'Image);
          Assert (Has (Err, "CONSTRAINT_ERROR"), "the failure is reported: " & Err);
          Assert (not Has (Err, "translation boom"), "the exception message is masked: " & Err);
          Assert (Has (Err, "<redacted>"), "the marker is shown in its place: " & Err);
-         Assert (not Has (To_UTF_8 (Spy_Seen), "99999999"), "the translator never saw the value");
+         Assert (not Has (Spy_Seen.Element, "99999999"), "the translator never saw the value");
       end;
    end Test_Run_Sensitive_Conversion_Failure_Report_Is_Masked;
 
@@ -5942,13 +5939,13 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Secret_Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
       Spy_Reset;
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Echo_Secret_Hook'Access);
       Code := Run_Spy (App, "--token " & Secret, Out_Text, Err_Text);
       declare
-         Seen : constant String := To_UTF_8 (Spy_Seen);
+         Seen : constant String := Spy_Seen.Element;
       begin
          Assert (Code = Root.Exit_Internal, "the raised hook ends the run with 3, got" & Code'Image);
          Assert (Has (Seen, "<redacted>"), "the translator is told of the hook's text with the marker: " & Seen);
@@ -5965,7 +5962,7 @@ package body Aclida_Captured_Run_Tests is
         Slot_Args.Create_Option
           (Long_Name => "pin", Sensitive => True, Env_Name => "CAPTURED_PIN_SECRET", Env_Is_Explicit => True);
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
       Root.Add_Option (App, Pin);
       Ada.Environment_Variables.Set ("CAPTURED_PIN_SECRET", "88888888");
@@ -5973,9 +5970,9 @@ package body Aclida_Captured_Run_Tests is
       Code := Run_Spy (App, "", Out_Text, Err_Text);
       Ada.Environment_Variables.Clear ("CAPTURED_PIN_SECRET");
       Assert (Code = Root.Exit_Usage_Error, "the environment value is out of range: usage code, got" & Code'Image);
-      Assert (not Has (To_UTF_8 (Spy_Seen), "88888888"), "the translator never sees the value: " & To_UTF_8 (Spy_Seen));
-      Assert (Has (To_UTF_8 (Spy_Seen), "<redacted>"), "it sees the marker: " & To_UTF_8 (Spy_Seen));
-      Assert (not Has (To_UTF_8 (Err_Text), "88888888"), "the value is in no output");
+      Assert (not Has (Spy_Seen.Element, "88888888"), "the translator never sees the value: " & Spy_Seen.Element);
+      Assert (Has (Spy_Seen.Element, "<redacted>"), "it sees the marker: " & Spy_Seen.Element);
+      Assert (not Has (Err_Text.Element, "88888888"), "the value is in no output");
    end Test_Run_Sensitive_Env_Value_Is_Redacted;
 
    --  Q-X1 (human decision 2026-11-20): a code chosen by a handler that ends normally
@@ -5986,16 +5983,16 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Root.Set_Handler (App, Exit_Code_Handler'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Probe_Hook'Access);
       Code := Run_Spy (App, "", Out_Text, Err_Text);
       Assert (Integer (Code) = 4, "the handler's exit code 4 is kept, got" & Code'Image);
-      Assert_Text (To_UTF_8 (Out_Text), "", "row 15: stdout is empty");
-      Assert_Text (To_UTF_8 (Err_Text), "error: CONSTRAINT_ERROR: translation boom" & LF, "row 15: exact stderr");
-      Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is still written: " & To_UTF_8 (Err_Text));
+      Assert_Text (Out_Text.Element, "", "row 15: stdout is empty");
+      Assert_Text (Err_Text.Element, "error: CONSTRAINT_ERROR: translation boom" & LF, "row 15: exact stderr");
+      Assert (Has (Err_Text.Element, "translation boom"), "the record is still written: " & Err_Text.Element);
    end Test_Run_Handler_Exit_Code_Kept_Over_Translator_Failure;
 
    --  A code set by a hook before a normal handler is the run's code like one the handler
@@ -6014,15 +6011,15 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
-      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Spy_Reset (Fail_Msgid => Probe_Msgid);
       Root.Set_Handler (App, Quiet_Program_Handler'Access);
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Setting_Five_Hook'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Probe_Hook'Access);
       Code := Run_Spy (App, "", Out_Text, Err_Text);
       Assert (Integer (Code) = 5, "the code set by the hook is kept, got" & Code'Image);
-      Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is still written: " & To_UTF_8 (Err_Text));
+      Assert (Has (Err_Text.Element, "translation boom"), "the record is still written: " & Err_Text.Element);
    end Test_Run_Hook_Set_Exit_Code_Kept_Over_Translator_Failure;
 
    --  A short secret is masked where it is the value and nowhere else.
@@ -6030,21 +6027,21 @@ package body Aclida_Captured_Run_Tests is
       --@covers llr_16_i18n.11
       pragma Unreferenced (T);
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
       --  The value "b" of the sensitive --token is registered; an unrelated parameter that
       --  holds the letter inside a word is passed as it is.
       Spy_Reset;
       Code := Run_Spy (Secret_Spy_App, "--token b --bogus", Out_Text, Err_Text);
       Assert (Code = Root.Exit_Usage_Error, "the unknown option is a usage error, got" & Code'Image);
-      Assert (Has (To_UTF_8 (Spy_Seen), "--bogus|"), "an unrelated parameter is untouched: " & To_UTF_8 (Spy_Seen));
-      Assert (not Has (To_UTF_8 (Spy_Seen), "<redacted>"), "nothing is masked: " & To_UTF_8 (Spy_Seen));
+      Assert (Has (Spy_Seen.Element, "--bogus|"), "an unrelated parameter is untouched: " & Spy_Seen.Element);
+      Assert (not Has (Spy_Seen.Element, "<redacted>"), "nothing is masked: " & Spy_Seen.Element);
 
       --  Where it is the value of a conversion failure, it is masked.
       Spy_Reset;
       Code := Run_Spy (Secret_Spy_App, "--pin b", Out_Text, Err_Text);
       Assert (Code = Root.Exit_Usage_Error, "the conversion fails, got" & Code'Image);
-      Assert (Has (To_UTF_8 (Spy_Seen), "<redacted>|"), "the value is masked: " & To_UTF_8 (Spy_Seen));
+      Assert (Has (Spy_Seen.Element, "<redacted>|"), "the value is masked: " & Spy_Seen.Element);
    end Test_Run_Short_Secret_Masks_Only_The_Value;
 
    --  An opaque text that echoes the value in another case, inside a word, is masked.
@@ -6061,16 +6058,16 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Secret_Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
       Spy_Reset;
       Root.Register_Global_Hook (App, Hks.On_Post_Parse, Echo_Folded_Secret_Hook'Access);
       Code := Run_Spy (App, "--token " & Secret, Out_Text, Err_Text);
       Assert (Code = Root.Exit_Internal, "the raised hook ends the run with 3, got" & Code'Image);
       Assert
-        (not Has (Ada.Characters.Handling.To_Lower (To_UTF_8 (Spy_Seen)), Secret),
-         "the translator never sees the value, whatever its case: " & To_UTF_8 (Spy_Seen));
-      Assert (Has (To_UTF_8 (Spy_Seen), "<redacted>"), "the marker stands in its place: " & To_UTF_8 (Spy_Seen));
+        (not Has (Ada.Characters.Handling.To_Lower (Spy_Seen.Element), Secret),
+         "the translator never sees the value, whatever its case: " & Spy_Seen.Element);
+      Assert (Has (Spy_Seen.Element, "<redacted>"), "the marker stands in its place: " & Spy_Seen.Element);
    end Test_Run_Folded_Echo_In_Hook_Message_Is_Redacted;
 
    --  A run without a sensitive value passes its parameters as they are.
@@ -6079,13 +6076,13 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Slot_Spy_App;
       Code               : Root.Exit_Code;
-      Out_Text, Err_Text : String_Type;
+      Out_Text, Err_Text : Text_Holders.Holder;
    begin
       Spy_Reset;
       Code := Run_Spy (App, "--slot 99", Out_Text, Err_Text);
       Assert (Code = Root.Exit_Usage_Error, "the conversion fails: usage code, got" & Code'Image);
-      Assert (Has (To_UTF_8 (Spy_Seen), "99|"), "a plain value reaches the translator: " & To_UTF_8 (Spy_Seen));
-      Assert (not Has (To_UTF_8 (Spy_Seen), "<redacted>"), "nothing is redacted: " & To_UTF_8 (Spy_Seen));
+      Assert (Has (Spy_Seen.Element, "99|"), "a plain value reaches the translator: " & Spy_Seen.Element);
+      Assert (not Has (Spy_Seen.Element, "<redacted>"), "nothing is redacted: " & Spy_Seen.Element);
    end Test_Run_Without_Sensitive_Value_Passes_Parameters;
 
    overriding
