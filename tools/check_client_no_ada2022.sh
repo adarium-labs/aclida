@@ -150,7 +150,6 @@ cat > src/client.adb <<'ADA'
 with Ada.Command_Line;
 
 with Aclida.CLI.Commands.Root_Command;
-with String_Types; use String_Types;
 
 procedure Client is
    package Root renames Aclida.CLI.Commands.Root_Command;
