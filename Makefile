@@ -157,7 +157,7 @@ doctor: ## Probe the toolchain; non-zero on any missing piece
 	else
 	  printf '  %-12s MISSING  (alr install gnatcov; ~/.alire/bin)\n' gnatcov; rc=1
 	fi
-	for s in anystring functional termicap radix_literals umwi vss_text; do
+	for s in functional termicap radix_literals umwi; do
 	  if [ -e "$(CURDIR)/../$$s" ]; then printf '  %-12s OK       sibling checkout\n' "$$s"
 	  else printf '  %-12s MISSING  sibling checkout ../%s (CLAUDE.md)\n' "$$s" "$$s"; rc=1; fi
 	done

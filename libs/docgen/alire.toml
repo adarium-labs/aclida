@@ -14,15 +14,17 @@ project-files = ["aclida_docgen.gpr"]
 # JSON dump (REQ-IRJSON-009: pure-ASCII input) and emits pure-ASCII roff
 # (REQ-MAN-004).  Aclida dependencies: aclida_cli (the framework), aclida_common
 # (Aclida.Results, Aclida.UTF_8; UTF-8 is the single string representation,
-# ADR-0045) and aclida_terminal (Aclida.Terminal, used by the entry point;
-# reached through aclida_cli, not declared here).
+# ADR-0045) and aclida_terminal (Aclida.Terminal, used directly by the entry
+# point, so declared here as well as reached through aclida_cli).
 # Plain String is used for the schema model, as justified in the tech spec
 # (docs/tech-specs/man-page-generation.md) and README.
 
 [[depends-on]]
 aclida_common = "*"
 aclida_cli = "*"
+aclida_terminal = "*"
 
 [[pins]]
 aclida_common = { path = "../common" }
 aclida_cli = { path = "../cli" }
+aclida_terminal = { path = "../aclida_terminal" }

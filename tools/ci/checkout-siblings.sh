@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # checkout-siblings.sh
-# Materialise the six path-pinned sibling checkouts CI needs, next to the
+# Materialise the path-pinned sibling checkouts CI needs, next to the
 # aclida checkout, at the published commits recorded in tools/ci/siblings.txt.
 #
 # Alire resolves the `[[pins]] ... path = "../../../<name>"` entries of

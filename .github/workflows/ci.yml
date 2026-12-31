@@ -1,7 +1,7 @@
 # Aclida CI — full parity with the local release gate (W4-RA, A60).
 #
-# The six path-pinned sibling checkouts (anystring, umwi, radix_literals,
-# termicap, functional, vss_text) are materialised next to the checkout at the
+# The four path-pinned sibling checkouts (umwi, radix_literals, termicap,
+# functional) are materialised next to the checkout at the
 # commits recorded in tools/ci/siblings.txt before any Alire build. See that
 # file for the per-repo reachability notes; tools/ci/checkout-siblings.sh
 # rebuilds the aclida path pins. No `if: ${{ false }}` job remains.

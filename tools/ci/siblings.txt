@@ -14,8 +14,7 @@
 # gone.
 #
 # Pins follow AGENTS.md / CLAUDE.md where documented (termicap a5401a2 since
-# the GNAT 16 lot, functional 9795914, vss_text 7dd4c48) and each local sibling's HEAD
-# otherwise. The umwi pin moved from the fork commit b7b0e10 to the upstream
+# the GNAT 16 lot, functional 9795914) and each local sibling's HEAD otherwise. The umwi pin moved from the fork commit b7b0e10 to the upstream
 # merge 9b9bd64, whose tree is byte-identical to b7b0e10 (`git rev-parse
 # 9b9bd64^{tree}` == `b7b0e10^{tree}` == 985a054ccb227039ec59b28d6db279af8e1af61e),
 # so the project builds exactly the same files.
@@ -25,11 +24,6 @@
 # (libs/common and libs/style require `~0.1.1`).
 #
 # name|remote|commit
-# anystring pin: master c5ca8f6 (2026-12-06, octet round trip Post on the standard To_String_Type and To_UTF_8;
-# includes d13a3ef: String_Type private on vss, "=" Post on the non-standard backends). Earlier: 914f551
-# (2026-11-25, String_Type private on wide_wide_string and uxstring; Empty_String deferred there), 2cbdb53
-# (2026-11-24, U+FFFD ingress on every native constructor; Unicode FULL case mapping a481663).
-anystring|https://github.com/adarium-labs/anystring.git|c5ca8f6798edf93ee1bc06327530e565511d8bf0
 # umwi: dual licence LGPL-3.0-or-later OR Apache-2.0 (8033181); UCD 18.0.0 tables (20ffbd5); pin moved 2026-11-28.
 umwi|https://github.com/mosteo/umwi.git|20ffbd514bd3f062f83a56f85b6a5af662894d05
 radix_literals|https://github.com/adarium-labs/radix_literals.git|7fcdeb1e5f81acda27cd79aa1a64c53510afaa33
@@ -37,4 +31,3 @@ radix_literals|https://github.com/adarium-labs/radix_literals.git|7fcdeb1e5f81ac
 # Published: a5401a2 is the head of the public main (checked with git ls-remote on 2026-12-04).
 termicap|https://github.com/adarium-labs/termicap.git|a5401a29fca6ef4b2a10c606779c3fd7a3022b5f
 functional|https://github.com/abitofhelp/functional.git|9795914f8c0c3ad82921ddf2f589b8d5413a2014
-vss_text|https://github.com/AdaCore/vss-text.git|7dd4c487cac67b822104f65160c97aa252055c96

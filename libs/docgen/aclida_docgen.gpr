@@ -1,4 +1,5 @@
 with "aclida_cli.gpr";
+with "aclida_terminal.gpr";
 
 project Aclida_Docgen is
 
