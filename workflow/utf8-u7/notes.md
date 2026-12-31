@@ -248,3 +248,10 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
 - 2026-12-31 U7-2 oracle-passed : 4c7aef73..64dd2d9f + fix r1 7c193e13 5e5aed0f 6ae87fc0 (Haiku 8d9f047c) ; Astra
   99fab390 SHIPS r1 (4 P2, 3 P3 corrigés ; P2 engine/workflow/tasks → U7-3), Terra 6.1 803106fd SHIPS r2 (P3 ADR-0019:297
   → U7-5). 0 refus. RC 0 build/test-cli/pre-review (fichiers /tmp/u7-2f-*.rc vérifiés).
+- 2026-12-31 U7-3 livré : Haiku 37f89cbf, ae9bc6a4..edb3685a (29 fichiers actifs) ; check-workflow/pre-review RC 0.
+  Revue Astra 628b1e39 en cours (checklist requirements-changes.md:195).
+- Parent 2026-12-31 : CLAUDE.md est gitignoré (.gitignore:44, overlay privé, seulement dans
+  /home/heziode/workspaces/aclida-next/CLAUDE.md). Ne pas le modifier. report.md doit contenir § « Mises à jour
+  CLAUDE.md (parent, après merge) » : lignes périmées + remplacement (siblings anystring/vss_text, compte de tests
+  3,004 → 3476, « anystrings stays on standard until U7 », mentions backend wide/reflow vraies ou non). Tâche lecture
+  seule à déléguer en U7-7.
