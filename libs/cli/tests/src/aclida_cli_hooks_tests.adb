@@ -14,6 +14,7 @@
 --    @relation(FUNC-HOOK-006) -- Global lifecycle hooks
 --    @relation(FUNC-HOOK-007) -- Hook composition and deterministic ordering
 
+with Aclida_UTF8_Test_Text; use Aclida_UTF8_Test_Text;
 with Aclida.UTF_8;
 with Aclida.CLI.Hook_Types;
 with Aclida_Execution_Mirror;
@@ -23,7 +24,7 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with String_Types; use String_Types;
+with Ada.Containers.Indefinite_Holders;
 
 with Aclida.CLI.Hook_Handle.Callbacks;
 with Aclida.CLI.Legacy_Pre_Hook_Handle.Callbacks;
@@ -122,24 +123,26 @@ package body Aclida_CLI_Hooks_Tests is
    end Continue_Hook_2;
 
    --  Track execution order via a String_Type log
-   Execution_Order_Log : String_Type := Empty_String;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
+   Execution_Order_Log : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
    procedure Clear_Order_Log is
    begin
-      Execution_Order_Log := Empty_String;
+      Execution_Order_Log.Replace_Element ("");
    end Clear_Order_Log;
 
    procedure Append_Order_Log (Name : String) is
    begin
-      if Length (Execution_Order_Log) > 0 then
-         Execution_Order_Log := Execution_Order_Log & Character_Type'(',');
+      if Execution_Order_Log.Element'Length > 0 then
+         Execution_Order_Log.Replace_Element (Execution_Order_Log.Element & ',');
       end if;
-      Execution_Order_Log := Execution_Order_Log & Name;
+      Execution_Order_Log.Replace_Element (Execution_Order_Log.Element & Name);
    end Append_Order_Log;
 
    function Get_Order_Log return String is
    begin
-      return As_UTF_8 (Execution_Order_Log);
+      return Execution_Order_Log.Element;
    end Get_Order_Log;
 
    --  Priority-1 hook (lower number = runs first)
@@ -239,7 +242,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  C1 (llr_3_hooks.5): two hooks at one point communicate through the
    --  single Hook_Context shared by the point.  The writer stores
    --  "shared"/"payload"; the reader records what it found.
-   Hook_Context_Seen : String_Type := Empty_String;
+   Hook_Context_Seen : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
    procedure Shared_Context_Writer_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
@@ -255,13 +258,13 @@ package body Aclida_CLI_Hooks_Tests is
    is
       pragma Unreferenced (Context);
    begin
-      Hook_Context_Seen := Empty_String;
+      Hook_Context_Seen.Replace_Element ("");
       for I in 1 .. Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) loop
          declare
             Found_Entry : constant Hks.Hook_Context_Entry := Hks.Hook_Context_Vectors.Element (Hook_Ctx, I);
          begin
             if Aclida.CLI.Hook_Types.Key_Of (Found_Entry) = "shared" then
-               Hook_Context_Seen := To_String_Type (Aclida.CLI.Hook_Types.Value_Of (Found_Entry));
+               Hook_Context_Seen.Replace_Element (Aclida.CLI.Hook_Types.Value_Of (Found_Entry));
             end if;
          end;
       end loop;
@@ -271,7 +274,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  N5 (llr_3_hooks.5): the Hook_Context is scoped to one point.  The
    --  writer stores a payload and some execution metadata; the reader records
    --  what it sees of both.
-   Hook_Metadata_Seen : String_Type := Empty_String;
+   Hook_Metadata_Seen : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
    procedure Context_Scope_Writer_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result) is
@@ -284,17 +287,17 @@ package body Aclida_CLI_Hooks_Tests is
    procedure Context_Scope_Reader_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result) is
    begin
-      Hook_Context_Seen := Empty_String;
+      Hook_Context_Seen.Replace_Element ("");
       for I in 1 .. Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) loop
          declare
             Found_Entry : constant Hks.Hook_Context_Entry := Hks.Hook_Context_Vectors.Element (Hook_Ctx, I);
          begin
             if Aclida.CLI.Hook_Types.Key_Of (Found_Entry) = "shared" then
-               Hook_Context_Seen := To_String_Type (Aclida.CLI.Hook_Types.Value_Of (Found_Entry));
+               Hook_Context_Seen.Replace_Element (Aclida.CLI.Hook_Types.Value_Of (Found_Entry));
             end if;
          end;
       end loop;
-      Hook_Metadata_Seen := To_String_Type (Ctx.Get_Metadata (Context, "persisted"));
+      Hook_Metadata_Seen.Replace_Element (Ctx.Get_Metadata (Context, "persisted"));
       Result := Hks.Hook_Types.Hook_Continue;
    end Context_Scope_Reader_Hook;
 
@@ -400,18 +403,18 @@ package body Aclida_CLI_Hooks_Tests is
    end Short_Circuit_With_Empty_Message_Hook;
 
    --  T3: reads what an On_Parse_Error / On_Command_Not_Found hook can see.
-   Error_Hook_Diagnostic      : String_Type := Empty_String;
-   Error_Hook_Argument_Vector : String_Type := Empty_String;
-   Error_Hook_Command_Name    : String_Type := Empty_String;
+   Error_Hook_Diagnostic      : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Error_Hook_Argument_Vector : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Error_Hook_Command_Name    : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
    procedure Error_Context_Reader_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Hook_Ctx);
    begin
-      Error_Hook_Diagnostic := To_String_Type (Ctx.Get_Error_Message (Context));
-      Error_Hook_Argument_Vector := To_String_Type (Ctx.Get_Metadata (Context, "argument-vector"));
-      Error_Hook_Command_Name := To_String_Type (Ctx.Get_Command_Name (Context));
+      Error_Hook_Diagnostic.Replace_Element (Ctx.Get_Error_Message (Context));
+      Error_Hook_Argument_Vector.Replace_Element (Ctx.Get_Metadata (Context, "argument-vector"));
+      Error_Hook_Command_Name.Replace_Element (Ctx.Get_Command_Name (Context));
       Result := Hks.Hook_Types.Hook_Continue;
    end Error_Context_Reader_Hook;
 
@@ -1810,7 +1813,7 @@ package body Aclida_CLI_Hooks_Tests is
       Context : Ctx.Execution_Context := Create_Test_Context;
       Result  : Exec.Execution_Result;
    begin
-      Hook_Context_Seen := Empty_String;
+      Hook_Context_Seen.Replace_Element ("");
       Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
       Exec.Register_Hook
         (Engine, Hks.On_Pre_Handler, Shared_Context_Writer_Hook'Access, Cmd.No_Command, Priority => 10);
@@ -1820,8 +1823,7 @@ package body Aclida_CLI_Hooks_Tests is
       Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "execution should succeed");
-      Assert
-        (Hook_Context_Seen = To_String_Type ("payload"), "the second hook at a point must read what the first stored");
+      Assert (Hook_Context_Seen.Element = "payload", "the second hook at a point must read what the first stored");
    end Test_Hook_Context_Shared_Per_Point;
 
    --  @relation(FUNC-HOOK-004)
@@ -1838,8 +1840,8 @@ package body Aclida_CLI_Hooks_Tests is
       Outcome  : Hks.Hook_Outcome;
       Err_Msg  : Hks.Callback_Text;
    begin
-      Hook_Context_Seen := To_String_Type ("sentinel");
-      Hook_Metadata_Seen := Empty_String;
+      Hook_Context_Seen.Replace_Element ("sentinel");
+      Hook_Metadata_Seen.Replace_Element ("");
       Hks.Register_Global_Hook_In_Vector
         (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Context_Scope_Writer_Hook'Access, Priority => 10);
       Hks.Register_Global_Hook_In_Vector
@@ -1861,17 +1863,17 @@ package body Aclida_CLI_Hooks_Tests is
          Error_Msg  => Err_Msg);
 
       Assert
-        (Hook_Context_Seen = Empty_String,
+        (Hook_Context_Seen.Element = "",
          "a reader at a later point must not see the previous point's payload, got '"
-         & As_UTF_8 (Hook_Context_Seen)
+         & Hook_Context_Seen.Element
          & "'");
       Assert
-        (Hook_Metadata_Seen = To_String_Type ("meta"),
-         "execution-context metadata must survive the point, got '" & As_UTF_8 (Hook_Metadata_Seen) & "'");
+        (Hook_Metadata_Seen.Element = "meta",
+         "execution-context metadata must survive the point, got '" & Hook_Metadata_Seen.Element & "'");
 
       --  A fresh point invocation must build a fresh Hook_Context even when
       --  the writer that populated the first one is not reached again.
-      Hook_Context_Seen := To_String_Type ("sentinel");
+      Hook_Context_Seen.Replace_Element ("sentinel");
       Hks.Register_Global_Hook_In_Vector
         (Hooks => Repeated, Hook_Point => Hks.On_Pre_Handler, Hook => Context_Scope_Reader_Hook'Access, Priority => 10);
       Hks.Execute_Hooks_At_Point
@@ -1882,12 +1884,12 @@ package body Aclida_CLI_Hooks_Tests is
          Outcome    => Outcome,
          Error_Msg  => Err_Msg);
       Assert
-        (Hook_Context_Seen = Empty_String,
+        (Hook_Context_Seen.Element = "",
          "a repeated point invocation without a writer must not see an earlier payload, got '"
-         & As_UTF_8 (Hook_Context_Seen)
+         & Hook_Context_Seen.Element
          & "'");
       Assert
-        (Hook_Metadata_Seen = To_String_Type ("meta"),
+        (Hook_Metadata_Seen.Element = "meta",
          "execution-context metadata must still be readable after a repeated point");
    end Test_Hook_Context_Discarded_Between_Points;
 
@@ -1991,7 +1993,7 @@ package body Aclida_CLI_Hooks_Tests is
    end Legacy_Exit_Five_Hook;
 
    --  Whether Fragment occurs in the message of a run result.
-   function Message_Has (Message : String_Type; Fragment : String) return Boolean is
+   function Message_Has (Message : Aclida.UTF_8.UTF_8_String; Fragment : String) return Boolean is
    begin
       return Ada.Strings.Fixed.Index (To_Latin_1 (Message), Fragment) > 0;
    end Message_Has;
@@ -2029,11 +2031,10 @@ package body Aclida_CLI_Hooks_Tests is
         (Exec.Exit_Code_Of (Result) = Integer (Root.Exit_Internal),
          "a raising legacy pre hook shall exit with the callback-error code 3");
       Assert
-        (Message_Has
-           (To_String_Type (Exec.Error_Message_Of (Result)), "the hook at On_Pre_Handler raised the exception"),
+        (Message_Has (Exec.Error_Message_Of (Result), "the hook at On_Pre_Handler raised the exception"),
          "the callback-error text shall name the point and the raised exception");
       Assert
-        (Message_Has (To_String_Type (Exec.Error_Message_Of (Result)), "legacy boom"),
+        (Message_Has (Exec.Error_Message_Of (Result), "legacy boom"),
          "the callback-error text shall carry the exception message");
       Assert
         (Get_Order_Log = "legacy_raise",
@@ -2093,38 +2094,32 @@ package body Aclida_CLI_Hooks_Tests is
         (Exec.Exit_Code_Of (Result) = Integer (Root.Exit_Internal),
          "a raising legacy pre hook that set an error shall exit with the callback-error code 3");
       Assert
-        (Message_Has
-           (To_String_Type (Exec.Error_Message_Of (Result)), "the hook at On_Pre_Handler raised the exception"),
+        (Message_Has (Exec.Error_Message_Of (Result), "the hook at On_Pre_Handler raised the exception"),
          "the callback-error text shall name the point and the raised exception");
       Assert
-        (Message_Has (To_String_Type (Exec.Error_Message_Of (Result)), "error boom"),
+        (Message_Has (Exec.Error_Message_Of (Result), "error boom"),
          "the callback-error text shall carry the exception message");
       Assert
-        (Message_Has
-           (To_String_Type (Exec.Error_Message_Of (Result)),
-            Ada.Exceptions.Exception_Name (Legacy_Raise_Boom'Identity)),
+        (Message_Has (Exec.Error_Message_Of (Result), Ada.Exceptions.Exception_Name (Legacy_Raise_Boom'Identity)),
          "the callback-error text shall carry the exception name");
       Assert
-        (not Message_Has (To_String_Type (Exec.Error_Message_Of (Result)), "leaked hook message"),
+        (not Message_Has (Exec.Error_Message_Of (Result), "leaked hook message"),
          "the error message the raising hook set shall not reach the callback-error outcome");
       Assert
         (Ctx.Get_Exit_Code (Context) = Integer (Root.Exit_Internal),
          "the run's context shall carry the callback-error exit code 3, got"
          & Integer'Image (Ctx.Get_Exit_Code (Context)));
       Assert
-        (Message_Has
-           (To_String_Type (Ctx.Get_Error_Message (Context)), "the hook at On_Pre_Handler raised the exception"),
+        (Message_Has (Ctx.Get_Error_Message (Context), "the hook at On_Pre_Handler raised the exception"),
          "the run's context error message shall be the callback-error diagnostic");
       Assert
-        (Message_Has
-           (To_String_Type (Ctx.Get_Error_Message (Context)),
-            Ada.Exceptions.Exception_Name (Legacy_Raise_Boom'Identity)),
+        (Message_Has (Ctx.Get_Error_Message (Context), Ada.Exceptions.Exception_Name (Legacy_Raise_Boom'Identity)),
          "the run's context error message shall carry the exception name");
       Assert
-        (Message_Has (To_String_Type (Ctx.Get_Error_Message (Context)), "error boom"),
+        (Message_Has (Ctx.Get_Error_Message (Context), "error boom"),
          "the run's context error message shall carry the exception message");
       Assert
-        (not Message_Has (To_String_Type (Ctx.Get_Error_Message (Context)), "leaked hook message"),
+        (not Message_Has (Ctx.Get_Error_Message (Context), "leaked hook message"),
          "the error message the raising hook set shall not remain in the run's context");
       Assert
         (Get_Order_Log = "legacy_set_error_raise",
@@ -2153,11 +2148,10 @@ package body Aclida_CLI_Hooks_Tests is
         (Exec.Exit_Code_Of (Result) = Integer (Root.Exit_Internal),
          "a raising named hook shall exit with the callback-error code 3");
       Assert
-        (Message_Has
-           (To_String_Type (Exec.Error_Message_Of (Result)), "the hook at On_Pre_Handler raised the exception"),
+        (Message_Has (Exec.Error_Message_Of (Result), "the hook at On_Pre_Handler raised the exception"),
          "the callback-error text shall name the point and the raised exception");
       Assert
-        (Message_Has (To_String_Type (Exec.Error_Message_Of (Result)), "named boom"),
+        (Message_Has (Exec.Error_Message_Of (Result), "named boom"),
          "the callback-error text shall carry the exception message");
       Assert
         (Get_Order_Log = "named_raise",
@@ -2737,23 +2731,23 @@ package body Aclida_CLI_Hooks_Tests is
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
       Occ.Reset_Spies;
-      Error_Hook_Diagnostic := Empty_String;
-      Error_Hook_Argument_Vector := Empty_String;
-      Error_Hook_Command_Name := Empty_String;
+      Error_Hook_Diagnostic.Replace_Element ("");
+      Error_Hook_Argument_Vector.Replace_Element ("");
+      Error_Hook_Command_Name.Replace_Element ("");
       Root.Register_Global_Hook (App, Hks.On_Parse_Error, Error_Context_Reader_Hook'Access);
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--bogus");
          pragma Unreferenced (Run);
       begin
          Assert
-           (Stderr_Contains (As_UTF_8 (Error_Hook_Diagnostic), "unknown option"),
-            "the error hook reads the failing diagnostic text, got '" & As_UTF_8 (Error_Hook_Diagnostic) & "'");
+           (Stderr_Contains (Error_Hook_Diagnostic.Element, "unknown option"),
+            "the error hook reads the failing diagnostic text, got '" & Error_Hook_Diagnostic.Element & "'");
          Assert
-           (Stderr_Contains (As_UTF_8 (Error_Hook_Argument_Vector), "--bogus"),
-            "the error hook reads the run's argv, got '" & As_UTF_8 (Error_Hook_Argument_Vector) & "'");
+           (Stderr_Contains (Error_Hook_Argument_Vector.Element, "--bogus"),
+            "the error hook reads the run's argv, got '" & Error_Hook_Argument_Vector.Element & "'");
          Assert
-           (Error_Hook_Command_Name = To_String_Type ("app"),
-            "the error hook reads the command name, got '" & As_UTF_8 (Error_Hook_Command_Name) & "'");
+           (Error_Hook_Command_Name.Element = "app",
+            "the error hook reads the command name, got '" & Error_Hook_Command_Name.Element & "'");
       end;
    end Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv;
 

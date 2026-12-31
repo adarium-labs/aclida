@@ -18,11 +18,12 @@
 --    @relation(FUNC-ECN-010)
 --    @relation(FUNC-ECN-011)
 
+with Aclida.UTF_8;
 with Aclida.CLI.Native_Vectors;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
+with Ada.Containers.Indefinite_Holders;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
@@ -451,8 +452,10 @@ package body Aclida_Execution_Context_Narrow_Tests is
    Equivalence_Opt  : Args.Nullable_Argument_Access := null;
    Equivalence_Flag : Args.Flag_Access := null;
 
-   Equivalence_Pos_Seen  : String_Type := Empty_String;
-   Equivalence_Opt_Seen  : String_Type := Empty_String;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
+   Equivalence_Pos_Seen  : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Equivalence_Opt_Seen  : Text_Holders.Holder := Text_Holders.To_Holder ("");
    Equivalence_Flag_Seen : Boolean := False;
    Equivalence_Ran       : Boolean := False;
 
@@ -461,10 +464,10 @@ package body Aclida_Execution_Context_Narrow_Tests is
    begin
       Equivalence_Ran := True;
       if Equivalence_Pos /= null and then Equivalence_Pos.Is_Set then
-         Equivalence_Pos_Seen := To_String_Type (String_Args.Get_Value (Equivalence_Pos));
+         Equivalence_Pos_Seen.Replace_Element (String_Args.Get_Value (Equivalence_Pos));
       end if;
       if Equivalence_Opt /= null and then Equivalence_Opt.Is_Set then
-         Equivalence_Opt_Seen := To_String_Type (String_Args.Get_Value (Equivalence_Opt));
+         Equivalence_Opt_Seen.Replace_Element (String_Args.Get_Value (Equivalence_Opt));
       end if;
       if Equivalence_Flag /= null then
          Equivalence_Flag_Seen := Equivalence_Flag.Is_Set;
@@ -479,8 +482,8 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Argv : Aclida.CLI.Native_Vectors.Vector;
    begin
       Equivalence_Ran := False;
-      Equivalence_Pos_Seen := Empty_String;
-      Equivalence_Opt_Seen := Empty_String;
+      Equivalence_Pos_Seen.Replace_Element ("");
+      Equivalence_Opt_Seen.Replace_Element ("");
       Equivalence_Flag_Seen := False;
 
       Equivalence_Pos := String_Args.Create_Argument (Name => "input", Description => "Input file");
@@ -500,15 +503,13 @@ package body Aclida_Execution_Context_Narrow_Tests is
         (Root.Run (App, Argv) = Root.Exit_Success, "FUNC-ECN-011: the migrated handler's command line SHALL succeed");
       Assert (Equivalence_Ran, "FUNC-ECN-011: the migrated handler SHALL run");
       Assert
-        (Equivalence_Pos_Seen = To_String_Type ("input.txt"),
-         "FUNC-ECN-011: the handler SHALL see the same positional value");
-      Assert
-        (Equivalence_Opt_Seen = To_String_Type ("8080"), "FUNC-ECN-011: the handler SHALL see the same option value");
+        (Equivalence_Pos_Seen.Element = "input.txt", "FUNC-ECN-011: the handler SHALL see the same positional value");
+      Assert (Equivalence_Opt_Seen.Element = "8080", "FUNC-ECN-011: the handler SHALL see the same option value");
       Assert (Equivalence_Flag_Seen, "FUNC-ECN-011: the handler SHALL see the same flag state");
    end Test_Migrated_Handler_Reads_The_Same_Values;
 
    Flag_Probe_Handle : Args.Flag_Access := null;
-   Flag_Probe_Text   : String_Type := Empty_String;
+   Flag_Probe_Text   : Text_Holders.Holder := Text_Holders.To_Holder ("");
    Flag_Probe_Raw    : String (1 .. 16) := (others => ' ');
    Flag_Probe_Last   : Natural := 0;
    Flag_Probe_State  : Aclida.CLI.Value_State.Value_State := Aclida.CLI.Value_State.Absent;
@@ -518,7 +519,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Result : constant Ctx.Option_Result := Ctx.Get_Local_Option (Context, "x");
       Raw    : constant String := Ctx.Get_Raw_Value (Result);
    begin
-      Flag_Probe_Text := To_String_Type (Ctx.Get_Value (Result));
+      Flag_Probe_Text.Replace_Element (Ctx.Get_Value (Result));
       Flag_Probe_Last := Raw'Length;
       Flag_Probe_Raw (1 .. Raw'Length) := Raw;
       Flag_Probe_State := Ctx.State (Result);
@@ -532,7 +533,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Argv : Aclida.CLI.Native_Vectors.Vector;
    begin
       Flag_Probe_Handle := Args.New_Flag (Long_Name => "x", Short_Name => 'x', Description => "A flag");
-      Flag_Probe_Text := Empty_String;
+      Flag_Probe_Text.Replace_Element ("");
       Flag_Probe_Last := 0;
       Root.Add_Flag (App, Flag_Probe_Handle);
       Aclida.CLI.Native_Vectors.Append (Argv, Argument);
@@ -545,13 +546,13 @@ package body Aclida_Execution_Context_Narrow_Tests is
       pragma Unreferenced (T);
    begin
       Run_Flag_Probe ("--x");
-      Assert (Flag_Probe_Text = To_String_Type ("true"), "--x reads true as text");
+      Assert (Flag_Probe_Text.Element = "true", "--x reads true as text");
       Assert (Flag_Probe_Raw (1 .. Flag_Probe_Last) = "true", "--x has the raw octets true");
       Assert (Flag_Probe_State = Aclida.CLI.Value_State.Given, "--x is a given occurrence");
       Assert (Flag_Probe_Value, "Get_Flag is true for --x");
 
       Run_Flag_Probe ("--no-x");
-      Assert (Flag_Probe_Text = To_String_Type ("false"), "--no-x reads false as text");
+      Assert (Flag_Probe_Text.Element = "false", "--no-x reads false as text");
       Assert (Flag_Probe_Raw (1 .. Flag_Probe_Last) = "false", "--no-x has the raw octets false");
       Assert (Flag_Probe_State = Aclida.CLI.Value_State.Given, "--no-x is a given occurrence");
       Assert (not Flag_Probe_Value, "Get_Flag is false for --no-x");

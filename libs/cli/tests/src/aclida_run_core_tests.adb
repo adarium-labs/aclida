@@ -10,7 +10,7 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
-with String_Types; use String_Types;
+with Ada.Containers.Indefinite_Holders;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
@@ -31,7 +31,6 @@ with Aclida_Parse_Support;
 package body Aclida_Run_Core_Tests is
 
    package Args renames Aclida.CLI.Arguments;
-   function "+" (S : String) return String_Type renames To_String_Type;
    package Cmd renames Aclida.CLI.Command;
    package Ctx renames Aclida.CLI.Context;
    package Hks renames Aclida.CLI.Hooks;
@@ -50,8 +49,10 @@ package body Aclida_Run_Core_Tests is
 
    --  What Record_Unknown observes of the collected unknown parameters.
    Seen_Unknown : Natural := 0;
-   Seen_Name    : String_Type := Empty_String;
-   Seen_Long    : Boolean := False;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
+   Seen_Name : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   Seen_Long : Boolean := False;
 
    procedure Count_Root (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
@@ -123,7 +124,7 @@ package body Aclida_Run_Core_Tests is
       Root_Calls := 0;
       Sub_Calls := 0;
       Seen_Unknown := 0;
-      Seen_Name := Empty_String;
+      Seen_Name.Replace_Element ("");
       Seen_Long := False;
    end Set_Up;
 
@@ -319,8 +320,7 @@ package body Aclida_Run_Core_Tests is
       Root_Calls := Root_Calls + 1;
       Seen_Unknown := Ctx.Unknown_Parameter_Count (Context);
       if Seen_Unknown >= 1 then
-         Seen_Name :=
-           String_Types.To_String_Type (Aclida_Parse_Support.Name_Text (Ctx.Get_Unknown_Parameter (Context, 1)));
+         Seen_Name.Replace_Element (Aclida_Parse_Support.Name_Text (Ctx.Get_Unknown_Parameter (Context, 1)));
          Seen_Long := Ctx.Get_Unknown_Parameter (Context, 1).Is_Long;
       end if;
    end Record_Unknown;
@@ -338,7 +338,7 @@ package body Aclida_Run_Core_Tests is
          Assert (Run.Code = Root.Exit_Success, "a collected unknown option exits 0, got" & Run.Code'Image);
          Assert (Root_Calls = 1, "the handler runs once, got" & Root_Calls'Image);
          Assert (Seen_Unknown = 1, "one unknown parameter is collected, got" & Seen_Unknown'Image);
-         Assert (Seen_Name = +"bogus", "the collected name is 'bogus'");
+         Assert (Seen_Name.Element = "bogus", "the collected name is 'bogus'");
          Assert (Seen_Long, "the collected option is a long form");
       end;
    end Test_Collector_Collects_Undeclared_Long_Option;
@@ -363,7 +363,7 @@ package body Aclida_Run_Core_Tests is
          Assert (Run.Code = Root.Exit_Success, "a collected out-of-scope flag exits 0, got" & Run.Code'Image);
          Assert (Root_Calls = 1, "the root handler runs once, got" & Root_Calls'Image);
          Assert (Seen_Unknown = 1, "one unknown parameter is collected, got" & Seen_Unknown'Image);
-         Assert (Seen_Name = +"verbose", "the collected name is 'verbose'");
+         Assert (Seen_Name.Element = "verbose", "the collected name is 'verbose'");
          Assert (Seen_Long, "the collected flag is a long form");
       end;
    end Test_Collector_Collects_Out_Of_Scope_Flag;
@@ -392,7 +392,7 @@ package body Aclida_Run_Core_Tests is
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Context, Hook_Ctx);
-      Ignored : constant String_Type := To_String_Type (Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error"));
+      Ignored : constant Aclida.UTF_8.UTF_8_String := Aclida.CLI.I18n.Call_Sites.Tr (Probe_Msgid, "error");
       pragma Unreferenced (Ignored);
    begin
       Result := Hks.Hook_Types.Hook_Continue;

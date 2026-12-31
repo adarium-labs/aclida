@@ -24,13 +24,14 @@ with Ada.Characters.Handling;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with String_Types; use String_Types;
+with Aclida.UTF_8;
+with Aclida.UTF_8.Case_Mapping;
+with Ada.Containers.Indefinite_Holders;
 with Aclida.CLI.Execution.Test_Seam;
 
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;
-with Aclida.UTF_8;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Handler_Handle;
@@ -40,6 +41,7 @@ with Aclida.CLI.Value_State;
 with Aclida.Defaults;
 
 package body Aclida_Execution_Tests is
+   package Case_Mapping renames Aclida.UTF_8.Case_Mapping;
 
    use AUnit.Assertions;
 
@@ -57,25 +59,27 @@ package body Aclida_Execution_Tests is
    --  Test State Tracking
    ---------------------------------------------------------------------------
 
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
    --  Global state for tracking execution order in tests
-   Execution_Log : String_Type := Empty_String;
+   Execution_Log : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
    procedure Clear_Log is
    begin
-      Execution_Log := Empty_String;
+      Execution_Log.Replace_Element ("");
    end Clear_Log;
 
    procedure Append_Log (Msg : String) is
    begin
-      if Length (Execution_Log) > 0 then
-         Execution_Log := Execution_Log & Character_Type'(',');
+      if Execution_Log.Element'Length > 0 then
+         Execution_Log.Replace_Element (Execution_Log.Element & ',');
       end if;
-      Execution_Log := Execution_Log & Msg;
+      Execution_Log.Replace_Element (Execution_Log.Element & Msg);
    end Append_Log;
 
    function Get_Log return String is
    begin
-      return As_UTF_8 (Execution_Log);
+      return Execution_Log.Element;
    end Get_Log;
 
    ---------------------------------------------------------------------------
@@ -132,13 +136,13 @@ package body Aclida_Execution_Tests is
    --  2026-11-05): the error state, the exit code and the error message.
    Seen_Has_Error : Boolean := False;
    Seen_Exit_Code : Integer := 0;
-   Seen_Message   : String_Type := Empty_String;
+   Seen_Message   : Text_Holders.Holder := Text_Holders.To_Holder ("");
 
    procedure Observe_Post_Hook (Context : in out Ctx.Execution_Context) is
    begin
       Seen_Has_Error := Ctx.Has_Error (Context);
       Seen_Exit_Code := Ctx.Get_Exit_Code (Context);
-      Seen_Message := To_String_Type (Ctx.Get_Error_Message (Context));
+      Seen_Message.Replace_Element (Ctx.Get_Error_Message (Context));
    end Observe_Post_Hook;
 
    procedure Post_Hook_1 (Context : in out Ctx.Execution_Context) is
@@ -432,9 +436,7 @@ package body Aclida_Execution_Tests is
       --  Test error state
       Ctx.Set_Error (Context, "Test error");
       Assert (Ctx.Has_Error (Context), "Should have error");
-      Assert
-        (To_String_Type (Ctx.Get_Error_Message (Context)) = To_String_Type ("Test error"),
-         "Error message should match");
+      Assert (Ctx.Get_Error_Message (Context) = "Test error", "Error message should match");
       Assert (Ctx.Should_Exit (Context), "Should request exit on error");
 
       --  Test clear error
@@ -690,12 +692,12 @@ package body Aclida_Execution_Tests is
 
             Assert
               (Ctx.Has_Metadata (Context, Probe_Upper)
-               = (Simple_To_Lower (To_String_Type (Stored)) = Simple_To_Lower (To_String_Type (Probe_Upper))),
-               "ASCII key fold must match Simple_To_Lower (upper probe), octet" & Natural'Image (Octet));
+               = (Case_Mapping.Simple_Lower (Stored) = Case_Mapping.Simple_Lower (Probe_Upper)),
+               "ASCII key fold must match Case_Mapping.Simple_Lower (upper probe), octet" & Natural'Image (Octet));
             Assert
               (Ctx.Has_Metadata (Context, Probe_Lower)
-               = (Simple_To_Lower (To_String_Type (Stored)) = Simple_To_Lower (To_String_Type (Probe_Lower))),
-               "ASCII key fold must match Simple_To_Lower (lower probe), octet" & Natural'Image (Octet));
+               = (Case_Mapping.Simple_Lower (Stored) = Case_Mapping.Simple_Lower (Probe_Lower)),
+               "ASCII key fold must match Case_Mapping.Simple_Lower (lower probe), octet" & Natural'Image (Octet));
          end;
       end loop;
 
@@ -711,7 +713,7 @@ package body Aclida_Execution_Tests is
          Assert (Ctx.Has_Metadata (Context, Capital), "The same non-ASCII key should match itself");
          Assert
            (Ctx.Has_Metadata (Context, Small)
-            = (Simple_To_Lower (To_String_Type (Capital)) = Simple_To_Lower (To_String_Type (Small))),
+            = (Case_Mapping.Simple_Lower (Capital) = Case_Mapping.Simple_Lower (Small)),
             "The non-ASCII fold must match Simple_To_Lower on the same octets");
       end;
    end Test_Metadata_Fold_Matches_Backend;
@@ -801,8 +803,7 @@ package body Aclida_Execution_Tests is
       Assert (not Ctx.Has_Metadata (Context, Other), "A longer non-ASCII key should not match");
 
       Assert
-        (Ctx.Has_Metadata (Context, Lower)
-         = (Simple_To_Lower (To_String_Type (Stored)) = Simple_To_Lower (To_String_Type (Lower))),
+        (Ctx.Has_Metadata (Context, Lower) = (Case_Mapping.Simple_Lower (Stored) = Case_Mapping.Simple_Lower (Lower)),
          "The non-ASCII fold must match Simple_To_Lower on the same octets");
       Assert (Ctx.Get_Metadata (Context, Upper) = "v", "The value should come back through the other case");
    end Test_Metadata_Key_Fold_Non_ASCII_Relation;
@@ -940,9 +941,8 @@ package body Aclida_Execution_Tests is
       end Read_Exit_Code;
 
       procedure Read_Error_Message is
-         Value : String_Type;
+         Value : Aclida.UTF_8.UTF_8_String := Exec.Error_Message_Of (Result);
       begin
-         Value := To_String_Type (Exec.Error_Message_Of (Result));
          pragma Unreferenced (Value);
       end Read_Error_Message;
    begin
@@ -950,7 +950,7 @@ package body Aclida_Execution_Tests is
       Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
       Assert (Result.Status = Exec.Exec_No_Handler, "Should return no handler error");
       Assert (not Exec.Has_Exit_Code (Result), "A no-handler result carries no exit code");
-      Assert (Length (To_String_Type (Exec.Error_Message_Of (Result))) > 0, "A no-handler result carries its message");
+      Assert (Exec.Error_Message_Of (Result)'Length > 0, "A no-handler result carries its message");
       begin
          Read_Exit_Code;
          Assert (False, "Reading Exit_Code_Of on a no-handler result must fail its precondition");
@@ -1349,9 +1349,7 @@ package body Aclida_Execution_Tests is
 
       --  The handler's error is the first failure and is kept.
       Assert (Result.Status = Exec.Exec_Middleware_Error, "The handler error should keep its status");
-      Assert
-        (To_String_Type (Exec.Error_Message_Of (Result)) = To_String_Type ("handler error"),
-         "The handler error should be kept");
+      Assert (Exec.Error_Message_Of (Result) = "handler error", "The handler error should be kept");
       Assert (Exec.Callback_Raised_Of (Result), "The raise should still be reported");
       Assert (Get_Log = "mw_before,handler,mw_raise_after", "The handler runs before the raise");
    end Test_Middleware_Raise_After_Next_Handler_Error;
@@ -1740,7 +1738,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Seen_Has_Error := False;
       Seen_Exit_Code := 0;
-      Seen_Message := Empty_String;
+      Seen_Message.Replace_Element ("");
       Exec.Attach_Handler (Engine, 1, Raising_Handler'Access);
       Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
       Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
@@ -1750,7 +1748,7 @@ package body Aclida_Execution_Tests is
       Assert
         (Seen_Exit_Code = Integer (Aclida.Defaults.Exit_Internal),
          "The post hook observes exit code 3, got" & Seen_Exit_Code'Image);
-      Assert (Seen_Message /= Empty_String, "The post hook observes the callback message");
+      Assert (Seen_Message.Element /= "", "The post hook observes the callback message");
    end Test_Handler_Raise_Post_Hook_Observes_Error;
 
    --  The same for a raising middleware: the post hook observes the error.
@@ -1764,7 +1762,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Seen_Has_Error := False;
       Seen_Exit_Code := 0;
-      Seen_Message := Empty_String;
+      Seen_Message.Replace_Element ("");
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
       Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
@@ -1775,7 +1773,7 @@ package body Aclida_Execution_Tests is
       Assert
         (Seen_Exit_Code = Integer (Aclida.Defaults.Exit_Internal),
          "The post hook observes exit code 3, got" & Seen_Exit_Code'Image);
-      Assert (Seen_Message /= Empty_String, "The post hook observes the callback message");
+      Assert (Seen_Message.Element /= "", "The post hook observes the callback message");
    end Test_Middleware_Raise_Post_Hook_Observes_Error;
 
    --  First failure wins: a handler that chose exit code 4 and a middleware
@@ -1799,7 +1797,7 @@ package body Aclida_Execution_Tests is
       --  Changed by the review of d175042 (point 3): the exit code 4 is kept, but the raise stays observable.
       Assert (Seen_Has_Error, "The post hook observes that a callback raised, although the exit code is kept");
       Assert (Seen_Exit_Code = 4, "The post hook observes exit code 4, got" & Seen_Exit_Code'Image);
-      Assert (Seen_Message /= Empty_String, "The post hook observes the raise message");
+      Assert (Seen_Message.Element /= "", "The post hook observes the raise message");
    end Test_Exit_Four_Then_Middleware_Raise_Observes_4;
 
    --  A raising post-handler hook ends its point: a later post hook of the
