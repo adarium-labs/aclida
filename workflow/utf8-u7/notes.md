@@ -175,6 +175,9 @@ n. (orchestrateur U5f-1) Builds locaux `ACLIDA_CI_BUILD_SWITCHES="-s -m -m2 -j2"
 o. (parent 2026-12-30) Gates distants (preuve, couverture, closing) : préférer la tour
    `REMOTE_ARGS="pc-amd@pc-amd-wsl <branche> <étapes>"` (DETACH=1 / remote-gate-wait) ; un job lourd par machine ;
    collision → l'un prend le VPS, prévenir le parent.
+p. (parent 2026-12-31) `engine/ada_tracer` reste sur GNAT 15.1.2 (`ALIRE_TOOLCHAIN_TRACER`), `tools/i18n_extract` sur
+   15.2.1 : tout changement de leur manifeste/lock se vérifie par un build avec CETTE toolchain (+ job CI correspondant
+   dans closing / ci-local-fast). Sort des spikes = consensus Codex, listé au rapport.
 
 ## § Inventaire (Haiku 146a7edd, 2026-12-31, HEAD 6aeac540)
 - Manifests: `libs/cli/alire.toml:44,54`; `engine/ada_tracer/alire.toml:38` vss_text (no source uses it);
@@ -202,6 +205,21 @@ Positions orchestrateur écrites AVANT l'avis Codex aveugle (2026-12-31) :
 - O-5 docs historiques (docs/tech-specs, docs/requirements .sdoc, CHANGELOG entrées passées, ADR superseded) : intacts
   (lignée) ; seuls les docs actifs changent.
 - O-6 docgen déclare `aclida_terminal` explicitement (il l'utilise directement).
+
+Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
+- O-1 DÉCIDÉ (accord) : `git rm` des deux spikes ki-051 ; la synthèse KI-051 cite le dernier commit qui les contient.
+- O-2 DÉCIDÉ (position révisée sur fait) : on GARDE `vss_text = "=26.2.0"` dans `engine/ada_tracer/alire.toml:38` —
+  il verrouille la solution du traceur (`prettier_ada` 26.0.0 dépend de vss_text) ; le retirer laisse VSS dans la
+  clôture et ouvre une dérive ; migration-plan.md:144 range ce point au traceur, hors U7. Le traceur n'est pas une
+  crate distribuée : ADR-0045 l.76 vise la clôture des libs.
+- O-3 DÉCIDÉ (accord) : retirer le cas `String_Types.To_String_Type` de `tools/i18n_extract/src/i18n_extract-walk.adb`
+  (l.62,109,121,135) et du `.ads:20` ; les appels retombent dans `Not_Static`. Build avec GNAT 15.2.1 (règle p).
+- O-4 DÉCIDÉ (position révisée : argument transitif) : contrôle de la clôture RÉSOLUE dans l'étape existante
+  `build-all-crates` (`tools/ci/build_all_crates.sh`) : échec si `anystrings`, `uxstrings` ou `vss_text` apparaît dans
+  la solution d'une crate distribuée (libs/*). Pas de grep global permanent (il frapperait les exemples d'interop).
+  Les scripts workflow/utf8-u5f et utf8-u6 restent comme preuve historique.
+- O-5 DÉCIDÉ (accord) : docs historiques intacts (tech-specs, .sdoc lineage, CHANGELOG passé, ADR superseded).
+- O-6 DÉCIDÉ (accord) : docgen déclare `aclida_terminal` (depends-on + pin + `with` GPR).
 
 ## § Tâches en vol
 
