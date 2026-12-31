@@ -53,7 +53,7 @@ is
       Grp : constant not null access constant Section_Group := Group_Vectors.Constant_Reference (Fixture.all, Group);
    begin
       return
-        (Title          => String_Types.To_String_Type (Aclida.UTF_8_Storage.Value (Grp.Title)),
+        (Title          => Title_Holders.To_Holder (Aclida.UTF_8_Storage.Value (Grp.Title)),
          Entry_Count    => Natural (Definition_Vectors.Length (Grp.Entries)),
          Overflow_Count => Grp.Overflow_Count,
          Is_Overflow    => Grp.Is_Overflow);

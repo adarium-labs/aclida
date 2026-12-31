@@ -39,8 +39,8 @@
 --  Thread Safety: Not applicable
 --  SPARK Status: Not applicable (test seam, SPARK_Mode => Off)
 
-with String_Types;
 with Aclida.CLI.Commands.Root_Command;
+with Ada.Containers.Indefinite_Holders;
 with Termicap.Capabilities;
 
 package Aclida.CLI.Help.Builder.Test_Seam
@@ -76,8 +76,10 @@ is
 
    --  A small summary of a routed group, never the group itself (its
    --  Definition_List is private).
+   package Title_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+
    type Routed_Group is record
-      Title          : String_Types.String_Type;
+      Title          : Title_Holders.Holder;
       Entry_Count    : Natural;
       Overflow_Count : Natural;
       Is_Overflow    : Boolean;

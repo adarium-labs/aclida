@@ -1,7 +1,6 @@
-with Ada.Strings.Unbounded;
+with Ada.Containers.Indefinite_Holders;
 with Aclida.Style;
 with Aclida.Terminal;
-with String_Types;
 with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
 -------------------------------------------------------------------------------
@@ -912,16 +911,15 @@ package body Aclida_Help_Facade_Tests is
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Facade_Root;
       Doc    : Help.Help_Document;
-      Concat : String_Types.String_Type := String_Types.Empty_String;
+      package UTF_8_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
+      Concat : UTF_8_Holders.Holder := UTF_8_Holders.To_Holder ("");
    begin
       Build_Sub_Doc (R, Last_Sub_Id, Doc);
       for I in 1 .. Help.Section_Count (Doc) loop
-         Concat :=
-           String_Types.To_String_Type
-             (Ada.Strings.Unbounded.To_String (Concat) & Aclida.Terminal.Text (Renderer.Render_Section (Doc, I)));
+         Concat := UTF_8_Holders.To_Holder (Concat.Element & Aclida.Terminal.Text (Renderer.Render_Section (Doc, I)));
       end loop;
       Assert
-        ((Ada.Strings.Unbounded.To_String (Concat)) = (Aclida.Style.Strip_Ansi (Renderer.Render (Doc))),
+        ((Concat.Element) = (Aclida.Style.Strip_Ansi (Renderer.Render (Doc))),
          "the concatenated per-section renders equal the plain render");
       Help.Free (Doc);
    end Test_Render_Section_Concatenation_Equals_Plain_Render;

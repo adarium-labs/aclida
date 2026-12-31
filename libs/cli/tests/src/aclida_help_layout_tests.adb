@@ -13,7 +13,6 @@
 --  passed explicitly to Generate_Help so the tests do not depend on the
 --  terminal the suite runs in.
 
-with Ada.Strings.Unbounded;
 with Aclida.Style;
 with Aclida_Registry_Test_Support;
 with Ada.Strings;
@@ -1339,13 +1338,12 @@ package body Aclida_Help_Layout_Tests is
       First := Seam.Routed_Group_At (1);
       Overflow := Seam.Routed_Group_At (2);
       Assert (not First.Is_Overflow, "the first group is a normal category");
-      Assert_Text ((Ada.Strings.Unbounded.To_String (First.Title)), "Category 1:", "the first group keeps its title");
+      Assert_Text ((First.Title.Element), "Category 1:", "the first group keeps its title");
       Assert (Routed_Contains (1, "--cat1 "), "the first group holds its own entry");
       Assert
         (not Routed_Contains (1, "--cat2 "), "the first group must be untouched when the overflow group is created");
       Assert (Overflow.Is_Overflow, "the second group is the explicit overflow group");
-      Assert_Text
-        ((Ada.Strings.Unbounded.To_String (Overflow.Title)), "Other options", "the overflow group carries its title");
+      Assert_Text ((Overflow.Title.Element), "Other options", "the overflow group carries its title");
       Assert
         (Routed_Contains (2, "--cat2 ")
          and then Routed_Contains (2, "--cat3 ")
@@ -1370,10 +1368,7 @@ package body Aclida_Help_Layout_Tests is
         (Seam.Routed_Group_Count = 1, "limit 1 keeps a single group, got" & Natural'Image (Seam.Routed_Group_Count));
       Only := Seam.Routed_Group_At (1);
       Assert (Only.Is_Overflow, "limit 1 retitles and flags the single group as the overflow group");
-      Assert_Text
-        ((Ada.Strings.Unbounded.To_String (Only.Title)),
-         "Other options",
-         "the retitled group carries the overflow title");
+      Assert_Text ((Only.Title.Element), "Other options", "the retitled group carries the overflow title");
       Assert
         (Routed_Contains (1, "--cat1 ") and then Routed_Contains (1, "--cat2 "),
          "the retitled group keeps both categories' entries");
@@ -1406,8 +1401,7 @@ package body Aclida_Help_Layout_Tests is
       First := Seam.Routed_Group_At (1);
       Overflow := Seam.Routed_Group_At (2);
       Assert (not First.Is_Overflow, "the early overflow-titled category is a normal group");
-      Assert_Text
-        ((Ada.Strings.Unbounded.To_String (First.Title)), "Other options", "the early category keeps its own title");
+      Assert_Text ((First.Title.Element), "Other options", "the early category keeps its own title");
       Assert (Routed_Contains (1, "--first "), "the early category holds its own entry");
       Assert (not Routed_Contains (1, "--cat2 "), "the early category must not receive the overflowing entry");
       Assert (Overflow.Is_Overflow, "the later category overflows into the explicit overflow group");
@@ -1438,10 +1432,7 @@ package body Aclida_Help_Layout_Tests is
       First := Seam.Routed_Group_At (1);
       Overflow := Seam.Routed_Group_At (2);
       Assert (not First.Is_Overflow, "the translated early category is a normal group");
-      Assert_Text
-        ((Ada.Strings.Unbounded.To_String (First.Title)),
-         "Other options",
-         "the translation resolves to the overflow title");
+      Assert_Text ((First.Title.Element), "Other options", "the translation resolves to the overflow title");
       Assert (Routed_Contains (1, "--first "), "the translated early category holds its own entry");
       Assert (Overflow.Is_Overflow, "the later category overflows into the explicit overflow group");
       Assert (Routed_Contains (2, "--cat2 "), "the overflow group holds the late entry");

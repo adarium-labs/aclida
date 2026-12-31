@@ -1,5 +1,4 @@
-with Ada.Strings.Unbounded;
-with String_Types;
+with Ada.Containers.Indefinite_Vectors;
 with Aclida.Containers.String_Vectors;
 with Aclida.Terminal;
 with Aclida.UTF_8;
@@ -1997,7 +1996,8 @@ package body Aclida_Help_Pipeline_Tests is
    --  catalogue": records every msgid and returns the host-substituted
    --  template ({0}, {1} replaced by the parameters), as a real host does.
    Max_Spy_Records : constant := 128;
-   Spy_Msgids      : array (1 .. Max_Spy_Records) of String_Types.String_Type;
+   package Msgid_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, Aclida.UTF_8.UTF_8_String);
+   Spy_Msgids      : Msgid_Vectors.Vector;
    Spy_Count       : Natural := 0;
 
    function Replace_Token (Source : String; Token : String; By : String) return String is
@@ -2014,7 +2014,7 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       if Spy_Count < Max_Spy_Records then
          Spy_Count := Spy_Count + 1;
-         Spy_Msgids (Spy_Count) := String_Types.To_String_Type (Aclida.CLI.I18n.Msgid (Request));
+         Spy_Msgids.Append (Aclida.CLI.I18n.Msgid (Request));
       end if;
       if Aclida.CLI.I18n.Param_Count (Request) >= 2 then
          return
@@ -2160,6 +2160,7 @@ package body Aclida_Help_Pipeline_Tests is
             Description  => "Source field",
             Default_Hint => Aclida.CLI.Arguments.Hint (HINT_TITLE_VERSION)));
       Spy_Count := 0;
+      Spy_Msgids.Clear;
       Root.Set_Translation_Function (App, Substituting_Spy'Access);
       declare
          Text   : constant String := Help_Bytes (App);
@@ -2169,9 +2170,8 @@ package body Aclida_Help_Pipeline_Tests is
          Assert (Spy_Count > 0, "020: the help must consult the installed translation callback");
          for I in 1 .. Spy_Count loop
             Assert
-              (Ada.Strings.Fixed.Index ((Ada.Strings.Unbounded.To_String (Spy_Msgids (I))), HINT_TITLE_VERSION) = 0,
-               "020: the hint must never be passed as (part of) a msgid, got: "
-               & Ada.Strings.Unbounded.To_String (Spy_Msgids (I)));
+              (Ada.Strings.Fixed.Index ((Spy_Msgids (I)), HINT_TITLE_VERSION) = 0,
+               "020: the hint must never be passed as (part of) a msgid, got: " & Spy_Msgids (I));
          end loop;
          Assert
            (Contains (Source, "[default: " & HINT_TITLE_VERSION & "]"),
