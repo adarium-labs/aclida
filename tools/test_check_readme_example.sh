@@ -208,6 +208,19 @@ CHECK_README_FILE="$CASE/missing.md" CHECK_README_SRC="$CASE/src" bash "$CHECK" 
 OUT="$CASE/out.txt"
 expect "missing README exits 2" 2 "no README at"
 
+# An empty source directory and a README without Ada blocks compare nothing: no success.
+new_case
+rm -f "$CASE/src/hello.adb"
+printf "Text only, no code.\n" > "$CASE/README.md"
+run_check
+expect "empty src/ and no Ada block is rejected" 1 "nothing was compared"
+
+# A README without Ada blocks next to a src/ file that has no block is still rejected.
+new_case
+printf "Text only, no code.\n" > "$CASE/README.md"
+run_check
+expect "src/ file without a block, no Ada block in README" 1 "hello.adb has no README block"
+
 if [[ $failures -ne 0 ]]; then
    echo "test_check_readme_example: $failures of $case_no case(s) failed" >&2
    exit 1

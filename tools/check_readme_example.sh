@@ -22,7 +22,9 @@
 #   - a labelled block without its closing fence;
 #   - a labelled block with no file of that name in src/;
 #   - a file of src/ that is not an Ada source (.ads/.adb) or has no labelled block;
-#   - a file whose content differs from its block.
+#   - a file whose content differs from its block;
+#   - no block is paired with a file of src/ (an empty src/ with a README without Ada
+#     blocks would compare nothing, so it does not pass).
 #
 # Environment (tools/test_check_readme_example.sh uses them on fixtures):
 #   CHECK_README_FILE   README to read (default: README.md of this repository)
@@ -166,6 +168,9 @@ for src in "$SRC_DIR"/*; do
 done
 
 # 3. Every block has its file and equals it byte for byte.
+#    A success needs at least one pair checked: with no pair, an empty src/ and a
+#    README without Ada blocks would pass without comparing anything.
+matched=0
 for label in "${labels[@]:-}"; do
    [[ -n "$label" ]] || continue
    src="$SRC_DIR/$label"
@@ -174,8 +179,14 @@ for label in "${labels[@]:-}"; do
    elif ! cmp -s "$BLOCKS_DIR/$label.block" "$src"; then
       fail "$label differs from its README block"
       diff -u "$BLOCKS_DIR/$label.block" "$src" >&2 || true
+   else
+      matched=$((matched + 1))
    fi
 done
+
+if [[ $matched -eq 0 ]]; then
+   fail "no README block is paired with a file of src/: nothing was compared"
+fi
 
 if [[ $rc -eq 0 ]]; then
    echo "check_readme_example: README quick start matches its example source"
