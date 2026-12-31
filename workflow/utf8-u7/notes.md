@@ -228,3 +228,11 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
 ## § Pièges
 
 ## § HANDOFF
+
+### Journal
+- 2026-12-31 U7-1 oracle-passed : Haiku 2bef7087, commits d4bbc712 68d80725 03d12b8d 862848e2 ; gates RC 0 (build,
+  build_all_crates, gmake test 3476 cli / 316 docgen / 208 style / 111 reflow / 56 terminal / 179 common, check-client,
+  pre-review 22/0) ; revue Terra 6.1 e5690b9c SHIPS r1, 0 refus. Orchestrateur a vérifié le matcher sur la sortie
+  réelle d'alr (avant retrait). Écarts : setsid bloqué par l'allowlist lean-ctx (flock + env -u COLORFGBG seuls) ;
+  sibling vss_text retiré (aucun pin path ; tracer via registre) ; fixture check_client corrigé ici (862848e2).
+- Restes notés pour U7-3 : CONTRIBUTING.md:50, use-aclida-in-a-crate.md:33,59 (vss_text sibling), ci.yml:9-12 remotes.
