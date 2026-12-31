@@ -298,3 +298,8 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   KI-004/037/046 et boundaries.md validés.
   O-10 DÉCIDÉ (accord Astra) : KI-001 ouvert ; backlog lot reproducer GNAT 16.1 aarch64-Darwin (compilation release
   propre de l'unité avec/sans -fno-tree-loop-vectorize, réduction historique en témoin).
+- 2026-12-31 U7-5 fix r1 Haiku aaa67b07 → fdaf8b73 5ace0a2c f2259c0c (RC 0) : 69 sites / 68 fichiers (multi-lignes), 13 A15,
+  5 mixtes A15/OPEN, 2 A-U5b-10, 49 OPEN, 4 Pre => Ignore. Revue r2 Astra 7e1d1003 DO NOT SHIP (refus 2/2) : P1 règle 4
+  renvoie à « § 3 » resté dans le brouillon + 4(c) contredit 4(b) ; P2 wrappers WTF-8 sans -gnata, « proof and/or
+  tests » ; P2 A-2/A-3/A-9 phrases complètes ; P2 note ADR-0019 : exemption Float_IO ; P3 -gnatW8 compte.
+  ESCALADE annoncée : Sonnet 5.5 neuf.
