@@ -11,7 +11,6 @@
 --    @relation(FUNC-STYLE-036) @relation(FUNC-STYLE-037)
 
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.UTF_8;
@@ -30,6 +29,7 @@ package body Aclida_Style_Hyperlink_Tests is
    package Style renames Aclida.Style;
    use type Style.Hyperlink_Fallback;
    use type Termicap.Hyperlinks.Hyperlinks_Support;
+   use type Termicap.XTVERSION.XTVERSION_Status;
 
    ---------------------------------------------------------------------------
    --  Test Case Type
@@ -112,22 +112,38 @@ package body Aclida_Style_Hyperlink_Tests is
    --  decision; no terminal is involved and no state is changed.
    ---------------------------------------------------------------------------
 
+   --  Frames Payload as the DCS XTVERSION response ESC P > | Payload ESC \ (the envelope that
+   --  Termicap.XTVERSION.Contains_XTVERSION_Response recognises) and parses it with the public pure parser
+   --  Termicap.XTVERSION.Parse_XTVERSION_Response. The frame is indexed from 1, as Termicap.Byte_Array is declared.
+   --  The parse must give Success; any other status fails the test here. The name and version values are not
+   --  compared: that needs the equality of the unbounded string type, which this test does not name.
+   function Parse_XTV_Frame (Payload : String) return Termicap.XTVERSION.XTVERSION_Result is
+      ESC_Char : constant Character := Character'Val (16#1B#);
+      ST_Char  : constant Character := Character'Val (16#5C#);
+      Frame    : constant String := ESC_Char & "P>|" & Payload & ESC_Char & ST_Char;
+      Bytes    : Termicap.Byte_Array (1 .. Frame'Length);
+      Result   : Termicap.XTVERSION.XTVERSION_Result;
+   begin
+      for I in Frame'Range loop
+         Bytes (I - Frame'First + 1) := Termicap.Byte (Character'Pos (Frame (I)));
+      end loop;
+      Result := Termicap.XTVERSION.Parse_XTVERSION_Response (Bytes, Bytes'Length);
+      Assert
+        (Result.Status = Termicap.XTVERSION.Success,
+         "XTVERSION frame for """ & Payload & """ did not parse as Success");
+      return Result;
+   end Parse_XTV_Frame;
+
    --  Known-good terminal/version (xterm >= 357) -> promote to Supported.
    function Known_Good_XTV return Termicap.XTVERSION.XTVERSION_Result is
    begin
-      return
-        (Status           => Termicap.XTVERSION.Success,
-         Terminal_Name    => Ada.Strings.Unbounded.To_Unbounded_String ("xterm"),
-         Terminal_Version => Ada.Strings.Unbounded.To_Unbounded_String ("400"));
+      return Parse_XTV_Frame ("xterm(400)");
    end Known_Good_XTV;
 
    --  Terminal not in the known-good table -> stay on the passive value.
    function Wrong_Terminal_XTV return Termicap.XTVERSION.XTVERSION_Result is
    begin
-      return
-        (Status           => Termicap.XTVERSION.Success,
-         Terminal_Name    => Ada.Strings.Unbounded.To_Unbounded_String ("NotAKnownTerminal"),
-         Terminal_Version => Ada.Strings.Unbounded.To_Unbounded_String ("1"));
+      return Parse_XTV_Frame ("NotAKnownTerminal(1)");
    end Wrong_Terminal_XTV;
 
    --  No response -> stay on the passive Likely_Supported.
