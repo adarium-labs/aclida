@@ -259,3 +259,7 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   :224,324,385 ; P1 road-to-1.0.0.md:86,106-107 + STATUS.md:229 ; P2 ci-caching.md, « every crate » → libs/ (tracer),
   06-shell-completion.md:129, boundaries.md:40, 05-deployment-view.md (Docgen → Terminal) ; P3 run-ci-locally.md.
   Fix r1 → Haiku neuf (échelle : Sonnet seulement après 2 refus).
+- 2026-12-31 U7-3 fix r1 Haiku 6907a009 → 35298f3a (F1-F9 fixés, RC 0 links/check-workflow/pre-review). Revue r2 Terra
+  6.1 954e7f83 DO NOT SHIP (refus 2/2) : P1 docs/proof/boundaries.md:201 B-ARITY-1 « in force » mais contrat/preuve
+  décrivent Split_Code_Points retiré (courant : Split_Octets) ; P2 :237 « moot » englobe à tort la preuve T3 du corps
+  Boolean. ESCALADE annoncée : Sonnet 5.5 neuf (2 refus Haiku).
