@@ -165,8 +165,16 @@ k. Parent seul juge : merge et push origin, baselines/exemptions/PRE_REVIEW_ALLO
    nouvelle ADR, fait démenti, divergence orch/Codex, suppressions sur hôtes partagés. Ratchet groupé preuve+couverture :
    diff exact soumis au parent AVANT commit.
 l. Règles 32-34 de U5e (coordination TG) : TG mergé, 32-33 caduques ; 34 garde son effet (ratchet KI-052 : tout fichier
-   libs/*/src ajouté déclare son SPARK_Mode). Règles 47-50 citées par le brief : absentes de tout fichier du dépôt
-   (signalé au parent).
+   libs/*/src ajouté déclare son SPARK_Mode). Correction (parent 2026-12-31) : les « règles 47-50 » du brief n'existent
+   pas (numérotation erronée, U5e s'arrête à 46) ; leurs équivalents réels = ajouts de workflow/utf8-u5f/notes.md
+   l. 37-45, recopiés en m-o.
+m. (parent 2026-12-30) Relecteur `codex/gpt-6.1-terra`, mode `auto-review`, thinking `medium` ; revue commit par commit
+   si le diff est gros ; repli `codex/gpt-6.2-astra` high si la revue revient incomplète.
+n. (orchestrateur U5f-1) Builds locaux `ACLIDA_CI_BUILD_SWITCHES="-s -m -m2 -j2"` sous flock (Makefile fixe gprbuild
+   `-j0` ; OOM gnat1 sinon). `check-client` peut encore OOM : le relancer seul.
+o. (parent 2026-12-30) Gates distants (preuve, couverture, closing) : préférer la tour
+   `REMOTE_ARGS="pc-amd@pc-amd-wsl <branche> <étapes>"` (DETACH=1 / remote-gate-wait) ; un job lourd par machine ;
+   collision → l'un prend le VPS, prévenir le parent.
 
 ## § Inventaire (Haiku 146a7edd, 2026-12-31, HEAD 6aeac540)
 - Manifests: `libs/cli/alire.toml:44,54`; `engine/ada_tracer/alire.toml:38` vss_text (no source uses it);
