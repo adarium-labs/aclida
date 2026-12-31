@@ -164,8 +164,36 @@ j. Questions humaines via parent : français, autoportantes, avec avis Codex dan
 k. Parent seul juge : merge et push origin, baselines/exemptions/PRE_REVIEW_ALLOW, API publique non prévue, CONOPS et
    nouvelle ADR, fait démenti, divergence orch/Codex, suppressions sur hôtes partagés. Ratchet groupé preuve+couverture :
    diff exact soumis au parent AVANT commit.
+l. Règles 32-34 de U5e (coordination TG) : TG mergé, 32-33 caduques ; 34 garde son effet (ratchet KI-052 : tout fichier
+   libs/*/src ajouté déclare son SPARK_Mode). Règles 47-50 citées par le brief : absentes de tout fichier du dépôt
+   (signalé au parent).
+
+## § Inventaire (Haiku 146a7edd, 2026-12-31, HEAD 6aeac540)
+- Manifests: `libs/cli/alire.toml:44,54`; `engine/ada_tracer/alire.toml:38` vss_text (no source uses it);
+  `spikes/ki-051-ownership{,-2}/alire.toml:11,16` + `.gpr` `with "anystrings"`; docgen lacks `aclida_terminal`
+  (transitive, comment l.17-18); `tools/ci/siblings.txt:32,40`, `Makefile:160`, `.github/workflows/ci.yml:3-12`.
+  No tracked alire.lock. anystring brought uxstrings + vss_text; termicap brings sparklib.
+- No Ada `with` of anystrings/UXStrings/VSS. 8 `String_Types` mentions (incl. code: `tools/i18n_extract/src/
+  i18n_extract-walk.adb:121`, fixture `tools/check_client_no_ada2022.sh:153`); 43 comment lines cite anystring/uxstring/vss.
+- Grep gates: `workflow/utf8-u5f/check_no_anystrings.sh` (docgen exclusion l.19,47), `workflow/utf8-u6/grep-gate.sh`
+  exceptions l.12-18.
+- KI-001/004/037/046 (`docs/known-issues.md`) fixed, all backend-bound, none marked obsolete. ADR-0045 l.76 false
+  until U7-1; interop page (l.436-438) missing. ADR-0006/0018 already superseded. 62 local `pragma Assertion_Policy`.
+- `tools/coverage_baseline.json:80` docgen-errors still 20. docgen test count: AGENTS 310, S3 report 314, 316
+  Register_Routine occurrences (to measure).
 
 ## § Décisions (O-n)
+Positions orchestrateur écrites AVANT l'avis Codex aveugle (2026-12-31) :
+- O-1 spikes `ki-051-ownership{,-2}` : `git rm` les deux spikes (preuve conservée dans l'historique ; pointer le commit
+  dans la doc KI-051) plutôt que les porter en UTF-8 ; ils ne compileraient plus sans le sibling anystring.
+- O-2 `engine/ada_tracer` vss_text : retirer (aucune source ne l'utilise), build du tracer en gate.
+- O-3 i18n_extract matcher `String_Types.To_String_Type` : retirer la branche morte si aucun source ne produit plus ce
+  motif ; sinon backlog K6. Codeur vérifie.
+- O-4 check no-anystrings permanent : `tools/ci/check_no_anystrings.sh` sans exception docgen, appelé par `tools/
+  pre_review.sh` (catégorie existante ou nouvelle) ; pas de nouvelle étape dans gate_steps.
+- O-5 docs historiques (docs/tech-specs, docs/requirements .sdoc, CHANGELOG entrées passées, ADR superseded) : intacts
+  (lignée) ; seuls les docs actifs changent.
+- O-6 docgen déclare `aclida_terminal` explicitement (il l'utilise directement).
 
 ## § Tâches en vol
 
