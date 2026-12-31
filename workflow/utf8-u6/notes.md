@@ -37,7 +37,10 @@ Parent : agent `2ccd117a-0b0c-4bbe-9d4a-63a877b453f6` (serveur `srv_tKppX7rQUaTw
   guide : `use-aclida-in-a-crate.md` (4), `design-philosophy.md` (1). Inventaire I0 délégué.
 
 ## Agents en vol
-- re-run court tour (3fd5614a+docs) + ci-local-fast r2 VPS : à lancer.
+(aucun)
+
+## Clôture finale : re-run court tour da72c987 (3f6f97b0) test/reqs/dco/pre-review 0 ; ci-local-fast r2 VPS
+3e1b4c8b (3f6f97b0) RC 0 ; P-5 vide. Lot PRÊT À MERGER (envoyé au parent).
 
 ## Clôture r2 — closing tour (runner f33ecf86, archivé) : run `c3b08c069fbe43c3b96205c03b468a7c`, HEAD 8978f5ad,
 state=failed gate_rc=1. 24/26 RC 0 dont coverage 0 (`aclida_docgen-errors.adb` 19 violations, baseline 20 : O-U6-5
