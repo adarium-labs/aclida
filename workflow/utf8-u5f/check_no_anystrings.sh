@@ -18,7 +18,9 @@
 #
 # Scope rule (U5f-8b): under libs/docgen/tests (lot U6, not this lot) the Ada.Strings.Unbounded
 # pattern is not a finding; String_Types, String_Type and anystring stay findings everywhere.
-# The rule applies to walked files and to explicit arguments alike.
+# The rule applies to walked files and to explicit arguments alike. The exempt tree is matched on the normalised
+# absolute path of the file, with a directory boundary: "..", a sibling name or a same-named tree outside the
+# repository do not match.
 #
 # For .ads/.adb/.gpr files, the text of a comment is ignored: a "--" opens a comment only
 # when it sits outside a string literal ("..." with "" as an escaped quote) and outside a
@@ -42,15 +44,25 @@ excluded_dirs=(obj obj-negative bin bin-negative lib alire .alire config)
 
 # Tree where the Ada.Strings.Unbounded pattern is not checked (lot U6 owns its strings).
 unbounded_exempt_dir='libs/docgen/tests'
+# Its absolute, symlink-resolved form under the root; empty when the tree does not exist (then nothing is exempt).
+unbounded_exempt_abs=$(cd "$root/$unbounded_exempt_dir" 2>/dev/null && pwd -P) || unbounded_exempt_abs=""
 
 # ERE applied to lower-cased code text (awk has no \b). re_scoped: the anystrings patterns, checked everywhere;
 # re_full: plus Ada.Strings.Unbounded, checked outside unbounded_exempt_dir.
 re_scoped='(^|[^a-z0-9_])string_types?([^a-z0-9_]|$)|anystring'
 re_full="$re_scoped|ada[.]strings[.]unbounded"
 
+# abs_of PATH: print PATH with its directory made absolute ("." and ".." resolved, symlinked directories
+# resolved); the file name is kept as is. Fails when the directory does not exist.
+abs_of() {
+  local dir
+  dir=$(cd "$(dirname -- "$1")" 2>/dev/null && pwd -P) || return 1
+  printf '%s/%s\n' "$dir" "$(basename -- "$1")"
+}
+
 # scan FILE...: print each finding as "name:line: text"; set the global total to their number.
 scan() {
-  local f rel out ada re_file
+  local f rel abs out ada re_file
   total=0
   for f in "$@"; do
     # A NUL byte does not skip the file: it is reported on stderr and the file is scanned as text
@@ -63,10 +75,15 @@ scan() {
       *.ads | *.adb | *.gpr) ada=1 ;;
       *) ada=0 ;;
     esac
-    case "$rel" in
-      "$unbounded_exempt_dir"/* | */"$unbounded_exempt_dir"/*) re_file=$re_scoped ;;
-      *) re_file=$re_full ;;
-    esac
+    # Exempt only a file whose normalised absolute path lies under the exempt tree, the separator included:
+    # "libs/docgen/tests/../../cli/..." or a same-named tree outside the root is checked.
+    abs=$(abs_of "$f") || abs=$f
+    re_file=$re_full
+    if [ -n "$unbounded_exempt_abs" ]; then
+      case "$abs" in
+        "$unbounded_exempt_abs"/*) re_file=$re_scoped ;;
+      esac
+    fi
     out=$(LC_ALL=C awk -v name="$rel" -v re="$re_file" -v ada="$ada" '
       # code_of: the part of an Ada line before a comment, literals kept.
       function code_of(s,   n, i, c, out, instr) {
@@ -144,13 +161,39 @@ EOF
   # Scope rule: Unbounded under the docgen test tree is not a finding; String_Types there still is.
   mkdir -p "$tmp/$unbounded_exempt_dir/src"
   printf 'with Ada.Strings.Unbounded;\n' > "$tmp/$unbounded_exempt_dir/src/exempt_unbounded.adb"
+  # The scratch tree is the root here: its docgen tests tree is the one exempted.
   rc=0
-  bash "$self" "$tmp/$unbounded_exempt_dir/src/exempt_unbounded.adb" > "$tmp/out" 2>&1 || rc=$?
+  CHECK_NO_ANYSTRINGS_ROOT="$tmp" bash "$self" "$tmp/$unbounded_exempt_dir/src/exempt_unbounded.adb" > "$tmp/out" 2>&1 || rc=$?
   check "Unbounded under $unbounded_exempt_dir is not reported" 0 "$rc"
   printf 'with String_Types;\n' > "$tmp/$unbounded_exempt_dir/src/exempt_string_types.adb"
   rc=0
-  bash "$self" "$tmp/$unbounded_exempt_dir/src/exempt_string_types.adb" > "$tmp/out" 2>&1 || rc=$?
+  CHECK_NO_ANYSTRINGS_ROOT="$tmp" bash "$self" "$tmp/$unbounded_exempt_dir/src/exempt_string_types.adb" > "$tmp/out" 2>&1 || rc=$?
   check "String_Types under $unbounded_exempt_dir is reported" 1 "$rc"
+  # Directory-bounded exemption (U5f-8c): a path that reaches the docgen tree only through "..", a sibling
+  # whose name starts with "tests", or a same-named tree outside the root is checked; an absolute path under
+  # the root's docgen tests tree is exempt.
+  mkdir -p "$tmp/scope/libs/cli/tests/src" "$tmp/scope/libs/docgen/tests/src" "$tmp/scope/libs/docgen/tests2" \
+    "$tmp/outside/x/libs/docgen/tests"
+  printf 'with Ada.Strings.Unbounded;\n' > "$tmp/scope/libs/cli/tests/src/cli_probe.adb"
+  printf 'with Ada.Strings.Unbounded;\n' > "$tmp/scope/libs/docgen/tests/src/docgen_probe.adb"
+  printf 'with Ada.Strings.Unbounded;\n' > "$tmp/scope/libs/docgen/tests2/sibling_probe.adb"
+  printf 'with Ada.Strings.Unbounded;\n' > "$tmp/outside/x/libs/docgen/tests/homonym_probe.adb"
+  rc=0
+  (cd "$tmp/scope" && CHECK_NO_ANYSTRINGS_ROOT="$tmp/scope" bash "$self" \
+    libs/docgen/tests/../../cli/tests/src/cli_probe.adb > "$tmp/out" 2>&1) || rc=$?
+  check "relative path leaving docgen through .. is reported" 1 "$rc"
+  rc=0
+  CHECK_NO_ANYSTRINGS_ROOT="$tmp/scope" bash "$self" "$tmp/scope/libs/docgen/tests/src/docgen_probe.adb" \
+    > "$tmp/out" 2>&1 || rc=$?
+  check "absolute path under the root's docgen tests is not reported" 0 "$rc"
+  rc=0
+  CHECK_NO_ANYSTRINGS_ROOT="$tmp/scope" bash "$self" "$tmp/scope/libs/docgen/tests2/sibling_probe.adb" \
+    > "$tmp/out" 2>&1 || rc=$?
+  check "sibling tests2 directory is reported" 1 "$rc"
+  rc=0
+  CHECK_NO_ANYSTRINGS_ROOT="$tmp/scope" bash "$self" "$tmp/outside/x/libs/docgen/tests/homonym_probe.adb" \
+    > "$tmp/out" 2>&1 || rc=$?
+  check "same-named docgen tree outside the root is reported" 1 "$rc"
   # Tree witnesses: one scratch git repository per case, with a libs/a/tests tree.
   tree() { # tree NAME: prepare $t, a libs/a/tests tree inside a fresh git repository
     t=$tmp/$1
