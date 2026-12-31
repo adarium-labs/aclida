@@ -151,6 +151,20 @@ liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbound
   Exists ? To_Well_Formed (Value) : "". Écart : `To_Latin_1` (translittération ≤ U+FF, sinon `?`) réduit à
   l'identité ; règle orchestrateur (planification, cohérente avec U5f-3/4) : identité acceptée SEULEMENT si toutes
   les entrées sont ASCII (alors retirer le helper) ; sinon reproduire → à vérifier par la revue.
+- c5553c60 (Astra, archivé) : U5f-5 DO NOT SHIP, 169/169 hunks. P1 aclida_i18n_tests.adb:74/:906 : To_Latin_1
+  identité change l'oracle sur 6 entrées non ASCII de Locale_Table (`fr_FR@é`, `é_FR.UTF-8`, `Ä`, `POSİX`, `POSKX`,
+  `POSİX.UTF-8` ; ex. POSKX → ancien `POS?X`) → reproduire la projection (ailleurs : env et i18n_failure, entrées
+  ASCII → identité retirée). P1 :449/:462 : Env_Value propage les exceptions (ancien Get_Env → "" et Env_Exists →
+  False sur exception) → repli "" et retrait des Exists extérieurs. P2 :762 : longueur du vecteur vs
+  Max_Translation_Params avant les boucles. P3 i18n_failure:1025 : branche Dotted_I'Length = 1 jamais prise → garder
+  le else. Refus U5f-5 : 1.
+- 6d31b353 (Haiku, archivé) : U5f-6 → 45e9a9e2, 6bd47735, 3a993221, 7341f6b3 (20 suites ; nouveau
+  aclida_utf8_test_text.adb : `To_Latin_1` translittération fidèle, partagée). Vérifié : .rc
+  `RC=0 2026-12-31T01:13:16Z`, 4 355 / 0 ; arbre 186 ; status propre ; Assert 3 430 / Test_ 1 078 identiques.
+  Écarts à la revue : Simple_To_Lower → Aclida.UTF_8.Case_Mapping.Simple_Lower (équivalence non prouvée) ; holders
+  sans valeur initiale (Out_Text/Err_Text, Shown, Text : Element avant affectation lève, l'ancien rendait "") ;
+  commits intermédiaires non compilés isolément ; relecture partielle hunk par hunk ; root_command_tests utilise
+  Aclida.Containers.String_Vectors (borné, préexistant, hors anystrings).
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
