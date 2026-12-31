@@ -318,3 +318,8 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   spéculative et source d'erreurs ; elle sort des brouillons. Les questions disent : tout retrait = lot dédié (code +
   preuve) dont l'analyse d'impact est faite dans ce lot. N1 garde l'analyse exacte des 4 sites Pre => Ignore seulement.
   ESCALADE annoncée : Opus 5.5 (dernière tentative), puis parent.
+- 2026-12-31 U7-5 oracle-passed (brouillons) : Opus 360fd031 → 875b1376 (RC 0 gates 1-4) ; Astra 167cb2f3 SHIPS r5.
+  Refus 4 (Haiku 2, Sonnet 2). P2 r5 « retirer les recommandations des questions » REJETÉ (règle projet : chaque
+  question humaine porte une recommandation). P2 restants (Q4 renvoi au lot ultérieur ; Q1 compilation vs exécution)
+  et P3 K5 (citer les 6 tests d'octets kernel.ads:89-94) : à appliquer avec l'application des ADR après accord parent.
+  Paquet d'amendements ADR-0046/0019/0045 envoyé au parent.
