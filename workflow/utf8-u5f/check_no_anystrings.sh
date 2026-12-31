@@ -20,7 +20,8 @@
 # pattern is not a finding; String_Types, String_Type and anystring stay findings everywhere.
 # The rule applies to walked files and to explicit arguments alike. The exempt tree is matched on the normalised
 # absolute path of the file, with a directory boundary: "..", a sibling name or a same-named tree outside the
-# repository do not match.
+# repository do not match. The path is the one of the file the argument finally names: symbolic links are followed,
+# so a link under the exempt tree to a file outside it is checked (an unresolvable path is checked too).
 #
 # For .ads/.adb/.gpr files, the text of a comment is ignored: a "--" opens a comment only
 # when it sits outside a string literal ("..." with "" as an escaped quote) and outside a
@@ -56,8 +57,27 @@ re_full="$re_scoped|ada[.]strings[.]unbounded"
 # resolved); the file name is kept as is. Fails when the directory does not exist.
 abs_of() {
   local dir
-  dir=$(cd "$(dirname -- "$1")" 2>/dev/null && pwd -P) || return 1
+  dir=$(cd -P -- "$(dirname -- "$1")" 2>/dev/null && pwd -P) || return 1
   printf '%s/%s\n' "$dir" "$(basename -- "$1")"
+}
+
+# resolve_abs PATH: print the absolute path of the file that PATH finally names. Each symbolic link of the chain is
+# followed (a relative target is taken from the directory of its link) and every step is made physical by abs_of.
+# Fails when a link is broken, a directory does not exist or the chain has more than 40 links.
+resolve_abs() {
+  local p n=0 t
+  p=$(abs_of "$1") || return 1
+  while [ -L "$p" ]; do
+    n=$((n + 1))
+    [ "$n" -le 40 ] || return 1
+    t=$(readlink -- "$p") || return 1
+    case "$t" in
+      /*) p=$t ;;
+      *) p=$(dirname -- "$p")/$t ;;
+    esac
+    p=$(abs_of "$p") || return 1
+  done
+  printf '%s\n' "$p"
 }
 
 # scan FILE...: print each finding as "name:line: text"; set the global total to their number.
@@ -75,11 +95,12 @@ scan() {
       *.ads | *.adb | *.gpr) ada=1 ;;
       *) ada=0 ;;
     esac
-    # Exempt only a file whose normalised absolute path lies under the exempt tree, the separator included:
-    # "libs/docgen/tests/../../cli/..." or a same-named tree outside the root is checked.
-    abs=$(abs_of "$f") || abs=$f
+    # Exempt only a file whose resolved absolute path (links followed) lies under the exempt tree, the separator
+    # included: "libs/docgen/tests/../../cli/...", a same-named tree outside the root or a link from the exempt tree
+    # to a file outside it is checked. When the path cannot be resolved, abs is empty and the file is checked.
+    abs=$(resolve_abs "$f") || abs=""
     re_file=$re_full
-    if [ -n "$unbounded_exempt_abs" ]; then
+    if [ -n "$unbounded_exempt_abs" ] && [ -n "$abs" ]; then
       case "$abs" in
         "$unbounded_exempt_abs"/*) re_file=$re_scoped ;;
       esac
@@ -194,6 +215,23 @@ EOF
   CHECK_NO_ANYSTRINGS_ROOT="$tmp/scope" bash "$self" "$tmp/outside/x/libs/docgen/tests/homonym_probe.adb" \
     > "$tmp/out" 2>&1 || rc=$?
   check "same-named docgen tree outside the root is reported" 1 "$rc"
+  # Symbolic links: the exemption is decided on the file the argument finally names, links followed. A link under the
+  # docgen tests tree whose chain (two links) ends at an outside Unbounded file is checked; a link to a file under
+  # the same tree is not.
+  mkdir -p "$tmp/links/outside" "$tmp/links/libs/docgen/tests/src"
+  printf 'with Ada.Strings.Unbounded;\n' > "$tmp/links/outside/real.adb"
+  printf 'with Ada.Strings.Unbounded;\n' > "$tmp/links/libs/docgen/tests/src/own.adb"
+  ln -s "$tmp/links/outside/real.adb" "$tmp/links/libs/docgen/tests/src/hop.adb"
+  ln -s "$tmp/links/libs/docgen/tests/src/hop.adb" "$tmp/links/libs/docgen/tests/src/to_outside.adb"
+  ln -s own.adb "$tmp/links/libs/docgen/tests/src/to_own.adb"
+  rc=0
+  CHECK_NO_ANYSTRINGS_ROOT="$tmp/links" bash "$self" "$tmp/links/libs/docgen/tests/src/to_outside.adb" \
+    > "$tmp/out" 2>&1 || rc=$?
+  check "link under docgen tests chained to an outside Unbounded file is reported" 1 "$rc"
+  rc=0
+  CHECK_NO_ANYSTRINGS_ROOT="$tmp/links" bash "$self" "$tmp/links/libs/docgen/tests/src/to_own.adb" \
+    > "$tmp/out" 2>&1 || rc=$?
+  check "link under docgen tests to a file under docgen tests is not reported" 0 "$rc"
   # Tree witnesses: one scratch git repository per case, with a libs/a/tests tree.
   tree() { # tree NAME: prepare $t, a libs/a/tests tree inside a fresh git repository
     t=$tmp/$1
