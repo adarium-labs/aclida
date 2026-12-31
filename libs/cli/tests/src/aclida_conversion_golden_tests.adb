@@ -82,9 +82,8 @@ package body Aclida_Conversion_Golden_Tests is
    BOM   : constant WWS := Cp (16#FEFF#);
 
    --  Fixture encoder of the golden suite: the code points of S as UTF-8 text. It matches the former
-   --  From_Wide_Wide_String only on the fixtures of this lot, which are valid scalars and never U+FFFE or
-   --  U+FFFF: the former path raised Encoding_Error on those two, Enc.Encode returns their octets. A
-   --  surrogate or a value above U+10FFFF is not a fixture either.
+   --  The fixtures of this lot are valid scalars: no surrogate, nothing above U+10FFFF, and no U+FFFE or
+   --  U+FFFF (they are not golden fixtures).
    function Str (S : WWS) return Aclida.UTF_8.UTF_8_String
    is (Enc.Encode (S));
 
@@ -171,9 +170,8 @@ package body Aclida_Conversion_Golden_Tests is
    ---------------------------------------------------------------------------
 
    --  The arity layer takes UTF-8 text: the input of a golden is made well formed here (test-only).
-   --  Well-formed view of Text through To_Well_Formed. It matches the former decode then encode only on the
-   --  fixtures of this lot (valid scalars, no U+FFFE or U+FFFF, no surrogate, nothing above U+10FFFF): on
-   --  U+FFFE and U+FFFF the former path raised Encoding_Error, To_Well_Formed returns their octets.
+   --  Well-formed view of Text through To_Well_Formed, the production substituter. The fixtures of this lot
+   --  are valid scalars (no surrogate, nothing above U+10FFFF, no U+FFFE or U+FFFF).
    function Utf8_Of (Text : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String
    is (Aclida.UTF_8.Substitution.To_Well_Formed (Text));
 
