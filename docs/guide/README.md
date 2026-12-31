@@ -20,6 +20,7 @@ of pages for four needs.
 - [Run CI on a Self-Hosted Runner](how-to/self-hosted-runner.md)
 - [Use Aclida in an Alire Crate](how-to/use-aclida-in-a-crate.md)
 - [Validate User Input](how-to/validate-input.md)
+- [Convert Text at the Boundary](how-to/convert-text-at-the-boundary.md)
 - [Customize Help Output](how-to/customize-help.md)
 - [Declare Exit Codes](how-to/declare-exit-codes.md)
 - [Add Command Shortcuts](how-to/command-shortcuts.md)

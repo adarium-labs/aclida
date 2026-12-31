@@ -23,6 +23,9 @@ reader who already knows the basics (see the
 - **[Validate User Input](validate-input.md)**
   Typed values, validators, relationship rules, fatal and warning rules, secrets
 
+- **[Convert Text at the Boundary](convert-text-at-the-boundary.md)**
+  Latin-1, `Unbounded_String` and `Wide_Wide_String` to and from `UTF_8_String`; checking octets from outside
+
 ## Commands and Shortcuts
 
 - **[Add Command Shortcuts](command-shortcuts.md)**
