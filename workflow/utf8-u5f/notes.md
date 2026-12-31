@@ -227,6 +227,30 @@ liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbound
 - b225386e (Haiku, archivé) : U5f-7 fix r1 → 14945214 (Has_Item octet par octet ; 19 appels To_Latin_1 retirés :
   l'identité locale existait déjà sur main c95effdc, bdb18d9e, donc aucune projection réelle à garder),
   9270aa17 (Doc constante). Vérifié : .rc `RC=0 2026-12-31T02:48:58Z`, 4 360 / 0 ; status propre ; delta +65/−68.
+- 5c3c18ac (Terra, archivé) : U5f-7 r2 SHIPS, 18/18. U5f-7 : SHIPS (1 refus).
+- Parent informé (jalon) : docgen/tests a Ada.Strings.Unbounded (~12 fichiers, U6) ; défaut sans réponse : gate
+  0 anystrings partout, 0 Unbounded partout sauf libs/docgen/tests (exclusion listée au rapport).
+- c96faa33 (Haiku, archivé) : U5f-8a → 122e0256 (help + seam), 4a3684e7 (diagnostics, constraint, error_styles),
+  4b251fcf (petites suites + probe_help_surface), 51958426 (2 commentaires P2/P3). Vérifié : .rc
+  `RC=0 2026-12-31T03:27:31Z`, 4 360 / 0 ; probe check_help_surface.sh RC 0 ; arbre 51 ; status propre ;
+  Assert/Test_ identiques. Écarts à la revue : gardes A89 `Has_Non_Latin1` (constraint_diagnostics) et 4 gardes
+  `Survives_Round_Trip` (unicode_error) retirées → cas jamais exécutés sur standard désormais exécutés et verts
+  (assertions exécutées AUGMENTÉES, aucune affaiblie) ; Make_Unicode_Error construit le message depuis les octets.
+  Restent sous libs/cli/tests : error_styles et help_configuration construisent un `Termicap.Terminal_Identity`
+  (champs Unbounded_String de la lib sœur termicap, pin a5401a2) avec Null_Unbounded_String → Q-U5f-2.
+
+## Position Q-U5f-2 (Unbounded imposé par un type de la lib sœur termicap, écrite AVANT l'avis Astra)
+Faits : `Termicap.Terminal_Identity` a des composants `Ada.Strings.Unbounded.Unbounded_String` sans défaut ; deux
+tests le construisent par agrégat avec `Null_Unbounded_String`. Options : (a) `Detect_Terminal_Identity` sur un
+environnement vide (rend la même valeur ; mais l'attendu dépend alors de la logique de détection de termicap,
+et il faut un constructeur d'environnement vide) ; (b) constante `Unknown_Identity` dans termicap (lib sœur :
+humain) ; (c) exception nommée dans le script : `Ada.Strings.Unbounded` permis SEULEMENT pour remplir un type
+étranger qui l'impose, ces 2 fichiers, listés au rapport (U7/termicap).
+Ma position : (c). L'interdit vise le STOCKAGE de texte d'Aclida ; ici l'Unbounded est imposé par l'API d'une
+dépendance et aucun texte n'est stocké (valeurs nulles). (a) fait dépendre un fixture d'une logique de production
+étrangère ; (b) touche une lib sœur (humain) pour un gain nul. Mais le brief dit « JAMAIS Unbounded, même en test »
+→ exception = question au parent même si Astra est d'accord.
+
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
