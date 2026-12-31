@@ -25,7 +25,6 @@ with AUnit.Assertions;
 with AUnit.Test_Caller;
 
 with Aclida.UTF_8;
-with Aclida.UTF_8.Case_Mapping;
 with Ada.Containers.Indefinite_Holders;
 with Aclida.CLI.Execution.Test_Seam;
 
@@ -41,7 +40,6 @@ with Aclida.CLI.Value_State;
 with Aclida.Defaults;
 
 package body Aclida_Execution_Tests is
-   package Case_Mapping renames Aclida.UTF_8.Case_Mapping;
 
    use AUnit.Assertions;
 
@@ -679,8 +677,8 @@ package body Aclida_Execution_Tests is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
-      --  Each ASCII octet, stored and probed with its upper and lower case: the key matches exactly when
-      --  String_Types.Simple_To_Lower makes the two texts equal (the comparison this migration keeps).
+      --  Each ASCII octet, stored and probed with its upper and lower case: every probe is a case variant
+      --  of the stored octet, so the key must match in both cases (expectation written out, not computed).
       for Octet in 0 .. 127 loop
          declare
             Stored      : constant String := [1 => Character'Val (Octet)];
@@ -691,13 +689,11 @@ package body Aclida_Execution_Tests is
             Ctx.Set_Metadata (Context, Stored, "v");
 
             Assert
-              (Ctx.Has_Metadata (Context, Probe_Upper)
-               = (Case_Mapping.Simple_Lower (Stored) = Case_Mapping.Simple_Lower (Probe_Upper)),
-               "ASCII key fold must match Case_Mapping.Simple_Lower (upper probe), octet" & Natural'Image (Octet));
+              (Ctx.Has_Metadata (Context, Probe_Upper),
+               "ASCII key fold must match the upper-case probe, octet" & Natural'Image (Octet));
             Assert
-              (Ctx.Has_Metadata (Context, Probe_Lower)
-               = (Case_Mapping.Simple_Lower (Stored) = Case_Mapping.Simple_Lower (Probe_Lower)),
-               "ASCII key fold must match Case_Mapping.Simple_Lower (lower probe), octet" & Natural'Image (Octet));
+              (Ctx.Has_Metadata (Context, Probe_Lower),
+               "ASCII key fold must match the lower-case probe, octet" & Natural'Image (Octet));
          end;
       end loop;
 
@@ -711,10 +707,7 @@ package body Aclida_Execution_Tests is
          Ctx.Set_Metadata (Context, Capital, "upper");
 
          Assert (Ctx.Has_Metadata (Context, Capital), "The same non-ASCII key should match itself");
-         Assert
-           (Ctx.Has_Metadata (Context, Small)
-            = (Case_Mapping.Simple_Lower (Capital) = Case_Mapping.Simple_Lower (Small)),
-            "The non-ASCII fold must match Simple_To_Lower on the same octets");
+         Assert (Ctx.Has_Metadata (Context, Small), "The small spelling of E-acute must match the capital one");
       end;
    end Test_Metadata_Fold_Matches_Backend;
 
@@ -781,17 +774,18 @@ package body Aclida_Execution_Tests is
    procedure Test_Metadata_Key_Fold_Non_ASCII_Relation (T : in out Execution_Test) is
       --@covers llr_3_hooks.6
       pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
+      Context  : Ctx.Execution_Context := Create_Test_Context;
       --  Stored key "Été" (E-acute capital C3 89, small C3 A9); "été" and "ÉTÉ" are the same key, while
-      --  "Ete" and "Été2" are other keys. The expected matches are those of String_Types.Simple_To_Lower.
-      Stored  : constant String :=
+      --  "Ete" and "Été2" are other keys. The expected matches are written out below.
+      Stored   : constant String :=
         Character'Val (16#C3#) & Character'Val (16#89#) & "t" & Character'Val (16#C3#) & Character'Val (16#A9#);
-      Lower   : constant String :=
+      Lower    : constant String :=
         Character'Val (16#C3#) & Character'Val (16#A9#) & "t" & Character'Val (16#C3#) & Character'Val (16#A9#);
-      Upper   : constant String :=
+      Upper    : constant String :=
         Character'Val (16#C3#) & Character'Val (16#89#) & "T" & Character'Val (16#C3#) & Character'Val (16#89#);
-      Plain   : constant String := "Ete";
-      Other   : constant String := Stored & "2";
+      Plain    : constant String := "Ete";
+      Other    : constant String := Stored & "2";
+      Same_Key : constant Boolean := True;  --  the lower-case spelling folds to the stored key
    begin
       Ctx.Set_Metadata (Context, Stored, "v");
       Assert (Ctx.Metadata_Count (Context) = 1, "The non-ASCII key should be stored once");
@@ -802,9 +796,7 @@ package body Aclida_Execution_Tests is
       Assert (not Ctx.Has_Metadata (Context, Plain), "The ASCII spelling should not match");
       Assert (not Ctx.Has_Metadata (Context, Other), "A longer non-ASCII key should not match");
 
-      Assert
-        (Ctx.Has_Metadata (Context, Lower) = (Case_Mapping.Simple_Lower (Stored) = Case_Mapping.Simple_Lower (Lower)),
-         "The non-ASCII fold must match Simple_To_Lower on the same octets");
+      Assert (Ctx.Has_Metadata (Context, Lower) = Same_Key, "The lower-case spelling must fold to the stored key");
       Assert (Ctx.Get_Metadata (Context, Upper) = "v", "The value should come back through the other case");
    end Test_Metadata_Key_Fold_Non_ASCII_Relation;
 
