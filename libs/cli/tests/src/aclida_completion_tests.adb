@@ -17,7 +17,6 @@ with Ada.Text_IO;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with GNAT.OS_Lib;
-with Aclida_UTF8_Test_Text;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Completion.Shells.Arguments;
@@ -47,7 +46,6 @@ package body Aclida_Completion_Tests is
 
    function Raw (Path : Aclida.CLI.Completion.Shells.Backend.Raw_Install_Path) return String
    is (Aclida.CLI.Completion.Shells.Backend.Raw_Path (Path));
-   function To_Latin_1 (Text : String) return String renames Aclida_UTF8_Test_Text.To_Latin_1;
 
    package Sup renames Aclida_Parse_Support;
 
@@ -171,7 +169,7 @@ package body Aclida_Completion_Tests is
    function Has_Item (Result : Completion_Result; Value : String) return Boolean is
    begin
       for I in 1 .. Item_Count (Result) loop
-         if To_Latin_1 (Value_Of (Completion_Item_Vectors.Element (Result.Items, I))) = Value then
+         if Value_Of (Completion_Item_Vectors.Element (Result.Items, I)) = Value then
             return True;
          end if;
       end loop;
@@ -224,7 +222,7 @@ package body Aclida_Completion_Tests is
          end if;
          Acc.Replace_Element (Acc.Element & Aclida.Containers.String_Vectors.Element (List, I));
       end loop;
-      return To_Latin_1 (Acc.Element);
+      return Acc.Element;
    end Join_Text;
 
    function Static_Completion_Provider (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result;
@@ -358,10 +356,8 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Item : constant Completion_Item := Make_Item ("yaml", "YAML output");
    begin
-      Assert (To_Latin_1 (Value_Of (Item)) = "yaml", "Completion item value should match constructor value");
-      Assert
-        (To_Latin_1 (Description_Of (Item)) = "YAML output",
-         "Completion item description should match constructor value");
+      Assert (Value_Of (Item) = "yaml", "Completion item value should match constructor value");
+      Assert (Description_Of (Item) = "YAML output", "Completion item description should match constructor value");
    end Test_Completion_Item_Creation;
 
    procedure Test_UTF_8_Candidate_Bytes (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -414,8 +410,8 @@ package body Aclida_Completion_Tests is
       Item   : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, 1);
    begin
       Assert (Item_Count (Result) = 1, "Single_Result should return one item");
-      Assert (To_Latin_1 (Value_Of (Item)) = "json", "Single_Result item should preserve value");
-      Assert (To_Latin_1 (Description_Of (Item)) = "JSON output", "Single_Result item should preserve description");
+      Assert (Value_Of (Item) = "json", "Single_Result item should preserve value");
+      Assert (Description_Of (Item) = "JSON output", "Single_Result item should preserve description");
    end Test_Single_Result;
 
    procedure Test_Append_And_Item_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -428,7 +424,7 @@ package body Aclida_Completion_Tests is
 
       Assert (Item_Count (Result) = 2, "Append should add items to a completion result");
       Assert
-        (To_Latin_1 (Value_Of (Completion_Item_Vectors.Element (Result.Items, 2))) = "yaml",
+        (Value_Of (Completion_Item_Vectors.Element (Result.Items, 2)) = "yaml",
          "Second appended item should preserve order");
    end Test_Append_And_Item_Count;
 
@@ -934,7 +930,7 @@ package body Aclida_Completion_Tests is
    Deprecated_Filter_Arg : Args.Nullable_Argument_Access := null;
 
    function Test_Lookup (Long_Name : Aclida.UTF_8.UTF_8_String) return Args.Nullable_Argument_Access is
-      Name_Str : constant String := To_Latin_1 (Long_Name);
+      Name_Str : constant String := Long_Name;
    begin
       if Name_Str = "format" and then Format_Arg /= null then
          return Format_Arg;
@@ -945,7 +941,7 @@ package body Aclida_Completion_Tests is
    end Test_Lookup;
 
    function Visibility_Lookup (Long_Name : Aclida.UTF_8.UTF_8_String) return Args.Nullable_Argument_Access is
-      Name_Str : constant String := To_Latin_1 (Long_Name);
+      Name_Str : constant String := Long_Name;
    begin
       if Name_Str = "visible" and then Visible_Filter_Arg /= null then
          return Visible_Filter_Arg;
@@ -1516,7 +1512,7 @@ package body Aclida_Completion_Tests is
       Append (Result, "value2");
 
       Assert
-        (To_Latin_1 (Bash_Backend.Format_Output (Result))
+        (Bash_Backend.Format_Output (Result)
          = String'("0") & ASCII.LF & String'("value1") & ASCII.LF & String'("value2") & ASCII.LF,
          "Format_Output should emit directive followed by one value per line");
    end Test_Format_Output_With_Items;
@@ -2638,7 +2634,7 @@ package body Aclida_Completion_Tests is
 
    function Repeatable_Tag_Lookup (Long_Name : Aclida.UTF_8.UTF_8_String) return Args.Nullable_Argument_Access is
    begin
-      if To_Latin_1 (Long_Name) = "tag" then
+      if Long_Name = "tag" then
          return Repeatable_Tag_Handle;
       end if;
       return null;
@@ -3666,20 +3662,19 @@ package body Aclida_Completion_Tests is
       --  itself the non-raising assertion.
       Message := Text_Holders.To_Holder (Args.Rejection_Message (Arg.all, "zhs"));
       Assert
-        (To_Latin_1 (Message.Element)
-         = "value 'zhs' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'",
-         "Close miss must list the allowed values, got: " & To_Latin_1 (Message.Element));
+        (Message.Element = "value 'zhs' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'",
+         "Close miss must list the allowed values, got: " & Message.Element);
 
       Message := Text_Holders.To_Holder (Args.Rejection_Message (Arg.all, "notashell123"));
       Assert
-        (Contains (To_Latin_1 (Message.Element), "value 'notashell123' is not one of the allowed values: "),
+        (Contains (Message.Element, "value 'notashell123' is not one of the allowed values: "),
          "The rejection must identify the invalid value and list the supported shells");
       Assert
-        (Contains (To_Latin_1 (Message.Element), "'powershell'/'pwsh'"),
+        (Contains (Message.Element, "'powershell'/'pwsh'"),
          "The rejection must show the registry aliases next to canonical names");
 
       Assert
-        (Aclida_Value_Support.Rejection_Message (Arg.all'Access, "notashell123") = To_Latin_1 (Message.Element),
+        (Aclida_Value_Support.Rejection_Message (Arg.all'Access, "notashell123") = Message.Element,
          "Add_Value_From_String reports the same rejection as Rejection_Message");
       Assert (not Args.Is_Set (Arg), "A rejected value must not set the selector");
    end Test_Typed_Shell_Argument_Rejects_Unknown;
@@ -3830,7 +3825,7 @@ package body Aclida_Completion_Tests is
    end Label_Provider;
 
    function Surface_Lookup (Long_Name : Aclida.UTF_8.UTF_8_String) return Args.Nullable_Argument_Access is
-      Name_Str : constant String := To_Latin_1 (Long_Name);
+      Name_Str : constant String := Long_Name;
    begin
       if Name_Str = "tag" then
          return Surface_Tag;
@@ -3950,7 +3945,7 @@ package body Aclida_Completion_Tests is
          end if;
          Acc.Replace_Element (Acc.Element & Value_Of (Completion_Item_Vectors.Element (Result.Items, I)));
       end loop;
-      return To_Latin_1 (Acc.Element);
+      return Acc.Element;
    end Items_Image;
 
    procedure Assert_Candidates (Words : Aclida.Containers.String_Vectors.Vector; Expected : String; Label : String) is
@@ -3995,9 +3990,9 @@ package body Aclida_Completion_Tests is
       --  Assert: the provider sees the remainder, the kept part is prefixed.
       Assert (Label_Provider_Calls >= 1, "020-AC1: the provider of a delimited option must be called");
       Assert
-        (To_Latin_1 (Label_Provider_Input.Element) = "ab",
+        (Label_Provider_Input.Element = "ab",
          "020-AC1: the provider must receive the part after the last delimiter, got ["
-         & To_Latin_1 (Label_Provider_Input.Element)
+         & Label_Provider_Input.Element
          & "]");
       Assert
         (Items_Image (Result) = "x,abc", "020-AC1: provider candidate prefixed with x, got " & Items_Image (Result));
@@ -4005,7 +4000,7 @@ package body Aclida_Completion_Tests is
       --  Same in the attached whole-word shape.
       Result := Surface_Complete (Words_Of ("myapp", "--label=x,ab"));
       Assert
-        (To_Latin_1 (Label_Provider_Input.Element) = "ab",
+        (Label_Provider_Input.Element = "ab",
          "020-AC2: attached: the provider must receive the part after the last delimiter");
       Assert
         (Items_Image (Result) = "--label=x,abc",
@@ -4119,7 +4114,7 @@ package body Aclida_Completion_Tests is
 
    function Mode_Lookup (Long_Name : Aclida.UTF_8.UTF_8_String) return Args.Nullable_Argument_Access is
    begin
-      if To_Latin_1 (Long_Name) = "mode" then
+      if Long_Name = "mode" then
          return Surface_Mode;
       end if;
       return null;
