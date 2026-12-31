@@ -303,3 +303,10 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   renvoie à « § 3 » resté dans le brouillon + 4(c) contredit 4(b) ; P2 wrappers WTF-8 sans -gnata, « proof and/or
   tests » ; P2 A-2/A-3/A-9 phrases complètes ; P2 note ADR-0019 : exemption Float_IO ; P3 -gnatW8 compte.
   ESCALADE annoncée : Sonnet 5.5 neuf.
+- 2026-12-31 U7-5 Sonnet 676efbed → c5e81ffa (Appendix A 69 lignes intégrée, remplacements exacts, § 4 questions FR ;
+  RC 0). Revue r3 Astra f1b717c1 DO NOT SHIP (refus 3 ; 1er refus Sonnet) : P1 Q3 « précondition ghost seule » faux
+  (Decoded_Length borne non ghost, Put_Step Offset < S'Length, aclida-utf_8_decoding.adb:88,112) ; P1 « retirer »
+  doit être par (site, kind), pragma supprimé seulement à sa dernière association, coût selon build, combinaisons qui
+  exigent du code (contrat actif → ghost ignoré, utf_16_walk.adb:15) ; P2 ADR-0019 « exactly two exception classes »
+  (l.314) à marquer superseded ; P3 A-5/A-6 phrases complètes. Inventaire, citations, règle 2, ADR-0003 validés.
+  Fix r3 → Sonnet neuf (échelle : Opus après 2 refus Sonnet).
