@@ -332,3 +332,13 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   (préexistant) → utiliser la plage before/after ; push touchant libs/cli/src sans PR ne lance pas e2e ; allowlist
   lean-ctx bloque tools/check_guide_outputs.sh et les binaires d'exemple en direct.
 - U7-6 : mesure preuve + couverture lancée sur la tour (runner) avant le closing final.
+- 2026-12-31 U7-5b : ADR appliquées (A-U7-4) Haiku 3a49187c → d0c499e2 6a1eab4c cfe9f403 (RC 0 script/links/pre-review) ;
+  Astra 70b1e65e SHIPS. P3 restants (à un commit docs avant closing) : ADR-0045:558 citer « § 4.1 Splitter grammar
+  (A-U3w-1) » au lieu de l.360-371 ; ADR-0046:122,377-378 rubrique 4(e) « Follow-ups in later lots » + N2 « Q-A4 planifie
+  le retrait et un rerun des tests libs/cli ».
+- 2026-12-31 U7-6 mesure tour run 282ba2d7 (HEAD 45cc7c70) gate_rc 0 : preuve inchangée (common 8, style 8, cli 65,
+  autres 0) ; couverture 87.34 → 91.25 %, 42 fichiers en baisse, aucune hausse ; candidat /tmp/u7-cov-candidate.json
+  (diff /tmp/u7-cov-baseline.diff) soumis au parent — EN ATTENTE.
+- 2026-12-31 U7-4b Haiku b9877ebc → 9d69d705 62cb469f : vss_text 26.2.0 + uxstrings 0.9.2+alpha-20260610 (UXS5) dans
+  le seul manifeste utf8_interop, VSS compile sous GNAT 16 (pas de repli) ; RC 0 build/e2e/readme/pre-review ;
+  mutations RC 1 ; contrôle de clôture libs/* propre. Revue en cours.
