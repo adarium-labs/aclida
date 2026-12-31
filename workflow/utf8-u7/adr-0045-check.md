@@ -1,6 +1,6 @@
 # ADR-0045 check against the built tree (U7-5, 2026-12-31; review fix F4-F6)
 
-Scope: read-only check of `docs/adr/0045-utf8-string-type.md` (not edited) against the tree at `1e3b6501` plus the U7-5 edits. Verdicts: **true**, **false**, **pending U7-4** (the claim is for the interop guide and its example crate, which do not exist yet), or **external** (the claim is about a sibling crate that is not in the closure, so it cannot be checked in this tree).
+Scope: read-only check of `docs/adr/0045-utf8-string-type.md` (not edited) against the tree of the branch `feat/utf8-u7-closing` on 2026-12-31 (revision 3). Verdicts: **true**, **false**, **pending U7-4** (the claim is for the interop guide and its example crate, which do not exist yet), or **external** (the claim is about a sibling crate that is not in the closure, so it cannot be checked in this tree).
 
 ## Table: claim (ADR line) → built state → verdict
 
@@ -21,14 +21,14 @@ Scope: read-only check of `docs/adr/0045-utf8-string-type.md` (not edited) again
 | 13 | 48 | The parser must not import rendering | `grep '^with' libs/cli/src/aclida-cli-parsing-parser.ad[sb] \| grep -i 'style\|terminal\|reflow\|umwi'` → none | true |
 | 14 | 160–163 | Concatenation costs the caller the length check | Ada semantics; not a tree claim | not checked |
 | 15 | 168 | Name `UTF_8_String` homonymous with `Ada.Strings.UTF_Encoding.UTF_8_String` | Ada library fact | true (not a tree claim) |
-| 16 | 171–173 | Non-ASCII literal is UTF-8 only without `-gnatW8`; "No Aclida project file sets `-gnatW8` (`grep -rln gnatW8 libs --include=*.gpr`: 0 files)" | **The file-count claim is false.** `grep -rln gnatW8 libs --include=*.gpr` lists 16 files: the tracked dev-profile switches `libs/cli/tests/common/aclida_cli_tests_common.gpr:17` (in `Profile_Switches`, lines 12-17, for the suites without a generated config) and 15 generated `libs/*/config/*_config.gpr` files (untracked: `git ls-files 'libs/*/config/*'` is empty), e.g. `libs/cli/config/aclida_cli_config.gpr:48`. `libs/cli/aclida_cli.gpr` does not set it. The consequence stated at l. 171-173 (how `-gnatW8` reads a non-ASCII literal) is **not verified** here. | **false** (file claim) → amendment A-8 |
+| 16 | 171–173 | Non-ASCII literal is UTF-8 only without `-gnatW8`; "No Aclida project file sets `-gnatW8` (`grep -rln gnatW8 libs --include=*.gpr`: 0 files)" | **The claim is false.** The tracked test project `libs/cli/tests/common/aclida_cli_tests_common.gpr:17` sets `-gnatW8` in `Profile_Switches` (lines 12-17), so the grep does not return 0 files. `libs/cli/aclida_cli.gpr` does not set it. The consequence stated at l. 171-173 (how `-gnatW8` reads a non-ASCII literal) is **not verified** here, and neither is whether that profile reaches a source with a non-ASCII literal. | **false** (the "0 files" claim) → amendment A-8 |
 | 17 | 209, 216 | `Aclida.UTF_8_Storage` is a private child of `Aclida`; nothing public names the store | `aclida-utf_8_storage.ads:28,30` `private with Ada.Strings.Unbounded; private package Aclida.UTF_8_Storage` | true |
 | 18 | 231 | Text getter returns `UTF_8_String` with `Result'First = 1` | raw getter `aclida-cli-arguments.ads:1613` and text getters `Get_Value` (`aclida-cli-types-constrained-strings.ads:890`), `Get_Value_At` (`:909`) all state `Result'First = 1` | true for the getters named; false as a universal (see row 9) |
 | 19 | 291–353 | Windows ingress lossless (WTF-8, OS ingress units) | `aclida-utf_8-wtf_8.ads`; 24 `aclida-os_ingress_*` units in `libs/common/src/`; `.github/workflows/windows.yml` job `windows-ingress` (line 61) | true |
 | 20 | 355–403 | Amendment 2026-12-12 (A-U3w-*) | decision history; the splitter grammar is recorded in `workflow/utf8-u3w/win-probe/results.txt` (exists) and stated at ADR-0045 l. 360-371 | true (history) |
 | 21 | 405–415 | Terminal width (umwi) | not re-verified in U7-5 | not checked |
 | 22 | 416–425 | Interop table: anystrings, UXStrings, VSS conversions | external sibling APIs (`vss-strings-conversions.ads`, `uxstrings5.ads`) are not in the closure | external |
-| 23 | 432–433 | "the checked constructor of `Aclida.UTF_8` returns a `Result` with the error offset" | **false.** `Aclida.UTF_8` has no such constructor. The checked form is `Aclida.UTF_8.Validation.Validate (Source : String) return Validation_Result` (`libs/common/src/aclida-utf_8-validation.ads:66`, `Offset` at `:58`); `Validate` has **no postcondition** linking `Is_Ok` to `Is_Well_Formed` (`:66`, no `Post`). `Aclida.UTF_8` does not call it (`validation.ads:17`) | **false** → amendment A-3 |
+| 23 | 432–433 | "or with the checked constructor of `Aclida.UTF_8` that returns a `Result` with the error offset" | **false.** `Aclida.UTF_8` has no such constructor. The checked form is `Aclida.UTF_8.Validation.Validate (Source : String) return Validation_Result` (`libs/common/src/aclida-utf_8-validation.ads:66`, `Offset` at `:58`); `Validate` has **no postcondition** linking `Is_Ok` to `Is_Well_Formed` (`:66`, no `Post`). `Aclida.UTF_8` does not call it (`validation.ads:17`) | **false** → amendment A-3 |
 | 24 | 435–436 | A4: 1.0.0 documents the conversions in a how-to guide page with verified examples in the guide's example crate (migration U7) | no interop how-to under `docs/guide/how-to/` (grep `interop`); no interop example in `libs/cli/examples/` (25 example directories, none for UTF-8 conversion) | **pending U7-4** |
 | 25 | 437–439 | Adapters ship only on demand as separate optional crates (`aclida_vss`, …) | none exists; consistent with "on demand" | true |
 | 26 | 443–446 | `common` sits below cli, style, reflow, layout, aclida_terminal | `libs/common/alire.toml` is a dependency of style and cli; `libs/style/aclida_style.gpr:14,16` includes `../common/src` (`Source_Dirs`, `posix`/`windows` branch at 14-16) | true |
@@ -41,7 +41,7 @@ Scope: read-only check of `docs/adr/0045-utf8-string-type.md` (not edited) again
 | 33 | 471–472 | A test compares `UNICODE_VERSION` with the umwi pin | `libs/common/tests/src/aclida_utf_8_case_mapping_tests.adb:329` (`--@covers none: UNICODE_VERSION equals the generated UCD_Version and umwi…`); the gate is `tools/check_unicode_version.sh:41` (compares umwi, `UNICODE_VERSION` and `UCD_Version`) | true |
 | 34 | 473–475 | umwi comment names 15.0.0 (`umwi/src/umwi.ads:84`) | external sibling, not in tree | external |
 | 35 | 523–528 | L3: vendored, renamed, private, minimal subset of SPARKlib | `aclida-utf_8-vendored_sparklib*.ads` present; **but** `sparklib` is still a dependency: `libs/common/alire.toml:19` `sparklib = "^16.1.0"`, `libs/common/aclida_common.gpr:2` `with "sparklib";`, `aclida-utf_8-sparklib_bridge.ads` | partly true: the vendored subset is used, the sparklib dependency remains. Amendment A-7 (clarification only) |
-| 36 | 549–550 | "WTF-8 conversions must match the Microsoft C run-time, and a Windows CI job" | The Windows job exists, but in `.github/workflows/windows.yml` (job `windows-ingress`, line 61), not in `ci.yml` (no Windows job there). The C run-time claim is **superseded** by the 4.1 amendment at ADR-0045 l. 360-371: the splitter follows the GNAT 16 run-time grammar, "the Microsoft C run-time rules are not applied". The recorded vectors show the difference: `prog "a b""c d"` gives one argument `a bc d` under GNAT and `a b"c` and `d` under the CRT (doubled quotes; `ADR-0045` l. 362-363; `workflow/utf8-u3w/win-probe/results.txt`). | false as written (superseded) → amendment A-9 |
+| 36 | 549–550 | "a SPARK argument splitter that must match the Microsoft C run-time, WTF-8 conversions, and a Windows CI job" | The Windows job exists, but in `.github/workflows/windows.yml` (job `windows-ingress`, line 61), not in `ci.yml` (no Windows job there). The C run-time claim is **superseded** by the 4.1 amendment at ADR-0045 l. 360-371: the splitter follows the GNAT 16 run-time grammar, "the Microsoft C run-time rules are not applied". The recorded vectors show the difference: `prog "a b""c d"` gives one argument `a bc d` under GNAT and `a b"c` and `d` under the CRT (doubled quotes; `ADR-0045` l. 362-363; `workflow/utf8-u3w/win-probe/results.txt`). | false as written (superseded) → amendment A-9 |
 
 Other "will / must" statements (grep `\bwill\b|\bmust\b`, lines 40, 43, 45, 46, 48, 146, 330, 487, 495, 528, 550): rows 9, 10, 11, 12, 13, 19 and 36 cover the tree-checkable ones. Line 43 (a client literal must be provable at the client) and 146 (the prototype must measure provability) are proof-level claims, **not checked** in U7-5 (no proof run, per the scope).
 
@@ -51,24 +51,167 @@ Other "will / must" statements (grep `\bwill\b|\bmust\b`, lines 40, 43, 45, 46, 
 
 ## False claims and proposed amendments (wording only)
 
-Each proposed sentence is a wording amendment. None changes the decision. Nothing in `docs/adr/0045*` was edited. These are for the parent to decide.
+Each amendment names the file, quotes the current text, and gives the replacement, so it can be applied mechanically.
+The file is `docs/adr/0045-utf8-string-type.md` (not edited). Each quoted text is complete sentence(s) of the ADR; where
+the ADR wraps a sentence over lines, the quote keeps the ADR's line breaks. None of them changes a decision. They are
+for the parent to approve.
 
-* **A-1 (row 6, l.76).** After "leave the dependency closure of every Aclida crate", add:
-  > The engine tracer (`engine/ada_tracer`, not a distributed crate) keeps the registry pin `vss_text = "=26.2.0"` (`engine/ada_tracer/alire.toml:38`): `prettier_ada` 26.0.0 depends on it (decision O-2, 2026-12-31). The rule covers the crates under `libs/`, checked by the resolved solution of each crate (`tools/ci/build_all_crates.sh`, `check_closure`).
-* **A-2 (row 9, l.160–162).** Replace "The predicate and every operation use zero-based offsets" with:
-  > The predicate and its helper functions use zero-based offsets (`Is_Well_Formed`, `Is_Covered`, `Sequence_Width_At`, `libs/common/src/aclida-utf_8.ads`). The text getters of the CLI state that their result starts at 1 (`Get_Value`, `Get_Value_At`, `Get_Raw_Value`). Not every function that returns a `String` states it (`Name_Of`, `libs/cli/src/aclida-cli-arguments.ads:275`, has no postcondition).
-* **A-3 (row 23, l.432–433).** Replace "the checked constructor of `Aclida.UTF_8` that returns a `Result` with the error offset" with:
-  > the checked validator `Aclida.UTF_8.Validation.Validate`, which returns a `Validation_Result` with the error offset. `Validate` has no postcondition linking its success to `Is_Well_Formed`: the SPARK example uses the predicate of `UTF_8_String`, and the validator serves diagnostics.
-* **A-4 (row 29, l.458).** Replace "`Simple_To_Lower` is used in 14 files of `libs/cli/src`" with:
-  > `Aclida.UTF_8.Simple_Case` (the ported case mapping) is used in 9 files of `libs/cli/src` (2026-12-31).
-* **A-5 (row 31, l.466–467).** Replace the cited lines `siblings.txt:31-32` with `tools/ci/siblings.txt:26-27` (the version comment at 26, the SHA at 27).
-* **A-6 (row 32, l.463–465).** Change the present tense to the history: "anystrings' case tables were generated from UCD 15.1.0; Aclida's copy is regenerated from UCD 18.0.0 (lot U2, `UCD_Version`)".
-* **A-7 (row 35, l.494–528).** Clarification only (no change of decision: ADR-0045 l. 502-504 already vendors over the released sparklib 16.1.0). Add after the L3 decision:
-  > `sparklib 16.1.0` remains a dependency of `common` (`libs/common/alire.toml:19`, `libs/common/aclida_common.gpr:2`) for the bridge `Aclida.UTF_8.SPARKlib_Bridge`; the vendored subset is the proof surface of `Aclida.UTF_8`.
-* **A-8 (row 16, l.171–173).** Replace "No Aclida project file sets `-gnatW8` (`grep -rln gnatW8 libs --include=*.gpr`: 0 files)" with:
-  > The development profile of the test suites sets `-gnatW8` (`libs/cli/tests/common/aclida_cli_tests_common.gpr:17`), and so do the generated `config/*_config.gpr` projects of the libraries (for example `libs/cli/config/aclida_cli_config.gpr:48`). The effect of `-gnatW8` on a non-ASCII literal is not checked by this ADR.
-* **A-9 (row 36, l.549–550).** Replace "WTF-8 conversions must match the Microsoft C run-time and a Windows CI job" with:
-  > WTF-8 conversions, and a Windows CI job (`.github/workflows/windows.yml`, job `windows-ingress`). The splitter follows the GNAT 16 run-time grammar and not the Microsoft C run-time (§ 4.1, l. 360-371).
+### A-1 (row 6, l.76)
+
+Current:
+
+```
+anystrings, uxstrings and vss_text leave the dependency closure of every Aclida crate (study § 7).
+```
+
+Replacement:
+
+```
+anystrings, uxstrings and vss_text leave the dependency closure of every crate under `libs/` (study § 7); the build
+checks the resolved solution of each of these crates (`tools/ci/build_all_crates.sh`, `check_closure`). The engine
+tracer (`engine/ada_tracer`, not a distributed crate) keeps the registry pin `vss_text = "=26.2.0"`
+(`engine/ada_tracer/alire.toml:38`), because `prettier_ada` 26.0.0 depends on it (decision O-2, 2026-12-31).
+```
+
+### A-2 (row 9, l.160-162): two replacements in the bullet "String bounds"
+
+Current, first sentence (line 160):
+
+```
+The predicate and every operation use zero-based offsets.
+```
+
+Replacement:
+
+```
+The predicate and its helper functions (`Is_Well_Formed`, `Is_Covered`, `Sequence_Width_At`) use zero-based offsets.
+```
+
+Current, last sentence (lines 161-162, starting after "on its content alone. "):
+
+```
+Every Aclida function that returns a `String`
+  or `UTF_8_String` states `Result'First = 1` in its postcondition.
+```
+
+Replacement (the sentence about the slice `S (5 .. 9)` is kept as it is):
+
+```
+The text getters of the CLI state `Result'First = 1` in their postcondition (`Get_Value`, `Get_Value_At`,
+  `Get_Raw_Value`). Other functions that return a `UTF_8_String`, such as `Name_Of`, state no `Result'First`.
+```
+
+### A-3 (row 23, l.430-433)
+
+Current (from "It establishes" in line 430 to "shows both." in line 433):
+
+```
+It establishes the predicate with a run-time test
+(`if Aclida.UTF_8.Is_Well_Formed (S) then Set_Long_Description (Cmd, S); end if;`, after which the predicate holds
+by flow), or with the checked constructor of `Aclida.UTF_8` that returns a `Result` with the error offset. The guide
+page shows both.
+```
+
+Replacement:
+
+```
+It establishes the predicate with a run-time test
+(`if Aclida.UTF_8.Is_Well_Formed (S) then Set_Long_Description (Cmd, S); end if;`, after which the predicate holds
+by flow). To get the offset of the first error, the caller uses the diagnostic validator
+`Aclida.UTF_8.Validation.Validate`, which returns a `Validation_Result` with the offset. `Validate` has no
+postcondition, so its result does not establish the predicate for the prover. The guide page shows the test and the
+validator.
+```
+
+### A-4 (row 29, l.458)
+
+Current:
+
+```
+`Simple_To_Lower` is used in 14 files of `libs/cli/src`.
+```
+
+Replacement:
+
+```
+`Aclida.UTF_8.Simple_Case` is named in 9 files of `libs/cli/src`.
+```
+
+### A-5 (row 31, l.466-467)
+
+Current (fragment of line 466):
+
+```
+`tools/ci/siblings.txt:31-32`
+```
+
+Replacement:
+
+```
+`tools/ci/siblings.txt:26-27`
+```
+
+### A-6 (row 32, l.463)
+
+Current (fragment of line 463):
+
+```
+anystrings' case tables are generated from UCD **15.1.0**
+```
+
+Replacement:
+
+```
+anystrings' case tables were generated from UCD **15.1.0**
+```
+
+### A-7 (row 35, l.508): clarification, no change of decision
+
+Current (line 508):
+
+```
+  * **Removal.** When an Alire sparklib release ships the units, the copy is deleted and only the bridge changes.
+```
+
+Replacement (the same line, then a new bullet):
+
+```
+  * **Removal.** When an Alire sparklib release ships the units, the copy is deleted and only the bridge changes.
+  * **Dependency kept.** `sparklib` 16.1.0 stays a dependency of `common` (`libs/common/alire.toml:19`,
+    `libs/common/aclida_common.gpr:2`): the vendored units are added over the released sparklib (see "Minimal" above).
+```
+
+### A-8 (row 16, l.172)
+
+Current (fragment of line 172, a complete sentence):
+
+```
+No Aclida project file sets `-gnatW8` (`grep -rln gnatW8 libs --include=*.gpr`: 0 files).
+```
+
+Replacement:
+
+```
+The tracked test project `libs/cli/tests/common/aclida_cli_tests_common.gpr` sets `-gnatW8` in its `Profile_Switches`
+(line 17). This ADR does not check whether that profile reaches a source with a non-ASCII literal.
+```
+
+### A-9 (row 36, l.549-550)
+
+Current:
+
+```
+* Windows needs its own ingress (A3): a `GetCommandLineW` and wide-environment binding, a SPARK argument splitter that
+  must match the Microsoft C run-time, WTF-8 conversions, and a Windows CI job.
+```
+
+Replacement:
+
+```
+* Windows needs its own ingress (A3): a `GetCommandLineW` and wide-environment binding, a SPARK argument splitter that
+  follows the GNAT 16 run-time grammar (the 4.1 amendment of 2026-12-12, lines 360-371: the Microsoft C run-time rules
+  are not applied), WTF-8 conversions, and a Windows CI job (`.github/workflows/windows.yml`, job `windows-ingress`).
+```
 
 ## Other observations (not ADR-0045 false claims)
 
