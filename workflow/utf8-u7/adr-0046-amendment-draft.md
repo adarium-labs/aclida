@@ -1,4 +1,4 @@
-# ADR-0046 amendment: DRAFT for human approval (U7-5, revision 3, 2026-12-31)
+# ADR-0046 amendment: DRAFT for human approval (U7-5, revision 4, 2026-12-31)
 
 Status of this file: **draft, not applied.** `docs/adr/0046-assertion-policy-for-common-sources.md` is not edited.
 Everything the ADR needs is in § 2: each edit names the file, quotes the current text, and gives the replacement, so
@@ -8,6 +8,11 @@ Revision 3 (review r2 fixes): the site inventory is now part of the inserted tex
 authorizes by the entries of that table; the wrappers of the WTF-8 kernel are described with the run-time scope of
 their preconditions; "proof and tests" is used in one sense everywhere; the ADR-0019 note lists every exemption of
 the script.
+
+Revision 4 (review r4 fixes): note N1 gives one entry per subprogram whose precondition `Pre => Ignore` switches
+off, with every conjunct, the declaration and Ghost policy of every ghost entity named, and the callers; § 4 no longer
+holds a table of removal impact per (pragma, kind): a removal is a dedicated later lot that does its own impact
+analysis.
 
 ## 1. Why an amendment is needed (not inserted)
 
@@ -210,44 +215,118 @@ kinds open; 49 with every kind open.
 How to regenerate the list: a script reads every `.ads` and `.adb` under `libs`, `tools` and `engine` outside `obj`,
 `alire`, `config` and `lib`, removes the comments, and matches `pragma Assertion_Policy ( ... ) ;` across lines.
 
-**N1. `Pre => Ignore`.** Four pragmas carry it. For each, the preconditions that the policy disables are listed with
-their conjuncts, split into ordinary conjuncts (executable code, no ghost entity) and ghost conjuncts (they name a
-function declared `Ghost`). All four units have `SPARK_Mode`; every caller named is a SPARK On unit, so statically each
-precondition is a proof obligation at its call sites. At run time, a precondition is evaluated only if the object was
-compiled with assertions (`-gnata`; rule 1 keeps it out of the shipped binaries). The language checks that
-`Assertion_Policy` does not control (index, range and overflow checks) stay in all cases.
+**N1. `Pre => Ignore`.** Four pragmas carry it. Each entry below is one subprogram whose precondition is specified
+in the unit of the pragma; together they are every `Pre` aspect of the four files on 2026-12-31. A conjunct is
+*ordinary* when it names no ghost entity, and *ghost-model* when it names at least one entity declared `Ghost`; the
+declaration of each ghost entity, and the pragma that sets its Ghost policy, are cited. Two language facts are used.
+A ghost subprogram whose Ghost policy is `Ignore` is removed from the program with every call to it, so its
+precondition is never evaluated, whatever the `Pre` policy. A call inside a `Post` or a `Refined_Post` is evaluated
+only where the policy of that aspect is `Check`. An "executable caller" is a call from ordinary code. The bodies of all
+the callers listed carry `with SPARK_Mode`, so each precondition is a proof obligation at each of its calls.
 
-* `aclida-utf_8_wtf8_kernel.ads:32`, the preconditions specified in that spec. `To_UTF_16` (line 38): `Pre =>
-  Aclida.UTF_8.WTF_8.Is_WTF_8 (Raw)`, ordinary. `From_UTF_16` (line 48): `Pre => Units'Length <=
-  Aclida.UTF_8_WTF8_Encode.MAX_UNITS`, ordinary. The three ghost lemmas (lines 61, 72, 86) have preconditions that
-  name no ghost function. No ghost conjunct here. Callers: the public wrappers of `Aclida.UTF_8.WTF_8` (same
-  preconditions, `aclida-utf_8-wtf_8.ads:54`, `:61`), `aclida-os_ingress_wire.adb:18` and `:29`,
-  `aclida-utf_16_walk_provenance.adb:17`.
-* `aclida-utf_8_wtf8_kernel.adb:19`, the two internal procedures of the body, each called once, from the loop of
-  `To_UTF_16` (line 112) and of `From_UTF_16` (line 215). `Append_Step` (lines 45-50): ordinary `Offset <
-  Raw'Length`, `Result'First = 1`; ghost `Result'Length = Count_From (Raw, 0)`, `Is_Aligned (Raw, Offset, Done)`,
-  `Written_Match (Raw, Result, Done)`. `Append_Unit` (lines 134-143): ordinary `Units'Length <= MAX_UNITS`, `Index <
-  Units'Length`, `Result'First = 1`, `Written <= Result'Length`; ghost `Octets_From (Units, Index) = Result'Length -
-  Written`, `Prefix_Valid`, `Prefix_Decodes`, `Is_WTF_8_Prefix`, and the `Ends_With_High` implication.
-* `aclida-utf_16_walk.adb:20`. `Lemma_Same_Octets` (line 84): a ghost lemma, `Units'Length <= MAX_UNITS and then Index
-  <= Units'Length`. `Append_Scalar` (lines 148-154), called once, from the loop of `Text` (line 213): ordinary
-  `Units'Length <= MAX_UNITS`, `Index < Units'Length`, `Result'First = 1`, `Written <= Result'Length`; ghost
-  `Raw_From (Units, Index) = Result'Length - Written`, `Is_Well_Formed_Prefix (Result, Written)`.
-* `aclida-utf_8_decoding.adb:17`. `Step_Written` (lines 41-49) and `Lemma_Step_Written` (lines 60-68): ghost
-  subprograms. `Put_Step` (lines 88-96), not ghost, called once, from the loop of `Decode` (line 160): ordinary
-  `S'Length <= MAX_LENGTH`, `Offset < S'Length`; ghost `Is_Boundary (S, Offset)`, `Is_Boundary (S, Offset + Step_Width
-  (S, Offset))`, `Position = Out_At (S, Offset)`, `Out_At (...) = Position + Emit_Width (S, Offset)`, `Out_At (...) <=
-  T'Length`, `Decodes_Up_To (S, T, Offset)`. `Decoded_Length` (line 112), not ghost, called once, from `Decode` (line
-  140): `Pre => S'Length <= MAX_LENGTH`, **ordinary only**; the precondition of `Decode`
-  (`aclida-utf_8_decoding.ads:39`, same bound) is not disabled by the pragma of the spec at line 32. The comment of
-  lines 6-7 of the body ("its precondition states the ghost model only") holds for `Step_Written`, `Lemma_Step_Written`
-  and for the ghost conjuncts of `Put_Step`, and not for `Decoded_Length` nor for the first two conjuncts of
-  `Put_Step`.
+Pragma `libs/common/src/aclida-utf_8_wtf8_kernel.ads:32` (`Ghost`, `Pre`, `Post`):
 
-The parent arbitration of `workflow/utf8-u3/notes.md` (lines 551-559) covered the pragma of `aclida-utf_8_decoding.adb`
-by A15, which is not a human decision for `Pre`. Removing `Pre => Ignore` from a unit whose `Pre` has ghost conjuncts
-while `Ghost => Ignore` stays needs a code change (see the scan in section 4 of the draft): an enabled contract may not
-name an ignored ghost function. Only the ordinary conjuncts could be kept enabled, in a split of the precondition.
+* K1. `To_UTF_16` (`aclida-utf_8_wtf8_kernel.ads:35-38`), not ghost. One conjunct, ordinary:
+  `Aclida.UTF_8.WTF_8.Is_WTF_8 (Raw)` (`aclida-utf_8-wtf_8.ads:33-49`, an expression function without `Ghost`, in a
+  unit with no `Assertion_Policy`; it calls `Is_Covered` and `Octet_At`, `aclida-utf_8.ads:103` and `:45`, neither
+  `Ghost`). Executable caller: `aclida-utf_8-wtf_8.adb:25`, the body of the public `To_UTF_16`, whose own `Pre` is
+  the same (`aclida-utf_8-wtf_8.ads:54`). Assertion caller: the `Refined_Post` of the public `To_UTF_16`
+  (`aclida-utf_8-wtf_8.adb:22`; that file has no local pragma). Calls never evaluated: `aclida-utf_8_wtf8_kernel.adb:220`
+  (a ghost constant), `:236`, `:238`, `:245` and `:247` (bodies of ghost lemmas), and the `Post` aspects of
+  `aclida-utf_8_wtf8_kernel.ads:53`, `:63` and `:75-78` (ignored by this pragma).
+* K2. `From_UTF_16` (`aclida-utf_8_wtf8_kernel.ads:45-48`), not ghost. One conjunct, ordinary:
+  `Units'Length <= Aclida.UTF_8_WTF8_Encode.MAX_UNITS` (a constant, `aclida-utf_8_wtf8_encode.ads:31`,
+  `Natural'Last / 3`). Executable callers: `aclida-utf_8-wtf_8.adb:29`, the body of the public `From_UTF_16`, whose
+  `Pre` `Units'Length <= Natural'Last / 3` (`aclida-utf_8-wtf_8.ads:61`) is the same bound; and
+  `aclida-os_ingress_wire.adb:18` and `:29`, which call the kernel directly. Calls never evaluated:
+  `aclida-utf_16_walk_provenance.adb:17`, in the body of the ghost procedure `Lemma_Raw_Length`
+  (`aclida-utf_16_walk_provenance.ads:30-32`, Ghost policy `Ignore` at `:26`), and its `Post` (`:35`);
+  `aclida-utf_8_wtf8_kernel.adb:237` and `:246` (bodies of ghost lemmas); the `Post` aspects of
+  `aclida-utf_8_wtf8_kernel.ads:63` and `:78`.
+* K3. `Lemma_Round_Trip` (`aclida-utf_8_wtf8_kernel.ads:57-61`), ghost procedure. Two conjuncts, both ordinary:
+  `Aclida.UTF_8.WTF_8.Is_WTF_8 (Raw)`; `Raw'Length <= Aclida.UTF_8_WTF8_Encode.MAX_UNITS`. No caller under `libs`
+  (the only other occurrence of the name is its body, `aclida-utf_8_wtf8_kernel.adb:235`). Its Ghost policy is
+  `Ignore` (this pragma).
+* K4. `Lemma_To_UTF_16_Contract` (`aclida-utf_8_wtf8_kernel.ads:68-72`), ghost procedure. Two conjuncts, both
+  ordinary: `Aclida.UTF_8.WTF_8.Is_WTF_8 (Raw)`; `Units'Length <= Aclida.UTF_8_WTF8_Encode.MAX_UNITS`. No caller under
+  `libs` (body: `aclida-utf_8_wtf8_kernel.adb:244`). Ghost policy `Ignore` (this pragma).
+* K5. `Lemma_Pair_Is_Not_WTF_8` (`aclida-utf_8_wtf8_kernel.ads:82-94`), ghost procedure. Eight conjuncts, all
+  ordinary: `Raw'Length >= 6`; `Offset <= Raw'Length - 6`; and six octet tests through `Aclida.UTF_8.Octet_At`
+  (`aclida-utf_8.ads:45`, not `Ghost`): the octet at `Offset` is `16#ED#`, at `Offset + 1` in `16#A0# .. 16#AF#`, at
+  `Offset + 2` in `16#80# .. 16#BF#`, at `Offset + 3` is `16#ED#`, at `Offset + 4` in `16#B0# .. 16#BF#`, at
+  `Offset + 5` in `16#80# .. 16#BF#`. No caller under `libs` (body: `aclida-utf_8_wtf8_kernel.adb:252`). Ghost policy
+  `Ignore` (this pragma).
+
+Pragma `libs/common/src/aclida-utf_8_wtf8_kernel.adb:19`:
+
+* K6. `Append_Step` (`aclida-utf_8_wtf8_kernel.adb:42-50`), not ghost. Five conjuncts. Ordinary: `Offset < Raw'Length`;
+  `Result'First = 1`. Ghost-model: `Result'Length = Count_From (Raw, 0)`; `Is_Aligned (Raw, Offset, Done)`;
+  `Written_Match (Raw, Result, Done)` (`Count_From`, `Is_Aligned`, `Written_Match`: `aclida-utf_8_wtf8_model.ads:54-56`,
+  `:114-115`, `:139-140`, each `Ghost`; Ghost policy `Ignore` at `aclida-utf_8_wtf8_model.ads:32`). Executable caller:
+  the loop of `To_UTF_16`, `aclida-utf_8_wtf8_kernel.adb:112` (its only call).
+* K7. `Append_Unit` (`aclida-utf_8_wtf8_kernel.adb:131-143`), not ghost. Nine conjuncts. Ordinary:
+  `Units'Length <= MAX_UNITS` (`aclida-utf_8_wtf8_encode.ads:31`); `Index < Units'Length`; `Result'First = 1`;
+  `Written <= Result'Length`. Ghost-model: `Octets_From (Units, Index) = Result'Length - Written`
+  (`aclida-utf_8_wtf8_encode.ads:64-66`, `Ghost`; Ghost policy `Ignore` at `aclida-utf_8_wtf8_encode.ads:28`);
+  `Prefix_Valid (Result, Written)` and `Prefix_Decodes (Result, Written, Units, Index)`
+  (`aclida-utf_8_wtf8_model.ads:187-188` and `:192-193`, `Ghost`; policy at `aclida-utf_8_wtf8_model.ads:32`);
+  `Is_WTF_8_Prefix (Result, Written)` (`aclida-utf_8_wtf8_validity.ads:36-37`, `Ghost`; Ghost policy `Ignore` at
+  `aclida-utf_8_wtf8_validity.ads:33`); and the implication
+  `(if Ends_With_High (Result, Written) then Unit_At (Units, Index) not in 16#DC00# .. 16#DFFF#)`, whose condition is
+  ghost (`Ends_With_High`, `aclida-utf_8_wtf8_validity.ads:41-42`, `Ghost`) and whose consequence is ordinary
+  (`Unit_At`, `aclida-utf_8_wtf8_encode.ads:34-36`, not `Ghost`). Executable caller: the loop of `From_UTF_16`,
+  `aclida-utf_8_wtf8_kernel.adb:215` (its only call).
+
+Pragma `libs/common/src/aclida-utf_16_walk.adb:20`:
+
+* W1. `Lemma_Same_Octets` (`aclida-utf_16_walk.adb:80-86`), ghost procedure. Two conjuncts, both ordinary:
+  `Units'Length <= MAX_UNITS` (`aclida-utf_16_walk.ads:36`); `Index <= Units'Length`. Callers, all in ghost code:
+  itself (`aclida-utf_16_walk.adb:107`) and `Lemma_Raw_Length_Is_Encoded` (`aclida-utf_16_walk.adb:113`; a ghost
+  procedure, `aclida-utf_16_walk.ads:106-108`), which `Lemma_Raw_Length` calls (`aclida-utf_16_walk_provenance.adb:19`,
+  ghost, see K2). Ghost policy `Ignore` (this pragma).
+* W2. `Append_Scalar` (`aclida-utf_16_walk.adb:144-154`), not ghost. Six conjuncts. Ordinary:
+  `Units'Length <= MAX_UNITS`; `Index < Units'Length`; `Result'First = 1`; `Written <= Result'Length`. Ghost-model:
+  `Raw_From (Units, Index) = Result'Length - Written` (`aclida-utf_16_walk-model.ads:26-28`, `Ghost`; Ghost policy
+  `Ignore` at `aclida-utf_16_walk-model.ads:23`); `Is_Well_Formed_Prefix (Result, Written)`
+  (`aclida-utf_8_prefix_lemmas.ads:30-31`, `Ghost`; Ghost policy `Ignore` at `aclida-utf_8_prefix_lemmas.ads:27`).
+  Executable caller: the loop of `Text`, `aclida-utf_16_walk.adb:213` (its only call).
+
+Pragma `libs/common/src/aclida-utf_8_decoding.adb:17`. The ghost entities that its preconditions name are
+`Is_Boundary` (`aclida-utf_8_boundaries.ads:40-41`; Ghost policy `Ignore` at `aclida-utf_8_boundaries.ads:34`),
+`Out_At` (`aclida-utf_8_walk.ads:54-56`; `aclida-utf_8_walk.ads:34`) and `Decodes_Up_To`
+(`aclida-utf_8_decoded.ads:39-41`; `aclida-utf_8_decoded.ads:30`). `MAX_LENGTH` (`aclida-utf_8_walk.ads:41`),
+`Step_Width` (`aclida-utf_8_steps.ads:54`) and `Emit_Width` (`aclida-utf_8_steps.ads:62`) are not `Ghost`.
+
+* D1. `Step_Written` (`aclida-utf_8_decoding.adb:34-49`), ghost function. Eight conjuncts (lines 42-49). Ordinary:
+  `S'Length <= MAX_LENGTH`; `Offset < S'Length`; `New_T'First = Old_T'First`; `New_T'Length = Old_T'Length`.
+  Ghost-model: `Is_Boundary (S, Offset)`; `Is_Boundary (S, Offset + Step_Width (S, Offset))`;
+  `Out_At (S, Offset + Step_Width (S, Offset)) = Out_At (S, Offset) + Emit_Width (S, Offset)`;
+  `Out_At (S, Offset + Step_Width (S, Offset)) <= New_T'Length`. Callers, both in ghost code: the `Post` (`:70`) and
+  the body (`:75`) of `Lemma_Step_Written`. Ghost policy `Ignore` (this pragma).
+* D2. `Lemma_Step_Written` (`aclida-utf_8_decoding.adb:56-68`), ghost function. The same eight conjuncts as D1
+  (lines 61-68): four ordinary, four ghost-model. Caller: the `Post` of `Put_Step` (`:97`), ignored by this pragma.
+  Ghost policy `Ignore` (this pragma).
+* D3. `Put_Step` (`aclida-utf_8_decoding.adb:85-96`), not ghost. Eight conjuncts. Ordinary: `S'Length <= MAX_LENGTH`;
+  `Offset < S'Length`. Ghost-model: `Is_Boundary (S, Offset)`; `Is_Boundary (S, Offset + Step_Width (S, Offset))`;
+  `Position = Out_At (S, Offset)`; `Out_At (S, Offset + Step_Width (S, Offset)) = Position + Emit_Width (S, Offset)`;
+  `Out_At (S, Offset + Step_Width (S, Offset)) <= T'Length`; `Decodes_Up_To (S, T, Offset)`. Executable caller: the
+  loop of `Decode`, `aclida-utf_8_decoding.adb:160` (its only call).
+* D4. `Decoded_Length` (`aclida-utf_8_decoding.adb:109-112`), not ghost. One conjunct, ordinary:
+  `S'Length <= MAX_LENGTH`. Executable caller: `Decode`, `aclida-utf_8_decoding.adb:140` (its only call). The
+  precondition of `Decode` itself (`aclida-utf_8_decoding.ads:39`, the same bound) is specified in the spec, whose
+  pragma (`aclida-utf_8_decoding.ads:32`) names `Ghost` and `Post` only.
+* The comment of lines 15-16 of this body ("Put_Step is internal: its precondition states the ghost model only, so it
+  is not executed either") is inexact: the precondition of `Put_Step` has two ordinary conjuncts (D3), and the pragma
+  also switches off the preconditions of D1, D2 and D4, which the comment does not name. This amendment does not
+  change the comment.
+
+Summary. `Pre => Ignore` stops a run-time evaluation only for the non-ghost subprograms with an executable caller:
+K1, K2, K6, K7, W2, D3 and D4. K1, K2 and D4 have ordinary conjuncts only; K6, K7, W2 and D3 have both kinds. The
+preconditions of the ghost subprograms K3, K4, K5, W1, D1 and D2 are not evaluated while their Ghost policy is
+`Ignore`. Every ghost entity named by a ghost-model conjunct of K6, K7, W2 or D3 is declared in another unit, whose own
+pragma sets its Ghost policy (cited above); for `aclida-utf_8_boundaries.ads:34`, `aclida-utf_8_walk.ads:34` and
+`aclida-utf_8_decoded.ads:30` that `Ghost => Ignore` is authorized by A15. This note does not analyse what a change of
+these policies would need; that analysis belongs to the lot that proposes the change.
 
 **N2. `Pre => Check` in two test bodies** (`libs/cli/tests/src/aclida_concrete_conditions_effects_tests.adb:352` and
 `:910`). By the language rule (Ada RM 11.4.2), the policy that applies to a precondition is the one in force where the
@@ -343,145 +422,113 @@ Enforcement rule: `scripts/check-no-ada-text-io.sh` accepts class 1 by pattern (
 
 ## 4. Questions for the human (not inserted; French, self-contained)
 
-Contexte. Le pragma `pragma Assertion_Policy (X => Ignore)` demande au compilateur de ne pas générer les contrôles
-d'exécution des aspects de type X (`Ghost`, `Pre`, `Post`, `Assert`, `Loop_Invariant`, …) dans l'unité qui le porte.
-GNATprove continue de prouver ces aspects : seul l'exécution du binaire livré ne les évalue plus. Le dépôt compte
-69 tels pragmas ; seuls A15 (`Ghost`, 2026-12-06) et A-U5b-10 (`Value_Slices`, 2026-12-17) sont des décisions humaines
-enregistrées, et la règle 17 de `workflow/utf8-u5e/notes.md` interdit d'en ajouter sans question. L'amendement
-d'ADR-0046 (rule 4, Appendix A) n'autorise que ces deux décisions. Il liste le reste comme « ouvert ». Il faut
-décider de chaque groupe ci-dessous. Trois réponses possibles, toujours par couple (pragma, genre de contrôle) :
-- *garder* : ajouter le couple à la colonne « Authorized » de l'Appendix A (aucun changement de code) ;
-- *réduire* : changer le code pour que le contrôle puisse être actif (voir « Retirer exige du code » ci-dessous) ou
-  réduire la portée du pragma ;
-- *retirer* : supprimer **seulement l'association concernée** du pragma (par exemple `Post => Ignore`), pas le pragma
-  entier ; le pragma n'est supprimé que lorsque sa dernière association part. Exemple : retirer `Post` de
-  `aclida-os_ingress_decoding.ads:44` laisse `Ghost => Ignore` (autorisé par A15).
+Contexte. Un `pragma Assertion_Policy (X => Ignore)` placé dans une unité demande au compilateur de ne pas générer les
+contrôles d'exécution des aspects de genre X (`Ghost`, `Pre`, `Post`, `Assert`, `Loop_Invariant`, …) de cette unité.
+GNATprove prouve toujours ces aspects ; seul le binaire ne les évalue plus. Le dépôt compte 69 tels pragmas dans
+68 fichiers (Appendix A du brouillon). Deux décisions humaines seulement les couvrent : A15 (`Ghost => Ignore`,
+2026-12-06) et A-U5b-10 (`Value_Slices`, 2026-12-17) ; la règle 17 de `workflow/utf8-u5e/notes.md` interdit d'en
+ajouter sans question. L'amendement d'ADR-0046 (règle 4, Appendix A) n'autorise que ces deux décisions et marque le
+reste « ouvert ». Chaque question ci-dessous porte sur un groupe d'entrées ouvertes, toujours par couple (pragma, genre
+de contrôle). Trois réponses possibles :
+- *garder* : ajouter le couple à la colonne « Authorized » de l'Appendix A. Aucun changement de code ni de preuve.
+  Réversible : une décision ultérieure peut le retirer.
+- *réduire* : restreindre ce que l'association désactive (par exemple, sortir un sous-programme de son champ, ou
+  scinder un contrat). C'est un changement de code, fait par un lot dédié ultérieur, comme *retirer*.
+- *retirer* : confier le couple à un **lot dédié ultérieur** (changement de code et nouvelle preuve), qui fait **sa
+  propre analyse d'impact** avant de changer quoi que ce soit.
+
+Règle de retrait, par couple (pragma, genre K) : on retire la seule association `K => …` ; le pragma n'est supprimé
+qu'au retrait de sa dernière association. Le retrait rend au genre K, dans cette unité, la politique **englobante**,
+celle des options du projet qui compile l'unité :
+- sources de `libs/common/src` : `-gnata` (contrôles actifs) dans `libs/common/aclida_common.gpr:33`, projet que la
+  suite de tests de `common` importe (`libs/common/tests/aclida_common_tests.gpr:1`) ; pas de `-gnata` (contrôles
+  inactifs, défaut de GNAT) dans `libs/style/aclida_style.gpr`, qui compile les mêmes sources (`Source_Dirs`, lignes 14
+  et 16) et fournit les objets de `common` du binaire `cli` (ADR-0046, contexte, lignes 13-16) ;
+- sources de `libs/cli/src` : `-gnata` dans les deux profils de `libs/cli/aclida_cli.gpr` (lignes 33 et 36) ;
+- les deux corps de tests : `-gnata` dans `libs/cli/tests/common/aclida_cli_tests_common.gpr:21`.
+
+La règle 1 d'ADR-0046 interdit `-gnata` à tout projet dont le binaire livré embarque `libs/common/src`.
+
+Ce brouillon **n'analyse pas** quels retraits exigent un changement de code ou de preuve, et n'affirme d'aucun couple
+qu'il peut être retiré sans risque. Cette analyse est la première tâche du lot dédié. Deux faits la rendent
+nécessaire : un contrat actif qui nomme une fonction fantôme ignorée ne compile pas (commentaire du dépôt,
+`libs/common/src/aclida-utf_16_walk.adb:14-17`, non vérifié ici par une compilation) ; et la politique `Ghost` d'une fonction fantôme est celle du lieu de sa
+déclaration, souvent une autre unité (note N1 ; SPARK RM 6.9, non vérifié ici par une compilation).
 
 Sans réponse à une question : aucun pragma ne change, l'ADR est amendé avec les entrées « ouvert » telles quelles, et
 aucun lot n'en ajoute.
 
-Effet d'un retrait : la politique **englobante** s'applique de nouveau, c'est-à-dire celle des options de compilation du
-projet qui compile l'unité. `libs/common/aclida_common.gpr:33` met `-gnata` (sans condition de mode de compilation) ;
-`libs/cli/aclida_cli.gpr:33` et `:36` mettent `-gnata` dans les deux profils ; les projets de tests aussi
-(`libs/cli/tests/common/aclida_cli_tests_common.gpr:21`) ; les projets `libs/style`, `libs/reflow` et
-`libs/docgen` n'ont pas `-gnata` (recherche de `gnata` dans `libs/*/*.gpr`). Le coût d'exécution d'un retrait dépend
-donc du build : dans un build `-gnata` le contrôle devient actif ; dans un build sans `-gnata` il reste désactivé (le
-défaut de GNAT) et le retrait ne change rien. La règle 1 d'ADR-0046 interdit `-gnata` aux binaires livrés.
-
-**Retirer exige du code.** Un contrat actif ne peut pas nommer une fonction `Ghost` dont la politique reste `Ignore`
-(le contrat ne compilerait pas). Retirer un genre K d'un pragma qui garde `Ghost => Ignore` exige donc un changement de
-code pour tout contrat de genre K de l'unité qui nomme une entité fantôme. Résultat du balayage (balayage par
-script, non conservé dans le dépôt, heuristique : entités déclarées `Ghost` dans `libs/common/src` dont aucun homonyme n'est déclaré
-sans `Ghost` dans une spécification ; contrats lus par expression régulière ; le décompte « contrats » compte aussi
-l'association du pragma lui-même pour `Pre` et `Post`) :
-
-| Pragma : genre | Entités fantômes nommées par un contrat de ce genre |
-|---|---|
-| `libs/cli/src/aclida-cli-value_slices.ads:41` : Post | Previous |
-| `libs/common/src/aclida-os_ingress_decoding.adb:14` : Post | Is_Boundary, Out_At, Steps_To |
-| `libs/common/src/aclida-os_ingress_decoding.adb:14` : Loop_Invariant | Is_Boundary, Steps_To |
-| `libs/common/src/aclida-os_ingress_decoding.ads:44` : Post | Is_Boundary, Steps_To, Text_Before |
-| `libs/common/src/aclida-os_ingress_splitting.adb:21` : Refined_Post | Args_From, Units_From |
-| `libs/common/src/aclida-os_ingress_splitting.adb:21` : Loop_Invariant | Args_From, Progress, Units_From |
-| `libs/common/src/aclida-os_ingress_wire.ads:29` : Post | Raw_Length |
-| `libs/common/src/aclida-utf_16_walk.adb:20` : Pre | Is_Well_Formed_Prefix, Raw_From |
-| `libs/common/src/aclida-utf_16_walk.adb:20` : Post | Is_Well_Formed_Prefix, Octets_From, Raw_From |
-| `libs/common/src/aclida-utf_16_walk.adb:20` : Loop_Invariant | Is_Well_Formed_Prefix, Raw_From |
-| `libs/common/src/aclida-utf_16_walk.ads:33` : Post | Octets_From, Raw_Length |
-| `libs/common/src/aclida-utf_16_walk_provenance.ads:26` : Post | Raw_Length |
-| `libs/common/src/aclida-utf_8-case_mapping.adb:11` : Loop_Invariant | Rest_Size |
-| `libs/common/src/aclida-utf_8-case_mapping.ads:38` : Post | Rest_Size |
-| `libs/common/src/aclida-utf_8-simple_case.adb:13` : Loop_Invariant | Prefix_Size |
-| `libs/common/src/aclida-utf_8-simple_case.adb:13` : Assert | Prefix_Size |
-| `libs/common/src/aclida-utf_8-simple_case.ads:38` : Post | Prefix_Size |
-| `libs/common/src/aclida-utf_8_decoding.adb:17` : Pre | Decodes_Up_To, Is_Boundary, Out_At |
-| `libs/common/src/aclida-utf_8_decoding.adb:17` : Post | Decodes_Up_To, Is_Boundary, Lemma_Step_Written, Out_At, Step_Written |
-| `libs/common/src/aclida-utf_8_decoding.adb:17` : Loop_Invariant | Decodes_Up_To, Is_Boundary, Out_At |
-| `libs/common/src/aclida-utf_8_decoding.ads:32` : Post | Decodes |
-| `libs/common/src/aclida-utf_8_wtf8_kernel.adb:19` : Pre | Count_From, Ends_With_High, Is_Aligned, Is_WTF_8_Prefix, Octets_From, Prefix_Decodes... |
-| `libs/common/src/aclida-utf_8_wtf8_kernel.adb:19` : Post | Ends_With_High, Is_Aligned, Is_WTF_8_Prefix, Octets_From, Prefix_Decodes, Prefix_Valid... |
-| `libs/common/src/aclida-utf_8_wtf8_kernel.adb:19` : Assert | Octets_From, Scalar_Unit, Scalar_Units |
-| `libs/common/src/aclida-utf_8_wtf8_kernel.adb:19` : Loop_Invariant | Count_From, Ends_With_High, Is_Aligned, Is_WTF_8_Prefix, Octets_From, Prefix_Decodes... |
-| `libs/common/src/aclida-utf_8_wtf8_kernel.ads:32` : Post | Decodes, Octets_From |
-| `libs/common/src/aclida-utf_8_wtf8_model.adb:14` : Assert | Count_From, Scalar_Unit, Scalar_Units, Step_Unit, Step_Units, Unit_From |
-| `libs/common/src/aclida-utf_8_wtf8_steps.ads:30` : Post | Is_High_Triplet, Is_Low_Triplet |
-| `libs/common/src/aclida-utf_8_wtf8_unique.adb:16` : Assert | Count_From, Step_Unit, Step_Units |
-| `libs/common/src/aclida-utf_8_wtf8_valid.adb:13` : Assert | Is_Accounted |
-| `libs/common/src/aclida-utf_8_wtf8_validity.adb:15` : Assert | Ends_With_Atom, Is_Prefix_Of, Satisfies |
-
-Tout couple (pragma, genre) absent de ce tableau peut être retiré sans changement de code (le balayage n'y a trouvé aucune
-entité fantôme) ; son coût d'exécution reste à mesurer. Retirer `Ghost` lui-même compile et exécute les modèles
-fantômes dans les builds `-gnata` ; il n'est pas couvert par le balayage et son coût n'est pas mesuré ici.
-
-**Q1. `Ghost => Ignore` dans 40 pragmas (colonne « Open » de l'Appendix A).** Unités fantômes d'ingress OS, de
-marche UTF-16, de WTF-8, de lemmes, et `Aclida.CLI.Value_Slices.Lemmas` (fichiers de `libs/common/src` et
-`libs/cli/src` dont la colonne « Open » contient `Ghost`). Raison d'être : le code fantôme n'existe que pour la preuve et ne doit pas
-s'exécuter.
-- Garder (étendre A15 à ces unités) : coût nul à l'exécution, même justification que A15.
-- Réduire : sans objet.
-- Retirer : les modèles fantômes seraient compilés et exécutés ; coût et risque d'édition de liens non mesurés ici.
+**Q1. `Ghost => Ignore` dans 40 pragmas** (les lignes de l'Appendix A dont la colonne « Open » contient `Ghost` :
+unités fantômes d'ingress OS, de marche UTF-16, de WTF-8, de lemmes, et `Aclida.CLI.Value_Slices.Lemmas`). Le code
+fantôme (modèles, lemmes) n'existe que pour la preuve.
+- Garder (étendre A15 à ces unités) : aucun changement ; le code fantôme n'est pas compilé dans le binaire ; même motif
+  que A15 ; réversible.
+- Retirer : lot dédié ; le code fantôme de l'unité serait compilé et, dans un build `-gnata`, exécuté ; coût non mesuré.
 - Recommandation : garder.
 
-**Q2. `Post`, `Assert`, `Loop_Invariant`, `Loop_Variant`, `Refined_Post`, `Type_Invariant => Ignore` dans 33 pragmas
-(dont les 5 pragmas mixtes, où `Ghost` est déjà autorisé par A15)** (21 `Post`, 15 `Assert`, 11 `Loop_Invariant`, 8 `Loop_Variant`, 2 `Refined_Post`,
-2 `Type_Invariant`). Raison d'être : les postconditions comparent des tampons entiers à leur valeur d'entrée (copie à
-chaque appel), les invariants et assertions sont des aides à la preuve.
-- Garder : binaire sans contrôle de ces contrats ; ils sont couverts par la preuve et les tests. Coût : une
-  postcondition fausse n'est pas détectée à l'exécution.
-- Réduire : garder `Ignore` pour `Loop_*` et `Assert` (aides à la preuve), mais évaluer `Post` à bas coût ; coût : un
-  lot d'ingénierie par unité, avec une mesure.
-- Retirer (association par association) : activer ces contrôles dans les builds `-gnata` ; coût de copie à chaque appel
-  (ADR-0046, contexte), non mesuré ici ; pour les couples du tableau ci-dessus, le retrait exige d'abord un changement de
-  code (le contrat nomme du code fantôme).
-- Recommandation : garder `Loop_Invariant`, `Loop_Variant`, `Assert`, `Refined_Post` ; décider `Post` et
-  `Type_Invariant` unité par unité.
+**Q2. `Post`, `Assert`, `Loop_Invariant`, `Loop_Variant`, `Refined_Post`, `Type_Invariant => Ignore` dans 33
+pragmas** (dont les 5 pragmas mixtes où `Ghost` est déjà autorisé par A15) : 21 `Post`, 15 `Assert`,
+11 `Loop_Invariant`, 8 `Loop_Variant`, 2 `Refined_Post`, 2 `Type_Invariant`. Les invariants, variants et assertions
+sont des aides à la preuve ; deux corps disent qu'évaluer leurs invariants rendrait la conversion quadratique
+(`libs/common/src/aclida-utf_8_wtf8_kernel.adb:15-18`, `libs/common/src/aclida-utf_16_walk.adb:14-19`). Le coût des
+autres n'est pas mesuré.
+- Garder : aucun changement ; une violation de ces contrats n'est pas signalée à l'exécution ; ils restent couverts par
+  la preuve et par les tests (règle 2) ; réversible.
+- Réduire ou retirer : lot dédié par unité (par exemple, activer `Post` et garder `Loop_*` et `Assert` en `Ignore`),
+  avec son analyse d'impact et une mesure du coût.
+- Recommandation : garder `Loop_Invariant`, `Loop_Variant`, `Assert` et `Refined_Post` ; garder `Post` et
+  `Type_Invariant` maintenant, et laisser un lot dédié en décider unité par unité, après mesure.
 
-**Q3. `Pre => Ignore` dans 4 pragmas.** Ce pragma désactive, dans l'unité, **toutes** les préconditions du corps (ou de
-la spécification) : les conjoints fantômes comme les conjoints ordinaires, y compris la borne de longueur d'entrée de
-`Decoded_Length`. Détail par pragma (les conjoints sont cités en note N1 de l'Appendix A ; tous les appelants sont des
-unités `SPARK_Mode`, donc chaque précondition est une obligation de preuve à leurs sites d'appel) :
+**Q3. `Pre => Ignore` dans 4 pragmas.** L'association désactive les préconditions spécifiées dans l'unité, conjoints
+ordinaires (sans entité fantôme) compris. La note N1 de l'Appendix A donne chaque sous-programme, chaque conjoint, la
+déclaration de chaque entité fantôme et chaque appel. Résumé :
 
-| Pragma | Sous-programmes dont la `Pre` est désactivée | Conjoints ordinaires | Conjoints fantômes |
-|---|---|---|---|
-| `aclida-utf_8_wtf8_kernel.ads:32` | `To_UTF_16` (38), `From_UTF_16` (48) ; lemmes fantômes (61, 72, 86) | `Is_WTF_8 (Raw)` ; `Units'Length <= MAX_UNITS` | aucun |
-| `aclida-utf_8_wtf8_kernel.adb:19` | `Append_Step` (45-50), `Append_Unit` (134-143) | `Offset < Raw'Length`, `Result'First = 1` ; `Units'Length <= MAX_UNITS`, `Index < Units'Length`, `Result'First = 1`, `Written <= Result'Length` | `Count_From`, `Is_Aligned`, `Written_Match` ; `Octets_From`, `Prefix_Valid`, `Prefix_Decodes`, `Is_WTF_8_Prefix`, `Ends_With_High` |
-| `aclida-utf_16_walk.adb:20` | `Lemma_Same_Octets` (84, lemme fantôme), `Append_Scalar` (148-154) | `Units'Length <= MAX_UNITS`, `Index < Units'Length`, `Result'First = 1`, `Written <= Result'Length` | `Raw_From`, `Is_Well_Formed_Prefix` |
-| `aclida-utf_8_decoding.adb:17` | `Step_Written` (41-49) et `Lemma_Step_Written` (60-68), fantômes ; `Put_Step` (88-96) ; `Decoded_Length` (112) | `Put_Step` : `S'Length <= MAX_LENGTH`, `Offset < S'Length` ; `Decoded_Length` : `S'Length <= MAX_LENGTH` (seul conjoint) | `Put_Step` : `Is_Boundary` (2 fois), `Out_At` (3 fois), `Decodes_Up_To` |
+| Pragma | Sous-programme (N1) | Fantôme | Appel exécutable | Conjoints ordinaires / fantômes |
+|---|---|---|---|---|
+| `aclida-utf_8_wtf8_kernel.ads:32` | K1 `To_UTF_16` | non | oui | 1 / 0 |
+| `aclida-utf_8_wtf8_kernel.ads:32` | K2 `From_UTF_16` | non | oui | 1 / 0 |
+| `aclida-utf_8_wtf8_kernel.ads:32` | K3 `Lemma_Round_Trip` | oui | aucun appel | 2 / 0 |
+| `aclida-utf_8_wtf8_kernel.ads:32` | K4 `Lemma_To_UTF_16_Contract` | oui | aucun appel | 2 / 0 |
+| `aclida-utf_8_wtf8_kernel.ads:32` | K5 `Lemma_Pair_Is_Not_WTF_8` | oui | aucun appel | 8 / 0 |
+| `aclida-utf_8_wtf8_kernel.adb:19` | K6 `Append_Step` | non | oui | 2 / 3 |
+| `aclida-utf_8_wtf8_kernel.adb:19` | K7 `Append_Unit` | non | oui | 4 / 5 |
+| `aclida-utf_16_walk.adb:20` | W1 `Lemma_Same_Octets` | oui | non (appels fantômes) | 2 / 0 |
+| `aclida-utf_16_walk.adb:20` | W2 `Append_Scalar` | non | oui | 4 / 2 |
+| `aclida-utf_8_decoding.adb:17` | D1 `Step_Written` | oui | non (appels fantômes) | 4 / 4 |
+| `aclida-utf_8_decoding.adb:17` | D2 `Lemma_Step_Written` | oui | non (appel dans une `Post` ignorée) | 4 / 4 |
+| `aclida-utf_8_decoding.adb:17` | D3 `Put_Step` | non | oui | 2 / 6 |
+| `aclida-utf_8_decoding.adb:17` | D4 `Decoded_Length` | non | oui | 1 / 0 |
 
-Les appelants : le noyau WTF-8 est appelé par les enveloppes publiques de `Aclida.UTF_8.WTF_8` (qui déclarent les mêmes
-`Pre`, `aclida-utf_8-wtf_8.ads:54` et `:61`), et directement par `aclida-os_ingress_wire.adb` (lignes 18 et 29) et
-`aclida-utf_16_walk_provenance.adb` (ligne 17) ; `Append_Step`, `Append_Unit`, `Append_Scalar`, `Put_Step` et
-`Decoded_Length` n'ont chacun qu'un appel, dans le corps de leur unité (`Decode` pour les deux derniers). Contrôle à
-l'exécution sans le pragma : seulement dans les builds `-gnata` (voir ci-dessus) ; les contrôles de langage (index,
-intervalle, débordement) ne dépendent pas de la politique et restent. Le commentaire du corps de
-`aclida-utf_8_decoding.adb` (« la précondition ne dit que le modèle fantôme ») est vrai pour les lemmes et pour les
-conjoints fantômes de `Put_Step`, faux pour `Decoded_Length` et pour les deux premiers conjoints de `Put_Step`.
+Les préconditions des sous-programmes fantômes (K3, K4, K5, W1, D1, D2) ne sont pas évaluées tant que leur politique
+`Ghost` est `Ignore`. L'association n'empêche donc une évaluation que pour K1, K2, K6, K7, W2, D3 et D4. Le commentaire
+des lignes 15-16 de `aclida-utf_8_decoding.adb` (« sa précondition ne dit que le modèle fantôme ») est inexact pour
+`Put_Step` (deux conjoints ordinaires) et ne nomme pas D1, D2 ni D4 ; ce brouillon ne le corrige pas (pas de code).
 
-- Garder (politique actuelle, pragma entier) : ces préconditions, ordinaires comprises, ne reposent que sur la preuve aux
-  sites d'appel ; aucun changement de code ; coût d'exécution nul dans tous les builds ; réversible. Ajouter les quatre
-  pragmas à la colonne « Authorized » pour `Pre`.
-- Réduire : (a) garder `Pre => Ignore` seulement pour les sous-programmes dont la précondition mêle du fantôme, et
-  rendre les conjoints ordinaires contrôlables : scinder chaque `Pre` mixte en une `Pre` ordinaire (activée) et un
-  contrôle fantôme séparé (par exemple une assertion fantôme à l'appel), et sortir `Decoded_Length` du champ du pragma
-  (le pragma est local à l'unité : pour exclure un sous-programme, il faut le déplacer dans une unité enfant sans
-  pragma, ou borner la portée du pragma à un paquet imbriqué). Coût : un changement de code et une nouvelle preuve de
-  l'unité (budget de pas, ADR-0003), un contrôle de borne de plus à chaque appel dans les builds `-gnata`, mesure à
-  faire. (b) Cas à part `aclida-utf_8_decoding.adb` : seul `Decoded_Length` est purement ordinaire ; l'extraire coûte
-  un petit changement de code.
-- Retirer (`Pre => Ignore` ôté de l'unité, les autres associations restent) : la `Pre` redevient active dans les
-  builds `-gnata`. Les contrats qui nomment du code fantôme (tableau de la section ci-dessus : `Pre` de
-  `aclida-utf_8_wtf8_kernel.adb:19`, `aclida-utf_16_walk.adb:20`, `aclida-utf_8_decoding.adb:17`) ne compilent plus
-  tant que `Ghost => Ignore` reste : il faut d'abord un changement de code comme en « Réduire », ou retirer aussi
-  `Ghost`. Pour `aclida-utf_8_wtf8_kernel.ads:32`, aucun changement de code n'est nécessaire (aucun conjoint fantôme) ;
-  coût d'exécution de `Is_WTF_8 (Raw)` (quantificateur sur toute la chaîne) non mesuré.
-- Recommandation : garder pour `aclida-utf_8_wtf8_kernel.ads:32` seulement après mesure de `Is_WTF_8` ; pour les trois
-  autres, garder les conjoints fantômes en `Ignore` (ils ne peuvent pas être activés sans code) et décider des conjoints
-  ordinaires par un lot « réduire » ; en l'absence de réponse, le pragma entier reste en l'état dans l'arbre, marqué
-  « ouvert » dans l'Appendix A.
+Les fonctions fantômes que nomment K6, K7, W2 et D3 sont **déclarées dans d'autres unités** et gardent la politique
+`Ghost` de leur déclaration (SPARK RM 6.9, non vérifié ici par une compilation). Retirer `Ghost => Ignore` du pragma de l'unité de la précondition ne les rend donc pas
+disponibles. Exemple : `Append_Unit` (K7) nomme `Octets_From`, déclarée fantôme dans
+`libs/common/src/aclida-utf_8_wtf8_encode.ads:64-66`, sous `Ghost => Ignore` à la ligne 28 de ce fichier. Les
+politiques de déclaration en jeu sont celles de `aclida-utf_8_wtf8_model.ads:32`, `aclida-utf_8_wtf8_validity.ads:33`
+et `aclida-utf_8_wtf8_encode.ads:28` (K6, K7), `aclida-utf_16_walk-model.ads:23` et `aclida-utf_8_prefix_lemmas.ads:27`
+(W2), `aclida-utf_8_boundaries.ads:34`, `aclida-utf_8_walk.ads:34` et `aclida-utf_8_decoded.ads:30` (D3 ; ces trois
+dernières sont autorisées par A15).
+- Garder (autoriser `Pre` pour les quatre pragmas) : aucun changement ; ces préconditions, conjoints ordinaires
+  compris, ne reposent que sur la preuve à chaque appel (tous les appelants sont `SPARK_Mode`) ; coût d'exécution nul ;
+  réversible.
+- Réduire (lot dédié) : rendre contrôlables à l'exécution les conjoints ordinaires de K1, K2, K6, K7, W2, D3 et D4. Deux
+  coûts distincts : (a) scinder chaque précondition mixte (K6, K7, W2, D3) et sortir les sous-programmes concernés du
+  champ du pragma (le pragma vaut pour toute l'unité), puis prouver de nouveau l'unité ; (b) **en plus**, seulement si
+  les conjoints fantômes doivent eux aussi être évalués : revoir les politiques de déclaration citées ci-dessus, dont
+  trois relèvent d'A15, ce qui rouvrirait cette décision. Coûts non estimés ici.
+- Retirer (lot dédié) : supprimer l'association `Pre => Ignore` d'un ou de plusieurs des quatre pragmas ; ce lot fait
+  sa propre analyse d'impact (voir la règle de retrait ci-dessus).
+- Recommandation : garder les quatre maintenant. Si des contrôles d'exécution des conjoints ordinaires sont voulus,
+  ouvrir ensuite un lot dédié « réduire » limité au coût (a).
 
-**Q4. `Pre => Check` dans deux corps de tests** (`aclida_concrete_conditions_effects_tests.adb:352` et `:910`). Ces
-pragmas n'ont probablement aucun effet (les contrôles sont générés dans l'unité de la bibliothèque, compilée avec
-`-gnata`).
-- Garder : sans coût, sans effet.
-- Retirer : supprimer les deux lignes, puis relancer les tests.
-- Recommandation : retirer (test à relancer).
+**Q4. `Pre => Check` dans deux corps de tests** (`libs/cli/tests/src/aclida_concrete_conditions_effects_tests.adb:352`
+et `:910`). Selon la note N2 de l'Appendix A, ces pragmas ne changent pas les contrôles exécutés : la précondition est
+contrôlée selon la politique du lieu où elle est spécifiée, une unité de `libs/cli` compilée avec `-gnata`. Cette
+lecture n'a pas été vérifiée en retirant les pragmas.
+- Garder : aucun changement ; aucun effet attendu.
+- Retirer (lot dédié) : supprimer les deux lignes, puis relancer la suite de tests de `libs/cli`.
+- Recommandation : retirer, dans un lot ultérieur qui relance les tests.

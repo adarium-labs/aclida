@@ -139,19 +139,20 @@ Replacement:
 
 ### A-5 (row 31, l.466-467)
 
-Current (the complete sentence, lines 466 and 467 of the ADR, verbatim, the two lines as they are in the file):
+Current (the complete sentence, verbatim: it starts at line 466 of the ADR and ends on line 467 with `).`, just
+before the next sentence `Its generated`; the line break is the one of the file):
 
 ```
   * umwi, which owns display width and grapheme clusters, is pinned at `20ffbd5` (`tools/ci/siblings.txt:31-32`, "UCD
-    18.0.0 tables (20ffbd5)"; umwi commit `20ffbd5` "chore: refresh Unicode data tables (UCD 18.0.0)"). Its generated
+    18.0.0 tables (20ffbd5)"; umwi commit `20ffbd5` "chore: refresh Unicode data tables (UCD 18.0.0)").
 ```
 
-Replacement (the same two lines; only `31-32` becomes `26-27`: line 26 holds the comment "UCD 18.0.0 tables (20ffbd5)",
-line 27 the pin):
+Replacement (the same sentence, same line break; only `31-32` becomes `26-27`: line 26 holds the comment "UCD 18.0.0
+tables (20ffbd5)", line 27 the pin). The text from `Its generated` on is not touched:
 
 ```
   * umwi, which owns display width and grapheme clusters, is pinned at `20ffbd5` (`tools/ci/siblings.txt:26-27`, "UCD
-    18.0.0 tables (20ffbd5)"; umwi commit `20ffbd5` "chore: refresh Unicode data tables (UCD 18.0.0)"). Its generated
+    18.0.0 tables (20ffbd5)"; umwi commit `20ffbd5` "chore: refresh Unicode data tables (UCD 18.0.0)").
 ```
 
 ### A-6 (row 32, l.463-465)
