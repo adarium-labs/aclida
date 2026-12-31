@@ -5,6 +5,10 @@ investigated in a dedicated session. Each entry states what is known, how to
 reproduce it, and the suggested direction. The framework is pre-release:
 breaking changes are acceptable when they fix a design flaw.
 
+> **Note (ADR-0045, lot U7).** Entries that name the string backends (`STRING_TYPE`, `vss`, `uxstring`, `wide_string`,
+> anystrings) record the state before ADR-0045 removed the backend matrix. They are kept as records and are not
+> rewritten; the current text type is `Aclida.UTF_8.UTF_8_String`.
+
 | ID     | Area               | Summary                                                        | Status |
 |--------|--------------------|----------------------------------------------------------------|--------|
 | KI-001 | Toolchain / `vss`  | GNAT 16.1 (aarch64-darwin) ICE compiling `Constrained.Booleans` | fixed, workaround (`ecdf435`) |

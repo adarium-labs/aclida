@@ -202,7 +202,7 @@ Treat an action-download failure this way: retry the single job with
 
 ## Troubleshooting
 
-**Fresh client reports `aclida.ads` / `string_types.ads` not found:** check
+**Fresh client reports `aclida.ads` not found:** check
 whether `alr with` actually added the dependency. On Linux, solving the
 transitive `simple_components` system dependencies (`libgnutls`, `unixodbc`)
 can time out with an incomplete solution. `alr -n with` then answers its

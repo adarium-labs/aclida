@@ -37,5 +37,5 @@ rules, without steps.
   Triggers, job sets, billable minutes, runner routing, what `paths-ignore` may hide
 
 - **[CI Build-Tree Caching](ci-caching.md)**
-  What each CI job builds per string backend, the cache-entry key scheme, what
+  What each CI job builds, the cache-entry key scheme, what
   a change invalidates, the size budget, and how to force a cold run

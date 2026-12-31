@@ -68,7 +68,7 @@ This separation enables:
 
 ### 5. Minimal Dependencies
 
-Aclida keeps its dependencies few and each one is justified by an ADR (for example `anystrings`, ADR-0006, and `functional`, ADR-0010). This ensures:
+Aclida keeps its dependencies few and each one is justified by an ADR (for example `functional`, ADR-0010; the string type needs no crate, ADR-0045). This ensures:
 
 - Portability across compilers
 - Reduced supply chain risk

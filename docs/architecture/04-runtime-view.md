@@ -122,7 +122,7 @@ the targets; the proof state is tracked outside this page.
 flowchart TB
     Gold["Gold: functional correctness, designated core units only<br/>Lexer first (Aclida.CLI.Parsing.Lexer)<br/>The list of Gold units is owned by Track 3 of docs/plans/2026-10-05-pre-release-verification.md"]
     Silver["AoRTE (SPARK Silver): blanket target on libs/cli<br/>Every unit: proven absence of run-time errors"]
-    NonSpark["Non-SPARK (Ada only)<br/>User-provided command handlers<br/>Third-party code in the closure (anystrings back ends)<br/>I/O operations (terminal sinks, shell completion output)"]
+    NonSpark["Non-SPARK (Ada only)<br/>User-provided command handlers<br/>Third-party code in the closure (none for text since ADR-0045)<br/>I/O operations (terminal sinks, shell completion output)"]
     Hygiene["Hygiene: no pragma Assume, no suppressed checks; unproved checks are reported as proof debt"]
     Gold --- Silver --- NonSpark --- Hygiene
 ```

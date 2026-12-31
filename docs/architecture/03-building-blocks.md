@@ -23,8 +23,10 @@ flowchart TD
     CommonSrc --> Conversion["aclida-conversion.ads (type conversion utilities)"]
 ```
 
-Strings come from the external `anystrings` crate (`String_Types`,
-ADR-0006); there is no `aclida-strings.ads`. Prompts and progress have no
+Text is UTF-8: the public type is the subtype `Aclida.UTF_8.UTF_8_String` in
+`libs/common` (ADR-0045, which supersedes ADR-0006). There is no
+`aclida-strings.ads` and no external string crate: anystrings, uxstrings and
+vss_text left the dependency closure in lot U7. Prompts and progress have no
 directory yet (roadmap tier 4).
 
 ### External Documentation Tool Crate (`libs/docgen`)
@@ -57,7 +59,7 @@ flowchart TD
         Layout["Layout (future)"]
         Progress["Progress (future)"]
         subgraph Common["Common Infrastructure"]
-            Strings["String_Types (anystrings, ADR-0006)"]
+            Strings["Aclida.UTF_8: UTF-8 text (ADR-0045)"]
             Results["Aclida.Results (ADR-0010)"]
             Containers["Aclida.Containers"]
             Conversion["Aclida.Conversion (Vaton integration, ADR-0008, ADR-0009)"]
@@ -79,7 +81,7 @@ flowchart TD
 | Prompts | Interactive user input, menus, selections | Future (roadmap T4, pending) | - |
 | Progress | Progress bars, spinners | Future (roadmap T4, pending) | - |
 | Docgen | External man-page and Markdown documentation tool | Implemented | ADR-0024, ADR-0025, ADR-0028 |
-| Common | Shared utilities, types, result handling | MVP | ADR-0006, ADR-0010 |
+| Common | Shared utilities, types, result handling | MVP | ADR-0045, ADR-0010 |
 
 ## External Terminal Dependencies
 
@@ -133,7 +135,7 @@ flowchart TB
     L4["Layer 4: CLI Features<br/>Commands, subcommands, options, flags, arguments<br/>Requirements: requirements/hlr/hlr_1_cli_commands.yaml, ...<br/>SPARK target: AoRTE (ADR-0003 ladder)"]
     L3["Layer 3: Type System<br/>Constrained types, validators, converters (ADR-0009)<br/>Requirements: requirements/hlr/hlr_3_cli_validation.yaml<br/>SPARK target: AoRTE (ADR-0003 ladder)"]
     L2["Layer 2: Parsing<br/>Lexer + Parser separation (ADR-0007)<br/>SPARK target: AoRTE; Gold for designated units, lexer first"]
-    L1["Layer 1: Foundation<br/>Strings (ADR-0006), Results (ADR-0010), Containers<br/>Vaton integration (ADR-0008, ADR-0021)<br/>SPARK target: proved per crate (tools/prove.sh)"]
+    L1["Layer 1: Foundation<br/>UTF-8 text (ADR-0045), Results (ADR-0010), Containers<br/>Vaton integration (ADR-0008, ADR-0021)<br/>SPARK target: proved per crate (tools/prove.sh)"]
     L5 --> L4 --> L3 --> L2 --> L1
 ```
 
@@ -164,7 +166,7 @@ flowchart LR
     Aclida --> Containers["Aclida.Containers: SPARK-compatible containers"]
     Containers --> StrVec["Aclida.Containers.String_Vectors"]
     Aclida --> CLI["Aclida.CLI: main CLI package"]
-    Ext["String_Types (external anystrings crate): string type and operations"]
+    Ext["Aclida.UTF_8: UTF-8 text type and operations (ADR-0045); no external string crate"]
 
     CLI --> Arguments["Aclida.CLI.Arguments: polymorphic hierarchy (ADR-0011); Abstract_Argument, Argument, Option, Flag; Argument_Access"]
     CLI --> Arity["Aclida.CLI.Arity: required, optional, variadic"]
@@ -193,7 +195,7 @@ flowchart LR
     CLI --> HelpPkg["Aclida.CLI.Help: help pipeline; v2 pull facade over the owning handle (ADR-0036); Help_Layout + Help_Styles snapshot, Layout_Of / Styles_Of"]
     HelpPkg --> Builder["Help.Builder: Command IR to help IR (owns the heap document)"]
     HelpPkg --> Renderer["Help.Renderer: help IR to plain text; Render_Section"]
-    HelpPkg --> HLayout["Help.Layout: String_Type layout primitives"]
+    HelpPkg --> HLayout["Help.Layout: Aclida.UTF_8.UTF_8_String layout primitives"]
     HelpPkg --> ListLayout["Help.List_Layout: PRIVATE child, definition-list measure/render"]
     HelpPkg --> TestSeam["Help.Test_Seam and Help.Builder.Test_Seam: TEST PROJECT ONLY, not shipped"]
     CLI --> CliErrors["Aclida.CLI.Errors: CLI error types; config-v2 Error_Styles palette"]
@@ -207,8 +209,8 @@ flowchart LR
 ```
 
 Corrected against `libs/*/src` (Track 2 W5): `Aclida.String_Types` and
-`Aclida.Standard_String_Operations` do not exist (strings come from the
-external `anystrings` crate), and the relationships unit is
+`Aclida.Standard_String_Operations` do not exist (today the text type is
+`Aclida.UTF_8.UTF_8_String`; in Track 2 it came from the external `anystrings` crate), and the relationships unit is
 `Aclida.CLI.Validation.Typed_Relationships`. Units not shown here include
 `Aclida.CLI.Hooks`, `Diagnostics`, `I18n`, `Environment`, `Occurrences`,
 `Prerequisites`, `Shortcuts`, `Value_Providers`, the other validation units
@@ -229,9 +231,9 @@ package Aclida.CLI.Commands.Root_Command is
       Handler     : Aclida.CLI.Execution.Command_Handler := null) return Root_Command_Access;
 
    --  Metadata
-   procedure Set_Version (Root : Root_Command_Access; Version : String_Type);
-   procedure Add_Author (Root : Root_Command_Access; Author : String_Type);
-   procedure Set_Epilogue (Root : Root_Command_Access; Text : String_Type);
+   procedure Set_Version (Root : Root_Command_Access; Version : Aclida.UTF_8.UTF_8_String);
+   procedure Add_Author (Root : Root_Command_Access; Author : Aclida.UTF_8.UTF_8_String);
+   procedure Set_Epilogue (Root : Root_Command_Access; Text : Aclida.UTF_8.UTF_8_String);
    procedure Set_Long_Description (Root : Root_Command_Access; Text : Aclida.UTF_8.UTF_8_String);
 
    --  Command registration
@@ -308,7 +310,7 @@ package Aclida.CLI.Context is
    --  Command and run state
    function Get_Command_Path (Ctx : Execution_Context) return Cmd.Command_Path;
    function Get_Exit_Code (Ctx : Execution_Context) return Integer;
-   procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type);
+   procedure Set_Error (Ctx : in out Execution_Context; Message : Aclida.UTF_8.UTF_8_String);
 
    --  Metadata shared with hooks
    function Metadata_Count (Ctx : Execution_Context) return Natural;
@@ -383,8 +385,8 @@ end Aclida.CLI.Help.Builder;
 package Aclida.CLI.Help.Renderer is
    --  Render the document to plain text.
    function Render
-     (Doc : Help_Document; Root : Root_Command_Access) return String_Type;
-   function Render (Doc : Help_Document) return String_Type;
+     (Doc : Help_Document; Root : Root_Command_Access) return Aclida.UTF_8.UTF_8_String;
+   function Render (Doc : Help_Document) return Aclida.UTF_8.UTF_8_String;
 end Aclida.CLI.Help.Renderer;
 ```
 
@@ -405,12 +407,12 @@ package Aclida.CLI.Help is
    function Section_Count (Document : Help_Document) return Natural;
    function Document_Width (Document : Help_Document) return Positive;
    function Kind_Of  (Document : Help_Document; Section : Section_Index) return Section_Kind;
-   function Title_Of (Document : Help_Document; Section : Section_Index) return String_Type;
-   function Text_Of  (Document : Help_Document; Section : Section_Index) return String_Type;
+   function Title_Of (Document : Help_Document; Section : Section_Index) return Aclida.UTF_8.UTF_8_String;
+   function Text_Of  (Document : Help_Document; Section : Section_Index) return Aclida.UTF_8.UTF_8_String;
    function Group_Count (Document : Help_Document; Section : Section_Index) return Natural;
    function Entry_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural;
    function Entry_At (Document : Help_Document; Section : Section_Index; Group : Group_Index;
-                      Position : Entry_Index) return Definition_Entry;   --  <= 8 KiB on every backend
+                      Position : Entry_Index) return Definition_Entry;   --  <= 8 KiB
    --  The custom-section-renderer callback: pulls through the queries,
    --  returns a styled, ANSI-free buffer; the handle is valid for the call.
    type Renderer_Func is access function

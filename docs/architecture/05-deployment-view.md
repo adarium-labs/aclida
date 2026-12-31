@@ -39,7 +39,6 @@ flowchart TD
     subgraph External["external dependencies"]
         Termicap["termicap"]
         Umwi["umwi"]
-        Anystrings["anystrings"]
         Vaton["vaton"]
         Radix["radix_literals"]
         Functional["functional"]
@@ -66,8 +65,6 @@ flowchart TD
     Common --> Functional
     Common --> Vaton
     Common --> Radix
-    Cli --> Anystrings
-    Common --> Anystrings
 ```
 
 Corrected (Track 2 W5) from the `alire.toml` files: the meta-package depends
@@ -123,7 +120,7 @@ licenses = "Apache-2.0 WITH LLVM-exception"
 selection. Library crates (`libs/*` and their tests/examples) support a range
 with a floor of GNAT 16 (llr_39_nfr.5, `gnatprove =16.1.0` / `sparklib ^16.1.0`).
 `gnat_native 16.1.0` is the VALIDATED family compiler (2026-12-01, lot
-gnat16-toolchain; the full gate on all backends is still pending). The
+gnat16-toolchain; the full gate is still pending). The
 Libadalang-based tools keep their own compiler: the tracer (`engine/ada_tracer`,
 `gnat_native 15.1.2`) and the i18n extractor (`tools/i18n_extract`,
 `gnat_native 15.2.1`), whose solutions cannot resolve GNAT 16 on the current

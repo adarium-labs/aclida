@@ -7,33 +7,31 @@ from a local copy of the repository.
 ## Problem
 
 `alr with aclida_cli --use=<path>` fails with
-`Pin path is not a valid directory: <parent>/anystring`, or your crate does
+`Pin path is not a valid directory: <parent>/termicap`, or your crate does
 not compile against the Aclida specifications.
 
 ## Steps
 
 ### 1. Get the sibling checkouts
 
-The Aclida crates pin six pre-release dependencies by relative path
+The Aclida crates pin four pre-release dependencies by relative path
 (`../../../<name>` in `libs/*/alire.toml`). Alire resolves these pins as
-soon as you add `aclida_cli` to your crate, so the six checkouts must exist
+soon as you add `aclida_cli` to your crate, so the four checkouts must exist
 **before** step 2; otherwise `alr with` fails with
-`Pin path is not a valid directory: <parent>/anystring`. They live next to
+`Pin path is not a valid directory: <parent>/termicap`. They live next to
 the Aclida copy, in the same parent directory:
 
 ```mermaid
 flowchart TD
     Parent["parent directory"]
     Parent --> Aclida["aclida/: the Aclida repository"]
-    Parent --> Anystring["anystring/"]
     Parent --> Functional["functional/"]
     Parent --> Radix["radix_literals/"]
     Parent --> Termicap["termicap/"]
     Parent --> Umwi["umwi/"]
-    Parent --> Vss["vss_text/"]
 ```
 
-Put the repository at `<parent>/aclida`, then let its script fetch the six
+Put the repository at `<parent>/aclida`, then let its script fetch the four
 siblings at their published commits:
 
 ```bash
@@ -51,12 +49,10 @@ pulling a new `siblings.txt`. The pins at the time of writing:
 
 | Sibling | Remote | Commit |
 |---------|--------|--------|
-| `anystring` | `https://github.com/adarium-labs/anystring.git` | `648d2cf` |
-| `umwi` | `https://github.com/mosteo/umwi.git` | `9b9bd64` |
-| `radix_literals` | `https://github.com/adarium-labs/radix_literals.git` | `7fcdeb1` |
-| `termicap` | `https://github.com/adarium-labs/termicap.git` | `a5401a2` (not yet pushed) |
-| `functional` | `https://github.com/abitofhelp/functional.git` | `9795914` |
-| `vss_text` | `https://github.com/AdaCore/vss-text.git` | `7dd4c48` |
+| `umwi` | `https://github.com/mosteo/umwi.git` | `20ffbd514bd3f062f83a56f85b6a5af662894d05` |
+| `radix_literals` | `https://github.com/adarium-labs/radix_literals.git` | `7fcdeb1e5f81acda27cd79aa1a64c53510afaa33` |
+| `termicap` | `https://github.com/adarium-labs/termicap.git` | `a5401a29fca6ef4b2a10c606779c3fd7a3022b5f` |
+| `functional` | `https://github.com/abitofhelp/functional.git` | `9795914f8c0c3ad82921ddf2f589b8d5413a2014` |
 
 `SIBLINGS_DIR=<dir>` makes the script place the checkouts in `<dir>`
 instead; it then also creates symbolic links `<parent>/<name>` to them,

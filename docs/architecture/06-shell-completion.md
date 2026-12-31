@@ -127,8 +127,8 @@ A single completion candidate.
 
 ```ada
 type Completion_Item is record
-   Value       : String_Type;  --  The completion text
-   Description : String_Type;  --  Optional description (for Zsh/Fish)
+   Value       : Aclida.UTF_8.UTF_8_String;  --  The completion text
+   Description : Aclida.UTF_8.UTF_8_String;  --  Optional description (for Zsh/Fish)
 end record;
 ```
 
@@ -157,7 +157,7 @@ Callback type for custom completion providers. Receives the incomplete input (wh
 
 ```ada
 type Completion_Provider_Access is access function
-  (Incomplete : String_Type) return Completion_Result;
+  (Incomplete : Aclida.UTF_8.UTF_8_String) return Completion_Result;
 ```
 
 This is defined in `Aclida.CLI.Completion` and imported by `Aclida.CLI.Arguments`.
@@ -225,7 +225,7 @@ The signature is the one of `aclida-cli-completion-engine.ads` (package `Aclida.
 function Get_Option_Completions
   (Registry          : Aclida.CLI.Command.Command_Registry;
    Target_Command_Id : Aclida.CLI.Command.Command_Id;
-   Prefix            : String_Type;
+   Prefix            : Aclida.UTF_8.UTF_8_String;
    Argument_Lookup   : Argument_Lookup_Access := null;
    Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
    return Completion_Result;
@@ -234,7 +234,7 @@ function Get_Option_Completions
 function Get_Subcommand_Completions
   (Registry          : Aclida.CLI.Command.Command_Registry;
    Target_Command_Id : Aclida.CLI.Command.Command_Id;
-   Prefix            : String_Type) return Completion_Result;
+   Prefix            : Aclida.UTF_8.UTF_8_String) return Completion_Result;
 
 --  Apply value hint to produce shell-specific directives.
 function Apply_Value_Hint
@@ -265,7 +265,7 @@ Each shell backend provides two operations:
 --  @return The complete shell script as a string
 function Generate_Script
   (Shell    : Shell_Kind;
-   App_Name : String_Type) return String_Type;
+   App_Name : Aclida.UTF_8.UTF_8_String) return Aclida.UTF_8.UTF_8_String;
 
 --  Format completion result for the shell script to parse.
 --  Each shell expects different output format.
@@ -274,7 +274,7 @@ function Generate_Script
 --  @return Formatted output string (written to stdout)
 function Format_Output
   (Shell  : Shell_Kind;
-   Result : Completion_Result) return String_Type;
+   Result : Completion_Result) return Aclida.UTF_8.UTF_8_String;
 ```
 
 ### Shell-Specific Formatting

@@ -170,9 +170,9 @@
 > `Help.Entry_At`, …; the width is `Help.Document_Width`; the framework's own
 > rendering of a section is `Help.Renderer.Render_Section`. Return
 > `Aclida.Terminal.Plain (Text)` for plain text, `Styled` / `&` /
-> `Append_Newline` for styled text — never splice ANSI into a `String_Type`.
+> `Append_Newline` for styled text — never splice ANSI into an `Aclida.UTF_8.UTF_8_String`.
 > `Help_Section`, `Section_Group`, `Group_List` and `Definition_List` are no
-> longer public; `Help.Layout` keeps the `String_Type` primitives
+> longer public; `Help.Layout` keeps the text primitives (`Aclida.UTF_8.UTF_8_String`)
 > (`Word_Wrap`, `Hanging_Wrap`, `Wrap_Lines`, `Pad_Right`, `Percent_Of`) and
 > the list primitives live in the private child `Help.List_Layout`. The handle
 > is valid for the duration of the callback only. Usage examples are read
@@ -316,8 +316,7 @@
 | **77 lexer proof obligations verified** — reported in project knowledge base. | Implemented | `ADR-0003` |
 | **No exceptions for control flow** — `Aclida.Results` pattern used throughout. | Implemented | `ADR-0010`, anti-pattern list |
 | **Bounded capacities** — compile-time limits via `Aclida_Cli_Config` (max commands, options, aliases, etc.). | Implemented | `Aclida_Cli_Config` |
-| **Generic string abstraction** — `String_Type` from `anystrings` crate; backend selectable (`standard`, `wide_string`, `wide_wide_string`, `uxstring`, `vss`). | Implemented | `ADR-0006`, `String_Types` |
-| **Backend-portable public APIs** — no `String` overloads that shadow `String_Type`. | Implemented | `ADR-0006`, `AGENTS.md` conventions |
+| **One UTF-8 string type** — public text is `Aclida.UTF_8.UTF_8_String`; no backend selection (`ADR-0006` superseded). | Implemented (lot U7 pending merge) | `ADR-0045`, `AGENTS.md` § String representation |
 
 ---
 
@@ -383,7 +382,7 @@ Relevant ADRs that shape the feature set:
 
 - **ADR-0002** — Applicative pattern (superseded tombstone: never built; see ADR-0007, ADR-0013).
 - **ADR-0003** — SPARK verification ladder: AoRTE on `libs/cli`, Gold on designated core units.
-- **ADR-0006** — Generic string abstraction (`String_Type` mandate).
+- **ADR-0006** — Generic string abstraction (`String_Type` mandate; superseded by ADR-0045).
 - **ADR-0007** — Separate lexer/parser architecture.
 - **ADR-0008** — Vaton integration for numeric conversion.
 - **ADR-0009** — Generic type system for constrained value types.
@@ -395,7 +394,7 @@ Relevant ADRs that shape the feature set:
 - **ADR-0015** — Ban name and index lookups in handlers (captured-handle pattern).
 - **ADR-0016** — Discriminated terminal-width configuration with auto-detection.
 - **ADR-0017** — Pluggable value providers instead of bundled config parsers.
-- **ADR-0018** — `String_Type` return for user-value getters.
+- **ADR-0018** — Text return for user-value getters (`String_Type` before ADR-0045, now `Aclida.UTF_8.UTF_8_String`).
 
 ---
 
