@@ -236,3 +236,10 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   réelle d'alr (avant retrait). Écarts : setsid bloqué par l'allowlist lean-ctx (flock + env -u COLORFGBG seuls) ;
   sibling vss_text retiré (aucun pin path ; tracer via registre) ; fixture check_client corrigé ici (862848e2).
 - Restes notés pour U7-3 : CONTRIBUTING.md:50, use-aclida-in-a-crate.md:33,59 (vss_text sibling), ci.yml:9-12 remotes.
+- 2026-12-31 U7-2 code livré : Haiku 46ef2570, 4c7aef73..64dd2d9f (+ d8f2665c Q1/Q2) ; RC 0 extractor-build, pot
+  --check, build, test (mêmes comptes que U7-1), pre-review. Revue en cours.
+  Positions orchestrateur AVANT avis Codex :
+  - O-7 (Q1) `scripts/check-string-types-text-io.sh` + étape `.github/workflows/ci.yml:294` : supprimer (vide depuis
+    ADR-0045 ; la frontière d'encodage ADR-0019 reste gardée par `scripts/check-no-ada-text-io.sh`), en round de fix U7-2.
+  - O-8 (Q2) preuve i18n_extract : accepter `regen_pot.sh --check` RC 0 + aucun appel `String_Types` dans les sources ;
+    harnais de tests de l'extracteur au backlog.
