@@ -1022,14 +1022,8 @@ package body Aclida_I18n_Failure_Tests is
       --  the decision of the octet-counting back end), and a value with U+0130 matches its own occurrences only.
       Arm (Recording'Access);
       Seam.Add_Sensitive_Value (Wide_To_UTF_8 (Dotted_I & "stanbul"));
-      if Wide_To_UTF_8 (Dotted_I)'Length = 1 then
-         Check_Param_Masked ("U+0130 lower-cases to i", Wide_To_UTF_8 ("istanbul"), True);
-         Check_Param_Masked ("U+0130 in capitals", Wide_To_UTF_8 (Dotted_I & "STANBUL"), True);
-         Check_Param_Masked ("U+0130 inside a word", Wide_To_UTF_8 ("x" & Dotted_I & "stanbul"), False);
-      else
-         Check_Param_Masked ("U+0130 kept, the value itself", Wide_To_UTF_8 (Dotted_I & "stanbul"), True);
-         Check_Param_Masked ("U+0130 kept, not lower-cased to i", Wide_To_UTF_8 ("istanbul"), False);
-      end if;
+      Check_Param_Masked ("U+0130 kept, the value itself", Wide_To_UTF_8 (Dotted_I & "stanbul"), True);
+      Check_Param_Masked ("U+0130 kept, not lower-cased to i", Wide_To_UTF_8 ("istanbul"), False);
    end Test_Length_Preserving_Lower_Case_Matches_Values;
 
    --  A translator that returns the empty string: an empty translation is not a translation (llr_16_i18n.3).
