@@ -23,8 +23,8 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
 >
 > **The entries below are historical** (backend-matrix era, before ADR-0045). Read them as the traps of that
 > design; do not apply their `String_Type` or `Unbounded_String` advice to new code. Two entries stay true in the
-> UTF-8 world: `Character'Val` yields a Latin-1 code point, not a UTF-8 octet sequence, and golden files of UTF-8
-> bytes are written with `Stream_IO`, because `Text_IO` double-encodes multibyte text.
+> UTF-8 world: `Character'Val` yields a Latin-1 code point, not a UTF-8 octet sequence. Golden files of UTF-8 bytes
+> are read and written with `Stream_IO` (`libs/cli/tests/src/aclida_conversion_golden_tests.adb`).
 
 - **Wrong:** Naming a suite-local helper with a name anystrings already owns (e.g. `function Contains (Source : String_Type; Pattern : String)` in a test body) — under uxstring a String literal is implicitly String_Type, so `Contains (Doc, "...")` resolves ambiguously (helper vs anystrings' `Contains`).
   **Right:** Give local helpers a distinct name (`Doc_Contains`, `Text_Position`) or qualify every literal argument (`Contains (Doc, String'("..."))`).
