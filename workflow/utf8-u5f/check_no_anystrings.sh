@@ -16,6 +16,10 @@
 # Ada.Strings.Unbounded or anystring, case-insensitively. A mention inside a string
 # literal counts (conservative).
 #
+# Scope rule (U5f-8b): under libs/docgen/tests (lot U6, not this lot) the Ada.Strings.Unbounded
+# pattern is not a finding; String_Types, String_Type and anystring stay findings everywhere.
+# The rule applies to walked files and to explicit arguments alike.
+#
 # For .ads/.adb/.gpr files, the text of a comment is ignored: a "--" opens a comment only
 # when it sits outside a string literal ("..." with "" as an escaped quote) and outside a
 # character literal ('"', '-', ''', ...). For any other file (.toml, .sh, .py, ...) no comment is
@@ -36,12 +40,17 @@ root=${CHECK_NO_ANYSTRINGS_ROOT:-$(git rev-parse --show-toplevel)}
 # project; config/ and alire/ written by alr; .alire is the Alire cache name). No tracked file lives in one.
 excluded_dirs=(obj obj-negative bin bin-negative lib alire .alire config)
 
-# ERE applied to lower-cased code text (awk has no \b).
-re='(^|[^a-z0-9_])string_types?([^a-z0-9_]|$)|ada[.]strings[.]unbounded|anystring'
+# Tree where the Ada.Strings.Unbounded pattern is not checked (lot U6 owns its strings).
+unbounded_exempt_dir='libs/docgen/tests'
+
+# ERE applied to lower-cased code text (awk has no \b). re_scoped: the anystrings patterns, checked everywhere;
+# re_full: plus Ada.Strings.Unbounded, checked outside unbounded_exempt_dir.
+re_scoped='(^|[^a-z0-9_])string_types?([^a-z0-9_]|$)|anystring'
+re_full="$re_scoped|ada[.]strings[.]unbounded"
 
 # scan FILE...: print each finding as "name:line: text"; set the global total to their number.
 scan() {
-  local f rel out ada
+  local f rel out ada re_file
   total=0
   for f in "$@"; do
     # A NUL byte does not skip the file: it is reported on stderr and the file is scanned as text
@@ -54,7 +63,11 @@ scan() {
       *.ads | *.adb | *.gpr) ada=1 ;;
       *) ada=0 ;;
     esac
-    out=$(LC_ALL=C awk -v name="$rel" -v re="$re" -v ada="$ada" '
+    case "$rel" in
+      "$unbounded_exempt_dir"/* | */"$unbounded_exempt_dir"/*) re_file=$re_scoped ;;
+      *) re_file=$re_full ;;
+    esac
+    out=$(LC_ALL=C awk -v name="$rel" -v re="$re_file" -v ada="$ada" '
       # code_of: the part of an Ada line before a comment, literals kept.
       function code_of(s,   n, i, c, out, instr) {
         n = length(s); out = ""; instr = 0; i = 1
@@ -128,6 +141,16 @@ EOF
   bash "$self" "$tmp/nul.adb" > "$tmp/out" 2> "$tmp/err" || rc=$?
   check "NUL byte file is scanned" 1 "$rc"
   grep -q 'NUL byte' "$tmp/err" || check "NUL byte file is reported on stderr" 0 1
+  # Scope rule: Unbounded under the docgen test tree is not a finding; String_Types there still is.
+  mkdir -p "$tmp/$unbounded_exempt_dir/src"
+  printf 'with Ada.Strings.Unbounded;\n' > "$tmp/$unbounded_exempt_dir/src/exempt_unbounded.adb"
+  rc=0
+  bash "$self" "$tmp/$unbounded_exempt_dir/src/exempt_unbounded.adb" > "$tmp/out" 2>&1 || rc=$?
+  check "Unbounded under $unbounded_exempt_dir is not reported" 0 "$rc"
+  printf 'with String_Types;\n' > "$tmp/$unbounded_exempt_dir/src/exempt_string_types.adb"
+  rc=0
+  bash "$self" "$tmp/$unbounded_exempt_dir/src/exempt_string_types.adb" > "$tmp/out" 2>&1 || rc=$?
+  check "String_Types under $unbounded_exempt_dir is reported" 1 "$rc"
   # Tree witnesses: one scratch git repository per case, with a libs/a/tests tree.
   tree() { # tree NAME: prepare $t, a libs/a/tests tree inside a fresh git repository
     t=$tmp/$1
@@ -191,6 +214,7 @@ if [ "${1:-}" = "--self-test" ]; then
 fi
 
 if [ "$#" -eq 0 ]; then
+  echo "check_no_anystrings: Unbounded check skipped under $unbounded_exempt_dir (lot U6)" >&2
   dirs=()
   for d in "$root"/libs/*/tests; do
     if [ -d "$d" ]; then
