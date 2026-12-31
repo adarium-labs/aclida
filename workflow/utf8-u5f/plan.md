@@ -48,8 +48,8 @@ Par sous-lot : compilation des tests + `gmake test` (flock, -j2), script restrei
 | U5f-3 | options, valeurs, délimiteurs, occurrences | 9 | 71 lignes | SHIPS (34b54eaf) |
 | U5f-4 | types contraints + conversion | 6 | 68 lignes | SHIPS (97aaf807) |
 | U5f-5 | i18n + environnement (adaptateur → `Ada.Environment_Variables`) | 10 | 198 lignes | SHIPS (r2) |
-| U5f-6 | commandes, hooks, exécution, captured run, dispatch | 20 | 144 lignes | review r3 (6e1004ad, edaac2bc) |
-| U5f-7 | complétion, suggestions, unicode | 4 | 46 lignes | fix r1 (DO NOT SHIP r1) |
+| U5f-6 | commandes, hooks, exécution, captured run, dispatch | 20 | 144 lignes | SHIPS (r3) |
+| U5f-7 | complétion, suggestions, unicode | 4 | 46 lignes | review r2 (14945214, 9270aa17) |
 | U5f-8 | help, diagnostics, constraint, error + retrait des 14 `Ada.Strings.Unbounded` | ~30 | ~45 | todo |
 | U5f-9 | docs : ligne U5f/U7 de `migration-plan.md` (commit docs séparé) | 1 | — | todo |
 | Clôture | rebase (si U6 mergé), `closing` + `ci-local-fast` VPS, report.md | — | — | todo |

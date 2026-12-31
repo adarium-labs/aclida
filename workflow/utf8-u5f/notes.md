@@ -219,6 +219,14 @@ liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbound
   `RC=0 2026-12-31T02:33:56Z` ; 4 360 tests (cli 3 476 = +5), 0 échec ; status propre ; delta 9 fichiers
   +293/−99 → Astra (algorithme). Les P2/P3 en attente ci-dessous sont TRAITÉS par edaac2bc (sauf golden:416 :
   backlog).
+- a550c38e (Astra, archivé) : U5f-6 r3 SHIPS, 20/20 ; helper = projection du pin sur 13 entrées ; AoRTE OK.
+  P2 golden:86/:176 : commentaire FAUX (au pin, From_Wide_Wide_String encode U+FFFE/U+FFFF en EF BF BE/EF BF BF,
+  standard_string_operations.adb:220/:236 ; pas d'Encoding_Error — l'avis 930bc4d9 se trompait) → retirer les
+  mentions Encoding_Error / décodage-réencodage. P3 execution:701 « case folding » → « lowercase mapping ».
+  U5f-6 : SHIPS (2 refus, escalade Sonnet).
+- b225386e (Haiku, archivé) : U5f-7 fix r1 → 14945214 (Has_Item octet par octet ; 19 appels To_Latin_1 retirés :
+  l'identité locale existait déjà sur main c95effdc, bdb18d9e, donc aucune projection réelle à garder),
+  9270aa17 (Doc constante). Vérifié : .rc `RC=0 2026-12-31T02:48:58Z`, 4 360 / 0 ; status propre ; delta +65/−68.
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
