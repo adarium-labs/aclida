@@ -1,0 +1,12 @@
+# lot3b-rebased — plan
+
+| Étape | Statut |
+|---|---|
+| 1. Inventaire délégué (lecture seule) | oracle-passed (Haiku c29e38df) |
+| 2. Décision : ré-application par tâche (O-1..O-4, Codex Astra 102553cf) | oracle-passed |
+| R1. T0 : 6 tests booléens typés portés (UTF-8) | todo |
+| R2. KI-049 : garde sous-commande/alias + built-ins avant bind + tests | todo |
+| R3. Add_Shortcut + `shortcut add` + LLR nouvel ID + tests (Q1 Try_Add) | blocked (Q1 partiel) |
+| R4. T3 / KI-050 : test `--`, aide, exemple, guide, KI | todo |
+| C. Closing complet (tour si revenue, sinon VPS) + ci-local-fast VPS | todo |
+| Rapport READY-TO-MERGE au parent | todo |
