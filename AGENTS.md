@@ -30,7 +30,7 @@ the `Signed-off-by` trailer.
 - **Project memory**: lessons `.opencode/ada-lessons-learned.md`; ADRs `docs/adr/`; run state
   `workflow/<feature>/`; current state `STATUS.md`; plan `docs/plans/`.
 - **Human-only, in addition to the global list**: `gmake signoff` and `requirements/signoffs.yaml`; extending
-  `requirements/conops.md`; changes to the sibling libs (anystring, termicap, radix_literals, umwi) and their pins;
+  `requirements/conops.md`; changes to the sibling libs (termicap, radix_literals, umwi, functional) and their pins;
   `gh workflow run` (Actions quota). Never edit `config/*_config.*` nor `existing/frameworks/`.
 - **Exceptions to the global rules**: Xcov exemptions are allowed only at `SPARK_Mode Off` boundaries, per block,
   human-decided; `pragma Assume` / `Annotate (GNATprove, …)` stays forbidden (ADR-0003).
@@ -48,17 +48,17 @@ Full policy: [AI_POLICY.md](AI_POLICY.md). For agents:
 ```
 aclida/
 ├── libs/
-│   ├── cli/              # Core CLI library (118 src files — 63 .ads; 1938 AUnit tests, 165 test source files)
+│   ├── cli/              # Core CLI library (253 src files — 137 .ads; 3476 AUnit tests, 301 test source files)
 │   │   ├── src/          # All .ads/.adb — flat, dash-encoded package names
 │   │   ├── tests/        # AUnit test suites (single binary: bin/aclida_cli_tests)
 │   │   ├── scripts/      # run_coverage.sh, …
 │   │   └── examples/     # 25 example apps, each with own .gpr + alire.toml (+ aggregate aclida_cli_examples.gpr)
 │   ├── common/           # Shared utilities (Results, Containers, Strings)
-│   ├── style/            # aclida_style — style-first terminal foundation (172 tests)
-│   ├── reflow/           # aclida_reflow — text measurement/reflow (87 tests)
+│   ├── style/            # aclida_style — style-first terminal foundation (208 tests)
+│   ├── reflow/           # aclida_reflow — text measurement/reflow (111 tests)
 │   ├── layout/           # aclida_layout — composition primitives, tables (skeleton; TERMINAL-LAYOUT pending)
-│   ├── aclida_terminal/  # Aclida.Terminal output abstraction (ADR-0019; 28 tests)
-│   └── docgen/           # aclida-doc — external man-page/Markdown tool reading the Command IR dump (ADR-0024/0025; 310 tests)
+│   ├── aclida_terminal/  # Aclida.Terminal output abstraction (ADR-0019; 56 tests)
+│   └── docgen/           # aclida-doc — external man-page/Markdown tool reading the Command IR dump (ADR-0024/0025; 316 tests)
 ├── meta/aclida/          # Meta-package alire.toml (combines all libs)
 ├── requirements/         # EARS YAML requirements: conops.md → hlr/ → llr/, backlog/ (688 statements)
 ├── docs/
@@ -80,7 +80,7 @@ aclida/
 |------|----------|-------|
 | Add CLI feature | `libs/cli/src/aclida-cli-*.ads` | Spec first, body second |
 | Add shared utility | `libs/common/src/aclida-*.ads` | Used by all libs |
-| Write tests | `libs/cli/tests/src/` | AUnit, 1938 in `libs/cli`, single binary |
+| Write tests | `libs/cli/tests/src/` | AUnit, 3476 in `libs/cli`, single binary |
 | Add example app | `libs/cli/examples/` | Copy hello_world scaffold |
 | Hooks (lifecycle seams) | `libs/cli/src/aclida-cli-hooks.ads` | 10 named points; example: `examples/hook_points/`, `showcase_app` |
 | Design decision | `docs/adr/` | MADR format, 44 existing |
@@ -108,12 +108,12 @@ aclida/
 
 ### Project
 - **Error handling**: Result pattern (`Aclida.Results`), not exceptions
-- **String abstraction**: Generic via ADR-0006, depends on `anystrings` crate
+- **String representation**: one UTF-8 type, `Aclida.UTF_8.UTF_8_String`, no generic string abstraction (ADR-0045; ADR-0006 superseded)
 - **Type system**: Generic constrained types (ADR-0009) — integers, floats, enums, modular, fixed_point, constrained strings
 - **Parsing**: Lexer→Parser→AST architecture (ADR-0007)
 - **Arguments**: Polymorphic hierarchy — Abstract_Argument → Argument/Option/Flag (ADR-0011)
 - **Constraints**: typed rules via `Aclida.CLI.Validation.Typed_Relationships` + AdaSAT engine (ADR for constraints); `Root.Add_Constraint` is root-scoped today
-- **Dependencies**: anystrings, functional, gnatprove, sparklib, distance, vaton, radix_literals (front-end to vaton, see ADR-0021)
+- **Dependencies**: functional, gnatprove, sparklib, distance, vaton, radix_literals (front-end to vaton, see ADR-0021)
 
 ### Build
 - **Build modes**: debug (default), release — `ACLIDA_BUILD_MODE` env var
@@ -121,12 +121,15 @@ aclida/
 - Each example/test has own `.gpr` + `alire.toml`
 
 ### String representation (ADR-0045)
-- One string representation: UTF-8 (`UTF_8_String`). The anystrings backend matrix (`STRING_TYPE`:
-  `standard`, `wide_string`, `wide_wide_string`, `uxstring`, `vss`) was removed by lot `utf8-string-type`, sub-lot U1.
-  There is no `STRING_TYPE` scenario, no per-backend `obj/`, `lib/` or `bin/` level and no backend-matrix gate.
-- `anystrings` stays a dependency, used on its `standard` backend only, until sub-lot U7; its default selection is `standard`.
+- One string representation: UTF-8. Public text is the subtype `Aclida.UTF_8.UTF_8_String` (`libs/common`);
+  stored text is the private `Stored_String` (ADR-0045). Do not use `Ada.Strings.Unbounded` or `String_Type` in
+  public specs; the anystrings, uxstrings and vss_text crates are not in the dependency closure of any Aclida crate
+  (lot U7, `tools/ci/siblings.txt`).
+- There is no backend matrix: no `STRING_TYPE` scenario, no per-backend `obj/`, `lib/` or `bin/` level and no
+  backend-matrix gate. `engine/ada_tracer` still pins `vss_text` (`engine/ada_tracer/alire.toml:38`): `prettier_ada` 26.0.0 depends on it, and the tracer is not a distributed crate.
 - Test binaries land in `libs/cli/tests/bin/aclida_cli_tests`; `alr run` in `libs/cli/tests` fails with "Too many candidates", so run the binary directly.
-- The recurring traps and their fixes live in `.opencode/ada-lessons-learned.md` under **String Types** (historical for the backend matrix).
+- The recurring traps and their fixes live in `.opencode/ada-lessons-learned.md` under **String Types**
+  (historical backend-matrix lessons; the current rule is stated at the top of that section).
 
 ### Workflow Tooling
 - **Roadmap management**: use `tools/roadmap.ts` as the canonical interface for reading and updating `existing/frameworks-analysis/roadmap.json`
@@ -239,7 +242,9 @@ Gate steps can run on the hosts `heziode@paseo-agents` (VPS) and `pc-amd@pc-amd-
 
 - Usage: `tools/remote_gate.sh [--dry-run] [--resume] [--detach] <user@host> <branch|commit> <step>...`. It pushes `main` and the commit to the host bare repo `~/git/aclida-next.git`, fast-forwards the host shared clone, runs each step detached in a host worktree `~/workspaces/aclida-<slug>`, and prints `step | RC | duration | host | tested HEAD`. Exit 1 when a step fails.
 - Preset `closing` (give it alone) expands to the full project closing line, in order: build-dev, build-style-dev, build-style-release, build-release, build-all-crates, test-cli, test, check-client, probe-help-surface, probe-framework-only, probe-execution-context, e2e, prove, prove-diff-<crate> (one row per proved crate: common, style, reflow, layout, aclida-terminal, cli, docgen), flow, coverage, reqs (validate-reqs and trace-check), pot, dco, pre-review BASE=main. Preset `fast` (give it alone) expands to ci-local-fast, coverage. The table has one row per expanded step.
-- `build-all-crates` (`tools/ci/build_all_crates.sh`, heavy) builds each `libs/` crate alone, development then
+- `build-all-crates` (`tools/ci/build_all_crates.sh`, heavy) first checks each `libs/` crate's resolved solution
+  (`alr -n show --solve`) against the forbidden list `anystrings uxstrings vss_text` (ADR-0045): a match exits 1
+  with `<crate>: forbidden dependency <name> in the solution`. Then it builds each `libs/` crate alone, development then
   `--release`, with the CI switches. A failed build of a crate in either mode exits 1 and names the crate and the
   mode (`<crate> (<mode>) build failed`). A failure in the final release normalisation of `libs/cli` and
   `libs/docgen` propagates alr's return code, with no dedicated message. Warnings are errors through each crate's

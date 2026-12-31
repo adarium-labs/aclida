@@ -60,7 +60,7 @@ targets; `@relation` gives way to `--@covers` and `implemented_by`.
    `tasks/llr.md`; `tasks/architecture.md` (now the technical specification
    `docs/tech-specs/<slug>.md`); `tasks/plan.md`; `tasks/test-generation.md`
    (AUnit from the LLRs and the `.ads` only, run expected red, impl-lock
-   absent); `tasks/implementation.md` (impl-lock, backend-portability gate);
+   absent); `tasks/implementation.md` (impl-lock, UTF-8 string representation step);
    `tasks/prove.md`.
 2. **Added** — `tasks/ads.md`, `tasks/example.md`, `tasks/validate.md`,
    `tasks/review.md` (the former phases 3, 5 and 7, and the pre-merge review).

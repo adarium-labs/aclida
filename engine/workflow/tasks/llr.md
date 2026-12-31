@@ -21,7 +21,7 @@ enough to test.
   `engine/requirements/docs/{README,rules,ears}.md`, worked examples in
   `engine/requirements/docs/examples/*/llr_*.yaml`.
 - `docs/adr/` and `docs/architecture/` — the API constraints (Result pattern,
-  captured handles only, `anystrings` in public APIs).
+  captured handles only, `Aclida.UTF_8.UTF_8_String` in public APIs, ADR-0045).
 
 ## Outputs
 

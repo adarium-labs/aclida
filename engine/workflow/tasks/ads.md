@@ -13,7 +13,7 @@ examples of the next tasks are written against these specs only.
   `implemented_by` are the names the specs must declare.
 - The approved tech spec `docs/tech-specs/<slug>.md` — package placement, type
   hierarchy, SPARK strategy.
-- `AGENTS.md` § CONVENTIONS, § ANTI-PATTERNS, § Backend portability; the coding
+- `AGENTS.md` § CONVENTIONS, § ANTI-PATTERNS; the coding
   style `existing/CODING_STYLE.md` when available.
 - Existing specs in `libs/*/src/` near the change — match their header
   documentation and layout.
@@ -22,7 +22,8 @@ examples of the next tasks are written against these specs only.
 
 - New or edited `libs/*/src/*.ads` (flat `src/`, dash-encoded names), with the
   mandatory package header documentation, SPARK contracts per the tech spec,
-  `String_Type` (anystrings) in every public profile.
+  `Aclida.UTF_8.UTF_8_String` in every public profile (ADR-0045: no
+  `Ada.Strings.Unbounded`, no `String_Type`, no anystrings).
 - A contract that is the evidence of a `proof` or `static_check` LLR statement
   carries `--@covers <id>` on the line directly above the aspect or pragma.
 - The list of `.ads` files and a one-line interface summary per file in
@@ -56,7 +57,7 @@ interface summary before tests are written.
 
 Append a question to `workflow/<feature>/questions.md` and stop if the LLRs and
 the tech spec disagree on a name or a signature, or if the interface cannot
-honor the conventions (Result pattern, captured handles, `anystrings`) without a
+honor the conventions (Result pattern, captured handles, `UTF_8_String`) without a
 design change.
 
 ## Paseo dispatch

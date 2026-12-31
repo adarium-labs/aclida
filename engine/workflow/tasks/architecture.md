@@ -18,7 +18,7 @@ architecture and an ADR.
 - `existing/frameworks/` (clap, click, cobra, optparse-applicative, picocli),
   when available — read-only reference implementations for the framework
   survey.
-- `AGENTS.md` § CONVENTIONS and § Backend portability.
+- `AGENTS.md` § CONVENTIONS and § String representation.
 
 ## Outputs
 
@@ -27,8 +27,8 @@ architecture and an ADR.
   1. package placement (flat `src/`, dash-encoded name, hierarchy level);
   2. type hierarchy and public API shape (Result pattern, captured handles —
      no name/index lookup);
-  3. string handling (`String_Type` via `anystrings` only; backend portability
-     implications);
+  3. string handling (`Aclida.UTF_8.UTF_8_String` in public profiles, ADR-0045;
+     no `Ada.Strings.Unbounded`, no `String_Type`);
   4. SPARK strategy (what is in the proof scope, which contracts, what stays
      out and why);
   5. dependencies (none without an ADR);

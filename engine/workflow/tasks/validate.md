@@ -26,10 +26,9 @@ validate; you do not fix. The outcome feeds the human's merge decision.
 1. Set `meta.status: implemented` on the feature's statements; check with
    `gmake validate-reqs`.
 2. Run the oracle steps in order and capture each output.
-3. **Backend-portability gate** (`AGENTS.md` § Backend portability): when string
-   handling changed, also run
-   `gmake test` and
-   the end-to-end scenarios with `gmake e2e`.
+3. **UTF-8 string gate** (`AGENTS.md` § String representation): when string
+   handling changed, also run `gmake test` and the end-to-end scenarios with
+   `gmake e2e`. There is no backend matrix since ADR-0045.
 4. Record the table and the findings. Do not fix anything: the orchestrator
    decides the remediation path (usually back to `ads` or `implementation`).
 

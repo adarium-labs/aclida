@@ -59,7 +59,7 @@ Review along these axes, in priority order:
 3. **Concurrency / lifetime:** interleavings, ordering assumptions, resource
    lifetime.
 4. **Missing tests:** requirement branches, `Result` failure paths, parsing
-   edges (empty, adjacent, unicode, backend-specific string handling).
+   edges (empty, adjacent, unicode, UTF-8 well-formedness and octet versus code point lengths).
 5. **Unnecessary complexity:** abstractions without a second user, speculative
    generality, dead code.
 6. **SPARK hygiene:** `pragma Assume`, `Annotate … Assume` or suppressed checks

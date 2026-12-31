@@ -21,10 +21,10 @@ which declarations, which tests, in which order.
     carries and the LLR ids they realize (`implemented_by`);
   - the test plan: for every `test`-verified LLR statement, the suite and the
     routine(s) that will cite it with `--@covers <id>`, including error paths
-    and backend-sensitive string cases;
+    and UTF-8 string cases;
   - the examples to add or update under `libs/cli/examples/`;
   - the `.adb` work, and whether string handling changes (it decides the
-    backend-portability gate of `implementation` and `validate`);
+    UTF-8 string checks of `implementation` and `validate`);
   - whether the `prove` task is in the chain.
 - `workflow/<feature>/notes.md` updated (entries now captured by the plan
   removed).

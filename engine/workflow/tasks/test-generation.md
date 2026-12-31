@@ -14,7 +14,7 @@ so implementation knowledge must not reach them. The run is expected red.
   values come from here.
 - The `.ads` specs the `ads` task wrote — the only view of the code you get.
 - Existing suites in `libs/*/tests/src/` — match their naming, registration and
-  backend-agnostic bodies; `libs/cli/tests/AGENTS.md`.
+  `libs/cli/tests/AGENTS.md`.
 
 ## Outputs
 
@@ -39,9 +39,9 @@ so implementation knowledge must not reach them. The run is expected red.
    become read-only) and removed after it. If it exists, stop and escalate.
 2. For every `test`-verified LLR statement, write the routine(s) the plan
    names. Transcribe the expected results from the statement, never from code.
-   Cover error paths (`Result` failures) and backend-sensitive string cases.
-3. Use `String_Type` and the anystrings helpers; no backend-specific branches.
-4. Build the test crate; run the backend binary directly
+   Cover error paths (`Result` failures) and UTF-8 string cases (multibyte code points, invalid octets).
+3. Use `Aclida.UTF_8.UTF_8_String`; no `String_Type`, no anystrings helpers.
+4. Build the test crate; run the test binary directly
    (`./bin/aclida_cli_tests` — `alr run` fails with "Too many
    candidates"). New tests fail or error for missing bodies: expected. Compile
    errors are API findings.

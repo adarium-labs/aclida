@@ -17,6 +17,15 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
 
 ## String Types
 
+> **Current rule (ADR-0045, lot U7):** one representation, UTF-8. Public text is `Aclida.UTF_8.UTF_8_String`; stored
+> text is the private `Stored_String`. There is no `String_Type`, no `STRING_TYPE` scenario and no anystrings,
+> uxstrings or vss_text in the library closure. Use `Aclida.UTF_8` for the code-point and octet operations.
+>
+> **The entries below are historical** (backend-matrix era, before ADR-0045). Read them as the traps of that
+> design; do not apply their `String_Type` or `Unbounded_String` advice to new code. Two entries stay true in the
+> UTF-8 world: `Character'Val` yields a Latin-1 code point, not a UTF-8 octet sequence, and golden files of UTF-8
+> bytes are written with `Stream_IO`, because `Text_IO` double-encodes multibyte text.
+
 - **Wrong:** Naming a suite-local helper with a name anystrings already owns (e.g. `function Contains (Source : String_Type; Pattern : String)` in a test body) — under uxstring a String literal is implicitly String_Type, so `Contains (Doc, "...")` resolves ambiguously (helper vs anystrings' `Contains`).
   **Right:** Give local helpers a distinct name (`Doc_Contains`, `Text_Position`) or qualify every literal argument (`Contains (Doc, String'("..."))`).
   **Why:** Implicit literal conversion doubles the candidate interpretations (aclida_command_serialization_tests, 38 call sites).
@@ -336,7 +345,7 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
   **Right:** Always pass `--no-project -w 120 --charset utf-8`, as `tools/format_code.sh` does, or run that script. After a format run, check the diff of the touched files for non-ASCII changes: `git diff -U0 | grep -P '[^\x00-\x7F]'`, and look for the byte pairs `Ã`, `â` followed by a control character (`16#â¦#` instead of `16#…#`).
   **Why:** Without the charset, gnatformat reads the file as Latin-1: each byte of the three-byte UTF-8 sequence becomes a character of its own and is re-encoded as UTF-8, so the text silently turns into mojibake (`E2 80 A6` becomes `C3 A2 C2 80 C2 A6`). The compiler accepts it inside a comment and no test notices; it was found by review, two commits later.
 
-### Private String_Type makes `use type` a no-effect warning (2026-11-27)
+### Private String_Type makes `use type` a no-effect warning (2026-11-27) — historical, String_Type removed by ADR-0045
 
 - **Wrong:** keeping `use type String_Types.String_Type;` in a test package after anystrings made `String_Type` a private
   wrapper under `wide_wide_string` / `uxstring` (pin 914f551); with `-gnatwe`, `-gnatwu` turns "use clause for private

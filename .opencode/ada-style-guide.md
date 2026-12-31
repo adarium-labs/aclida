@@ -9,15 +9,18 @@ This short document defines coding conventions for Ada developers.
 
 ## String Type — MANDATORY
 
-**Always use `String_Type` from the `anystrings` library** for all data storage, record fields, function parameters, and return types:
+**Public text is `Aclida.UTF_8.UTF_8_String`** (ADR-0045), for parameters, return types and public record fields. Stored
+text is the private `Stored_String` (ADR-0045, section 2). There is no `String_Type`, no `STRING_TYPE` scenario and
+no anystrings dependency (lot U7).
 
 ```ada
-with String_Types; use String_Types;
+with Aclida.UTF_8;  --  declares the subtype UTF_8_String
 ```
 
-- **Never** use `Ada.Strings.Unbounded.Unbounded_String` for data storage.
+- **Never** use `Ada.Strings.Unbounded.Unbounded_String` for data storage or in public specs.
 - **Never** use Ada's standard `String` type for record fields, parameters, or return types in public APIs.
-- Plain `String` is acceptable only for local/temporary conversion inside subprogram bodies (e.g., results of `To_Latin_1`).
+- Plain `String` is acceptable only for local/temporary conversion inside subprogram bodies (e.g., the octets of a
+  well-formed `UTF_8_String`).
 
 ## Naming Conventions to Enforce
 

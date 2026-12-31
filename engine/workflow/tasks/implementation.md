@@ -12,15 +12,15 @@ tests written by `test-generation` pass — without touching those tests.
 - The feature's LLR statements (`requirements/llr/*.yaml`).
 - The `.ads` specs (do not change their interface) and the tests to satisfy.
 - The tech spec `docs/tech-specs/<slug>.md`.
-- `AGENTS.md` § CONVENTIONS, § ANTI-PATTERNS, § Backend portability; the coding
+- `AGENTS.md` § CONVENTIONS, § ANTI-PATTERNS; the coding
   style `existing/CODING_STYLE.md` when available.
 
 ## Outputs
 
 - `.adb` bodies under `libs/*/src/` (flat, dash-encoded), Result pattern
-  (`Aclida.Results`) — no exceptions for control flow; `String_Type` /
-  `Character_Type` in anything public, plain `String` only for local
-  conversion inside bodies.
+  (`Aclida.Results`) — no exceptions for control flow; `Aclida.UTF_8.UTF_8_String`
+  in anything public, plain `String` only for local conversion inside bodies
+  (ADR-0045: no `String_Type`, no `Ada.Strings.Unbounded` in public specs).
 - A compile-time check that is the evidence of a `static_check` LLR statement
   carries `--@covers <id>` on the line directly above the pragma.
 - `workflow/<feature>/notes.md` updated: addressed entries removed; anything
