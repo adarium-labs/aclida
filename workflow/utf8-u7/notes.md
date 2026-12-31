@@ -290,3 +290,11 @@ Avis Codex aveugle (Astra 6.2 high, 8a3c3af9, 2026-12-31) → décisions :
   Position orchestrateur AVANT avis Codex (O-10, Q3 KI-001) : (a) garder KI-001 ouvert (motif déclencheur toujours
   présent : array of Stored_String contrôlé, contournement -fno-tree-loop-vectorize actif aclida_cli.gpr:49) ;
   reproducer GNAT 16 aarch64 sur l'arbre UTF-8 = backlog, hors U7.
+- 2026-12-31 U7-5 revue r1 Astra bc1f1706 DO NOT SHIP (refus 1/2) : P1 adr-0046-amendment-draft.md:25,37 forme (a)
+  trop large (autorisation site par site ; A15 = Ghost => Ignore local ; règle U5e 17 ; noyau wtf8 Pre => Ignore à part,
+  rationale aclida-utf_8_wtf8_kernel.ads:21-32 ; preuve B5 de la règle 2) ; P2 T9 pragmas dans corps de test
+  (application par switches CLI) ; P2 note ADR-0019 : Stream_IO EST couvert par le motif, exemple = écritures natives ;
+  P2 arity.ads:360 U+FFFD = chemin d'ingress texte ; P2 adr-0045-check lignes 17,24,26,36,44,60-62 ; P3 citations.
+  KI-004/037/046 et boundaries.md validés.
+  O-10 DÉCIDÉ (accord Astra) : KI-001 ouvert ; backlog lot reproducer GNAT 16.1 aarch64-Darwin (compilation release
+  propre de l'unité avec/sans -fno-tree-loop-vectorize, réduction historique en témoin).
