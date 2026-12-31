@@ -21,6 +21,7 @@ with Ada.Containers;
 with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Booleans;
+with Aclida.CLI.Value_Source;
 
 with Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
@@ -118,6 +119,7 @@ package body Aclida_Typed_Booleans_Tests is
    Seen_One      : Boolean := False;
    Seen_Two_Set  : Boolean := False;
    Seen_Two      : Boolean := False;
+   Seen_Source   : Aclida.CLI.Value_Source.Value_Source := Aclida.CLI.Value_Source.Unset;
 
    procedure Reset_Seen is
    begin
@@ -126,12 +128,16 @@ package body Aclida_Typed_Booleans_Tests is
       Seen_One := False;
       Seen_Two_Set := False;
       Seen_Two := False;
+      Seen_Source := Aclida.CLI.Value_Source.Unset;
    end Reset_Seen;
 
    procedure Capture (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
    begin
       Handler_Calls := Handler_Calls + 1;
+      if Watched /= null then
+         Seen_Source := Args.Get_Value_Source (Watched);
+      end if;
       if Watched /= null and then Bool_Enums.Has_Typed_Value (Watched) then
          Seen_One_Set := True;
          Seen_One := Bool_Enums.Get_Typed_Value (Watched);
@@ -232,6 +238,152 @@ package body Aclida_Typed_Booleans_Tests is
       Assert (Handler_Calls = 0, Label & ": the handler must not run");
    end Assert_Rejected;
 
+   --  The Boolean environment variables of the env tests; Integ.Clear_Env and
+   --  Restore_Env keep them from leaking into other tests.
+   Env_Probe    : constant String := "ACLIDA_TYPED_BOOL_PROBE";
+   Presence_Env : constant String := "ACLIDA_TYPED_PRESENCE_PROBE";
+
+   package Src renames Aclida.CLI.Value_Source;
+   use type Src.Value_Source;
+
+   --  A fresh root command whose only declaration is Watched: the Boolean
+   --  environment variable Env_Probe, with the given built-in pair toggles.
+   function Build_Env_App
+     (Numeric : Boolean := True; Yes_No : Boolean := True; On_Off : Boolean := True) return Root.Root_Command_Access
+   is
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
+   begin
+      Root.Clear_Translation_Function (App);
+      Integ.Clear_Env (Env_Probe);
+      Watched := null;
+      Watched_Two := null;
+      Watched :=
+        Bools.Create_Environment_Variable
+          (Name => Env_Probe, Enable_Numeric => Numeric, Enable_Yes_No => Yes_No, Enable_On_Off => On_Off);
+      Root.Add_Environment_Variable (App, Watched);
+      Root.Set_Handler (App, Capture'Access);
+      Reset_Seen;
+      return App;
+   end Build_Env_App;
+
+   procedure Assert_Env_Accepted
+     (Value    : String;
+      Expected : Boolean;
+      Label    : String;
+      Numeric  : Boolean := True;
+      Yes_No   : Boolean := True;
+      On_Off   : Boolean := True)
+   is
+      App : constant Root.Root_Command_Access := Build_Env_App (Numeric, Yes_No, On_Off);
+   begin
+      Integ.Set_Env (Env_Probe, Value);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Success,
+            Label & ": must be accepted, got" & Run.Code'Image & " stderr [" & Run.Stderr & "]");
+         Assert (Handler_Calls = 1, Label & ": the handler must run once");
+         Assert
+           (Seen_One_Set and then Seen_One = Expected,
+            Label & ": expected " & Boolean'Image (Expected) & " through the handle");
+      end;
+   end Assert_Env_Accepted;
+
+   procedure Assert_Env_Rejected
+     (Value : String; Label : String; Numeric : Boolean := True; Yes_No : Boolean := True; On_Off : Boolean := True)
+   is
+      App : constant Root.Root_Command_Access := Build_Env_App (Numeric, Yes_No, On_Off);
+   begin
+      Integ.Set_Env (Env_Probe, Value);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, Label & ": exit code 2, got" & Run.Code'Image);
+         Assert
+           (Has (Run.Stderr, "value '" & Value & "' is not one of the allowed values"),
+            Label & ": the translated diagnostic is printed; stderr: " & Run.Stderr);
+         Assert (Handler_Calls = 0, Label & ": the handler must not run");
+      end;
+   end Assert_Env_Rejected;
+
+   --  The dump of a root command holding one presence-based Boolean variable.
+   function Dump_Presence (Presence_Means : Boolean; Allow_Empty : Boolean) return String is
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
+   begin
+      Root.Clear_Translation_Function (App);
+      Integ.Clear_Env (Presence_Env);
+      Root.Add_Environment_Variable
+        (App,
+         Bools.Create_Presence_Environment_Variable
+           (Name => Presence_Env, Presence_Means => Presence_Means, Allow_Empty_Env => Allow_Empty));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Ser.Dump_Command_Name);
+      begin
+         Assert (Run.Code = Root.Exit_Success, "__dump-registry must exit 0: " & Run.Stderr);
+         return Run.Stdout;
+      end;
+   end Dump_Presence;
+
+   --  A fresh root command whose only declaration is Watched: the presence-based
+   --  Boolean environment variable Presence_Env, with the given presence mode.
+   function Build_Presence_App (Presence_Means : Boolean; Allow_Empty : Boolean) return Root.Root_Command_Access is
+      App : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
+   begin
+      Root.Clear_Translation_Function (App);
+      Integ.Clear_Env (Presence_Env);
+      Watched := null;
+      Watched_Two := null;
+      Watched :=
+        Bools.Create_Presence_Environment_Variable
+          (Name => Presence_Env, Presence_Means => Presence_Means, Allow_Empty_Env => Allow_Empty);
+      Root.Add_Environment_Variable (App, Watched);
+      Root.Set_Handler (App, Capture'Access);
+      Reset_Seen;
+      return App;
+   end Build_Presence_App;
+
+   --  Binds the presence variable (set to Value when Set, left unset otherwise)
+   --  and asserts what the handler captured: the value source, and whether a
+   --  Boolean is bound and which one (llr_17_env.13).
+   procedure Assert_Presence_Binding
+     (Presence_Means  : Boolean;
+      Allow_Empty     : Boolean;
+      Set             : Boolean;
+      Value           : String;
+      Expect_Bound    : Boolean;
+      Expected        : Boolean;
+      Expected_Source : Src.Value_Source;
+      Label           : String)
+   is
+      App : constant Root.Root_Command_Access := Build_Presence_App (Presence_Means, Allow_Empty);
+   begin
+      if Set then
+         Integ.Set_Env (Presence_Env, Value);
+      end if;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Success, Label & ": must run, got" & Run.Code'Image & " stderr [" & Run.Stderr & "]");
+         Assert (Handler_Calls = 1, Label & ": the handler must run once");
+         Assert
+           (Seen_Source = Expected_Source,
+            Label
+            & ": value source must be "
+            & Src.Value_Source'Image (Expected_Source)
+            & ", got "
+            & Src.Value_Source'Image (Seen_Source));
+         if Expect_Bound then
+            Assert
+              (Seen_One_Set and then Seen_One = Expected,
+               Label & ": expected " & Boolean'Image (Expected) & " through the handle");
+         else
+            Assert (not Seen_One_Set, Label & ": no Boolean must be bound");
+         end if;
+      end;
+   end Assert_Presence_Binding;
+
    ---------------------------------------------------------------------------
    --  Test case
    ---------------------------------------------------------------------------
@@ -265,6 +417,12 @@ package body Aclida_Typed_Booleans_Tests is
    procedure Test_Equals_Form_Translates (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Attached_Env_Yes_No_Translates (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Factories_Bind_Defaults_Vector (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Defaults_Vector_Overloads_Bind_When_Absent (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Env_Alias_Pairs_Bind_Through_Handle (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Env_Disabled_Alias_Pair_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Env_Rejection_Lists_Effective_Set (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Presence_Env_Allowed_Description (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Presence_Env_Binding_Semantics (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Typed_Boolean_Test) return AUnit.Message_String is
@@ -360,6 +518,30 @@ package body Aclida_Typed_Booleans_Tests is
         (T,
          (Test_Factories_Bind_Defaults_Vector'Access,
           AUnit.Format ("Typed Boolean: argument and option factories bind their default vector")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Defaults_Vector_Overloads_Bind_When_Absent'Access,
+          AUnit.Format ("Typed Boolean: Defaults vector overloads bind when absent")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Alias_Pairs_Bind_Through_Handle'Access,
+          AUnit.Format ("Typed Boolean env: yes/no and on/off pairs bind through the handle")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Disabled_Alias_Pair_Rejected'Access,
+          AUnit.Format ("Typed Boolean env: a disabled alias pair is rejected, the other accepted")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Rejection_Lists_Effective_Set'Access,
+          AUnit.Format ("Typed Boolean env: rejection lists the effective set of the variable")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Presence_Env_Allowed_Description'Access,
+          AUnit.Format ("Typed Boolean presence env: allowed description per presence mode")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Presence_Env_Binding_Semantics'Access,
+          AUnit.Format ("Typed Boolean presence env: binding semantics and value source")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -868,6 +1050,142 @@ package body Aclida_Typed_Booleans_Tests is
          Assert (not Bool_Enums.Get_Value (Opt), "an option created with the default False binds False when absent");
       end;
    end Test_Factories_Bind_Defaults_Vector;
+
+   procedure Test_Defaults_Vector_Overloads_Bind_When_Absent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_40_typed_booleans.1
+      pragma Unreferenced (T);
+      App           : constant Root.Root_Command_Access := Root.New_Root_Command ("app", "Demo");
+      Level_Default : Bool_Enums.Value_Vector := Bool_Enums.Value_Vectors.Empty_Vector;
+      Mode_Default  : Bool_Enums.Value_Vector := Bool_Enums.Value_Vectors.Empty_Vector;
+   begin
+      Root.Clear_Translation_Function (App);
+      Bool_Enums.Value_Vectors.Append (Level_Default, False);
+      Bool_Enums.Value_Vectors.Append (Mode_Default, True);
+      Watched :=
+        Bools.Create_Argument
+          (Name => "level", Description => "Level", Arity_In => Args.Optional_Single_Arity, Defaults => Level_Default);
+      Watched_Two := Bools.Create_Option (Long_Name => "mode", Description => "Mode", Defaults => Mode_Default);
+      Root.Add_Argument (App, Watched);
+      Root.Add_Option (App, Watched_Two);
+      Root.Set_Handler (App, Capture'Access);
+      Reset_Seen;
+
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "absent Boolean declarations with Defaults must run: " & Run.Stderr);
+         Assert (Handler_Calls = 1, "the handler must run once");
+         Assert (Seen_One_Set and then not Seen_One, "the positional must bind its default False");
+         Assert (Seen_Two_Set and then Seen_Two, "the option must bind its default True");
+      end;
+   end Test_Defaults_Vector_Overloads_Bind_When_Absent;
+
+   procedure Test_Env_Alias_Pairs_Bind_Through_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.11
+      pragma Unreferenced (T);
+   begin
+      Assert_Env_Accepted ("yes", True, "env yes");
+      Assert_Env_Accepted ("NO", False, "env NO");
+      Assert_Env_Accepted ("On", True, "env On");
+      Assert_Env_Accepted ("off", False, "env off");
+   end Test_Env_Alias_Pairs_Bind_Through_Handle;
+
+   procedure Test_Env_Disabled_Alias_Pair_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.11
+      pragma Unreferenced (T);
+   begin
+      Assert_Env_Rejected ("yes", "env yes with yes/no off", Yes_No => False);
+      Assert_Env_Rejected ("no", "env no with yes/no off", Yes_No => False);
+      Assert_Env_Rejected ("on", "env on with on/off off", On_Off => False);
+      Assert_Env_Rejected ("off", "env off with on/off off", On_Off => False);
+      Assert_Env_Accepted ("on", True, "env on with yes/no off", Yes_No => False);
+      Assert_Env_Accepted ("no", False, "env no with on/off off", On_Off => False);
+   end Test_Env_Disabled_Alias_Pair_Rejected;
+
+   procedure Test_Env_Rejection_Lists_Effective_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.11
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Build_Env_App;
+   begin
+      Integ.Set_Env (Env_Probe, "yess");
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "a near miss is a usage error, got" & Run.Code'Image);
+         Assert
+           (Has
+              (Run.Stderr,
+               "error: value 'yess' is not one of the allowed values: "
+               & "'true'/'yes'/'1'/'on', 'false'/'no'/'0'/'off'"),
+            "the diagnostic must list the effective set of the environment variable; stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "the value comes from the environment variable 'ACLIDA_TYPED_BOOL_PROBE'"),
+            "the diagnostic must name the environment variable; stderr: " & Run.Stderr);
+         Assert (Handler_Calls = 0, "the handler must not run on a rejected value");
+      end;
+
+      --  With the numeric pair disabled, the effective set has no 1/0.
+      declare
+         Off_App : constant Root.Root_Command_Access := Build_Env_App (Numeric => False);
+      begin
+         Integ.Set_Env (Env_Probe, "yess");
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (Off_App, "");
+         begin
+            Assert
+              (Run.Code = Root.Exit_Usage_Error, "a near miss is a usage error (numeric off), got" & Run.Code'Image);
+            Assert
+              (Has
+                 (Run.Stderr,
+                  "error: value 'yess' is not one of the allowed values: 'true'/'yes'/'on', 'false'/'no'/'off'"),
+               "with numeric off the diagnostic must not list 1/0; stderr: " & Run.Stderr);
+            Assert (Handler_Calls = 0, "the handler must not run on a rejected value (numeric off)");
+         end;
+      end;
+   end Test_Env_Rejection_Lists_Effective_Set;
+
+   procedure Test_Presence_Env_Allowed_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.16
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (Has (Dump_Presence (True, True), "present => true, unset => false"),
+         "Presence_Means True with Allow_Empty: present => true, unset => false");
+      Assert
+        (Has (Dump_Presence (False, True), "present => false, unset => true"),
+         "Presence_Means False with Allow_Empty: present => false, unset => true");
+      Assert
+        (Has (Dump_Presence (True, False), "non-empty => true, empty/unset => false"),
+         "Presence_Means True without Allow_Empty: non-empty => true, empty/unset => false");
+      Assert
+        (Has (Dump_Presence (False, False), "non-empty => false, empty/unset => true"),
+         "Presence_Means False without Allow_Empty: non-empty => false, empty/unset => true");
+   end Test_Presence_Env_Allowed_Description;
+
+   procedure Test_Presence_Env_Binding_Semantics (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.13
+      pragma Unreferenced (T);
+   begin
+      --  Present and non-empty: the value is synthesised from Presence_Means.
+      Assert_Presence_Binding (True, False, True, "x", True, True, Src.Environment, "present, Presence_Means True");
+      Assert_Presence_Binding (False, False, True, "x", True, False, Src.Environment, "present, Presence_Means False");
+
+      --  Empty without Allow_Empty_Env: not present, so nothing is synthesised.
+      Assert_Presence_Binding (True, False, True, "", False, False, Src.Unset, "empty, Allow_Empty off, Presence True");
+      Assert_Presence_Binding
+        (False, False, True, "", False, False, Src.Unset, "empty, Allow_Empty off, Presence False");
+
+      --  Empty with Allow_Empty_Env: present, so the value is synthesised.
+      Assert_Presence_Binding
+        (True, True, True, "", True, True, Src.Environment, "empty, Allow_Empty on, Presence True");
+      Assert_Presence_Binding
+        (False, True, True, "", True, False, Src.Environment, "empty, Allow_Empty on, Presence False");
+
+      --  Unset: nothing is synthesised, whatever the mode.
+      Assert_Presence_Binding (True, False, False, "", False, False, Src.Unset, "unset, Presence True");
+      Assert_Presence_Binding
+        (False, True, False, "", False, False, Src.Unset, "unset, Presence False, Allow_Empty on");
+   end Test_Presence_Env_Binding_Semantics;
 
    ---------------------------------------------------------------------------
    --  Suite
