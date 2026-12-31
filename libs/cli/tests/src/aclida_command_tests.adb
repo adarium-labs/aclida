@@ -16,7 +16,7 @@ with Aclida.UTF_8;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with String_Types; use String_Types;
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with Aclida.CLI.Command;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
@@ -234,7 +234,7 @@ package body Aclida_Command_Tests is
    end Test_Case_Insensitive_Matching;
 
    function Utf (S : Wide_Wide_String) return Aclida.UTF_8.UTF_8_String
-   is (String_Types.To_UTF_8 (From_Wide_Wide_String (S)));
+   is (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (S));
 
    --  Simple case folding of a non-ASCII name: the capitals of the input match the small letters of
    --  the name ("ÉTÉ" for "été"), on every back end; ASCII letters that look alike do not match.

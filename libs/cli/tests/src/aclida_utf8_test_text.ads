@@ -31,9 +31,15 @@
 --  Thread Safety: Not applicable (pure function)
 --  SPARK Status: Not Applicable (test support)
 
+with Aclida.UTF_8;
+
 package Aclida_UTF8_Test_Text is
 
    function To_String_Type (Item : String) return String
    is (Item);
+
+   --  Latin-1 rendering of a UTF-8 text, as the former String_Types.To_Latin_1 gave it: one
+   --  character per code point, code points above U+00FF rendered as '?'.
+   function To_Latin_1 (Text : Aclida.UTF_8.UTF_8_String) return String;
 
 end Aclida_UTF8_Test_Text;

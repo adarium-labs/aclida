@@ -317,7 +317,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Get_Referenced_Arguments_Returns_String_Labels'Access,
-          AUnit.Format ("Get_Referenced_Arguments returns display-label String_Type array")));
+          AUnit.Format ("Get_Referenced_Arguments returns display-label UTF_8_String array")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Present_Condition_Constructed_With_Target_Field'Access,

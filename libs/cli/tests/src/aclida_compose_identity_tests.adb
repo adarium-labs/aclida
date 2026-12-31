@@ -9,12 +9,13 @@ with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
 
 with Ada.Strings.Fixed;
-with String_Types; use String_Types;
+with Aclida_UTF8_Test_Text; use Aclida_UTF8_Test_Text;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.I18n;
 with Aclida.UTF_8;
+with Ada.Containers.Indefinite_Vectors;
 with Aclida.CLI.Types.Constrained.Strings;
 
 package body Aclida_Compose_Identity_Tests is
@@ -25,8 +26,6 @@ package body Aclida_Compose_Identity_Tests is
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    package Caller is new AUnit.Test_Caller (Compose_Identity_Test);
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
@@ -65,9 +64,9 @@ package body Aclida_Compose_Identity_Tests is
    function Composing (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String
    is (I18n.Compose_Identity (Request));
 
-   --  The composed text of Request as a String_Type, for the assertions on String_Type results.
-   function Compose_Str (Request : I18n.Translation_Request) return String_Type
-   is (To_String_Type (I18n.Compose_Identity (Request)));
+   --  The composed text of Request as a UTF_8_String, for the assertions on UTF_8_String results.
+   function Compose_Str (Request : I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String
+   is (I18n.Compose_Identity (Request));
 
    ---------------------------------------------------------------------------
    --  Test Bodies
@@ -108,11 +107,13 @@ package body Aclida_Compose_Identity_Tests is
    procedure Test_Compose_Identity_Malformed_Tokens_Verbatim (T : in out Compose_Identity_Test) is
       --@covers llr_16_i18n.7
       pragma Unreferenced (T);
-      Cases : constant array (1 .. 7) of String_Type := [+"{", +"}", +"{}", +"{a}", +"{123}", +"{0", +"x{"];
+      package Case_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, Aclida.UTF_8.UTF_8_String);
+      Cases : constant Case_Vectors.Vector := ["{", "}", "{}", "{a}", "{123}", "{0", "x{"];
    begin
-      for I in Cases'Range loop
+      for I in 1 .. Cases.Last_Index loop
          declare
-            Result : constant String_Type := Compose_Str (Ctx_Request (To_Latin_1 (Cases (I)), "x", "", 1));
+            Result : constant Aclida.UTF_8.UTF_8_String :=
+              Compose_Str (Ctx_Request (To_Latin_1 (Cases (I)), "x", "", 1));
          begin
             Assert
               (Result = Cases (I),

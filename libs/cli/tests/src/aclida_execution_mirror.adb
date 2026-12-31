@@ -6,7 +6,6 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Assertions;
-with String_Types; use String_Types;
 with Aclida.CLI.Context.Observation;
 with Aclida.CLI.Execution_Machine;
 
@@ -50,7 +49,7 @@ package body Aclida_Execution_Mirror is
         (Seen.Writes = Mach.Write_Count (Ctx.Error_Write_Count (Context)),
          "observed write count differs from Error_Write_Count");
       AUnit.Assertions.Assert
-        (Seen.Message_Recorded = (Length (To_String_Type (Ctx.Get_Error_Message (Context))) > 0),
+        (Seen.Message_Recorded = (Ctx.Get_Error_Message (Context)'Length > 0),
          "observed message flag differs from Get_Error_Message");
       AUnit.Assertions.Assert
         (Mach.Has_Error (Seen) = Ctx.Has_Error (Context), "observed error differs from Has_Error");

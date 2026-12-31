@@ -10,11 +10,12 @@
 --    @relation(REQ-IRJSON-020) @relation(REQ-IRJSON-021)
 --  See the package spec for the coverage map.
 
+with Aclida_UTF8_Test_Text; use Aclida_UTF8_Test_Text;
 with Aclida.UTF_8;
+with Ada.Containers.Indefinite_Vectors;
 with Ada.Strings.Fixed;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;      use AUnit.Assertions;
 with AUnit.Test_Cases;
-with String_Types;     use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
@@ -74,9 +75,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
 
    use type Root.Exit_Code;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
-   type Name_List is array (Positive range <>) of String_Type;
+   package Name_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, Aclida.UTF_8.UTF_8_String);
 
    ---------------------------------------------------------------------------
    --  Typed fixtures (library level: the generic instances and the
@@ -395,7 +394,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          --  Built-in commands: help, version, completion, __complete,
          --  shortcut and its add / remove / list.
          for Builtin of
-           Name_List'[+"help", +"version", +"completion", +"__complete", +"shortcut", +"add", +"remove", +"list"]
+           Name_Vectors.Vector'["help", "version", "completion", "__complete", "shortcut", "add", "remove", "list"]
          loop
             declare
                Name_Img : constant String := To_Latin_1 (Builtin);
@@ -828,14 +827,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       begin
          Assert (Count (Text, """x-aclida-constraints""") = 1, "constraints sit on the root only: " & Text);
          for Kind of
-           Name_List'
-             [+"mutually-exclusive",
-              +"at-least-one",
-              +"exactly-one",
-              +"co-occurring",
-              +"requires",
-              +"implies",
-              +"conflicts"]
+           Name_Vectors.Vector'
+             ["mutually-exclusive", "at-least-one", "exactly-one", "co-occurring", "requires", "implies", "conflicts"]
          loop
             Assert
               (Has (Block, """kind"": """ & To_Latin_1 (Kind) & """"),

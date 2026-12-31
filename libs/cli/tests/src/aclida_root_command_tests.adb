@@ -1,3 +1,4 @@
+with Aclida_UTF8_Test_Text; use Aclida_UTF8_Test_Text;
 with Aclida.Containers.String_Vectors;
 with Aclida_Integration_Support;
 with Aclida.UTF_8;
@@ -22,7 +23,6 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types;
 with Aclida.CLI.Command;
@@ -171,8 +171,7 @@ package body Aclida_Root_Command_Tests is
    begin
       Assert (Root.Has_Root (R), "A new root must hold a root command");
       Assert (Root.Command_Count (R) = 1, "A new root holds exactly its root command");
-      Assert
-        (To_Latin_1 (To_String_Type (Cmd.Get_Name (Root_Cmd))) = "app", "The root's Id must name the root command");
+      Assert (To_Latin_1 (Cmd.Get_Name (Root_Cmd)) = "app", "The root's Id must name the root command");
    end Test_Registry_Query_Fresh_Root;
 
    procedure Test_Registry_Query_Known_Id (T : in out Root_Command_Test) is
@@ -186,7 +185,7 @@ package body Aclida_Root_Command_Tests is
       Assert (Root.Command_Count (R) = 2, "The added subcommand must be counted");
       Assert (Root.Has_Root (R), "Adding a subcommand keeps the root");
       Assert
-        (To_Latin_1 (To_String_Type (Cmd.Get_Name (Root.Get_Command (R, Sub_Id)))) = "deploy",
+        (To_Latin_1 (Cmd.Get_Name (Root.Get_Command (R, Sub_Id))) = "deploy",
          "The Id returned by Add_Subcommand must name that subcommand");
    end Test_Registry_Query_Known_Id;
 
@@ -226,7 +225,7 @@ package body Aclida_Root_Command_Tests is
       Root.Add_Subcommand (R, Second, Id);
       Assert (Root.Command_Count (R) = 3, "A second Add raises the count by one more");
       Assert
-        (To_Latin_1 (To_String_Type (Cmd.Get_Name (Root.Get_Command (R, Id)))) = "two",
+        (To_Latin_1 (Cmd.Get_Name (Root.Get_Command (R, Id))) = "two",
          "The last Id must name the last subcommand added");
    end Test_Registry_Query_Count_After_Add;
 

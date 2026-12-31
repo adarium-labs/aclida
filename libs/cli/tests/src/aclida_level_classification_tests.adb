@@ -9,12 +9,12 @@
 --    @relation(FUNC-PARSE-027) @relation(FUNC-PARSE-028) @relation(FUNC-CMD-006)
 --    @relation(FUNC-DIAG-001)
 
+with Aclida.UTF_8;
+with Ada.Containers.Indefinite_Vectors;
 with Ada.Strings.Fixed;
 
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-
-with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
@@ -38,8 +38,6 @@ package body Aclida_Level_Classification_Tests is
 
    use type Root.Exit_Code;
    use type Aclida.CLI.Parsing.Source_Loc;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    --  A root "app" (version 1.0) without the translation spy: these tests
    --  read the text a user sees.
@@ -730,9 +728,9 @@ package body Aclida_Level_Classification_Tests is
       Verbose : constant Args.Flag_Access := Switch ("verbose", 'v');
       pragma Unreferenced (Leaf_Id);
 
-      type Line_List is array (Positive range <>) of String_Type;
-      Flag_Lines : constant Line_List := [+"--verbose grp leaf", +"grp leaf --verbose", +"grp --verbose leaf"];
-      Help_Lines : constant Line_List := [+"--help grp leaf", +"grp leaf --help", +"grp leaf -h"];
+      package Line_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, Aclida.UTF_8.UTF_8_String);
+      Flag_Lines : constant Line_Vectors.Vector := ["--verbose grp leaf", "grp leaf --verbose", "grp --verbose leaf"];
+      Help_Lines : constant Line_Vectors.Vector := ["--help grp leaf", "grp leaf --help", "grp leaf -h"];
 
       function Contains (Text, Pattern : String) return Boolean
       is (Ada.Strings.Fixed.Index (Text, Pattern) > 0);
@@ -746,12 +744,12 @@ package body Aclida_Level_Classification_Tests is
       for Line of Flag_Lines loop
          Reset_Spies;
          declare
-            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, As_UTF_8 (Line));
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Line);
          begin
             Assert
               (Run.Code = Root.Exit_Success and then Sub2_Ran and then not Sub_Ran,
-               As_UTF_8 (Line) & ": runs grp leaf, stderr [" & Run.Stderr & "]");
-            Assert (Verbose_Set, As_UTF_8 (Line) & ": the root flag --verbose is set");
+               Line & ": runs grp leaf, stderr [" & Run.Stderr & "]");
+            Assert (Verbose_Set, Line & ": the root flag --verbose is set");
          end;
       end loop;
 
@@ -759,13 +757,12 @@ package body Aclida_Level_Classification_Tests is
       for Line of Help_Lines loop
          Reset_Spies;
          declare
-            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, As_UTF_8 (Line));
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Line);
          begin
             Assert
               (Run.Code = Root.Exit_Success and then No_Handler_Ran,
-               As_UTF_8 (Line) & ": help is shown, no handler runs, stderr [" & Run.Stderr & "]");
-            Assert
-              (Contains (Run.Stdout, "Usage"), As_UTF_8 (Line) & ": help text on stdout, got [" & Run.Stdout & "]");
+               Line & ": help is shown, no handler runs, stderr [" & Run.Stderr & "]");
+            Assert (Contains (Run.Stdout, "Usage"), Line & ": help text on stdout, got [" & Run.Stdout & "]");
          end;
       end loop;
 

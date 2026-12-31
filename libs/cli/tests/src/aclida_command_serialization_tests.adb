@@ -21,9 +21,10 @@ with Aclida_Registry_Test_Support;
 with Ada.Assertions;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;      use AUnit.Assertions;
 with AUnit.Test_Cases;
-with String_Types;     use String_Types;
+with Aclida_UTF8_Test_Text; use Aclida_UTF8_Test_Text;
+with Ada.Containers.Indefinite_Holders;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
@@ -47,9 +48,6 @@ with Aclida.Errors;
 with Aclida_Integration_Support;
 
 package body Aclida_Command_Serialization_Tests is
-   function To_Latin_1 (Text : String) return String
-   is (Text);
-
    function Words_Of (A1, A2 : Aclida.UTF_8.UTF_8_String) return Aclida.Containers.String_Vectors.Vector is
       Result : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (2);
    begin
@@ -61,6 +59,7 @@ package body Aclida_Command_Serialization_Tests is
    package Cmd renames Aclida.CLI.Command;
    package Ser renames Aclida.CLI.Command.Serialization;
    package CO renames Aclida.CLI.Callback_Outcome;
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
    --  Dump settings of one text (the application version, the env prefix),
    --  written through the public setters (ADR-0045).
@@ -122,8 +121,6 @@ package body Aclida_Command_Serialization_Tests is
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Root.Exit_Code;
-
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    NL : constant Character := ASCII.LF;
 
@@ -1423,13 +1420,13 @@ package body Aclida_Command_Serialization_Tests is
       Input      : Ser.Dump_Input;
       Status     : Ser.Feed_Result;
 
-      function Refusal_Text return String_Type
-      is (To_String_Type (Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Status))));
+      function Refusal_Text return Aclida.UTF_8.UTF_8_String
+      is (Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Status)));
 
-      function Refusal_For (Id : Cmd.Command_Id_Extended) return String_Type
-      is (+("dump feed: argument owner "
-            & Ada.Strings.Fixed.Trim (Natural'Image (Natural (Id)), Ada.Strings.Left)
-            & " is not a command of the tree the dump walks"));
+      function Refusal_For (Id : Cmd.Command_Id_Extended) return Aclida.UTF_8.UTF_8_String
+      is ("dump feed: argument owner "
+          & Ada.Strings.Fixed.Trim (Natural'Image (Natural (Id)), Ada.Strings.Left)
+          & " is not a command of the tree the dump walks");
    begin
       Cmd.Initialize_Root (Reg, Global_C, Global_Id);
       Cmd.Add_Subcommand (Reg, Global_Id, Inner_C, Inner_Id);
@@ -1492,13 +1489,13 @@ package body Aclida_Command_Serialization_Tests is
       Doc        : Ser.Dump_Document;
       Outcome    : CO.Outcome;
 
-      function Refusal_Text return String_Type
-      is (To_String_Type (Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Status))));
+      function Refusal_Text return Aclida.UTF_8.UTF_8_String
+      is (Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Status)));
 
-      function Refusal_For (Id : Cmd.Command_Id_Extended) return String_Type
-      is (+("dump feed: hook owner "
-            & Ada.Strings.Fixed.Trim (Natural'Image (Natural (Id)), Ada.Strings.Left)
-            & " is not a command of the tree the dump walks"));
+      function Refusal_For (Id : Cmd.Command_Id_Extended) return Aclida.UTF_8.UTF_8_String
+      is ("dump feed: hook owner "
+          & Ada.Strings.Fixed.Trim (Natural'Image (Natural (Id)), Ada.Strings.Left)
+          & " is not a command of the tree the dump walks");
    begin
       Cmd.Initialize_Root (Reg, Global_C, Global_Id);
       Cmd.Add_Subcommand (Reg, Global_Id, Inner_C, Inner_Id);
@@ -2061,7 +2058,7 @@ package body Aclida_Command_Serialization_Tests is
       Code  : Root.Exit_Code := Root.Exit_Success;
       Path  : Cmd.Command_Path (Cmd.Max_Path_Depth);
       Doc   : Help.Help_Document;
-      Text  : String_Type;
+      Text  : Text_Holders.Holder;
       Found : Cmd.Command_Id_Extended;
       Sub   : Cmd.Command;
    begin
@@ -2089,9 +2086,9 @@ package body Aclida_Command_Serialization_Tests is
          Use_Path   => True,
          Width      => 80,
          Document   => Doc);
-      Text := String_Types.To_String_Type (Renderer.Render (Doc));
+      Text.Replace_Element (Renderer.Render (Doc));
       Assert
-        (Count_Occurrences (To_Latin_1 (Text), Ser.Dump_Command_Name) = 0,
+        (Count_Occurrences (To_Latin_1 (Text.Element), Ser.Dump_Command_Name) = 0,
          "The hidden builtin must stay out of the rendered help sections");
    end Test_Dump_Builtin_Hidden_Out_Of_Help;
 
