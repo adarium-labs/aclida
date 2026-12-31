@@ -165,6 +165,22 @@ liste → Indefinite_Vectors ; instantané → constante locale ; jamais Unbound
   sans valeur initiale (Out_Text/Err_Text, Shown, Text : Element avant affectation lève, l'ancien rendait "") ;
   commits intermédiaires non compilés isolément ; relecture partielle hunk par hunk ; root_command_tests utilise
   Aclida.Containers.String_Vectors (borné, préexistant, hors anystrings).
+- 46140dc0 (Astra, archivé) : U5f-6 partie A DO NOT SHIP, 123/123. P1 execution_tests.adb:695/699/716/806 : oracle
+  appelle le même Simple_Lower que la production (metadata_table.adb:24) → attendus en dur. P1
+  aclida_utf8_test_text.adb:13 : To_Latin_1 (Wide_Wide_Strings.Decode) absorbe le BOM `EF BB BF` (anystrings :
+  `"?a"`, nouveau `"a"`) et rejette `FF` isolé (prédicat) → paramètre String, décodage depuis le premier octet,
+  U+FEFF gardé, sous-parties mal formées remplacées avant projection (sources anystrings pin c5ca8f6 :
+  standard_string_operations.adb:155, anystrings_utf_8_replace.adb:161). P2 command_serialization:275
+  Comp_Has_Item translittère → comparer les octets. P3 holders sans initiale (command_serialization:2061,
+  exit_code:747/:768) → constantes locales. Simple_Lower ≡ ancien sur les entrées (préserve les largeurs).
+- 563cd8c3 (Astra, archivé) : U5f-6 partie B DO NOT SHIP, 142/142. P1 = même BOM : handler_captured_arg_access:281/
+  :285, prerequisites:1273 → comparer directement aux littéraux ASCII. P3 captured_run:4073 commentaire →
+  `Spy_Reset (Fail_Msgid => Probe_Msgid)`. Pas de masquage de nom. Refus U5f-6 : 1 (A+B comptés ensemble).
+- 47c006e1 (Haiku, archivé) : U5f-5 fix r1 → 42bc0e89 (To_Latin_1 → renames du helper partagé ; Env_Value avec
+  repli "" sur exception, Exists extérieurs retirés ; Assert longueur = Max_Translation_Params = 8,
+  aclida-cli-i18n.ads:135), 8383f414 (branche Dotted_I morte retirée : ses 3 checks n'étaient jamais exécutés,
+  conforme à la proposition Astra → pas de question). 4/4 CONFIRMÉS. Vérifié : .rc `RC=0 2026-12-31T01:29:25Z`,
+  4 355 / 0 ; status propre. Delta +18/−17 → Terra.
 - P2/P3 en attente (packet de nettoyage) : lexer_tests.adb:559 (attribution) ; golden ~l. 407 (commentaire
   wide_string) ; golden :84/:178 (domaine) ; type_info `Img` ; + verdict revue U5f-5 sur To_Latin_1.
 
