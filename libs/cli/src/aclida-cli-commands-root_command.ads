@@ -354,8 +354,9 @@ package Aclida.CLI.Commands.Root_Command is
    with Pre => Natural (Id) <= Command_Count (Root);
 
    --  True when Command_Id names a declared topic (Mode_Topic).  Reads the
-   --  registry in place: a copy of the registry in a precondition would overflow
-   --  the main stack (KI-037).
+   --  registry in place: a copy of the registry in a precondition would be a
+   --  registry-sized stack temporary (the overflow it caused is historical,
+   --  KI-037; the heap rule for registries still applies).
    --  @relation(REQ-TOPIC-003)
    function Is_Topic_Command (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Boolean;
 

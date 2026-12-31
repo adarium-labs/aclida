@@ -404,8 +404,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    procedure Test_Present_Condition_Constructed_With_Target_Field (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
-      --  Present_Condition record uses `Target : not null Argument_Access`
-      -- .
+      --  Present_Condition record uses `Target : not null Argument_Access`.
       --  Constructing via Present() is the public API; the Target field is
       --  private but its presence is observable through evaluation behaviour.
       pragma Unreferenced (T);

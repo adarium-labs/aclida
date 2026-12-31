@@ -7,9 +7,10 @@
 
 --  Package: Aclida_Registry_Test_Support
 --
---  Purpose: A command registry is large (KI-037),
---           more than the main stack. A test therefore never declares a
---           registry as a local object. It declares a Scoped_Registry, which
+--  Purpose: A command registry is large (KI-037: about 2.2 MB after the
+--           reduction). Rule: a test never declares a registry as a local
+--           object, since a registry-sized stack object is what overflowed the
+--           main stack (historical, KI-037). It declares a Scoped_Registry, which
 --           allocates the registry on the heap and frees it when the holder
 --           leaves scope (also on an exception, for example a failed Assert).
 --

@@ -36,11 +36,15 @@ project Aclida_CLI is
                ("-gnatyM120", "-gnat2022", "-gnata", "-gnatwe") & Coverage_Switches;
       end case;
 
-      --  KI-001: GNAT 16.1 (aarch64) ICEs in const_vector_mask_from_tree when
-      --  the loop vectorizer (-O2 and up) meets the default-initialization
-      --  loop of an array indexed by Boolean whose component is controlled,
-      --  i.e. Constrained.Enumerations (Boolean) instantiated here over the
-      --  text type of the API. Disable loop vectorization for this unit only.
+      --  KI-001 (docs/known-issues.md, fixed with a per-unit workaround): GNAT
+      --  16.1 (aarch64-darwin) ICEd in const_vector_mask_from_tree on the vss
+      --  back end when the loop vectorizer (-O2 and up) met the default-
+      --  initialization loop of an array indexed by Boolean whose component is
+      --  controlled: Constrained.Enumerations (Standard.Boolean), instantiated
+      --  as Bool_Enums in aclida-cli-types-constrained-booleans. This comment
+      --  does not claim that the ICE reproduces on the current UTF-8 text
+      --  representation (ADR-0045). The switch disables loop vectorization for
+      --  that unit only.
       for Switches ("aclida-cli-types-constrained-booleans.adb") use
         Compiler'Default_Switches ("Ada") & ("-fno-tree-loop-vectorize");
    end Compiler;

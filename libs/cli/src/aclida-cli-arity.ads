@@ -362,7 +362,8 @@ is
    --  with one U+FFFD per ill-formed subpart, as on the other back ends; the
    --  bytes are not kept.  Argv and environment values are replaced at ingress
    --  (decisions Q11 and Q12), so the command line does not reach this function
-   --  A delimiter is a Character value, that is one octet of the UTF-8 text.
+   --  unchanged.  A Character delimiter denotes a Latin-1 code point, matched as
+   --  its one- or two-octet UTF-8 encoding (U+00E9 is C3 A9).
    function Split_By_Delimiter (Input : Aclida.UTF_8.UTF_8_String; Spec : Delimiter_Spec) return Value_List;
 
    --  Splits by a single character delimiter (convenience function).
