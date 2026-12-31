@@ -1217,6 +1217,8 @@ second opinion, before choosing.
 **Status:** open. K1a and K1b done (2026-11-28): the registry and the inner vectors of
 `Command` grow on demand. K0 done (2026-11-29): the design is frozen in ADR-0044 and the
 amendments of ADR-0011, ADR-0015, ADR-0042 and ADR-0043. Sub-lots K2–K8 are pending.
+The ownership spikes `spikes/ki-051-ownership` and `spikes/ki-051-ownership-2` were removed in U7 (lot
+`utf8-u7`); they were last present at commit `6aeac540`.
 
 **Symptom.** On `b4546e7c` the `vss` test suite (2945 tests) exhausts the heap
 under a 6 GiB address-space limit (`ulimit -v 6000000`) and fails with an OOM
