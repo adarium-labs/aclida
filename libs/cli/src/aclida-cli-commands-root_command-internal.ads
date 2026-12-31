@@ -24,7 +24,7 @@
 --  This is the kept private copy-out seam (T3-10, ADR-0043 D4): the only
 --  internal path to a copy of the root's registry.  The public
 --  `Root_Command.Get_Registry`, which returned a `Command_Registry` by value
---  (about 9 MB under vss, the KI-037 overflow), was removed in ADR-0043 D5
+--  (the KI-037 overflow), was removed in ADR-0043 D5
 --  (lot L5).  Applications read the registry through `Has_Root`,
 --  `Command_Count` and `Get_Command`, which never copy it.
 --

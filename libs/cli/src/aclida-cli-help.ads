@@ -943,7 +943,7 @@ private
    --  Moved out of the visible part by the help extension contract v2 (A8,
    --  llr_12_help.18/.27): Root_Command.Example_Count / Example_At read
    --  examples back one Example_Entry at a time, and no public operation
-   --  returns an Example_Vector (10,248 B on vss at Max_Examples = 64).
+   --  returns an Example_Vector (sized by Max_Examples).
    --  Reachable only from this package and the test-project seams.
    ---------------------------------------------------------------------------
 
@@ -1079,8 +1079,8 @@ private
    ---------------------------------------------------------------------------
    --  Section vector (private)
    --
-   --  A Section_Vector holds Max_Sections full Help_Section records: 12 MB on
-   --  the standard backend, 31 MB on vss.  It is the document-sized object
+   --  A Section_Vector holds Max_Sections full Help_Section records.
+   --  It is the document-sized object
    --  that must never be declarable by an application, so the formal-vector
    --  instance and its subtype live here, not in the visible part (Track 2 /
    --  A23, W2-RL-005).  Only the owning handle, Help.Builder, Help.Renderer

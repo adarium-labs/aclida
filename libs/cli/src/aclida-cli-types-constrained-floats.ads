@@ -27,7 +27,7 @@
 --       (T => Temperature);
 --
 --     Temp_Option : Argument_Access := Temp_Args.Create_Option
---       (Long_Name   => To_String_Type ("temperature"),
+--       (Long_Name   => "temperature",
 --        Short_Name  => 't',
 --        Description => "Temperature in Kelvin",
 --        Default     => 293.15);

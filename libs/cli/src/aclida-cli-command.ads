@@ -534,7 +534,7 @@ is
    --  Container for all commands in an application.
    --  Commands reference each other by ID for SPARK-compatible hierarchy.
    --  A declared object is empty: default initialisation (ADR-0043 D20a). The
-   --  registry is about 9 MB under vss, so no function returns it by value (KI-037).
+   --  registry is too large to return by value, so no function returns it (KI-037).
    --  Opaque: the entries are reached only through the accessors below.
    type Command_Registry is private;
 

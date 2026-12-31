@@ -28,9 +28,9 @@
 --       --  Registration site
 --       package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 --       Name_Arg     : constant Arguments.Argument_Access :=
---         String_Args.Create_Argument (To_String_Type ("name"), ...);
+--         String_Args.Create_Argument ("name", ...);
 --       Verbose_Flag : constant Arguments.Flag_Access :=
---         Arguments.New_Flag (Long_Name => To_String_Type ("verbose"), ...);
+--         Arguments.New_Flag (Long_Name => "verbose", ...);
 --
 --       --  Handler body -- no Ctx lookups needed
 --       procedure My_Handler (Context : in out Execution_Context) is

@@ -56,8 +56,7 @@
 --      as \uXXXX (surrogate pairs above 0xFFFF; scalars only, see item 7) on
 --      so output is pure-ASCII UTF-8 and byte-identical across
 --      platforms.  Never raises for inputs of at most Natural'Last / 6 octets
---      (its precondition; REQ-IRJSON-009; amendment of the uxstring raw-UTF-8
---      clause owned by DOC-PIVOT).
+--      (its precondition; REQ-IRJSON-009).
 --    * D8 (self-exclusion): the "__dump-registry" subcommand's captured Id is
 --      registered by the caller via Add_Excluded_Command (with pre-captured
 --      name); the serializer skip-those-ids and never name-matches

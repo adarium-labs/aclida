@@ -28,7 +28,7 @@
 --       (T => Currency);
 --
 --     Amount_Option : Argument_Access := Currency_Args.Create_Option
---       (Long_Name   => To_String_Type ("amount"),
+--       (Long_Name   => "amount",
 --        Short_Name  => 'a',
 --        Description => "Transaction amount",
 --        Default     => 0.00);

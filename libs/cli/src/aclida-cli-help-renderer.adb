@@ -49,7 +49,7 @@ is
    LF_S : constant Aclida.UTF_8.UTF_8_String := [Ada.Characters.Latin_1.LF];
 
    --  Octets of the text Pattern in Haystack, 1-based within Haystack; 0 when
-   --  Pattern does not occur (the Index of the former anystrings helper).
+   --  Pattern does not occur.
    function Find (Haystack : Aclida.UTF_8.UTF_8_String; Pattern : Aclida.UTF_8.UTF_8_String) return Natural is
    begin
       if Pattern'Length = 0 or else Pattern'Length > Haystack'Length then

@@ -437,7 +437,7 @@ is
       Meta_ST : constant Aclida.UTF_8.UTF_8_String := Build_Meta;
 
       --  Keep the variadic ellipsis as a Aclida.UTF_8.UTF_8_String to preserve the U+2026
-      --  code point across non-Latin-1 backends (e.g. VSS).
+      --  code point.
       Suffix_ST : constant Aclida.UTF_8.UTF_8_String :=
         (if not Is_Flg
            and then (Args.Is_Variadic (Arg) or else Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable)
@@ -1629,8 +1629,8 @@ is
          --  Snapshot the registry into the allocated record through the
          --  internal copy-out seam: a by-value return of Command_Registry
          --  (the public Get_Registry that ADR-0043 L5 removed) is built in
-         --  this frame as a ~9 MB temporary, which overflows the
-         --  8 MiB stack under vss (KI-037). Root_Command.Internal stays
+         --  this frame as a temporary of registry size, which overflows the
+         --  main stack (KI-037). Root_Command.Internal stays
          --  (ADR-0043, T3-10).
          Copies := new Builder_Copies'(Registry => <>, Command => <>);
          Note_Builder_Allocated;

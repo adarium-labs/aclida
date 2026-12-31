@@ -374,9 +374,7 @@ package Aclida.CLI.Arguments is
    --  True when H holds no text
    function Is_Empty (H : Hint_Text) return Boolean;
 
-   --  The text of H ("" for No_Hint).  Not named To_String_Type: an overload
-   --  taking a literal-capable type would make To_String_Type ("...")
-   --  ambiguous.
+   --  The text of H ("" for No_Hint).
    function Hint_String (H : Hint_Text) return Aclida.UTF_8.UTF_8_String;
 
    --  The delimiter characters of an option (FUNC-PARSE-015): the first is
@@ -1499,7 +1497,7 @@ package Aclida.CLI.Arguments is
    --  **Usage Example:**
    --
    --     Verbose_Flag : constant Flag_Access :=
-   --       New_Flag (Long_Name => To_String_Type ("verbose"), ...);
+   --       New_Flag (Long_Name => "verbose", ...);
    --     ...
    --     --  Inside the handler:
    --     if Verbose_Flag.Is_Set then

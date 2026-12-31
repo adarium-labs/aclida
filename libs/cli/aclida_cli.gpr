@@ -39,8 +39,8 @@ project Aclida_CLI is
       --  KI-001: GNAT 16.1 (aarch64) ICEs in const_vector_mask_from_tree when
       --  the loop vectorizer (-O2 and up) meets the default-initialization
       --  loop of an array indexed by Boolean whose component is controlled,
-      --  i.e. Constrained.Enumerations (Boolean) instantiated here, with the
-      --  vss String_Type. Disable loop vectorization for this unit only.
+      --  i.e. Constrained.Enumerations (Boolean) instantiated here over the
+      --  text type of the API. Disable loop vectorization for this unit only.
       for Switches ("aclida-cli-types-constrained-booleans.adb") use
         Compiler'Default_Switches ("Ada") & ("-fno-tree-loop-vectorize");
    end Compiler;

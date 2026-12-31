@@ -27,7 +27,7 @@
 --       (T => Hash);
 --
 --     Hash_Option : Argument_Access := Hash_Args.Create_Option
---       (Long_Name   => To_String_Type ("hash"),
+--       (Long_Name   => "hash",
 --        Short_Name  => 'h',
 --        Description => "Hash value (0 to 2^32-1)");
 --

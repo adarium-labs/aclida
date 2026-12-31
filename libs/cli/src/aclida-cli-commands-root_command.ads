@@ -70,7 +70,7 @@
 --
 --  Example:
 --    Root : Root_Command_Access := New_Root_Command
---      (Name        => To_String_Type ("myapp"),
+--      (Name        => "myapp",
 --       Description => "My application");
 --    Set_Version (Root, "1.0.0");
 --    Add_Subcommand (Root, Cmd);
@@ -354,8 +354,8 @@ package Aclida.CLI.Commands.Root_Command is
    with Pre => Natural (Id) <= Command_Count (Root);
 
    --  True when Command_Id names a declared topic (Mode_Topic).  Reads the
-   --  registry in place: a copy of the registry (about 9 MB under the vss
-   --  backend) in a precondition would overflow the main stack (KI-037).
+   --  registry in place: a copy of the registry in a precondition would overflow
+   --  the main stack (KI-037).
    --  @relation(REQ-TOPIC-003)
    function Is_Topic_Command (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Boolean;
 
