@@ -28,11 +28,13 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Value_Source;
 with Aclida.UTF_8;
-with String_Types;
+with Ada.Containers.Indefinite_Holders;
 
 with Aclida_Test_Terminal;
 
 package body Aclida.CLI.Environment.Oversized_Tests is
+   --  The captured texts are assigned once, by Run_Request: holders, not constrained strings.
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
    use AUnit.Test_Cases.Registration;
 
@@ -511,8 +513,8 @@ package body Aclida.CLI.Environment.Oversized_Tests is
    --  second line for a hook that never ran (review U3A-101).
    procedure Run_Request
      (Line     : String;
-      Out_Text : out String_Types.String_Type;
-      Err_Text : out String_Types.String_Type;
+      Out_Text : out Text_Holders.Holder;
+      Err_Text : out Text_Holders.Holder;
       Code     : out Aclida.CLI.Commands.Root_Command.Exit_Code)
    is
       package Occ renames Aclida_Occurrence_Test_Support;
@@ -534,8 +536,8 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       Occ.Set_Env (Bound_Name, "abcdefghi");
       Code := Aclida.CLI.Commands.Root_Command.Internal.Run_With_Limit (App, Occ.Argv (Line), 4, Out_Sink, Err_Sink);
       Occ.Clear_Env (Bound_Name);
-      Out_Text := String_Types.To_String_Type (Aclida_Test_Terminal.Captured (Out_Sink));
-      Err_Text := String_Types.To_String_Type (Aclida_Test_Terminal.Captured (Err_Sink));
+      Out_Text := Text_Holders.To_Holder (Aclida_Test_Terminal.Captured (Out_Sink));
+      Err_Text := Text_Holders.To_Holder (Aclida_Test_Terminal.Captured (Err_Sink));
    end Run_Request;
 
    --  Precedent: a help request does not hide a binding error; the output is written, then the
@@ -544,15 +546,15 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       --@covers none: TAG-GAP, help or version request with an oversized value, not stated by an LLR (O-U3-11)
       pragma Unreferenced (T);
       use type Aclida.CLI.Commands.Root_Command.Exit_Code;
-      Out_Text : String_Types.String_Type;
-      Err_Text : String_Types.String_Type;
+      Out_Text : Text_Holders.Holder;
+      Err_Text : Text_Holders.Holder;
       Code     : Aclida.CLI.Commands.Root_Command.Exit_Code;
    begin
       Run_Request ("sub -h", Out_Text, Err_Text, Code);
       Assert (Code = Aclida.CLI.Commands.Root_Command.Exit_Usage_Error, "the usage exit code, not the internal one");
-      Assert (String_Types.Length (Out_Text) > 0, "the help output is still written");
+      Assert (Out_Text.Element /= "", "the help output is still written");
       Assert
-        (String_Types.To_UTF_8 (Err_Text) = "error: argument value exceeds the length limit" & ASCII.LF,
+        (Err_Text.Element = "error: argument value exceeds the length limit" & ASCII.LF,
          "exactly one diagnostic line, no second line for a hook");
    end Test_Oversized_With_Help_One_Diagnostic;
 
@@ -560,15 +562,15 @@ package body Aclida.CLI.Environment.Oversized_Tests is
       --@covers none: TAG-GAP, help or version request with an oversized value, not stated by an LLR (O-U3-11)
       pragma Unreferenced (T);
       use type Aclida.CLI.Commands.Root_Command.Exit_Code;
-      Out_Text : String_Types.String_Type;
-      Err_Text : String_Types.String_Type;
+      Out_Text : Text_Holders.Holder;
+      Err_Text : Text_Holders.Holder;
       Code     : Aclida.CLI.Commands.Root_Command.Exit_Code;
    begin
       Run_Request ("-Vq", Out_Text, Err_Text, Code);
       Assert (Code = Aclida.CLI.Commands.Root_Command.Exit_Usage_Error, "the usage exit code, not the internal one");
-      Assert (String_Types.Length (Out_Text) > 0, "the version output is still written");
+      Assert (Out_Text.Element /= "", "the version output is still written");
       Assert
-        (String_Types.To_UTF_8 (Err_Text) = "error: argument value exceeds the length limit" & ASCII.LF,
+        (Err_Text.Element = "error: argument value exceeds the length limit" & ASCII.LF,
          "exactly one diagnostic line, no second line for a hook");
    end Test_Oversized_With_Version_One_Diagnostic;
 

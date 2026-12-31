@@ -12,23 +12,29 @@
 --    @relation(FUNC-SHELL-002-F)
 --    @relation(FUNC-SHELL-002-H)
 
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
 with Aclida.Containers.String_Vectors;
 with Aclida.UTF_8;
 with Ada.Containers;
 with Ada.Environment_Variables;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;     use String_Types;
 with Aclida.CLI.Environment;
 
 package body Aclida_Environment_Tests is
+
+   --  The UTF-8 octets of a wide wide text (code points encoded, not transliterated).
+   function Wide_To_UTF_8 (Item : Wide_Wide_String) return Aclida.UTF_8.UTF_8_String
+   is (Ada.Strings.UTF_Encoding.Wide_Wide_Strings.Encode (Item));
+
+   function To_Latin_1 (Text : String) return String
+   is (Text);
 
    package Env renames Aclida.CLI.Environment;
    use type Ada.Containers.Count_Type;
    use type Env.Env_Source;
 
    --  Convenience rename
-   function "+" (S : String) return String_Type renames To_String_Type;
 
    ---------------------------------------------------------------------------
    --  Test Case: Env_Source / Read (FUNC-SHELL-002-F)
@@ -39,12 +45,13 @@ package body Aclida_Environment_Tests is
    overriding
    function Name (T : Env_Source_Test) return AUnit.Message_String;
 
-   --  Test seams: the effective names through the UTF-8 API, returned as String_Type.
-   function Derive_Name (Long_Name, Prefix : String) return String_Type
-   is (To_String_Type (Env.Derive_Env_Name (Long_Name, Prefix)));
+   --  Test seams: the effective names through the UTF-8 API, returned as Aclida.UTF_8.UTF_8_String.
+   function Derive_Name (Long_Name, Prefix : String) return Aclida.UTF_8.UTF_8_String
+   is (Env.Derive_Env_Name (Long_Name, Prefix));
 
-   function Resolve_Name (Long_Name, Prefix, Env_Name : String; Env_Is_Explicit : Boolean) return String_Type
-   is (To_String_Type (Env.Resolve_Effective_Name (Long_Name, Prefix, Env_Name, Env_Is_Explicit)));
+   function Resolve_Name
+     (Long_Name, Prefix, Env_Name : String; Env_Is_Explicit : Boolean) return Aclida.UTF_8.UTF_8_String
+   is (Env.Resolve_Effective_Name (Long_Name, Prefix, Env_Name, Env_Is_Explicit));
 
    overriding
    procedure Register_Tests (T : in out Env_Source_Test);
@@ -165,9 +172,7 @@ package body Aclida_Environment_Tests is
          Reading : constant Env.Env_Reading := Env.Read (Var_Name);
       begin
          --  Assert
-         Assert
-           (To_Latin_1 (To_String_Type (Reading.Value)) = Var_Value,
-            "Value field must equal the environment variable content");
+         Assert (To_Latin_1 (Reading.Value) = Var_Value, "Value field must equal the environment variable content");
       end;
       --  Cleanup
       Ada.Environment_Variables.Clear (Var_Name);
@@ -260,7 +265,7 @@ package body Aclida_Environment_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty'Access,
-          AUnit.Format ("Derive_Env_Name: empty long name returns Empty_String"))); --  @relation(FUNC-SHELL-002-B)
+          AUnit.Format ("Derive_Env_Name: empty long name returns """))); --  @relation(FUNC-SHELL-002-B)
    end Register_Tests;
 
    --  -------------------------------------------------------------------------
@@ -268,7 +273,7 @@ package body Aclida_Environment_Tests is
    procedure Test_Derive_Env_Name_Uppercases_Long_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
-      Result : constant String_Type := Derive_Name (Long_Name => "port", Prefix => "");
+      Result : constant Aclida.UTF_8.UTF_8_String := Derive_Name (Long_Name => "port", Prefix => "");
    begin
       Assert (To_Latin_1 (Result) = "PORT", "Long name 'port' should become 'PORT'");
    end Test_Derive_Env_Name_Uppercases_Long_Name;
@@ -278,7 +283,7 @@ package body Aclida_Environment_Tests is
    procedure Test_Derive_Env_Name_Replaces_Hyphens_With_Underscores (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
-      Result : constant String_Type := Derive_Name (Long_Name => "database-url", Prefix => "");
+      Result : constant Aclida.UTF_8.UTF_8_String := Derive_Name (Long_Name => "database-url", Prefix => "");
    begin
       Assert
         (To_Latin_1 (Result) = "DATABASE_URL",
@@ -290,7 +295,7 @@ package body Aclida_Environment_Tests is
    procedure Test_Derive_Env_Name_Prepends_Prefix_With_Separator (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
-      Result : constant String_Type := Derive_Name (Long_Name => "database-url", Prefix => "MYAPP");
+      Result : constant Aclida.UTF_8.UTF_8_String := Derive_Name (Long_Name => "database-url", Prefix => "MYAPP");
    begin
       Assert
         (To_Latin_1 (Result) = "MYAPP_DATABASE_URL",
@@ -307,9 +312,10 @@ package body Aclida_Environment_Tests is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Sharp_S  : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#DF#);
-      Long     : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e-" & Sharp_S));
-      Expected : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'("APP_STRASSE_SS"));
-      Result   : constant String_Type := Derive_Name (Long_Name => String_Types.To_UTF_8 (Long), Prefix => "APP");
+      Long     : constant Aclida.UTF_8.UTF_8_String :=
+        Wide_To_UTF_8 (Wide_Wide_String'("stra" & Sharp_S & "e-" & Sharp_S));
+      Expected : constant Aclida.UTF_8.UTF_8_String := Wide_To_UTF_8 (Wide_Wide_String'("APP_STRASSE_SS"));
+      Result   : constant Aclida.UTF_8.UTF_8_String := Derive_Name (Long_Name => Long, Prefix => "APP");
    begin
       Assert (Result = Expected, "sharp-s name under prefix APP shall derive APP_STRASSE_SS (full upper-casing)");
    end Test_Derive_Env_Name_Full_Upper_Sharp_S;
@@ -322,9 +328,11 @@ package body Aclida_Environment_Tests is
       pragma Unreferenced (T);
       E_Acute  : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#E9#);
       C_Acute  : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#C9#);
-      Long     : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute & "-x"));
-      Expected : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'(C_Acute & "T" & C_Acute & "_X"));
-      Result   : constant String_Type := Derive_Name (Long_Name => String_Types.To_UTF_8 (Long), Prefix => "");
+      Long     : constant Aclida.UTF_8.UTF_8_String :=
+        Wide_To_UTF_8 (Wide_Wide_String'(E_Acute & "t" & E_Acute & "-x"));
+      Expected : constant Aclida.UTF_8.UTF_8_String :=
+        Wide_To_UTF_8 (Wide_Wide_String'(C_Acute & "T" & C_Acute & "_X"));
+      Result   : constant Aclida.UTF_8.UTF_8_String := Derive_Name (Long_Name => Long, Prefix => "");
    begin
       Assert
         (Result = Expected, "accented name shall derive the code-point upper-case spelling of 'e-acute t e-acute _X'");
@@ -368,7 +376,7 @@ package body Aclida_Environment_Tests is
       --@covers none: Derive_Env_Name helper output without a prefix; llr_18_env_prefix_binding.4 disables derivation
       --  for an empty prefix, so this helper case is not a stated behaviour
       pragma Unreferenced (T);
-      Result : constant String_Type := Derive_Name (Long_Name => "foo-bar", Prefix => "");
+      Result : constant Aclida.UTF_8.UTF_8_String := Derive_Name (Long_Name => "foo-bar", Prefix => "");
    begin
       Assert
         (To_Latin_1 (Result) = "FOO_BAR",
@@ -380,9 +388,9 @@ package body Aclida_Environment_Tests is
    procedure Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
-      Result : constant String_Type := Derive_Name (Long_Name => "", Prefix => "MYAPP");
+      Result : constant Aclida.UTF_8.UTF_8_String := Derive_Name (Long_Name => "", Prefix => "MYAPP");
    begin
-      Assert (Length (Result) = 0, "Empty long name must yield Empty_String regardless of prefix");
+      Assert (Result'Length = 0, "Empty long name must yield "" regardless of prefix");
    end Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty;
 
    ---------------------------------------------------------------------------
@@ -455,13 +463,9 @@ package body Aclida_Environment_Tests is
    procedure Test_Resolve_Uses_Explicit_Name_When_Env_Is_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
-      Explicit : constant String_Type := +"MY_CUSTOM_VAR";
-      Result   : constant String_Type :=
-        Resolve_Name
-          (Long_Name       => "port",
-           Prefix          => "MYAPP",
-           Env_Name        => String_Types.To_UTF_8 (Explicit),
-           Env_Is_Explicit => True);
+      Explicit : constant Aclida.UTF_8.UTF_8_String := "MY_CUSTOM_VAR";
+      Result   : constant Aclida.UTF_8.UTF_8_String :=
+        Resolve_Name (Long_Name => "port", Prefix => "MYAPP", Env_Name => Explicit, Env_Is_Explicit => True);
    begin
       Assert
         (To_Latin_1 (Result) = "MY_CUSTOM_VAR",
@@ -473,7 +477,7 @@ package body Aclida_Environment_Tests is
    procedure Test_Resolve_Derives_Name_When_Not_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
-      Result : constant String_Type :=
+      Result : constant Aclida.UTF_8.UTF_8_String :=
         Resolve_Name (Long_Name => "database-url", Prefix => "MYAPP", Env_Name => "", Env_Is_Explicit => False);
    begin
       Assert
@@ -488,10 +492,10 @@ package body Aclida_Environment_Tests is
    is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
-      Result : constant String_Type :=
+      Result : constant Aclida.UTF_8.UTF_8_String :=
         Resolve_Name (Long_Name => "port", Prefix => "", Env_Name => "", Env_Is_Explicit => False);
    begin
-      Assert (Length (Result) = 0, "Without explicit name and without prefix, result must be Empty_String");
+      Assert (Result'Length = 0, "Without explicit name and without prefix, result must be """);
    end Test_Resolve_Returns_Empty_When_Prefix_Is_Empty_And_Not_Explicit;
 
    --  -------------------------------------------------------------------------
@@ -501,10 +505,10 @@ package body Aclida_Environment_Tests is
    is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
-      Result : constant String_Type :=
+      Result : constant Aclida.UTF_8.UTF_8_String :=
         Resolve_Name (Long_Name => "", Prefix => "MYAPP", Env_Name => "", Env_Is_Explicit => False);
    begin
-      Assert (Length (Result) = 0, "Without explicit name and without long name, result must be Empty_String");
+      Assert (Result'Length = 0, "Without explicit name and without long name, result must be """);
    end Test_Resolve_Returns_Empty_When_Long_Name_Is_Empty_And_Not_Explicit;
 
    --  -------------------------------------------------------------------------
@@ -513,7 +517,7 @@ package body Aclida_Environment_Tests is
       --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       --  Both prefix and long name are set, but Env_Is_Explicit wins
-      Result : constant String_Type :=
+      Result : constant Aclida.UTF_8.UTF_8_String :=
         Resolve_Name
           (Long_Name => "database-url", Prefix => "MYAPP", Env_Name => "OVERRIDE_VAR", Env_Is_Explicit => True);
    begin
@@ -608,8 +612,7 @@ package body Aclida_Environment_Tests is
    begin
       Assert (Natural (Length (Result)) = 1, "Single value without delimiter should give 1 element");
       Assert
-        (To_Latin_1 (To_String_Type (Aclida.Containers.String_Vectors.Get_String (Result, 1))) = "hello",
-         "Element must equal 'hello'");
+        (To_Latin_1 (Aclida.Containers.String_Vectors.Get_String (Result, 1)) = "hello", "Element must equal 'hello'");
    end Test_Decode_Multi_Value_Single_Element_No_Delimiter;
 
    --  -------------------------------------------------------------------------
@@ -622,15 +625,9 @@ package body Aclida_Environment_Tests is
         Env.Decode_Multi_Value (Raw => "a:b:c", Delimiter => ':');
    begin
       Assert (Natural (Length (Result)) = 3, "':'-delimited 'a:b:c' should yield 3 elements");
-      Assert
-        (To_Latin_1 (To_String_Type (Aclida.Containers.String_Vectors.Get_String (Result, 1))) = "a",
-         "First element must be 'a'");
-      Assert
-        (To_Latin_1 (To_String_Type (Aclida.Containers.String_Vectors.Get_String (Result, 2))) = "b",
-         "Second element must be 'b'");
-      Assert
-        (To_Latin_1 (To_String_Type (Aclida.Containers.String_Vectors.Get_String (Result, 3))) = "c",
-         "Third element must be 'c'");
+      Assert (To_Latin_1 (Aclida.Containers.String_Vectors.Get_String (Result, 1)) = "a", "First element must be 'a'");
+      Assert (To_Latin_1 (Aclida.Containers.String_Vectors.Get_String (Result, 2)) = "b", "Second element must be 'b'");
+      Assert (To_Latin_1 (Aclida.Containers.String_Vectors.Get_String (Result, 3)) = "c", "Third element must be 'c'");
    end Test_Decode_Multi_Value_Splits_On_Delimiter;
 
    procedure Test_Decode_Multi_Value_Multi_Octet_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -657,15 +654,9 @@ package body Aclida_Environment_Tests is
         Env.Decode_Multi_Value (Raw => "one,two,three", Delimiter => ',');
    begin
       Assert (Natural (Length (Result)) = 3, "Three elements expected");
-      Assert
-        (To_Latin_1 (To_String_Type (Aclida.Containers.String_Vectors.Get_String (Result, 1))) = "one",
-         "First must be 'one'");
-      Assert
-        (To_Latin_1 (To_String_Type (Aclida.Containers.String_Vectors.Get_String (Result, 2))) = "two",
-         "Second must be 'two'");
-      Assert
-        (To_Latin_1 (To_String_Type (Aclida.Containers.String_Vectors.Get_String (Result, 3))) = "three",
-         "Third must be 'three'");
+      Assert (To_Latin_1 (Aclida.Containers.String_Vectors.Get_String (Result, 1)) = "one", "First must be 'one'");
+      Assert (To_Latin_1 (Aclida.Containers.String_Vectors.Get_String (Result, 2)) = "two", "Second must be 'two'");
+      Assert (To_Latin_1 (Aclida.Containers.String_Vectors.Get_String (Result, 3)) = "three", "Third must be 'three'");
    end Test_Decode_Multi_Value_Preserves_Order;
 
    --  -------------------------------------------------------------------------
@@ -694,14 +685,10 @@ package body Aclida_Environment_Tests is
         Env.Decode_Multi_Value (Raw => "a::b", Delimiter => ':');
    begin
       Assert (Natural (Length (Result)) = 3, "'a::b' split on ':' must yield 3 elements");
-      Assert
-        (To_Latin_1 (To_String_Type (Aclida.Containers.String_Vectors.Get_String (Result, 1))) = "a",
-         "First must be 'a'");
+      Assert (To_Latin_1 (Aclida.Containers.String_Vectors.Get_String (Result, 1)) = "a", "First must be 'a'");
       Assert
         (Aclida.Containers.String_Vectors.Get_String (Result, 2) = "", "Second must be empty (adjacent delimiters)");
-      Assert
-        (To_Latin_1 (To_String_Type (Aclida.Containers.String_Vectors.Get_String (Result, 3))) = "b",
-         "Third must be 'b'");
+      Assert (To_Latin_1 (Aclida.Containers.String_Vectors.Get_String (Result, 3)) = "b", "Third must be 'b'");
    end Test_Decode_Multi_Value_Adjacent_Delimiters_Produce_Empty_Segments;
 
    --  -------------------------------------------------------------------------

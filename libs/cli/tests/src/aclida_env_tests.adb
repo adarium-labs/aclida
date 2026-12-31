@@ -13,10 +13,10 @@
 --    @relation(FUNC-ENV-013)
 --    @relation(FUNC-CE-001)
 
+with Aclida.UTF_8;
 with Ada.Assertions;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
-with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Commands.Root_Command;
@@ -81,12 +81,12 @@ package body Aclida_Env_Tests is
    --  Helper: zero-padded env var name "VAR_NNN"
    ---------------------------------------------------------------------------
 
-   function Env_Var_Name (Index : Positive) return String_Type is
+   function Env_Var_Name (Index : Positive) return Aclida.UTF_8.UTF_8_String is
       S   : constant String := Integer'Image (Index);
       Num : constant String := S (S'First + 1 .. S'Last);
       Pad : constant String := (if Index < 10 then "00" elsif Index < 100 then "0" else "");
    begin
-      return To_String_Type (String'("VAR_") & Pad & Num);
+      return (String'("VAR_") & Pad & Num);
    end Env_Var_Name;
 
    ---------------------------------------------------------------------------
@@ -194,9 +194,8 @@ package body Aclida_Env_Tests is
    procedure Test_String_Env_Var_Get_Env_Name (T : in out Env_Test) is
       --@covers llr_17_env.2
       pragma Unreferenced (T);
-      Registered_Name : constant String_Type := To_String_Type ("MY_STRING_VAR");
-      Handle          : constant Args.Argument_Access :=
-        Str_Envs.Create_Environment_Variable (Name => String_Types.To_UTF_8 (Registered_Name));
+      Registered_Name : constant Aclida.UTF_8.UTF_8_String := "MY_STRING_VAR";
+      Handle          : constant Args.Argument_Access := Str_Envs.Create_Environment_Variable (Name => Registered_Name);
    begin
       Assert (Handle /= null, "Factory must return non-null handle");
       Assert
@@ -345,8 +344,7 @@ package body Aclida_Env_Tests is
    begin
       for I in 1 .. Batch_Count loop
          declare
-            Handle : constant Args.Argument_Access :=
-              Str_Envs.Create_Environment_Variable (Name => String_Types.To_UTF_8 (Env_Var_Name (I)));
+            Handle : constant Args.Argument_Access := Str_Envs.Create_Environment_Variable (Name => Env_Var_Name (I));
          begin
             Root_Cmd.Add_Environment_Variable (Root, Handle);
          end;
@@ -370,7 +368,7 @@ package body Aclida_Env_Tests is
       Handles : Handle_Array;
    begin
       for I in 1 .. Sample_Count loop
-         Handles (I) := Str_Envs.Create_Environment_Variable (Name => String_Types.To_UTF_8 (Env_Var_Name (I)));
+         Handles (I) := Str_Envs.Create_Environment_Variable (Name => Env_Var_Name (I));
          Root_Cmd.Add_Environment_Variable (Root, Handles (I));
       end loop;
       for I in 1 .. Sample_Count loop

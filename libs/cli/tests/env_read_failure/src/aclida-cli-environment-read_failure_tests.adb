@@ -6,6 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Aclida.UTF_8;
+with Ada.Containers.Indefinite_Holders;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -27,9 +28,10 @@ with Aclida.OS_Ingress_Value;
 with Aclida.CLI.Env_Read_Failures;
 with Aclida_Occurrence_Test_Support;
 with Aclida_Test_Terminal;
-with String_Types;
 
 package body Aclida.CLI.Environment.Read_Failure_Tests is
+   --  The captured text is assigned once, by Run: a holder, not a constrained string.
+   package Text_Holders is new Ada.Containers.Indefinite_Holders (Aclida.UTF_8.UTF_8_String);
 
    use AUnit.Test_Cases.Registration;
    use type Aclida.CLI.Commands.Root_Command.Exit_Code;
@@ -84,7 +86,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
 
    --  One run of App at the production limit, the standard error and the exit code captured.
    procedure Run
-     (App : Root.Root_Command_Access; Line : String; Err : out String_Types.String_Type; Code : out Root.Exit_Code)
+     (App : Root.Root_Command_Access; Line : String; Err : out Text_Holders.Holder; Code : out Root.Exit_Code)
    is
       Out_Sink : aliased Aclida_Test_Terminal.Terminal :=
         Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
@@ -92,7 +94,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
         Aclida_Test_Terminal.Open (Aclida_Test_Terminal.Capture, Aclida_Test_Terminal.Never);
    begin
       Code := Root.Internal.Run_With_Limit (App, Occ.Argv (Line), Aclida.CLI.Ingress.Argv_Limit, Out_Sink, Err_Sink);
-      Err := String_Types.To_String_Type (Aclida_Test_Terminal.Captured (Err_Sink));
+      Err := Text_Holders.To_Holder (Aclida_Test_Terminal.Captured (Err_Sink));
    end Run;
 
    --  The one line of the failure, as the standard error shows it.
@@ -231,7 +233,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
         Occ.String_Args.Create_Option
           (Long_Name => "name", Env_Name => Names.Option_Name, Env_Is_Explicit => True, Default => "dflt");
       P    : aliased Spy_Provider;
-      Err  : String_Types.String_Type;
+      Err  : Text_Holders.Holder;
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (App, Opt);
@@ -248,7 +250,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
          "no value and no default is bound to the rejected option");
       Assert (not Provider_Called, "no value provider is consulted");
       Assert
-        (String_Types.To_UTF_8 (Err) = Line_Of (Names.Option_Name, "8"),
+        (Err.Element = Line_Of (Names.Option_Name, "8"),
          "one env-read-failed line, with the explicit name and the code");
    end Test_Option_Binding_Rejected;
 
@@ -263,7 +265,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
            Env_Name        => Names.Argument_Name,
            Env_Is_Explicit => True,
            Default         => "dflt");
-      Err  : String_Types.String_Type;
+      Err  : Text_Holders.Holder;
       Code : Root.Exit_Code;
    begin
       Root.Add_Argument (App, Arg);
@@ -277,7 +279,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
         (Aclida.CLI.Arguments.Get_Value_Source (Arg) = Aclida.CLI.Value_Source.Unset,
          "no value and no default is bound to the rejected argument");
       Assert
-        (String_Types.To_UTF_8 (Err) = Line_Of (Names.Argument_Name, "5"),
+        (Err.Element = Line_Of (Names.Argument_Name, "5"),
          "one env-read-failed line, with the explicit name and the code");
    end Test_Argument_Binding_Rejected;
 
@@ -286,7 +288,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Occ.New_App;
       Flag : constant Aclida.CLI.Arguments.Flag_Access := Aclida.CLI.Arguments.New_Flag (Long_Name => "verbose");
-      Err  : String_Types.String_Type;
+      Err  : Text_Holders.Holder;
       Code : Root.Exit_Code;
    begin
       --  An unset flag binds by presence only: the failure, which hides whether the variable exists,
@@ -304,7 +306,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
         (Aclida.CLI.Arguments.Get_Value_Source (Flag) = Aclida.CLI.Value_Source.Unset,
          "the presence binding of the flag is rejected, not bound");
       Assert
-        (String_Types.To_UTF_8 (Err) = Line_Of ("RFT_VERBOSE", "4294967295"),
+        (Err.Element = Line_Of ("RFT_VERBOSE", "4294967295"),
          "one env-read-failed line, with the derived name and the unsigned code");
    end Test_Flag_Presence_Binding_Rejected;
 
@@ -314,7 +316,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       App  : constant Root.Root_Command_Access := Occ.New_App;
       Var  : constant Aclida.CLI.Arguments.Argument_Access :=
         Occ.String_Args.Create_Environment_Variable (Name => Names.Entity_Name, Default => "dflt");
-      Err  : String_Types.String_Type;
+      Err  : Text_Holders.Holder;
       Code : Root.Exit_Code;
    begin
       Root.Add_Environment_Variable (App, Var);
@@ -327,9 +329,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       Assert
         (Aclida.CLI.Arguments.Get_Value_Source (Var) = Aclida.CLI.Value_Source.Unset,
          "no value and no default is bound to the rejected entity");
-      Assert
-        (String_Types.To_UTF_8 (Err) = Line_Of (Names.Entity_Name, "8"),
-         "one env-read-failed line, with the name and the code");
+      Assert (Err.Element = Line_Of (Names.Entity_Name, "8"), "one env-read-failed line, with the name and the code");
    end Test_Entity_Binding_Rejected;
 
    procedure Test_Presence_Entity_Binding_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -339,7 +339,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       Var  : constant Aclida.CLI.Arguments.Argument_Access :=
         Aclida.CLI.Types.Constrained.Booleans.Create_Presence_Environment_Variable
           (Name => Names.Presence_Name, Presence_Means => True);
-      Err  : String_Types.String_Type;
+      Err  : Text_Holders.Holder;
       Code : Root.Exit_Code;
    begin
       Root.Add_Environment_Variable (App, Var);
@@ -352,9 +352,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       Assert
         (Aclida.CLI.Arguments.Get_Value_Source (Var) = Aclida.CLI.Value_Source.Unset,
          "the presence binding is rejected, not bound");
-      Assert
-        (String_Types.To_UTF_8 (Err) = Line_Of (Names.Presence_Name, "8"),
-         "one env-read-failed line, with the name and the code");
+      Assert (Err.Element = Line_Of (Names.Presence_Name, "8"), "one env-read-failed line, with the name and the code");
    end Test_Presence_Entity_Binding_Rejected;
 
    procedure Test_Command_Line_Value_Is_Not_Read (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -363,14 +361,14 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       App  : constant Root.Root_Command_Access := Occ.New_App;
       Opt  : constant Aclida.CLI.Arguments.Argument_Access :=
         Occ.String_Args.Create_Option (Long_Name => "name", Env_Name => Names.Option_Name, Env_Is_Explicit => True);
-      Err  : String_Types.String_Type;
+      Err  : Text_Holders.Holder;
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (App, Opt);
       Occ.Reset_Spies;
       Run (App, "--name cli", Err, Code);
       Assert (Code = Root.Exit_Success, "a command-line value wins: the failing read is not even attempted");
-      Assert (String_Types.Length (Err) = 0, "nothing is reported");
+      Assert (Err.Element = "", "nothing is reported");
       Assert
         (Aclida.CLI.Arguments.Get_Value_Source (Opt) = Aclida.CLI.Value_Source.CLI,
          "the value comes from the command line");
@@ -434,7 +432,7 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       Opt  : constant Aclida.CLI.Arguments.Argument_Access :=
         Occ.String_Args.Create_Option
           (Long_Name => "token", Env_Name => Names.Secret_Name, Env_Is_Explicit => True, Sensitive => True);
-      Err  : String_Types.String_Type;
+      Err  : Text_Holders.Holder;
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (App, Opt);
@@ -442,9 +440,9 @@ package body Aclida.CLI.Environment.Read_Failure_Tests is
       Run (App, "", Err, Code);
       Occ.Clear_Env (Names.Secret_Name);
       Assert
-        (String_Types.To_UTF_8 (Err) = Line_Of (Names.Secret_Name, "8"),
+        (Err.Element = Line_Of (Names.Secret_Name, "8"),
          "the line is the failure line alone, with no value of the variable");
-      Assert (Ada.Strings.Fixed.Index (String_Types.To_UTF_8 (Err), Secret) = 0, "the secret does not leak");
+      Assert (Ada.Strings.Fixed.Index (Err.Element, Secret) = 0, "the secret does not leak");
    end Test_Message_Holds_Nothing_Of_A_Sensitive_Value;
 
    procedure Test_Oversized_Rejection_Is_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
