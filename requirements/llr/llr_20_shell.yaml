@@ -649,6 +649,11 @@ description:
         after the token is stated in the text; the parser already ends the
         options there, and Test_Builtin_Add_Expansion_After_Separator covers it.
         The synopsis of the generated help still reads [ARGUMENTS]..., see KI-050.
+        O-10 (2027-01-01, orchestrator, consensus with a Codex opinion): the
+        built-in declares one usage example through Add_Example, `shortcut add ci
+        -- commit --amend -x`, which the help of both paths shows
+        (Test_Builtin_Add_Help_Flag_Shows_Example, Test_Builtin_Help_Builtin_Shows_Example);
+        no requirement prescribes the generated synopsis.
 
   23:
     text: |-
