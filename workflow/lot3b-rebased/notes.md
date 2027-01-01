@@ -243,10 +243,13 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
 - O-7 (consensus) : statut `approved` transitoire sur branche (engine/workflow/tasks/llr.md:47, D-3b-4) ; .20/.22/.23/.97
   passent à `implemented` (carte régénérée) dans le dernier commit avant le closing ; backlog KI-050 reste approved.
 - O-8 (consensus) : nouveau format des collisions à l'enregistrement conservé (D-3b-2, spec § 8.3).
-- O-9 (orchestrateur, à confirmer par la revue r3 ; divergence → parent) : ordre des refus de Add_Shortcut =
-  collisions (nom/alias de sous-commande, built-in, autre provider) d'abord, capacité ensuite : un token qui ne
-  peut jamais être ajouté reçoit sa raison définitive ; .97 l'énonce ; tout dispatch vers un provider (cible ou tiers)
-  passe par un Try_* / helper interne qui convertit l'exception en échec.
+- O-9 ANNULÉE (fait démenti par une exigence existante) : « collisions avant capacité » violait llr_20_shell.87
+  (main 287c7281, implemented : note « provider is full » quand cible pleine + token nouveau, sans exception pour
+  collision). Leçon (rappel parent) : l'avis Codex doit être aveugle ET antérieur ; le relecteur d'un round ne compte pas.
+- O-9' (consensus orch + Astra aveugle 4536c98d, accepté par le parent 2027-01-01, À LISTER AU RAPPORT DE MERGE) :
+  ordre des refus de Add_Shortcut = capacité d'abord, puis nom/alias de sous-commande (cachées et built-ins compris),
+  puis token d'un autre provider ; tout refus sans Add ni sauvegarde ; .97 l'énonce et cite .87 ; tout dispatch vers un
+  provider protégé (Try_* ou helper interne).
 - A-3b-1 (humain 2027-01-01, réponse Q1) : `Try_Add` = helper interne au corps de Root_Command, aucune API publique ; appliqué en R3.
 
 ## § Tâches en vol
@@ -275,7 +278,8 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
   Fix Haiku e3e0b69f → 11f1c966, 4a36a23f, 037a6692 (3509/0, gates 0). Revue r2 Astra 62a09d61 : DO NOT SHIP (refus R3
   n° 2) : F1-F5 FIXED ; nouveau P1 la garde de capacité appelle Shortcut_Count (dispatch List de la cible) hors Try_* →
   exception propagée par l'API publique ; P2 priorité des diagnostics (cible pleine + token alias) ambiguë dans .97.
-  → Escalade Sonnet 5.5 (règle c : 2 refus).
+  → Escalade Sonnet 5.5 (règle c : 2 refus). Sonnet 2be9b209 → 7fa1cace, cb58ef9a, b508c3ba (helper interne
+  Try_Refuse_Full ; 3513/0 ; gates 0 ; suite non relancée après format, pre-review FORMAT PASS). Revue r3 : Astra neuf.
 
 ## § Pièges
 - Run state modifié non commité pendant qu'un codeur travaille → pre-review TREE rouge : commiter notes/plan AVANT de
