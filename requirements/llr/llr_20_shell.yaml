@@ -2242,10 +2242,14 @@ description:
       with an access-based overload, that adds or replaces a shortcut mapping on
       a given `Shortcut_Provider`, checking the token against the root command
       before any mutation of that provider and before any save of a file-backed
-      provider. A provider holding Max_Shortcut_Entries pairs refuses a token it
-      does not hold with the failure "the shortcut provider is full", and its
-      `Add` is not called. The token is refused, the provider is left unchanged and its
-      `Add` is not called, when the token equals the name or an alias of a
+      provider. The refusals are checked in this order, and the first that
+      applies is the one reported: the capacity, then the name or alias of a
+      sub-command, then the token of another provider. A provider holding
+      Max_Shortcut_Entries pairs refuses a token it does not hold with the
+      failure "the shortcut provider is full", a collision of that token
+      included, and its `Add` is not called. Otherwise the token is refused, the
+      provider is left unchanged and its `Add` is not called, when the token
+      equals the name or an alias of a
       sub-command of the root command (hidden sub-commands included), or when it
       is a token listed by another provider registered on the root command. The
       refusal is a failure `Result_Type` with one of two diagnostic shapes of
@@ -2259,8 +2263,9 @@ description:
       and returns its result: a replacement of an entry of the target provider
       itself is allowed, and an empty token or an empty expansion is refused by
       that `Add`. An exception raised by that `Add` is a failure result naming
-      the raise (llr_20_shell.55). The target provider need not be registered on
-      the root command.
+      the raise (llr_20_shell.55), and so is an exception raised by any other call
+      of a provider that the primitive makes (`Name`, `List`, `Shortcut_Count`).
+      The target provider need not be registered on the root command.
     parent_req:
       - hlr_7_cli_shell.2
     verification: test
@@ -2282,3 +2287,12 @@ description:
         O-6, 2027-01-01 (orchestrator, review finding F1): the full-provider
         refusal is checked by Add_Shortcut before any call of Add, with the
         diagnostic of the built-in shortcut add, which now relies on it.
+        O-9 (collisions before capacity) cancelled, 2027-01-01 (orchestrator,
+        review round 2 finding N2): the order is capacity first, then
+        sub-command name or alias (hidden and installed built-ins included),
+        then the token of another provider. A full target that does not hold
+        the token reports "the shortcut provider is full" even when the token
+        also collides, as llr_20_shell.87 requires of the built-in
+        `shortcut add`. Finding N1: every provider call of the primitive,
+        Shortcut_Count of the target included, is inside the exception policy
+        of llr_20_shell.55.

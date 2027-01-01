@@ -617,6 +617,14 @@ is acceptable at typical shortcut counts (< 1e3).
   provider does not hold, on a provider holding `Max_Shortcut_Entries` pairs:
   `"the shortcut provider is full"`. The built-in `shortcut add` reports it
   wrapped in its own `cannot add the shortcut` message.
+- **Order of the refusals** (`Root_Command.Add_Shortcut`, llr_20_shell.97;
+  llr_20_shell.87 for the built-in): the first that applies is reported.
+  (1) Full provider, even when the token also collides; (2) name or alias of a
+  sub-command (hidden ones and installed built-ins included); (3) token held
+  by another provider. Every refusal leaves the provider unchanged, with no
+  `Add` and no save. An exception raised by a provider call made on the way
+  (`Name`, `List`, `Shortcut_Count`, `Add`) is a failure with the
+  provider-raised message (llr_20_shell.55).
 - **Runtime `Failed`**:
   `"shortcut lookup for '<token>' failed in provider '<Provider.Name>': <String_Error message>"`.
 - **Parse failure on expanded argv** (added to every affected diagnostic):
