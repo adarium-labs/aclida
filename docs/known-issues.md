@@ -1327,8 +1327,10 @@ handles by `Bind` and called in the E-pull form of ADR-0042 — is recorded in
 approved statements in `requirements/backlog/llr/` (`llr_1_cmd_backlog`,
 `llr_4_handler_captured_arg_access_backlog`, `llr_5_validation_callback_arg_ref_backlog`,
 `llr_6_execution_context_narrow_backlog`), under the existing umbrellas and the root
-lifecycle umbrella `requirements/backlog/hlr/hlr_1_cli_commands_backlog.1`, which realizes the
-CONOPS leaf 1.4 added by human decision 2026-11-29 (waived until K3).
+lifecycle umbrella, which realizes the CONOPS leaf 1.4 added by human decision 2026-11-29. K3 promoted the
+umbrella to `hlr_1_cli_commands.10` (`hlr_1_cli_commands_backlog.1` is retired). The waiver of leaf 1.4 in
+`requirements/trace_waivers.yaml` is still to be removed: that removal waits for the human agreement and the
+human re-signature (`requirements/signoffs.yaml`).
 
 **Plan.** The sub-lots K2–K8, with their scope, files, gates, agents and exit criteria, are
 in `workflow/ki-051-root-ownership/PLAN.md` (study: `workflow/ki-051-root-ownership/SYNTHESIS.md`):
