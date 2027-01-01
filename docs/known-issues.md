@@ -1221,9 +1221,9 @@ error: unknown option '--token'
 ```
 
 The expansion `install --token t` could not be given, because `--token` was parsed as
-an option of `shortcut add`. A shortcut that expands to a command with options
-(the main use of one) had to be declared in code through `Shr.Add`; the user-facing
-command could not create it.
+an option of `shortcut add`. The parser already accepted `--` (llr_20_shell.yaml:647); only
+the form without the separator failed. Without `--`, a shortcut whose expansion starts with
+an option (the main use of one) had to be declared in code through `Shr.Add`.
 
 **Direction to study.** Whether the expansion should be a positional list read after
 `--` (`shortcut add ci -- install --token t`), and what that means for the other
