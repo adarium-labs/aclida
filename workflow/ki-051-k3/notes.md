@@ -362,6 +362,24 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   (mêmes 7) ; coverage 2 (root_command.ads non-exempted violations 0 → 1) ; pot 1 (DRIFT, références de lignes
   root_command.adb). Fast run 00c632d4… state=failed : ci-local-fast 2 (job « SPARK flow baseline »), coverage 2.
   Disque VPS 46 %. → sous-lot S5 (fix closing, Opus).
+- S5 : agent f35bc849 (Opus 5.5 high, archivé) → ede065f6 (Seam_Installer : état de corps caché, sans Abstract_State),
+  f92b3937 (invariant écrit dans l'aspect Type_Invariant, fonction Stores_Are_Separate supprimée : décision SCO
+  inatteignable), 162f8df8 (pot). Preuve ciblée à froid : seam_installer flow + prove 0 finding ; root_command.ads
+  flow + prove NEW 2 (ligne 140, Q-S5-1). check-coverage 3 fichiers : 0 violation. Tests 3545/3545, examples, pot
+  --check, reqs, trace, pre-review RC 0.
+- Q-S5-1 (humain, à poser) : GNATprove 16.1 refuse un DIC qui appelle des primitives d'un type tagué (« not yet
+  supported ») → Root_Command'Class et Root_Command_Access hors SPARK (6 findings). Options codeur : A non tagué
+  (lettre ADR-0044 § 1.1 ; profil public Register_Builtin_Shortcut_Command : Self devient `aliased in out` ; Free des
+  tests ; api-command.md:28 ; et Type_Invariant + DIC sur non tagué = 2 nouvelles erreurs → invariant O-3 à déplacer) ;
+  B tagué sans DIC (ADR à amender) ; C baseline (ratchet).
+- Position orchestrateur Q-S5-1 (écrite AVANT l'avis Codex) : A. Le caractère tagué n'est utilisé nulle part (0
+  dérivation, 0 'Class hors Root_Command_Access, tests/examples verts à l'essai), A suit l'ADR mot pour mot, le seul
+  coût public est `aliased` sur un paramètre (les appelants passent déjà un objet aliased ou un .all). Pour
+  l'invariant O-3 : le différer en K4 avec les insertions dans l'arène (il est vide de sens en K3 : aucune insertion
+  publique) plutôt que des Post sur les mutateurs legacy publics (contrats publics nouveaux). O-4 (« garder tagged
+  limited private », Astra) est démenti par l'outil.
+- Leçon (parent, 2027-01-01) : K4+ : flow et prove-unit à froid des unités touchées dans le GATE de chaque sous-lot
+  SPARK, et un remote-gate limité (prove-diff-cli, flow, coverage, pot) avant tout closing complet.
 
 ## § Verdicts / refus
 
