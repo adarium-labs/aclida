@@ -19,6 +19,7 @@ package body Aclida_Test_Heap is
       return C_Measurable /= 0;
    end Measurable;
 
-   function Bytes_In_Use return Interfaces.C.size_t is (C_Bytes_In_Use);
+   function Bytes_In_Use return Interfaces.C.size_t
+   is (C_Bytes_In_Use);
 
 end Aclida_Test_Heap;
