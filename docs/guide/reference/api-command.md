@@ -24,14 +24,18 @@ setters included (`Set_Version`, `Add_Author`, `Set_Epilogue`, `Set_Metadata`,
 ## Root Command
 
 ```ada
-type Root_Command is tagged private;
-type Root_Command_Access is access all Root_Command'Class;
+type Root_Command is limited private
+with Default_Initial_Condition => not Is_Live (Root_Command) and then Is_Reclaimed (Root_Command);
+type Root_Command_Access is access all Root_Command;
 
 function New_Root_Command
   (Name        : Aclida.UTF_8.UTF_8_String;
    Description : Aclida.UTF_8.UTF_8_String := "";
    Handler     : Aclida.CLI.Execution.Command_Handler := null) return Root_Command_Access;
 ```
+
+`Root_Command` is not tagged: call its operations qualified by the package,
+`Root.Run (App, ...)`, not in prefixed notation (ADR-0044 § 1).
 
 `New_Root_Command` creates the root and registers the four built-in
 completion shell backends (Bash, Zsh, Fish, PowerShell). The first `Run`

@@ -1346,8 +1346,11 @@ it: the command registry, the execution engine, the argument arena and the built
 the run are released; the objects the caller registered stay valid; the process-wide state that refers to the
 root (current root, translation seam, data of the last run) is detached. A root made by `New_Root_Command` is
 live at creation and is not reclaimed: the caller frees the object after `Destroy`. A reclaimed root can be
-initialized again and never accepts a handle of its previous life. The legacy store and the argument arena are
-never both occupied.
+initialized again and never accepts a handle of its previous life. `Root_Command` is not tagged (ADR-0044 § 1):
+GNATprove supports neither a Default_Initial_Condition that calls primitives of a tagged type nor, on the untagged
+type, a Type_Invariant together with that condition. The legacy store and the argument arena are separate
+(ADR-0044 § 8) with no contract in K3: no public operation inserts into the arena yet; K4 handles the legacy side,
+and K8 removes the legacy store.
 
 Tests: `Aclida_Root_Lifecycle_Tests` (life cycle, leak protocol, built-in arguments) and
 `Aclida_Root_Callbacks_Tests` (hooks, handlers and exit codes on a legacy root and on a new root). The callbacks

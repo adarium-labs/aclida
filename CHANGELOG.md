@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- API: `Root_Command` is no longer tagged (ADR-0044 § 1): a root cannot be derived or called in prefixed notation, and
+  `Root_Command_Access` designates `Root_Command` (no class-wide view). Call its operations qualified by the package.
 - API: `Aclida.CLI.Parsing.Lexer.Is_Option_Char` is removed and `Is_Whitespace` is private to the lexer: residues of the
   anystrings character type (ADR-0045), with no caller.
 - API: a short option name is one Unicode code point of General_Category `Lu`, `Ll`, `Lt`, `Lm`, `Lo` or `Nd`
@@ -114,6 +116,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   constraint trees stay valid and are never freed. It also detaches the process-wide state that references the root (the
   current root, the translation seam the root installed, the data of its last run, including the diagnostics it reported);
   destroying a root keeps the seam of another root and the seam the application installed with `I18n.Activate`. Destroy of a root that is not live changes nothing.
+- `Root_Command.Has_Shortcut_Command_Capacity (Root : Root_Command)`: the object form of the capacity predicate, used
+  by the precondition of the object form of `Register_Builtin_Shortcut_Command`, whose root formal is now named `Root`
+  (it was `Self`); the access-based overload gives the same answer for `Root.all`.
 - `Root_Command.Add_Shortcut` (and its access-based overload): adds or replaces a shortcut on a shortcut provider. It
   refuses, before any mutation or save, a token that equals a sub-command name or alias of the root, or a token of
   another provider registered on it, with a failure that names the colliding token. The built-in `shortcut add` goes
