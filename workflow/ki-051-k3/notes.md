@@ -389,3 +389,10 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
 - Binaire de tests à lancer depuis libs/cli/tests (goldens en chemin relatif).
 
 ## § HANDOFF
+
+État au 2027-01-01 (HEAD fd01d912) : S1-S4 SHIPS ; S5 (fix closing 1) livré, reste Q-S5-1 (6 findings
+root_command.ads:140, DIC sur type tagué). Q-S5-1 SUSPENDUE par le parent : l'humain veut un choix aligné sur la
+vision 1.0 (notation préfixée, API cible K4-K8, lot 2b, ADR-0047) ; deux analyses lecture seule lancées par le parent
+(Opus baa54f7a, Astra cbc30379 ; sorties /tmp/k3-q-s5-1/). Ne rien lancer sur Q-S5-1 avant la réponse du parent.
+Ensuite : codeur (Opus) de l'option retenue → revue Astra → remote-gate limité (prove-diff-cli, flow, coverage, pot)
+→ closing 2 complet VPS + fast VPS → report.md + READY-TO-MERGE. Aucun agent vivant de l'orchestrateur.
