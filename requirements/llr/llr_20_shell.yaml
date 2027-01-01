@@ -605,8 +605,10 @@ description:
       The framework shall provide a `Register_Builtin_Shortcut_Command`
       primitive that, when called by the developer, attaches a built-in
       `shortcut` subcommand to the root command with the sub-operations
-      `shortcut add <token> <expansion…>` (via `Root_Command.Add_Shortcut`
-      (llr_20_shell.97) on the supplied provider),
+      `shortcut add <token> [--] <expansion…>`, where an optional `--` after
+      the token ends the options, so that option-like words of the expansion
+      are kept as words and the `--` itself is not part of the expansion (via
+      `Root_Command.Add_Shortcut` (llr_20_shell.97) on the supplied provider),
       `shortcut remove <token>` (via its `Remove`) and `shortcut list`
       (enumerating all `(token, expansion)` pairs across every provider
       registered on the root command via each provider's `List` and writing
