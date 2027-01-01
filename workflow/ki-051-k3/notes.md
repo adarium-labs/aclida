@@ -350,6 +350,11 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   d'Initialize sans fraîcheur : Last_Issued = Last_Issued'Old + 1 manque) ; N2 P2 ADR-0044:281 « seven » → six ;
   N3 P2 llr_1_cmd_backlog.yaml:143 bindings « Planned K3 » → note K4. Tag Post hors SPARK jugé conforme.
   **Refus S4 : 2 → escalade Opus 5.5 neuf.**
+- Fix S4 r2 : agent 45886202 (Opus 5.5, archivé) → 02d93bcb, e90839b5, 5d595e66 ; N1-N3 CONFIRMED ; Post d'Initialize =
+  progression en premier opérande (RM 6.1.1(27)) ; builds debug + release RC 0, tests 3545/3545 rc 0, reqs, trace,
+  pre-review RC 0.
+- Revue S4 r3 : agent 2fadce09 (Astra, archivé) **SHIPS**, aucun finding. **S4 close (refus 2, escalade Opus).**
+- STATUS.md : section K3 écrite par l'orchestrateur avant le closing (pour qu'elle soit dans le commit testé).
 
 ## § Verdicts / refus
 

@@ -8,6 +8,22 @@
 > ADR-0045; human decision 2026-12-01, utf8-string-type D1; criterion text in
 > `docs/plans/2026-11-22-road-to-1.0.0.md`).
 
+## KI-051 K3 ready to merge (2027-01-01)
+
+- **KI-051 K3** (limited root, ADR-0044 § 1, § 2, § 4; branch `feat/ki-051-k3-limited-root`, base `9e089926`):
+  `Root_Command` is `tagged limited private` with `Is_Live`, `Is_Reclaimed`, `Identity`, `Command_Handle`,
+  `Owns`, `Initialize` and a total `Destroy`. Destroy frees what the root allocates, detaches the process-wide
+  run state, the reported diagnostics and the translation seam it installed (private unit
+  `Aclida.CLI.Seam_Installer`), and never frees the caller's objects. The legacy and arena stores are separate
+  (private invariant). Leak protocol (500 cycles, glibc `uordblks` cycle 10 = cycle 500) and the callbacks suite
+  on legacy and new roots: `docs/known-issues.md` § KI-051.
+- Deferred by consensus to K4: the bindings store (`Abstract_Binding`, `Invoke`) with `Bind`, and middleware on a
+  root (no root API registers middleware). `Destroy` applies to legacy roots too.
+- Requirements: `hlr_1_cli_commands.10`, `llr_1_cmd.80`, `.81`, `llr_4_handler_captured_arg_access.8`–`.10`
+  promoted (backlog keys retired); waiver of CONOPS leaf 1.4 removed (human A-K3-1; `gmake signoff` pending,
+  human); `llr_4_handler_captured_arg_access.9` verified by test until the `libs/cli` proof lot (human A-K3-2).
+- Run state and closing evidence: `workflow/ki-051-k3/` (`notes.md`, `report.md`).
+
 ## Lot 3 and KI-051 K2 merged (2026-12-01)
 
 - **Lot 3** (case follow-up + typed Booleans) merged `bf05aac6`. Case follow-up: the environment-variable name
@@ -154,8 +170,8 @@ Unicode case mapping, `Simple_To_Lower` for every case-insensitive comparison).
 
 Next, in the order of the plan:
 
-1. **Lot 3b** (KI-049/KI-050, in progress; its first task fixes the lot-3 coverage row). Must merge before K3.
-2. **KI-051 K3–K8**, then 2. **T3-13**: translate at render; validators become provable (Q12).
+1. **Lot 3b** (KI-049/KI-050) merged (`9e089926`).
+2. **KI-051 K3** ready to merge (above); then **KI-051 K4–K8**, then 2. **T3-13**: translate at render; validators become provable (Q12).
 3. **Library split 2b**, then **KI-045** study and implementation (capacities derived from the input size, Q8).
 4. **T3-6a2** parser and lexer proofs; **T3-1** remaining `cli` checks; **T3-12** numeric generics;
    **T3-9** `common` / `style`; **T3-4** final scope: 0 unproved check, minimal justified `Off` boundaries (Q9).
