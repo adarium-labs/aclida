@@ -278,7 +278,7 @@ New statements, approved and not implemented, in `requirements/backlog/llr/` (tr
   `.9`) trace to the lifecycle umbrella; the pull overload (`llr_1_cmd_backlog.6`) traces to the execution
   umbrella `hlr_1_cli_commands.3`, which K4c rewords to cover both dispatch modes.
 * The implemented statements that these replace carry a `status_note` naming their successor and lot.
-* K3 (2027-01-01) moved seven of these statements to the traced corpus; each old key stays in its backlog file as
+* K3 (2027-01-01) moved six of these statements to the traced corpus; each old key stays in its backlog file as
   `retired`, no key is renumbered: `hlr_1_cli_commands_backlog.1` is now `hlr_1_cli_commands.10`,
   `llr_1_cmd_backlog.1` is `llr_1_cmd.80`, `llr_1_cmd_backlog.3` is `llr_1_cmd.81`, and
   `llr_4_handler_captured_arg_access_backlog.1`, `.2`, `.9` are `llr_4_handler_captured_arg_access.8`, `.9`, `.10`.
