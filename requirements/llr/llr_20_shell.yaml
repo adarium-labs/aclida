@@ -551,11 +551,14 @@ description:
       defined at application start-up, exposing `Add (Provider; Token;
       Expansion : UTF_8_String)` which registers a shortcut mapping `Token` to
       the whitespace-delimited token sequence in `Expansion` (replacing any
-      previous expansion and returning a failure result when the token
-      collides with an existing subcommand name), `Remove (Provider; Token)`
-      which removes the mapping and returns a failure result if `Token` is not
-      registered, and `Clear (Provider)` which removes all mappings
-      unconditionally.
+      previous expansion); `Add` is the storage primitive and performs no
+      collision check: the collision walk of `Register_Shortcut_Provider`
+      (llr_20_shell.19) checks the seeded tokens, and
+      `Root_Command.Add_Shortcut` (llr_20_shell.97) checks later additions.
+      An empty `Token` or an empty `Expansion` returns a failure result.
+      `Remove (Provider; Token)` removes the mapping and returns a failure
+      result if `Token` is not registered, and `Clear (Provider)` removes all
+      mappings unconditionally.
     parent_req:
       - hlr_7_cli_shell.2
     verification:
@@ -567,8 +570,8 @@ description:
       legacy: [FUNC-SHELL-011-D]
       legacy_parent: [llr_20_shell.16]
       priority: should
-      status: implemented
-      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018"
+      status: approved
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018. human, lot 3b Q1 (a), 2026-12-01 (A1): Provider.Add stays the storage primitive used to seed a provider before registration; the collision refusal moves out of Add, to Register_Shortcut_Provider (seeds) and to Root_Command.Add_Shortcut (llr_20_shell.97, ported from llr_20_shell.62 on branch lot3b-ki-049-050-shortcuts @bc718530). Status approved until the feature merges."
 
   21:
     text: |-
@@ -602,7 +605,8 @@ description:
       The framework shall provide a `Register_Builtin_Shortcut_Command`
       primitive that, when called by the developer, attaches a built-in
       `shortcut` subcommand to the root command with the sub-operations
-      `shortcut add <token> <expansion…>` (via the supplied provider's `Add`),
+      `shortcut add <token> <expansion…>` (via `Root_Command.Add_Shortcut`
+      (llr_20_shell.97) on the supplied provider),
       `shortcut remove <token>` (via its `Remove`) and `shortcut list`
       (enumerating all `(token, expansion)` pairs across every provider
       registered on the root command via each provider's `List` and writing
@@ -625,7 +629,7 @@ description:
       legacy: [FUNC-SHELL-011-F]
       legacy_parent: [llr_20_shell.16]
       priority: should
-      status: implemented
+      status: approved
       decision: >-
         amended (human decision 2026-10-14, W5-Q1): the analogy drops the
         built-in help subcommand, which exists only on a root that declares at
@@ -633,7 +637,13 @@ description:
         2026-11-26, study § 0.1, d085617e): the tree is installed once per
         root, as cobra's completion installer; a later call replaces only the
         add/remove provider (last-wins); the provider and the two captured
-        handles are per-root state (P7e-15a, KI-048).
+        handles are per-root state (P7e-15a, KI-048). Human, lot 3b Q1 (a),
+        2026-12-01 (A1): the built-in add goes through Root_Command.Add_Shortcut
+        (llr_20_shell.97), which checks sub-command names and aliases and the
+        other providers' tokens before delegating to Provider.Add. Ported from
+        llr_20_shell.22 on branch lot3b-ki-049-050-shortcuts @bc718530; the
+        syntax change of that branch (the optional -- separator) is not part of
+        this entry.
 
   23:
     text: |-
@@ -655,11 +665,18 @@ description:
         re-expanded, eliminating cycle detection and producing deterministic
         results; chained expansions require a single shortcut covering the
         full sequence.
-      * **Name collision policy** — a shortcut token identical to an existing
-        subcommand name of the root command is rejected at registration time;
-        `Add` and `Register_Shortcut_Provider` return a failure `Result_Type`
-        identifying the colliding name, the real command always takes
-        precedence, and silent shadowing is not permitted.
+      * **Name collision policy** — a shortcut token identical to a sub-command
+        name or alias of the root command, or to a token of another provider
+        registered on the root command, is rejected by two operations, split by
+        design. `Register_Shortcut_Provider` walks the provider's tokens at
+        registration and, on a collision, returns a failure `Result_Type`
+        naming the colliding token and name, without registering the provider.
+        `Root_Command.Add_Shortcut` (llr_20_shell.97) applies the same checks
+        before any mutation and before any save, and on success delegates to the
+        provider's `Add`. `Add` is the storage primitive used to seed a provider
+        before registration and performs no collision check itself; the seeds
+        are checked by the registration walk. The real command always takes
+        precedence at expansion, and silent shadowing is not permitted.
       * **Diagnostic traceability** — when argument parsing fails on an
         expanded argv, the diagnostic output includes a note that names the
         original user-supplied shortcut token and the provider name, for
@@ -681,8 +698,8 @@ description:
       legacy: [FUNC-SHELL-011-G]
       legacy_parent: [llr_20_shell.16]
       priority: should
-      status: implemented
-      decision: "KI-048 P7d-2j, 2026-11-23, human: LLR aligned with the translatable note"
+      status: approved
+      decision: "KI-048 P7d-2j, 2026-11-23, human: LLR aligned with the translatable note. human, lot 3b Q1 (a), 2026-12-01 (A1): the collision policy is split between Register_Shortcut_Provider and the root-aware Root_Command.Add_Shortcut (llr_20_shell.97); Provider.Add is the storage primitive. Ported from llr_20_shell.23 on branch lot3b-ki-049-050-shortcuts @bc718530."
 
   24:
     text: |-
@@ -2218,3 +2235,45 @@ description:
       status: implemented
       origin: synthesized
       decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_20_shell.70, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_20_shell.84 by the U5e LLR r3 review (2026-12-30, lot B1, F84 and F-ATOMICITE): the obligation is limited to the writes of the handler, one obligation per clause."
+
+  97:
+    text: |-
+      The framework shall provide an `Add_Shortcut` primitive on `Root_Command`,
+      with an access-based overload, that adds or replaces a shortcut mapping on
+      a given `Shortcut_Provider`, checking the token against the root command
+      before any mutation of that provider and before any save of a file-backed
+      provider. The token is refused, the provider is left unchanged and its
+      `Add` is not called, when the token equals the name or an alias of a
+      sub-command of the root command (hidden sub-commands included), or when it
+      is a token listed by another provider registered on the root command. The
+      refusal is a failure `Result_Type` with one of two diagnostic shapes of
+      tech spec § 8.3. A name or alias collision uses "shortcut '<token>'
+      shadows existing subcommand '<subcommand>' (provider '<Provider.Name>')",
+      where, for an alias, `<subcommand>` is the name of the sub-command that
+      owns the alias. A provider-token collision uses "shortcut token '<token>'
+      already registered by provider '<Holder.Name>' (adding to provider
+      '<Provider.Name>')", naming the token, the provider holding it and the
+      target provider. Otherwise the primitive delegates to the provider's `Add`
+      and returns its result: a replacement of an entry of the target provider
+      itself is allowed, and an empty token or an empty expansion is refused by
+      that `Add`. An exception raised by that `Add` is a failure result naming
+      the raise (llr_20_shell.55). The target provider need not be registered on
+      the root command.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Add_Shortcut
+    meta:
+      origin: synthesized
+      priority: should
+      status: approved
+      decision: >-
+        human, lot 3b Q1 (a), 2026-12-01 (A1): "new public root-aware operation
+        that checks the root's sub-command names and aliases and the other
+        providers' tokens, then delegates to Provider.Add"; error message as
+        specified in tech spec § 8.3. Settled 2026-12-01 (orchestrator D-3b-1,
+        follows the registration walk): hidden sub-commands collide; the target
+        provider need not be registered on the root. Ported from
+        llr_20_shell.62 on branch lot3b-ki-049-050-shortcuts @bc718530 (the
+        number 62 is taken on main by __complete, so the new id is 97).

@@ -116,3 +116,32 @@ description:
         utf8-u3w O-U3w-7 2026-12-13: residue of the former statement 14 (text of a Windows value, 1 U+FFFD per
         unpaired surrogate, ADR-0045 § 4.1). The walk of the UTF-16 units that gives that text (private, W1) is
         llr_8_parse.76; what stays here is the delivery of the text to the handler (lot W3).
+
+  5:
+    text: |-
+      The framework shall let a developer declare a positional argument that
+      captures the rest of the command line once its first value is read: every
+      following word, option-like words included, is taken verbatim as a value
+      of that argument, without option parsing.
+    parent_req:
+      - hlr_2_cli_parsing.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Parser
+    meta:
+      origin: synthesized
+      priority: could
+      status: approved
+      decision: >-
+        post-1.0 backlog, human decision 2026-12-01, lot 3b Q2 (c) (A2): backlog entry only, no code. Ported from
+        llr_8_parse_backlog.1 on branch lot3b-ki-049-050-shortcuts @bc718530 (a new file on that branch; key 5 here
+        because keys 1 to 4 are taken by the UTF-8 sub-lot). Survey of stop-at-first-positional behaviour, six
+        reference frameworks, paths checked 2026-12-01 relative to the repository root:
+        clap existing/frameworks/clap/clap_builder/src/builder/arg.rs:563-577 (trailing_var_arg);
+        click existing/frameworks/click/src/click/parser.py:333-337 (allow_interspersed_args=False);
+        commander.js existing/frameworks/commander.js/lib/command.js:1897-1900 (passThroughOptions);
+        optparse-applicative existing/frameworks/optparse-applicative/src/Options/Applicative/Common.hs:232-234 (noIntersperse);
+        cliffy existing/frameworks/cliffy/command/command.ts:1325-1341 (stopEarly);
+        picocli existing/frameworks/picocli/src/main/java/picocli/CommandLine.java:921-936 (stopAtPositional).
+        All six make stop-at-first-positional opt-in; the paths above were checked to exist and to show the cited
+        setting.
