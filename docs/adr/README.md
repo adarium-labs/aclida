@@ -85,3 +85,4 @@ An ADR amended in place records the date in its `* Date:` line (`2026-09-28; ame
 | [0044](0044-root-ownership-argument-arena-opaque-handles.md) | Root Ownership, Argument Arena and Opaque Handles | accepted |
 | [0045](0045-utf8-string-type.md) | One UTF-8 String Type at the Public API: `UTF_8_String`, Private Owned Storage, Text and Raw Argument Values | accepted |
 | [0046](0046-assertion-policy-for-common-sources.md) | Assertion Policy for the Common Sources: No `-gnata` on a Project Whose Binary Ships `common/src` | accepted |
+| [0047](0047-library-visibility-policy.md) | Library Visibility Policy: Ada Private Children, GPR `Library_Interface` and a Separate Ledger of the Promised API | proposed |

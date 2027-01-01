@@ -142,3 +142,31 @@ end record;
   - `Data` → `[Specific_Data_Type]`
   - `Info` → `[Specific_Information]`
   - `Temp` → `Temporary_[Purpose]`
+
+## Unit Visibility (ADR-0047)
+
+Package and unit visibility rules live here; the policy and its rationale are in ADR-0047.
+
+- **New internal library unit: born private.** Declare it a private child (`private package` or `private generic`)
+  under a parent whose subtree holds all its withers (`Aclida` for withers in several crates, next bullet). The
+  exception is a wither that cannot legally name a private child there (for example a unit outside `Aclida.*`); in
+  that case, state the reason in the unit header.
+- **Shared across crates.** An internal unit that several Aclida crates use is a private child of `Aclida`
+  (example: `Aclida.UTF_8_Storage`), not an ordinary public child, when all its consumers can legally name it
+  there: all are `Aclida.*` units and use it in a body, a private descendant, or a private part through
+  `private with`. List it in the producer's `Library_Interface` only once that producer adopts a closed interface
+  list: `libs/cli` in the PP-2 pilot (kept only on a go), the other crates in PP-4 after a go. A consumer outside
+  `Aclida.*` cannot name a private child of `Aclida`: keep such a unit public and state the reason in its header.
+  docgen's import of `Aclida.CLI.Diagnostics.Rendering` (from `Aclida_Docgen.*` units) stays governed by open
+  question Q6 of ADR-0047.
+- **`*.Internal` naming** only where a unit must be a public child for language reasons (shape of
+  `Aclida.CLI.Commands.Root_Command.Internal`). Avoid mass renaming for visibility. Record any move justified by the
+  per-unit audit.
+- **Reserved namespace.** Units named `Aclida.*` belong to the framework. Examples and client code must not declare
+  one: such units are unsupported and can reach private children.
+- **Contracts and private units.** In a public descendant of the private child's parent, put `private with` in the
+  specification's context clause. Use the private child only in the specification's private part or in the body. If a
+  visible contract needs the helper, declare a visible query and complete it in the private part (see
+  `libs/cli/src/aclida-cli-validation.ads:51-52,426-427`).
+- **Reviewer check.** For each new internal unit, verify its private-child declaration, or the reason for public
+  visibility in its header.
