@@ -291,6 +291,10 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
 - O-11 : un Run fait croître le tas de 2 à 8 Ko par paliers sur quelques centaines d'appels, puis la croissance se
   stabilise (cause non identifiée ; Initialize+Destroy seuls sont exactement plats sur 1000 cycles). Le protocole
   § 5.3 exclut Run. S3 l'écrit dans known-issues § KI-051 ; le leak protocol de K4 (avec Run) devra le refaire.
+- O-12 (orchestrateur ; fait vérifié, le relecteur S3 le revérifie à l'aveugle) : Root_Command n'a aucune API
+  d'enregistrement de middleware (Register_Middleware / Register_Global_Middleware n'existent que sur un
+  Execution_Engine autonome, aclida-cli-execution.ads:278,288). La suite K3 exerce hooks et handlers sur les deux
+  racines ; le middleware sur racine arrive en K4 (ADR-0044 § 6.7). Aucune API publique ajoutée.
 - O-8 : le paquet de mesure `spikes/ki-051-ownership/measure` cité par le plan a été supprimé (68d80725) ; le leak
   protocol est un test AUnit ou un programme de test (binding mallinfo2 côté tests, modèle
   spikes/ki-051-k1-measure).
@@ -314,7 +318,8 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
 - Revue S2 r2 : agent d3a8e2bc (Astra high, archivé) **SHIPS** ; old F1-F5 FIXED ; N1 P3 tag K3 manquant
   (llr_1_cmd_backlog.3 sur Test_Direct_Activate_Takes_Over_Seam), N2 P3 doc des 2 imports C → faits en S3.
   **S2 close (refus 1).**
-- S3 : Haiku, lancé 2027-01-01.
+- S3 : agent 910a07d0 (Haiku 5.5, archivé) → 178ec25e, fd3a03d7, 9052e670, 9d272fef ; tests 3545 (rc 0), pre-review
+  RC 0 ; uordblks 10 = 500 = 533942048 (remesuré) ; builtins vie 50 = 350 = 533943680. Middleware non exercé (O-12).
 
 ## § Verdicts / refus
 
