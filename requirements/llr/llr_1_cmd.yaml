@@ -1644,6 +1644,8 @@ description:
         Trace correction at promotion (KI-051 K3): verification stays 'test' and 'proof'; the PROOF evidence
         is the Post of Root_Command.Initialize (tag --@covers llr_1_cmd.80). The body of Root_Command is not
         proved yet (KI-039): the proof of that Post is the SPARK lot K8 (PLAN).
+        Post strengthened (lot KI-051 K3, 2027-01-01, review S4 r2, O-13): it states the progression of the
+        issuer, Identities.Last_Issued = Identities.Last_Issued'Old + 1, so the identity is fresh.
   81:
     text: |-
       The framework shall support the declaration and the run of one root

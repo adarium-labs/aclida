@@ -236,7 +236,9 @@ package Aclida.CLI.Commands.Root_Command is
    --    - The identity issuer is not exhausted (Last_Issued < MAX_IDENTITY).
    --
    --  **Postconditions:**
-   --    - The root is live, its identity is the identity just issued, and it owns Main.
+   --    - Last_Issued grows by one (Initialize issues exactly one identity), so the identity of the root is fresh:
+   --      the issuer never delivered it before.
+   --    - The root is live, its identity is the new Last_Issued, and it owns Main.
    --
    --  @param Root The root initialized
    --  @param Name Primary command name (application name)
@@ -250,7 +252,11 @@ package Aclida.CLI.Commands.Root_Command is
    with
      Pre  => Is_Reclaimed (Root) and then Aclida.CLI.Identities.Last_Issued < Aclida.CLI.Identities.MAX_IDENTITY,
      --@covers llr_1_cmd.80
-     Post => Is_Live (Root) and then Identity (Root) = Aclida.CLI.Identities.Last_Issued and then Owns (Root, Main);
+     Post =>
+       Aclida.CLI.Identities.Last_Issued = Aclida.CLI.Identities.Last_Issued'Old + 1
+       and then Is_Live (Root)
+       and then Identity (Root) = Aclida.CLI.Identities.Last_Issued
+       and then Owns (Root, Main);
 
    --  Reclaims a root. Total: no precondition. A live root (initialized by Initialize, or created by
    --  New_Root_Command) is emptied and becomes not live and reclaimed: the command registry, the execution engine

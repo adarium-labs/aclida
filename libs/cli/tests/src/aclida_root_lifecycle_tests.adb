@@ -72,7 +72,9 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Default_Root;
 
    procedure Test_Initialize (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd.80, llr_4_handler_captured_arg_access.8
+      --  K3: llr_1_cmd.80, llr_4_handler_captured_arg_access.8. Last_Issued is ghost, so the test brackets
+      --  Initialize by two Issue: Before is Last_Issued on entry, the root gets Before + 1 (the Post's
+      --  Last_Issued = Last_Issued'Old + 1 and Identity (Root) = Last_Issued), the next Issue gives Before + 2.
       --@covers llr_1_cmd.80, llr_4_handler_captured_arg_access.8
       pragma Unreferenced (T);
       Before : constant Ids.Root_Identity := Fresh_Identity;
@@ -184,12 +186,13 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Initialize_Live_Root_Rejected;
 
    procedure Test_Legacy_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd.80 (O-5: a legacy root is live, not reclaimed; once destroyed it can be initialized again and
-      --  owns its main command)
+      --  K3: llr_1_cmd.80 (O-5: a legacy root is live, not reclaimed; once destroyed it can be initialized again,
+      --  under the next identity of the issuer, exactly one issued, and owns its main command)
       --@covers llr_1_cmd.80
       pragma Unreferenced (T);
       Legacy : RC.Root_Command_Access := RC.New_Root_Command (Name => "legacy", Description => "Legacy root");
       Main   : RC.Command_Handle;
+      Before : Ids.Root_Identity;
    begin
       Assert (RC.Is_Live (Legacy.all), "a root from New_Root_Command is live");
       Assert (not RC.Is_Reclaimed (Legacy.all), "a root from New_Root_Command is not reclaimed");
@@ -199,8 +202,11 @@ package body Aclida_Root_Lifecycle_Tests is
       RC.Destroy (Legacy.all);
       Assert (not RC.Is_Live (Legacy.all) and then RC.Is_Reclaimed (Legacy.all), "Destroy applies to a legacy root");
 
+      Before := Fresh_Identity;
       RC.Initialize (Legacy.all, "renewed", Main);
       Assert (RC.Is_Live (Legacy.all), "a destroyed legacy root can be initialized");
+      Assert (RC.Identity (Legacy.all) = Before + 1, "the re-initialized legacy root has the next identity");
+      Assert (Fresh_Identity = Before + 2, "the re-initialization issued exactly one identity");
       Assert (RC.Owns (Legacy.all, Main), "the re-initialized legacy root owns its main command");
       Assert (RC.Get_Name (Legacy) = "renewed", "the re-initialized legacy root carries the new name");
       RC.Destroy (Legacy.all);
