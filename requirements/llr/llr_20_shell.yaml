@@ -645,7 +645,10 @@ description:
         other providers' tokens before delegating to Provider.Add. Ported from
         llr_20_shell.22 on branch lot3b-ki-049-050-shortcuts @bc718530; the
         syntax change of that branch (the optional -- separator) is not part of
-        this entry.
+        this entry. Lot 3b T3 (2027-01-01, KI-050): the optional -- separator
+        after the token is stated in the text; the parser already ends the
+        options there, and Test_Builtin_Add_Expansion_After_Separator covers it.
+        The synopsis of the generated help still reads [ARGUMENTS]..., see KI-050.
 
   23:
     text: |-
