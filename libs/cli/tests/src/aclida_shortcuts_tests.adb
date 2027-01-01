@@ -2546,9 +2546,7 @@ package body Aclida_Shortcuts_Tests is
         (Ada.Strings.Fixed.Index (Out_Text.Element, "app shortcut add ci -- commit --amend -x") > 0,
          Label & ": the example is rendered with the program's name: [" & Out_Text.Element & "]");
       Assert
-        (Ada.Strings.Fixed.Index
-           (Out_Text.Element,
-            "the words that start with '-'") > 0,
+        (Ada.Strings.Fixed.Index (Out_Text.Element, "the words that start with '-'") > 0,
          Label & ": the example says what -- does: [" & Out_Text.Element & "]");
    end Check_Add_Example_In_Help;
 
@@ -3646,8 +3644,7 @@ package body Aclida_Shortcuts_Tests is
       S.Add_Test
         (Caller.Create ("Test_Builtin_Add_Help_Flag_Shows_Example", Test_Builtin_Add_Help_Flag_Shows_Example'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Builtin_Help_Builtin_Shows_Example", Test_Builtin_Help_Builtin_Shows_Example'Access));
+        (Caller.Create ("Test_Builtin_Help_Builtin_Shows_Example", Test_Builtin_Help_Builtin_Shows_Example'Access));
 
       return S;
    end Suite;
