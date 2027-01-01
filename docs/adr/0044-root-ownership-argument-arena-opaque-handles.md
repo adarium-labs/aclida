@@ -262,20 +262,22 @@ start needs three files (a handle and handler package, its body, the main).
 ## Requirements
 
 New statements, approved and not implemented, in `requirements/backlog/llr/` (traced when their lot lands, per
-`requirements/README.md` § Backlog):
+`requirements/README.md` § Backlog). K3 (2027-01-01) moved the lifecycle statements below to the traced corpus and
+renumbered the backlog containers; the numbers are those after that move:
 
-* `requirements/backlog/hlr/hlr_1_cli_commands_backlog.1`: the root lifecycle umbrella under CONOPS 1.4 (leaf
-  added by human decision 2026-11-29, Q-B; waived in `requirements/trace_waivers.yaml` until K3, then
-  `hlr_1_cli_commands.10`).
-* `llr_1_cmd_backlog.1`–`.6`: initialization, argument capacity, single task, call of a bound handler, `Destroy`,
-  pull overload of `Run`.
-* `llr_4_handler_captured_arg_access_backlog.1`–`.9`: identity never reused, exhaustion, ownership kept across
-  declarations and runs, rejection of a handle the root does not own, public `Owns`, reads through `Values`,
-  declaration with an `out` handle (both forms), `Bind`, handles of an earlier life failing `Owns`.
+* `hlr_1_cli_commands.10` (traced since K3): the root lifecycle umbrella under CONOPS 1.4 (leaf added by human
+  decision 2026-11-29, Q-B). Former `hlr_1_cli_commands_backlog.1`.
+* `llr_1_cmd.80` (initialization) and `llr_1_cmd.81` (single task), traced since K3; in `llr_1_cmd_backlog`:
+  `.1` argument capacity, `.2` call of a bound handler, `.3` `Destroy` (it also requires the release of the rule
+  trees, K5), `.4` pull overload of `Run`.
+* `llr_4_handler_captured_arg_access.8`–`.10` (identity never reused, exhaustion, handles of an earlier life failing
+  `Owns`), traced since K3; in `llr_4_handler_captured_arg_access_backlog`: `.1` ownership kept across declarations
+  and runs, `.2` rejection of a handle the root does not own, `.3` public `Owns`, `.4` reads through `Values`, `.5`
+  declaration with an `out` handle (both forms), `.6` `Bind`.
 * `llr_5_validation_callback_arg_ref_backlog.1`: rules and validators read through `Values` and stored handles.
 * `llr_6_execution_context_narrow_backlog.1`: the execution context carries no view of the values.
-* The lifecycle statements (`llr_1_cmd_backlog.1`, `.5`, `llr_4_handler_captured_arg_access_backlog.1`, `.2`,
-  `.9`) trace to the lifecycle umbrella; the pull overload (`llr_1_cmd_backlog.6`) traces to the execution
+* The lifecycle statements (`llr_1_cmd.80`, `llr_1_cmd_backlog.3`, `llr_4_handler_captured_arg_access.8` to `.10`)
+  trace to the lifecycle umbrella; the pull overload (`llr_1_cmd_backlog.4`) traces to the execution
   umbrella `hlr_1_cli_commands.3`, which K4c rewords to cover both dispatch modes.
 * The implemented statements that these replace carry a `status_note` naming their successor and lot.
 
