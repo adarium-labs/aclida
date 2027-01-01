@@ -1,0 +1,10 @@
+name = "g_client"
+version = "0.1.0"
+description = "spike client: instantiates G_Lib generics"
+licenses = "Apache-2.0"
+executables = ["main"]
+[[depends-on]]
+gnat_native = "=16.1.0"
+g_lib = "*"
+[[pins]]
+g_lib = { path = "../g_lib" }

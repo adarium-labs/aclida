@@ -1,0 +1,6 @@
+name = "g_lib"
+version = "0.1.0"
+description = "spike: generic instance vs Library_Interface"
+licenses = "Apache-2.0"
+[[depends-on]]
+gnat_native = "=16.1.0"
