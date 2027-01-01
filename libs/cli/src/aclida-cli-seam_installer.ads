@@ -16,11 +16,16 @@
 --
 --  Private: only the bodies of Aclida.CLI.I18n and Aclida.CLI.Commands.Root_Command use it. The root is kept by
 --  address, as the identity of a root is not reachable from the I18n package.
+--
+--  The installer is a variable of the package body, with no Abstract_State: a state abstraction of a private
+--  child has to be a constituent of a state abstraction of its parent or of a public descendant of that parent
+--  (SPARK RM 7.2.6), and Aclida.CLI is Pure, with no public state that this record belongs to. GNATprove
+--  generates the Global contracts of the three subprograms from the body.
 
 with System;
 
 private package Aclida.CLI.Seam_Installer
-  with SPARK_Mode, Abstract_State => Installer_State, Initializes => Installer_State
+  with SPARK_Mode
 is
 
    use type System.Address;
@@ -28,17 +33,16 @@ is
    --  The address of the root that installed the active seam, or System.Null_Address when none did.
    --
    --  @return The installer, or System.Null_Address
-   function Installer return System.Address
-   with Global => (Input => Installer_State);
+   function Installer return System.Address;
 
    --  Records the root that has just installed the active seam.
    --
    --  @param Root_Address The address of the installing root
    procedure Set_Installer (Root_Address : System.Address)
-   with Global => (Output => Installer_State), Post => Installer = Root_Address;
+   with Post => Installer = Root_Address;
 
    --  Forgets the installer: the active seam, if any, belongs to nobody.
    procedure Clear
-   with Global => (Output => Installer_State), Post => Installer = System.Null_Address;
+   with Post => Installer = System.Null_Address;
 
 end Aclida.CLI.Seam_Installer;

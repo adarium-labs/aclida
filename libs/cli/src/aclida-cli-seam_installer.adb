@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 package body Aclida.CLI.Seam_Installer
-  with SPARK_Mode, Refined_State => (Installer_State => Current_Installer)
+  with SPARK_Mode
 is
 
    --  The installer of the active seam (process-wide, single task: see the package header of Root_Command).
