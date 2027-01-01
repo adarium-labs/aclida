@@ -355,6 +355,13 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   pre-review RC 0.
 - Revue S4 r3 : agent 2fadce09 (Astra, archivé) **SHIPS**, aucun finding. **S4 close (refus 2, escalade Opus).**
 - STATUS.md : section K3 écrite par l'orchestrateur avant le closing (pour qu'elle soit dans le commit testé).
+- Closing 1 (runner 807163ab, Haiku, archivé) sur e045a675, VPS (tour : ssh RC 255 timeout) : run ddac9113…
+  state=failed, 5/26 rouges : prove 1 (cli : 72 findings) ; prove-diff-cli 1 (7 NEW : 3× Root_Command'Class not
+  allowed in SPARK, primitive calls in Default_Initial_Condition ; 3× access to incomplete type Root_Command_Access
+  required in SPARK ; 1× Seam_Installer.Installer_State needs to be a constituent of some state abstraction) ; flow 1
+  (mêmes 7) ; coverage 2 (root_command.ads non-exempted violations 0 → 1) ; pot 1 (DRIFT, références de lignes
+  root_command.adb). Fast run 00c632d4… state=failed : ci-local-fast 2 (job « SPARK flow baseline »), coverage 2.
+  Disque VPS 46 %. → sous-lot S5 (fix closing, Opus).
 
 ## § Verdicts / refus
 
