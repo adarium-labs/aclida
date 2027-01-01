@@ -912,13 +912,17 @@ package body Aclida_Shortcuts_Tests is
    procedure Test_Static_Add_No_Collision_Check (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.20
       pragma Unreferenced (T);
-      P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
-      Exp    : SC.Token_Vector := SC.Empty_Tokens;
-      Result : SC.Result_Type := SC.Make_Failure (Errs.Make_Error ("not called"));
+      R       : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Sub_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      P       : SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Exp     : SC.Token_Vector := SC.Empty_Tokens;
+      Result  : SC.Result_Type := SC.Make_Failure (Errs.Make_Error ("not called"));
    begin
+      Root.Add_Subcommand (R, Sub_Cmd);
       SC.Append (Exp, "commit");
       SC.Add (P, "remote", Exp, Result);
       Assert (SC.Is_Success (Result), "Add does not check names: the collision walk and Add_Shortcut do");
+      Assert (Root.Shortcut_Provider_Count (R) = 0, "Add does not register a provider on the root");
       Assert (P.Shortcut_Count ("remote") = 1, "Add stores a token that names a subcommand");
    end Test_Static_Add_No_Collision_Check;
 
@@ -2698,7 +2702,9 @@ package body Aclida_Shortcuts_Tests is
       Root.Register_Builtin_Shortcut_Command (R, P'Unchecked_Access);
       Run_Capture (R, Line ("shortcut", "add", "ci", "--amend"), Out_Text, Err_Text, Code);
       Assert (Code /= Root.Exit_Success, "an unknown option after the token is refused");
-      Assert (Err_Text.Element'Length > 0, "the refused option is reported on stderr");
+      Assert
+        (Ada.Strings.Fixed.Index (Err_Text.Element, "error: unknown option '--amend'" & ASCII.LF) > 0,
+         "the refused option is named on stderr: [" & Err_Text.Element & "]");
       Assert (P.Shortcut_Count ("ci") = 0, "the refused line adds no shortcut");
    end Test_Builtin_Add_Unknown_Option_Without_Separator_Fails;
 
@@ -2715,7 +2721,9 @@ package body Aclida_Shortcuts_Tests is
       Root.Register_Builtin_Shortcut_Command (R, P'Unchecked_Access);
       Run_Capture (R, Line ("shortcut", "add", "ci", "--help"), Out_Text, Err_Text, Code);
       Assert (Code = Root.Exit_Success, "a recognised option after the token shows the help and exits 0");
-      Assert (Out_Text.Element'Length > 0, "the help is written on stdout");
+      Assert
+        (Ada.Strings.Fixed.Index (Out_Text.Element, "app shortcut add ci -- commit --amend -x") > 0,
+         "the help of shortcut add is written on stdout: [" & Out_Text.Element & "]");
       Assert (P.Shortcut_Count ("ci") = 0, "the help adds no shortcut");
    end Test_Builtin_Add_Known_Option_Without_Separator_Shows_Help;
 
