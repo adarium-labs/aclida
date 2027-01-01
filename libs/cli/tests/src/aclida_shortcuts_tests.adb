@@ -988,6 +988,65 @@ package body Aclida_Shortcuts_Tests is
       end;
    end Test_Bind_Shortcuts_Basic_Expansion;
 
+   procedure Test_Bind_Shortcuts_Single_Pass (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      P          : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+      Exp        : SC.Token_Vector := SC.Empty_Tokens;
+      Argv       : Vec.Vector := Vec.Empty_Vector (4);
+      Errs_Agg   : Val.Aggregate_Result := Val.Create_Aggregate;
+   begin
+      Root.Enable_Shortcuts (R);
+      SC.Append (Exp, "radd");
+      SC.Append (Exp, "x");
+      SC.Add (P, "ci", Exp, Reg_Result);
+      Exp := SC.Empty_Tokens;
+      SC.Append (Exp, "remote");
+      SC.Append (Exp, "add");
+      SC.Add (P, "radd", Exp, Reg_Result);
+      Register_Shortcut (R, P'Unchecked_Access, Reg_Result);
+      Assert (SC.Is_Success (Reg_Result), "provider must register");
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("ci"));
+      declare
+         Binding : constant Root.Shortcut_Binding := Bind_Expansion (R, Argv, Errs_Agg);
+         Result  : constant Vec.Vector := Root.Arguments_Of (Binding);
+      begin
+         Assert (Root.Expanded_Of (Binding), "ci is expanded");
+         Assert (Natural (Vec.Length (Result)) = 2, "the expansion is two tokens: radd is not expanded again");
+         Assert (Vec.Element (Result, 1) = "radd", "token 1 is radd, not the expansion of radd");
+         Assert (Vec.Element (Result, 2) = "x", "token 2 is x");
+      end;
+   end Test_Bind_Shortcuts_Single_Pass;
+
+   procedure Test_Bind_Shortcuts_Only_First_Positional (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      P          : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+      Exp        : SC.Token_Vector := SC.Empty_Tokens;
+      Argv       : Vec.Vector := Vec.Empty_Vector (4);
+      Errs_Agg   : Val.Aggregate_Result := Val.Create_Aggregate;
+   begin
+      Root.Enable_Shortcuts (R);
+      SC.Append (Exp, "commit");
+      SC.Add (P, "ci", Exp, Reg_Result);
+      Register_Shortcut (R, P'Unchecked_Access, Reg_Result);
+      Assert (SC.Is_Success (Reg_Result), "provider must register");
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("other"));
+      Vec.Append (Argv, Aclida.UTF_8.Substitution.To_Well_Formed ("ci"));
+      declare
+         Binding : constant Root.Shortcut_Binding := Bind_Expansion (R, Argv, Errs_Agg);
+         Result  : constant Vec.Vector := Root.Arguments_Of (Binding);
+      begin
+         Assert (not Root.Expanded_Of (Binding), "only the first positional is a shortcut candidate");
+         Assert (Natural (Vec.Length (Result)) = 2, "the argument vector is unchanged");
+         Assert (Vec.Element (Result, 2) = "ci", "the second positional is not expanded");
+      end;
+   end Test_Bind_Shortcuts_Only_First_Positional;
+
    procedure Test_Bind_Shortcuts_First_Found_Wins (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.23
       pragma Unreferenced (T);
@@ -3727,6 +3786,10 @@ package body Aclida_Shortcuts_Tests is
         (Caller.Create
            ("Test_Builtin_Add_Known_Option_Without_Separator_Shows_Help",
             Test_Builtin_Add_Known_Option_Without_Separator_Shows_Help'Access));
+
+      S.Add_Test (Caller.Create ("Test_Bind_Shortcuts_Single_Pass", Test_Bind_Shortcuts_Single_Pass'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Bind_Shortcuts_Only_First_Positional", Test_Bind_Shortcuts_Only_First_Positional'Access));
 
       return S;
    end Suite;
