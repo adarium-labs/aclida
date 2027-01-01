@@ -302,6 +302,10 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
   aux espaces, alors que l'API de main prend un Token_Vector → statut implemented faux ; P2 test `--` ne vérifie pas
   les frontières des mots ; P2 covers .97/.22 trop larges (tests l.2554-2569) ; P3 KI-050 sans hash + présent
   historique ; P3 .22 dit Add_Example alors que le code fait Command_Example_Vectors.Append.
+  Fix Haiku 76e857ae → 6a8c2a63..0762b8b1 (3524/0, gates 0 ; .20 réécrit sur Token_Vector, main avait la même erreur).
+  Revue r2 Astra 797b26b8 : SHIPS, F1-F5 FIXED ; P2 tests --amend/--help peu discriminants (suite:2700, :2717) ; P2 test
+  .20 sans sous-commande homonyme (suite:920) ; P3 known-issues:1223 trop absolu. Clause négative .23 identique à main,
+  W-RS3 .22 préexistant (README:104 une obligation par énoncé) → backlog, non bloquant. Fix mineur + Terra delta.
 
 ## § Pièges
 - Run state modifié non commité pendant qu'un codeur travaille → pre-review TREE rouge : commiter notes/plan AVANT de
