@@ -291,6 +291,7 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
 
 ## § Tâches en vol
 - S1 : agent 8855bf80 (Sonnet 5.5, archivé) → commit 5fe1f6f1 ; gate codeur : builds lib/tests/examples RC 0, tests 3531/3531, pre-review RC 0. Revue r1 : agent ea5df076 (Astra high, archivé) DO NOT SHIP : F1 P2 en-tête mono-tâche (llr_1_cmd_backlog.3), F2 P2 doc Is_Reclaimed « suffit pour Initialize » faux à MAX_IDENTITY, F3 P2 Destroy modifie une racine fraîche (styles), F4 P1 traducteur actif I18n et Current_Root survivent à Destroy. **Refus S1 : 1.**
+- S2 (+ fix S1 r1 + leak protocol) : agent 3bf7a6d5 (Sonnet 5.5 neuf), lancé 2027-01-01.
 
 ## § Verdicts / refus
 
