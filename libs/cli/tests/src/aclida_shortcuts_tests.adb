@@ -1612,11 +1612,14 @@ package body Aclida_Shortcuts_Tests is
       Assert (SC.Is_Success (Add_R), "static add should succeed");
       Register_Shortcut (R, Prov'Unchecked_Access, Reg_Result);
       Assert (SC.Is_Failure (Reg_Result), "registration must fail when shortcut token collides with subcommand name");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Reg_Result))
+         = "shortcut 'remote' shadows existing subcommand 'remote' (provider 'app.static')",
+         "registration name collision must use the section 8.3 shadow shape");
    end Test_Register_Collides_With_Subcommand_Name;
 
    procedure Test_Register_Collides_With_Alias (T : in out Shortcuts_Test) is
-      --@covers none: rejects a shortcut token colliding with a subcommand alias; llr_20_shell.23's collision policy
-      --  names subcommand names only
+      --@covers llr_20_shell.23
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Sub_Cmd    : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
@@ -1633,6 +1636,10 @@ package body Aclida_Shortcuts_Tests is
       Assert (SC.Is_Success (Add_R), "static add should succeed");
       Register_Shortcut (R, Prov'Unchecked_Access, Reg_Result);
       Assert (SC.Is_Failure (Reg_Result), "registration must fail when shortcut token collides with subcommand alias");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Reg_Result))
+         = "shortcut 'r' shadows existing subcommand 'remote' (provider 'app.static')",
+         "registration alias collision must name the owning subcommand in the section 8.3 shadow shape");
    end Test_Register_Collides_With_Alias;
 
    procedure Test_Register_Collides_With_Earlier_Provider (T : in out Shortcuts_Test) is
@@ -2588,6 +2595,313 @@ package body Aclida_Shortcuts_Tests is
    end Test_Static_Add_Replaces_Duplicate;
 
    ---------------------------------------------------------------------------
+   --  Root_Command.Add_Shortcut (llr_20_shell.97): the checks run before any
+   --  mutation and before any save; a refused Add leaves the provider as it was.
+   ---------------------------------------------------------------------------
+
+   --  A provider whose Add raises: Add_Shortcut reports the raise as a failure
+   --  Result (the error-as-value boundary), and nothing escapes.
+   type Raising_Add_Provider is new SC.Shortcut_Provider with null record;
+
+   overriding
+   function Name (Self : Raising_Add_Provider) return Aclida.UTF_8.UTF_8_String;
+
+   overriding
+   function Lookup (Self : Raising_Add_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result;
+
+   overriding
+   function List (Self : Raising_Add_Provider) return SC.Entries;
+
+   overriding
+   procedure Add
+     (Self      : in out Raising_Add_Provider;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type);
+
+   overriding
+   procedure Remove
+     (Self : in out Raising_Add_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
+
+   overriding
+   function Name (Self : Raising_Add_Provider) return Aclida.UTF_8.UTF_8_String is
+      pragma Unreferenced (Self);
+   begin
+      return "raiser";
+   end Name;
+
+   overriding
+   function Lookup (Self : Raising_Add_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
+      pragma Unreferenced (Self, Token);
+   begin
+      return SC.Make_Absent;
+   end Lookup;
+
+   overriding
+   function List (Self : Raising_Add_Provider) return SC.Entries is
+      pragma Unreferenced (Self);
+   begin
+      return SC.Empty_Entries;
+   end List;
+
+   overriding
+   procedure Add
+     (Self      : in out Raising_Add_Provider;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type)
+   is
+      pragma Unreferenced (Self, Token, Expansion, Result);
+   begin
+      raise Program_Error with "add refused by provider";
+   end Add;
+
+   overriding
+   procedure Remove (Self : in out Raising_Add_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type)
+   is
+      pragma Unreferenced (Self, Token);
+   begin
+      Result := SC.Make_Failure (Errs.Make_Error ("raiser: Remove not supported"));
+   end Remove;
+
+   --  Asserts that Add_Shortcut refuses Token with exactly Expected, and that
+   --  Provider keeps the same number of entries.
+   procedure Assert_Add_Refused
+     (R        : Root.Root_Command_Access;
+      Provider : SC.Shortcut_Provider_Access;
+      Token    : Aclida.UTF_8.UTF_8_String;
+      Expected : Aclida.UTF_8.UTF_8_String)
+   is
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Success;
+      Before : constant Natural := SC.Length (Provider.all.List);
+   begin
+      SC.Append (Exp, "expansion");
+      Root.Add_Shortcut (R, Provider, Token, Exp, Result);
+      Assert (SC.Is_Failure (Result), "Add_Shortcut must refuse the token");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result)) = Expected, "the refusal must carry the exact section 8.3 message");
+      Assert (SC.Length (Provider.all.List) = Before, "a refused Add must leave the provider unchanged");
+   end Assert_Add_Refused;
+
+   procedure Test_Add_Refuses_Subcommand_Name (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Remote : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Prov   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Seed   : SC.Token_Vector := SC.Empty_Tokens;
+      Add_R  : SC.Result_Type := SC.Make_Success;
+   begin
+      Root.Add_Subcommand (R, Remote);
+      SC.Append (Seed, "commit");
+      SC.Add (Prov, "ci", Seed, Add_R);
+      Assert (SC.Is_Success (Add_R), "seed add must succeed");
+      Assert_Add_Refused
+        (R,
+         Prov'Unchecked_Access,
+         "remote",
+         "shortcut 'remote' shadows existing subcommand 'remote' (provider 'app.static')");
+   end Test_Add_Refuses_Subcommand_Name;
+
+   procedure Test_Add_Refuses_Alias_Names_Owner (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97, llr_20_shell.23
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Remote : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Prov   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+   begin
+      Cmd.Add_Alias (Remote, "r");
+      Root.Add_Subcommand (R, Remote);
+      Assert_Add_Refused
+        (R, Prov'Unchecked_Access, "r", "shortcut 'r' shadows existing subcommand 'remote' (provider 'app.static')");
+   end Test_Add_Refuses_Alias_Names_Owner;
+
+   procedure Test_Add_Refuses_Hidden_Subcommand (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Secret : Cmd.Command := Cmd.Make_Command ("secret", "Hidden command");
+      Prov   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+   begin
+      Cmd.Set_Hidden (Secret, True);
+      Root.Add_Subcommand (R, Secret);
+      Assert_Add_Refused
+        (R,
+         Prov'Unchecked_Access,
+         "secret",
+         "shortcut 'secret' shadows existing subcommand 'secret' (provider 'app.static')");
+   end Test_Add_Refuses_Hidden_Subcommand;
+
+   procedure Test_Add_Refuses_Installed_Builtin (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Prov : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Builtin_Shortcut_Command (R, Prov'Unchecked_Access);
+      Assert_Add_Refused
+        (R,
+         Prov'Unchecked_Access,
+         "shortcut",
+         "shortcut 'shortcut' shadows existing subcommand 'shortcut' (provider 'app.static')");
+   end Test_Add_Refuses_Installed_Builtin;
+
+   procedure Test_Add_Refuses_Other_Provider_Token (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Prov_A     : aliased SC.Static_Shortcut_Provider := SC.Make ("prov-a");
+      Prov_B     : aliased SC.Static_Shortcut_Provider := SC.Make ("prov-b");
+      Seed       : SC.Token_Vector := SC.Empty_Tokens;
+      Add_R      : SC.Result_Type := SC.Make_Success;
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+   begin
+      SC.Append (Seed, "commit");
+      SC.Add (Prov_A, "ci", Seed, Add_R);
+      Assert (SC.Is_Success (Add_R), "seed add on prov-a must succeed");
+      Register_Shortcut (R, Prov_A'Unchecked_Access, Reg_Result);
+      Assert (SC.Is_Success (Reg_Result), "prov-a must register");
+      Assert_Add_Refused
+        (R,
+         Prov_B'Unchecked_Access,
+         "ci",
+         "shortcut token 'ci' already registered by provider 'prov-a' (adding to provider 'prov-b')");
+   end Test_Add_Refuses_Other_Provider_Token;
+
+   procedure Test_Add_Raising_Provider_Is_Refused (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Prov   : aliased Raising_Add_Provider;
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Success;
+   begin
+      SC.Append (Exp, "commit");
+      Root.Add_Shortcut (R, Prov'Unchecked_Access, "ci", Exp, Result);
+      Assert (SC.Is_Failure (Result), "a raising Add must come back as a failure Result");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result))
+         = "the shortcut provider raised the exception 'PROGRAM_ERROR': add refused by provider",
+         "the raise must be reported with the provider-raised shape");
+      Assert (SC.Length (Prov.List) = 0, "a raising Add must leave the provider without entries");
+   end Test_Add_Raising_Provider_Is_Refused;
+
+   procedure Test_Add_File_Refusal_Skips_Save (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Remote     : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Prov_A     : aliased SC.Static_Shortcut_Provider := SC.Make ("prov-a");
+      FP         : aliased SC.File_Shortcut_Provider :=
+        SC.Create (Path => "config/shortcuts.toml", Load => Test_Load'Access, Save => Test_Save'Access);
+      Seed       : SC.Token_Vector := SC.Empty_Tokens;
+      Add_R      : SC.Result_Type := SC.Make_Success;
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+      Before     : constant Natural := Save_Call_Count;
+   begin
+      Save_Should_Fail := False;
+      Root.Add_Subcommand (R, Remote);
+      SC.Append (Seed, "commit");
+      SC.Add (Prov_A, "ci", Seed, Add_R);
+      Assert (SC.Is_Success (Add_R), "seed add on prov-a must succeed");
+      Register_Shortcut (R, Prov_A'Unchecked_Access, Reg_Result);
+      Assert (SC.Is_Success (Reg_Result), "prov-a must register");
+      Assert_Add_Refused
+        (R,
+         FP'Unchecked_Access,
+         "remote",
+         "shortcut 'remote' shadows existing subcommand 'remote' (provider 'file:config/shortcuts.toml')");
+      Assert_Add_Refused
+        (R,
+         FP'Unchecked_Access,
+         "ci",
+         "shortcut token 'ci' already registered by provider 'prov-a' "
+         & "(adding to provider 'file:config/shortcuts.toml')");
+      Assert (Save_Call_Count = Before, "a refused Add must not call Save");
+   end Test_Add_File_Refusal_Skips_Save;
+
+   procedure Test_Add_Accepts_Fresh_Token (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Remote : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Prov   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Failure (Errs.Make_Error ("not called"));
+   begin
+      Root.Add_Subcommand (R, Remote);
+      SC.Append (Exp, "commit");
+      Root.Add_Shortcut (R, Prov'Unchecked_Access, "fresh", Exp, Result);
+      Assert (SC.Is_Success (Result), "a fresh token must be accepted");
+      Assert (Has_Token (Prov, "fresh"), "the accepted token must be stored on the target provider");
+   end Test_Add_Accepts_Fresh_Token;
+
+   procedure Test_Add_Accepts_Replacement_Of_Target_Token (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97, llr_20_shell.84
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Prov   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Old    : SC.Token_Vector := SC.Empty_Tokens;
+      New_E  : SC.Token_Vector := SC.Empty_Tokens;
+      Add_R  : SC.Result_Type := SC.Make_Success;
+      Result : SC.Result_Type := SC.Make_Failure (Errs.Make_Error ("not called"));
+   begin
+      SC.Append (Old, "commit");
+      SC.Add (Prov, "ci", Old, Add_R);
+      Assert (SC.Is_Success (Add_R), "seed add must succeed");
+      SC.Append (New_E, "amend");
+      Root.Add_Shortcut (R, Prov'Unchecked_Access, "ci", New_E, Result);
+      Assert (SC.Is_Success (Result), "re-adding a token of the target provider must replace it");
+      Assert (SC.Length (Prov.List) = 1, "replacement must not append a second entry");
+      Assert (Expands_To (Prov, "ci", "amend"), "the replacement expansion must be stored");
+   end Test_Add_Accepts_Replacement_Of_Target_Token;
+
+   procedure Test_Add_File_Success_Saves_Once (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      FP     : aliased SC.File_Shortcut_Provider :=
+        SC.Create (Path => "config/shortcuts.toml", Load => Test_Load'Access, Save => Test_Save'Access);
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Failure (Errs.Make_Error ("not called"));
+      Before : constant Natural := Save_Call_Count;
+   begin
+      Save_Should_Fail := False;
+      SC.Append (Exp, "commit");
+      Root.Add_Shortcut (R, FP'Unchecked_Access, "fresh", Exp, Result);
+      Assert (SC.Is_Success (Result), "a fresh token on a file provider must be accepted");
+      Assert (Save_Call_Count = Before + 1, "an accepted Add must save exactly once");
+   end Test_Add_File_Success_Saves_Once;
+
+   procedure Test_Builtin_Add_Refuses_Subcommand_Install (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Install  : Cmd.Command := Cmd.Make_Command ("install", "Install things");
+      Prov     : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Out_Text : Text_Holders.Holder;
+      Err_Text : Text_Holders.Holder;
+      Code     : Root.Exit_Code;
+      --  The argv is five words long: the four of Line, then one more (an expansion word).
+      Argv     : Aclida.CLI.Native_Vectors.Vector := Line ("shortcut", "add", "install", "config");
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Add_Subcommand (R, Install);
+      Root.Register_Builtin_Shortcut_Command (R, Prov'Unchecked_Access);
+      Aclida.CLI.Native_Vectors.Append (Argv, "get");
+      Run_Capture (R, Argv, Out_Text, Err_Text, Code);
+      Assert (Code /= Root.Exit_Success, "shortcut add install config get must exit non-zero");
+      Assert
+        (Ada.Strings.Fixed.Index
+           (Err_Text.Element, "shortcut 'install' shadows existing subcommand 'install' (provider 'app.static')")
+         > 0,
+         "the built-in add must print the section 8.3 refusal");
+      Assert (Prov.Shortcut_Count ("install") = 0, "a refused built-in add must leave the provider unchanged");
+   end Test_Builtin_Add_Refuses_Subcommand_Install;
+
+   ---------------------------------------------------------------------------
    --  Suite
    ---------------------------------------------------------------------------
 
@@ -2710,6 +3024,24 @@ package body Aclida_Shortcuts_Tests is
 
       --  Static.Add duplicate replacement (polish)
       S.Add_Test (Caller.Create ("Test_Static_Add_Replaces_Duplicate", Test_Static_Add_Replaces_Duplicate'Access));
+
+      --  Root_Command.Add_Shortcut (llr_20_shell.97) and the built-in shortcut add
+      S.Add_Test (Caller.Create ("Test_Add_Refuses_Subcommand_Name", Test_Add_Refuses_Subcommand_Name'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Refuses_Alias_Names_Owner", Test_Add_Refuses_Alias_Names_Owner'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Refuses_Hidden_Subcommand", Test_Add_Refuses_Hidden_Subcommand'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Refuses_Installed_Builtin", Test_Add_Refuses_Installed_Builtin'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Add_Refuses_Other_Provider_Token", Test_Add_Refuses_Other_Provider_Token'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Raising_Provider_Is_Refused", Test_Add_Raising_Provider_Is_Refused'Access));
+      S.Add_Test (Caller.Create ("Test_Add_File_Refusal_Skips_Save", Test_Add_File_Refusal_Skips_Save'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Accepts_Fresh_Token", Test_Add_Accepts_Fresh_Token'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Add_Accepts_Replacement_Of_Target_Token", Test_Add_Accepts_Replacement_Of_Target_Token'Access));
+      S.Add_Test (Caller.Create ("Test_Add_File_Success_Saves_Once", Test_Add_File_Success_Saves_Once'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Builtin_Add_Refuses_Subcommand_Install", Test_Builtin_Add_Refuses_Subcommand_Install'Access));
 
       --  Capacity of the provider entries (Max_Shortcut_Entries)
       S.Add_Test (Caller.Create ("Test_Entries_Append_Capacity", Test_Entries_Append_Capacity'Access));
