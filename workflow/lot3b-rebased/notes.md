@@ -251,6 +251,15 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
   F2 P2 (tests __complete/completion acceptaient une erreur), F3 P3 (covers .23 trop large). Fix Haiku 5ceccbed →
   8a2e4f2b + d227bdfb (3490/0, pre-review 0). Revue delta Terra 6.1 c5ee06be : SHIPS, F1-F3 FIXED. Refus 0.
 
+- R3 : codeur Haiku 46002baa → 516df62e..1584086b (3502/0, validate-reqs 0, trace-check-code 0, exemples 0, pre-review 0).
+  API publique : Add_Shortcut ×2 (Self in out / Root not null access ; Token UTF_8_String) ; internes Owning_Subcommand,
+  Shadow_Message, Try_Add. Exigences : llr_20_shell.97 (ex .62 @bc718530), backlog llr_8_parse_backlog.5 (KI-050),
+  .20/.22/.23 amendés (statut → approved). Revue Astra 5058062a en vol.
+  Position orchestrateur AVANT avis (Q-a provider plein) : Add_Shortcut doit refuser le token nouveau quand
+  Shortcut_Count = Max_Shortcut_Entries AVANT Add, même message que le built-in (.70) ; s'appuyer sur la conversion
+  d'une violation de Pre'Class en échec = masquage, non AoRTE. Q-b : statut implemented → approved douteux si le code
+  est livré (à vérifier contre requirements/README.md). Q-c : changement de message acceptable seulement s'il est exigé.
+
 ## § Pièges
 - Run state modifié non commité pendant qu'un codeur travaille → pre-review TREE rouge : commiter notes/plan AVANT de
   lancer un codeur.
