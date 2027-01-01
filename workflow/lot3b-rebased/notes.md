@@ -313,6 +313,14 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
   G1 (forme `ci commit --amend` non testée telle quelle), test .20 ne couvre pas un provider déjà enregistré, W-RS3 .22
   (préexistant, backlog), F1 R2 sans test (O-5).
 
+- Closing (runner Haiku 3d887669, tour injoignable → VPS heziode@paseo-agents, HEAD 2de6d97b) : run
+  1eb79470b1464b0d8d1e892c848bce60 `failed gate_rc=1` : 25/26 étapes RC 0 (builds ×5, test-cli, test, check-client,
+  probes ×3, e2e, prove cold, prove-diff ×7, flow, coverage, reqs, dco, pre-review sans waiver), pot RC 1 (références
+  `#:` décalées). ci-local-fast run f4a8aa0a9bd94c0ea1f2976aa6ccbb40 ok (4457 s). Disque VPS 47 % → 53 %.
+  Fix Haiku da5bb11f → 6edbdb37 (.pot seul, 89 lignes `#:`, 0 msgid changé ; toolchain 15.2.1 ; pas de .po).
+- O-12 (orchestrateur, proposé au parent) : delta 2de6d97b..HEAD = libs/cli/po/aclida_cli.pot + workflow/ seulement →
+  relance ciblée pot, reqs, dco, pre-review sur le HEAD final au lieu d'un closing complet.
+
 ## § Pièges
 - Run state modifié non commité pendant qu'un codeur travaille → pre-review TREE rouge : commiter notes/plan AVANT de
   lancer un codeur.
