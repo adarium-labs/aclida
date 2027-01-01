@@ -26,8 +26,8 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-046 | Parsing / `uxstring` back end | Splitting a long delimited value is quadratic on the `uxstring` back end | closed 2026-11-20 (fixed in KI-046 L1–L6; linear on the back ends of the time; one text type since ADR-0045, the fix is Aclida code) |
 | KI-047 | Diagnostics / recording order | Recording order of failures: saturation ties and nested runs | open, accepted: limit 1 (saturation ties); limit 2 (nested runs) closed, a nested `Run` is rejected permanently by the gate |
 | KI-048 | Coverage / ratchet | `gmake check-coverage` fails on main: the baseline predates the Track 3 lots | closed 2026-11-27 (P7c, P7d, P7e; baseline ratcheted `6d2ea86b`, 87.34 %) |
-| KI-049 | Shortcuts / collision | `shortcut add` accepts a token that is a real command name (`install`) | open, to fix before 1.0.0 |
-| KI-050 | Shortcuts / expansion tokens | `shortcut add <token> <expansion…>` reads an option-like word of the expansion as its own option | open, study then fix before 1.0.0 |
+| KI-049 | Shortcuts / collision | `shortcut add` accepts a token that is a real command name (`install`) | closed 2027-01-01 (lot 3b: real commands win at expansion, `9925b6dd`; `Root_Command.Add_Shortcut` refuses a sub-command name or another provider's token, `fb48dbf1`, capacity first `7fa1cace`; `llr_20_shell.97`) |
+| KI-050 | Shortcuts / expansion tokens | `shortcut add <token> <expansion…>` reads an option-like word of the expansion as its own option | closed 2027-01-01 (lot 3b T3: `shortcut add <token> [--] <expansion…>`; the words after `--` are the expansion; tests and how-to updated; see the KI-050 section) |
 | KI-051 | Runtime / `vss` memory | The `vss` suite exhausts the heap: each `Command_Registry` reserves 256 command slots and no registry is released | open: K1a and K1b done (registry and command vectors grow on demand); K0 and K2–K8 pending |
 | KI-052 | SPARK / proof scope | 72 `libs/cli` units (79 under `libs/*/src`) have no explicit `SPARK_Mode`: GNATprove analyses them partly or not at all, so the proof baseline understates the work left for 1.0.0 | open: plan by families decided 2026-12-27 (ratchet, U5e/U6 touched units, Track 3 after U7) |
 
@@ -1170,8 +1170,11 @@ a separate commit.
 
 ## KI-049 — `shortcut add` does not reject a token that is a real command
 
-**Found:** 2026-11-28, while writing the shortcuts how-to. **Status:** open; to be
-fixed before 1.0.0 (human decision 2026-11-28).
+**Found:** 2026-11-28, while writing the shortcuts how-to. **Status:** closed 2027-01-01
+(lot 3b). Real commands win at expansion (`9925b6dd`, `llr_20_shell.23`); a collision is
+refused by `Root_Command.Add_Shortcut` before any mutation or save (`fb48dbf1`, `7fa1cace`
+for the capacity-first order; `llr_20_shell.97`), which the built-in `shortcut add` calls.
+The `File_Shortcut_Provider` gets the same check through that operation.
 
 **Symptom.** On the showcase, which registers the built-in `shortcut` sub-commands:
 
@@ -1198,8 +1201,14 @@ regression test. Check the same for `File_Shortcut_Provider`.
 
 ## KI-050 — `shortcut add` reads an option-like expansion word as its own option
 
-**Found:** 2026-11-28. **Status:** open; needs a study, then a fix before 1.0.0
-(human decision 2026-11-28).
+**Found:** 2026-11-28. **Status:** closed 2027-01-01 (lot 3b, T3), by the `--` separator
+after the token: `shortcut add ci -- commit --amend -x` stores `commit --amend -x`, without
+the `--`. The behaviour is tested (`Test_Builtin_Add_Expansion_After_Separator`,
+`Test_Builtin_Add_Separator_Before_Token_Is_Usage_Error`) and documented in the how-to.
+Still by design: without `--`, an option-like word after the token is read as an option of
+`shortcut add` and refused. Open: the generated synopsis of `shortcut add --help` still reads
+`[ARGUMENTS]...`, not the form with `[--]`, because the synopsis is built from the declared
+arguments.
 
 **Symptom.**
 
