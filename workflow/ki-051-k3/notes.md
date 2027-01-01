@@ -285,13 +285,22 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
 - O-9 (planification) : fix S1 r1 (F1-F4) fusionné dans S2 (même code : Destroy) ; le leak protocol passe de S3 en S2
   (oracle de la complétude de Destroy) ; S3 = suite callbacks legacy + nouvelle racine et chiffres de fuite dans
   known-issues. Revue r2 = delta S1 + S2.
+- O-10 (orchestrateur, planification) : le détachement de Current_Root par Destroy est exécuté par les tests (Run puis
+  Destroy) mais sa valeur n'est pas observée : aucune API publique de test n'est ajoutée (option B = API non prévue),
+  et Current_Root est supprimé en K4 (ADR-0044 § 6.6).
+- O-11 : un Run fait croître le tas de 2 à 8 Ko par paliers sur quelques centaines d'appels, puis la croissance se
+  stabilise (cause non identifiée ; Initialize+Destroy seuls sont exactement plats sur 1000 cycles). Le protocole
+  § 5.3 exclut Run. S3 l'écrit dans known-issues § KI-051 ; le leak protocol de K4 (avec Run) devra le refaire.
 - O-8 : le paquet de mesure `spikes/ki-051-ownership/measure` cité par le plan a été supprimé (68d80725) ; le leak
   protocol est un test AUnit ou un programme de test (binding mallinfo2 côté tests, modèle
   spikes/ki-051-k1-measure).
 
 ## § Tâches en vol
 - S1 : agent 8855bf80 (Sonnet 5.5, archivé) → commit 5fe1f6f1 ; gate codeur : builds lib/tests/examples RC 0, tests 3531/3531, pre-review RC 0. Revue r1 : agent ea5df076 (Astra high, archivé) DO NOT SHIP : F1 P2 en-tête mono-tâche (llr_1_cmd_backlog.3), F2 P2 doc Is_Reclaimed « suffit pour Initialize » faux à MAX_IDENTITY, F3 P2 Destroy modifie une racine fraîche (styles), F4 P1 traducteur actif I18n et Current_Root survivent à Destroy. **Refus S1 : 1.**
-- S2 (+ fix S1 r1 + leak protocol) : agent 3bf7a6d5 (Sonnet 5.5 neuf), lancé 2027-01-01.
+- S2 (+ fix S1 r1 + leak protocol) : agent 3bf7a6d5 (Sonnet 5.5, archivé) → 562e7d99 + 0429e062 ; gate codeur : builds
+  RC 0, tests 3539/3539 (rc 0), pre-review RC 0 ; F1-F4 CONFIRMED ; uordblks cycle 10 = cycle 500 = 533937600
+  (Test_Leak_Protocol : Initialize, main, 2 sous-commandes avec alias et descriptions, traducteur, Generate_Help,
+  Destroy) ; Test_Builtin_Arguments_Freed (avec Run) 533939648 après les vies 50 et 350, tolérance 32 Ko.
 
 ## § Verdicts / refus
 
