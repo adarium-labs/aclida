@@ -1057,6 +1057,12 @@
                 "x-aclida-env": "SHOWCASE_ARGUMENTS",
                 "x-aclida-env-allow-empty": false
               }
+            ],
+            "x-aclida-examples": [
+              {
+                "command": "showcase_app shortcut add ci -- commit --amend -x",
+                "description": "Expand 'ci' to 'commit --amend -x'; after '--', the words that start with '-' belong to the expansion"
+              }
             ]
           },
           {

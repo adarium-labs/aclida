@@ -52,6 +52,12 @@ Register or replace a shortcut mapping
 | `SHOWCASE_USE_CACHE` | Read as the fallback value for `--use-cache`. |
 | `SHOWCASE_CONFIG` | Read as the fallback value for `--config-file`. |
 
+## Examples
+
+| Example | Description |
+| --- | --- |
+| `showcase_app shortcut add ci -- commit --amend -x` | Expand 'ci' to 'commit --amend -x'; after '--', the words that start with '-' belong to the expansion |
+
 ## See also
 
 - [`showcase_app shortcut`](showcase_app-shortcut.md)
