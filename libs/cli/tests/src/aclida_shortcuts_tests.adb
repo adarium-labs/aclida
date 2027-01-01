@@ -1365,7 +1365,6 @@ package body Aclida_Shortcuts_Tests is
       Other_Id   : Cmd.Command_Id;
       Reg_Result : SC.Result_Type := SC.Make_Success;
       Toks       : SC.Token_Vector := SC.Empty_Tokens;
-      Code       : Root.Exit_Code;
    begin
       Other_Handler_Ran := False;
       Root.Enable_Shortcuts (R);
@@ -1385,9 +1384,18 @@ package body Aclida_Shortcuts_Tests is
          Assert (SC.Is_Success (Reg_Result), "the 'completion' provider must register");
          Root.Add_Subcommand (R, Other, Other_Id, Handler => Other_Handler'Access);
 
-         Code := Aclida_Integration_Support.Run_Captured (R, "completion").Code;
-         Assert (not Other_Handler_Ran, "first run: built-in 'completion' must beat the shortcut");
-         Assert (Code /= Root.Exit_Internal, "the run must not end in an internal error, got" & Code'Image);
+         declare
+            Run : constant Aclida_Integration_Support.Captured_Run :=
+              Aclida_Integration_Support.Run_Captured (R, "completion bash");
+         begin
+            Assert (not Other_Handler_Ran, "first run: built-in 'completion' must beat the shortcut");
+            Assert
+              (Run.Code = Root.Exit_Success,
+               "first run: 'completion bash' must succeed, got" & Run.Code'Image & "; stderr: " & Run.Stderr);
+            Assert
+              (Ada.Strings.Fixed.Index (Run.Stdout, "__complete") > 0,
+               "first run: 'completion bash' must emit the Bash script, got [" & Run.Stdout & "]");
+         end;
       end;
    end Test_First_Run_Builtin_Completion_Beats_Shortcut;
 
@@ -1399,7 +1407,6 @@ package body Aclida_Shortcuts_Tests is
       Other_Id   : Cmd.Command_Id;
       Reg_Result : SC.Result_Type := SC.Make_Success;
       Toks       : SC.Token_Vector := SC.Empty_Tokens;
-      Code       : Root.Exit_Code;
    begin
       Other_Handler_Ran := False;
       Root.Enable_Shortcuts (R);
@@ -1419,16 +1426,26 @@ package body Aclida_Shortcuts_Tests is
          Assert (SC.Is_Success (Reg_Result), "the '__complete' provider must register");
          Root.Add_Subcommand (R, Other, Other_Id, Handler => Other_Handler'Access);
 
-         Code := Aclida_Integration_Support.Run_Captured (R, "__complete").Code;
-         Assert (Code /= Root.Exit_Internal, "the run must not end in an internal error, got" & Code'Image);
-         Assert (not Other_Handler_Ran, "first run: built-in '__complete' must beat the shortcut");
+         declare
+            Run : constant Aclida_Integration_Support.Captured_Run :=
+              Aclida_Integration_Support.Run_Captured (R, "__complete -- other");
+         begin
+            Assert (not Other_Handler_Ran, "first run: built-in '__complete' must beat the shortcut");
+            Assert
+              (Run.Code = Root.Exit_Success,
+               "first run: '__complete -- other' must succeed, got" & Run.Code'Image & "; stderr: " & Run.Stderr);
+            Assert
+              (Ada.Strings.Fixed.Index (Run.Stdout, "other") > 0,
+               "first run: '__complete -- other' must list the sub-command 'other', got [" & Run.Stdout & "]");
+         end;
       end;
    end Test_First_Run_Builtin_Complete_Beats_Shortcut;
 
    --  A second Run on the same root installs no built-in sub-command again
-   --  (KI-049, llr_20_shell.23): the tree is the same after both runs.
+   --  (KI-049): the tree is the same after both runs.
    procedure Test_Second_Run_Keeps_One_Builtin_Tree (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.23
+      --@covers none: no requirement states that a second Run installs no built-in sub-command (llr_20_shell.22 is
+      --  the shortcut builtin, llr_1_cmd.73 the reserve); the test guards KI-049's install guards
       pragma Unreferenced (T);
       R                 : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Other             : Cmd.Command := Cmd.Make_Command ("other", "Other");
