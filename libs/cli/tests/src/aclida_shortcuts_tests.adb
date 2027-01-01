@@ -2466,6 +2466,94 @@ package body Aclida_Shortcuts_Tests is
       Assert (Expands_To (P, Fill_Token (1), "replaced"), "Add received the whole expansion given");
    end Test_Builtin_Add_At_Full_Provider;
 
+   --  The expansion of Token held by P, its words joined by one space; "" when P does not hold Token.
+   function Expansion_Text (P : SC.Shortcut_Provider'Class; Token : String) return String is
+      Look : constant SC.Lookup_Result := P.Lookup (Token);
+      Text : Text_Holders.Holder := Text_Holders.To_Holder ("");
+   begin
+      if not SC.Is_Found (Look) then
+         return "";
+      end if;
+      declare
+         Words : constant SC.Token_Vector := SC.Tokens (Look);
+      begin
+         for I in 1 .. SC.Length (Words) loop
+            Text.Replace_Element ((if I = 1 then "" else Text.Element & " ") & SC.Element (Words, I));
+         end loop;
+      end;
+      return Text.Element;
+   end Expansion_Text;
+
+   procedure Test_Builtin_Add_Ordinary_Expansion (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.22, llr_20_shell.97
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      P        : aliased Minimal_Provider;
+      Argv     : Aclida.CLI.Native_Vectors.Vector := Line ("shortcut", "add", "ci", "commit");
+      Out_Text : Text_Holders.Holder;
+      Err_Text : Text_Holders.Holder;
+      Code     : Root.Exit_Code;
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Builtin_Shortcut_Command (R, P'Unchecked_Access);
+      Aclida.CLI.Native_Vectors.Append (Argv, "hello");
+      Run_Capture (R, Argv, Out_Text, Err_Text, Code);
+      Assert (Code = Root.Exit_Success, "shortcut add with an ordinary expansion exits 0");
+      Assert (Err_Text.Element'Length = 0, "shortcut add with an ordinary expansion writes nothing on stderr");
+      Assert
+        (Expansion_Text (P, "ci") = "commit hello",
+         "the expansion is the exact word sequence after the token: [" & Expansion_Text (P, "ci") & "]");
+   end Test_Builtin_Add_Ordinary_Expansion;
+
+   --  KI-050: after the token, "--" ends the options, so "--amend" and "-x" are expansion words, not options
+   --  of shortcut add, and "--" itself is not part of the expansion.
+   procedure Test_Builtin_Add_Expansion_After_Separator (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.22, llr_20_shell.97
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      P        : aliased Minimal_Provider;
+      Argv     : Aclida.CLI.Native_Vectors.Vector := Line ("shortcut", "add", "ci", "--");
+      Out_Text : Text_Holders.Holder;
+      Err_Text : Text_Holders.Holder;
+      Code     : Root.Exit_Code;
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Builtin_Shortcut_Command (R, P'Unchecked_Access);
+      Aclida.CLI.Native_Vectors.Append (Argv, "commit");
+      Aclida.CLI.Native_Vectors.Append (Argv, "--amend");
+      Aclida.CLI.Native_Vectors.Append (Argv, "-x");
+      Run_Capture (R, Argv, Out_Text, Err_Text, Code);
+      Assert (Code = Root.Exit_Success, "shortcut add ci -- ... exits 0");
+      Assert (Err_Text.Element'Length = 0, "shortcut add ci -- ... writes nothing on stderr");
+      Assert
+        (Expansion_Text (P, "ci") = "commit --amend -x",
+         "the words after -- are the expansion, without the separator: [" & Expansion_Text (P, "ci") & "]");
+   end Test_Builtin_Add_Expansion_After_Separator;
+
+   --  KI-050: a separator before the token leaves no expansion; the diagnostic names the form of section 8.3.
+   procedure Test_Builtin_Add_Separator_Before_Token_Is_Usage_Error (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.22, llr_20_shell.97
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      P        : aliased Minimal_Provider;
+      Argv     : constant Aclida.CLI.Native_Vectors.Vector := Line ("shortcut", "add", "--", "ci");
+      Out_Text : Text_Holders.Holder;
+      Err_Text : Text_Holders.Holder;
+      Code     : Root.Exit_Code;
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Builtin_Shortcut_Command (R, P'Unchecked_Access);
+      Run_Capture (R, Argv, Out_Text, Err_Text, Code);
+      Assert (Code /= Root.Exit_Success, "shortcut add -- ci without an expansion fails");
+      Assert (Expansion_Text (P, "ci") = "", "no shortcut is added by the malformed line");
+      Assert
+        (Ada.Strings.Fixed.Index (Err_Text.Element, "a token and an expansion are required") > 0,
+         "the diagnostic says that an expansion is required: [" & Err_Text.Element & "]");
+      Assert
+        (Ada.Strings.Fixed.Index (Err_Text.Element, "use the form 'shortcut add <token> [--] <expansion...>'") > 0,
+         "the diagnostic gives the form with the separator: [" & Err_Text.Element & "]");
+   end Test_Builtin_Add_Separator_Before_Token_Is_Usage_Error;
+
    procedure Test_Builtin_Provider_Retargeted_After_Run (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
       pragma Unreferenced (T);
@@ -3511,6 +3599,14 @@ package body Aclida_Shortcuts_Tests is
         (Caller.Create
            ("Test_File_Load_At_Raw_Bound_Drops_Duplicates", Test_File_Load_At_Raw_Bound_Drops_Duplicates'Access));
       S.Add_Test (Caller.Create ("Test_Builtin_Add_At_Full_Provider", Test_Builtin_Add_At_Full_Provider'Access));
+      S.Add_Test (Caller.Create ("Test_Builtin_Add_Ordinary_Expansion", Test_Builtin_Add_Ordinary_Expansion'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Builtin_Add_Expansion_After_Separator", Test_Builtin_Add_Expansion_After_Separator'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Builtin_Add_Separator_Before_Token_Is_Usage_Error",
+            Test_Builtin_Add_Separator_Before_Token_Is_Usage_Error'Access));
 
       return S;
    end Suite;
