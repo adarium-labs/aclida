@@ -165,6 +165,11 @@ coverage) is a human decision, never part of a lot.
   captured handles through `Values`, one test per action kind (`Stop` with no handler, `Stop` on a rejected token,
   `Call_Handler` that returns, `Call_Handler` that raises).
 - **Depends on.** K3.
+- **Store separation (K3 decision A-K3-6).** K4 handles the legacy side of the store separation (ADR-0044 § 8): a Pre
+  `Identity (Root.all) = NO_IDENTITY` on the legacy insertions, or a constraint documented until K8; the gap is shown
+  by `libs/cli/tests/src/aclida_root_lifecycle_tests.adb:531` (a root from `Initialize` passed to the legacy API).
+  K3 states no contract for it: the `Type_Invariant` of the root was removed (GNATprove rejects it together with the
+  `Default_Initial_Condition`).
 - **Done when.** Gate green; Terra SHIPS; step-0 figures recorded in the lot report; `boundaries.md` updated.
 
 ## K4c — pull entry point (human decision Q-A, 2026-11-29)
