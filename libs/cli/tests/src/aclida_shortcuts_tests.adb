@@ -2222,6 +2222,7 @@ package body Aclida_Shortcuts_Tests is
       Assert (Root.Remaining_Builtin_Reserve (Fits) = Reserve_Before, "The tree did not touch the reserve of Run");
       Assert (Root.Remaining_Builtin_Reserve (Fits) = Reserve, "Run has installed none of its built-ins yet");
       Assert (Root.Has_Shortcut_Command_Capacity (Fits), "A root holding the tree has the capacity to register again");
+      Assert (Root.Has_Shortcut_Command_Capacity (Fits.all), "The object form agrees on a root holding the tree");
       Root.Register_Builtin_Shortcut_Command (Fits, P2'Unchecked_Access);
       Assert (Root.Command_Count (Fits) = Cmd.Max_Commands - Reserve, "A second call only replaces the provider");
 
@@ -2232,6 +2233,7 @@ package body Aclida_Shortcuts_Tests is
 
       --  One command more and the tree does not fit.
       Assert (not Root.Has_Shortcut_Command_Capacity (Full), "The tree does not fit one command later");
+      Assert (not Root.Has_Shortcut_Command_Capacity (Full.all), "The object form agrees one command later");
       begin
          Root.Register_Builtin_Shortcut_Command (Full, P1'Unchecked_Access);
          Assert (False, "Register_Builtin_Shortcut_Command past the bound must fail the precondition");
@@ -2289,12 +2291,16 @@ package body Aclida_Shortcuts_Tests is
         (Root.Subcommand_Count (Children_Fit) + Root.Shortcut_Tree_Root_Children + Reserve = Cmd.Max_Subcommands,
          "The children fit exactly");
       Assert (Root.Has_Shortcut_Command_Capacity (Children_Fit), "The tree fits when the children fit exactly");
+      Assert (Root.Has_Shortcut_Command_Capacity (Children_Fit.all), "The object form: the children fit exactly");
       Assert
         (Root.Subcommand_Count (Children_Miss) + Root.Shortcut_Tree_Root_Children + Reserve = Cmd.Max_Subcommands + 1,
          "The children miss one place");
       Assert
         (not Root.Has_Shortcut_Command_Capacity (Children_Miss),
          "The tree does not fit when the children miss a place");
+      Assert
+        (not Root.Has_Shortcut_Command_Capacity (Children_Miss.all),
+         "The object form: the tree does not fit when the children miss a place");
 
       --  Commands: the direct children and the handlers are below their limits.
       Assert
@@ -2308,12 +2314,16 @@ package body Aclida_Shortcuts_Tests is
         (Root.Command_Count (Commands_Fit) + Root.Shortcut_Tree_Command_Count + Reserve = Cmd.Max_Commands,
          "The commands fit exactly");
       Assert (Root.Has_Shortcut_Command_Capacity (Commands_Fit), "The tree fits when the commands fit exactly");
+      Assert (Root.Has_Shortcut_Command_Capacity (Commands_Fit.all), "The object form: the commands fit exactly");
       Assert
         (Root.Command_Count (Commands_Miss) + Root.Shortcut_Tree_Command_Count + Reserve = Cmd.Max_Commands + 1,
          "The commands miss one place");
       Assert
         (not Root.Has_Shortcut_Command_Capacity (Commands_Miss),
          "The tree does not fit when the commands miss a place");
+      Assert
+        (not Root.Has_Shortcut_Command_Capacity (Commands_Miss.all),
+         "The object form: the tree does not fit when the commands miss a place");
    end Test_Shortcut_Capacity_Per_Counter;
 
    function Dup_Load_With_Other (Path : Aclida.UTF_8.UTF_8_String; Result : out SC.Entries) return SC.Result_Type is

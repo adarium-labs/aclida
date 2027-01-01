@@ -1703,7 +1703,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Fills a root whose components are all at their defaults: the main command, the execution engine, the help
    --  palette and the four built-in shell backends. Shared by New_Root_Command and Initialize.
    procedure Populate
-     (Root        : in out Root_Command'Class;
+     (Root        : in out Root_Command;
       Name        : Aclida.UTF_8.UTF_8_String;
       Description : Aclida.UTF_8.UTF_8_String;
       Handler     : Exec.Command_Handler)
@@ -1977,20 +1977,30 @@ package body Aclida.CLI.Commands.Root_Command is
    --  One place of each counter per built-in command, completion and __complete together (their installer
    --  attaches both before it sets the flag).  A flag turns True after the installer ran, so a built-in is
    --  counted until its last registration is done (KI-051, sub-lot BI).
-   function Remaining_Builtin_Reserve (Root : Root_Command_Access) return Natural
+   --  Remaining_Builtin_Reserve of the root object itself, for the object form of Has_Shortcut_Command_Capacity.
+   function Builtin_Reserve_Of (Root : Root_Command) return Natural
    is (Boolean'Pos (not Root.Builtins.Help_Installed)
        + Boolean'Pos (not Root.Builtins.Version_Installed)
        + 2 * Boolean'Pos (not Root.Builtins.Completion_Installed)
        + Boolean'Pos (not Root.Builtins.Dump_Installed));
 
-   function Has_Shortcut_Command_Capacity (Root : Root_Command_Access) return Boolean
+   function Remaining_Builtin_Reserve (Root : Root_Command_Access) return Natural
+   is (Builtin_Reserve_Of (Root.all));
+
+   --  The counters read on the object: the commands of the registry, the direct children of the root command and
+   --  the handlers of the engine (as Command_Count, Subcommand_Count and Handler_Count do on an access).
+   function Has_Shortcut_Command_Capacity (Root : Root_Command) return Boolean
    is (Root.Builtins.Shortcut_Id /= Cmd.No_Command
-       or else (Command_Count (Root) + Shortcut_Tree_Command_Count + Remaining_Builtin_Reserve (Root)
+       or else (Cmd.Command_Count (Root.Registry) + Shortcut_Tree_Command_Count + Builtin_Reserve_Of (Root)
                 <= Cmd.Max_Commands
-                and then Subcommand_Count (Root) + Shortcut_Tree_Root_Children + Remaining_Builtin_Reserve (Root)
+                and then Cmd.Subcommand_Count (Cmd.Get_Command (Root.Registry, Root.Root_Id))
+                         + Shortcut_Tree_Root_Children + Builtin_Reserve_Of (Root)
                          <= Cmd.Max_Subcommands
-                and then Handler_Count (Root) + Shortcut_Tree_Handler_Count + Remaining_Builtin_Reserve (Root)
+                and then Exec.Handler_Count (Root.Engine) + Shortcut_Tree_Handler_Count + Builtin_Reserve_Of (Root)
                          <= Exec.Max_Handlers));
+
+   function Has_Shortcut_Command_Capacity (Root : Root_Command_Access) return Boolean
+   is (Has_Shortcut_Command_Capacity (Root.all));
 
    function Get_Command (Root : Root_Command_Access; Id : Cmd.Command_Id) return Cmd.Command is
    begin
@@ -10244,7 +10254,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  invalid-value diagnostic and did-you-mean as the catalog channel.
       Root.Builtins.Completion_Shell_Arg :=
         Shell_Registry.Create_Selector
-          (Registry    => Root_Command (Root.all).Shell_Backends'Access,
+          (Registry    => Root.Shell_Backends'Access,
            Name        => "shell",
            Description => "Shell to generate completions for (auto-detected when omitted)",
            Arity_In    => Ari.Optional);
@@ -10403,7 +10413,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  and emit its script exactly as if the shell had been named.
          declare
             Detection     : constant Shell_Detect.Shell_Detection :=
-              Shell_Detect.Detect_Shell (Root_Command (Current_Root.all).Shell_Backends'Access);
+              Shell_Detect.Detect_Shell (Current_Root.Shell_Backends'Access);
             --  The detected texts, the octets as received
             Detected_Name : constant Aclida.UTF_8.UTF_8_String := Shell_Detect.Shell_Name_Of (Detection);
             Detected_Ver  : constant Aclida.UTF_8.UTF_8_String := Shell_Detect.Version_Of (Detection);
@@ -11353,18 +11363,18 @@ package body Aclida.CLI.Commands.Root_Command is
    end Install_Shortcut_Subcommands;
 
    procedure Register_Builtin_Shortcut_Command
-     (Self : in out Root_Command; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access) is
+     (Root : in out Root_Command; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access) is
    begin
       --  The provider that "shortcut add" and "shortcut remove" target is
       --  replaced on every call (last-wins, llr_20_shell.22).
       --  @relation(FUNC-SHELL-011-F)
-      Self.Builtins.Shortcut_Provider := Provider;
+      Root.Builtins.Shortcut_Provider := Provider;
 
       --  The tree is installed once per root (as the completion installer of
       --  cobra): a later call keeps the 'shortcut' subcommand, its Command_Ids
       --  and its captured arguments.
-      if Self.Builtins.Shortcut_Id = Cmd.No_Command then
-         Install_Shortcut_Subcommands (Self);
+      if Root.Builtins.Shortcut_Id = Cmd.No_Command then
+         Install_Shortcut_Subcommands (Root);
       end if;
    end Register_Builtin_Shortcut_Command;
 

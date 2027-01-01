@@ -52,7 +52,7 @@ package body Aclida_Root_Callbacks_Tests is
    Verbose_Seen       : Boolean := False;
    Flag_Handler_Calls : Natural := 0;
 
-   procedure Free is new Ada.Unchecked_Deallocation (RC.Root_Command'Class, RC.Root_Command_Access);
+   procedure Free is new Ada.Unchecked_Deallocation (RC.Root_Command, RC.Root_Command_Access);
    procedure Free_Flag is new Ada.Unchecked_Deallocation (Args.Flag, Args.Flag_Access);
 
    --  Empties the log before a run.

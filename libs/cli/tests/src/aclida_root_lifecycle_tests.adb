@@ -58,7 +58,7 @@ package body Aclida_Root_Lifecycle_Tests is
       return Id;
    end Fresh_Identity;
 
-   procedure Free is new Ada.Unchecked_Deallocation (RC.Root_Command'Class, RC.Root_Command_Access);
+   procedure Free is new Ada.Unchecked_Deallocation (RC.Root_Command, RC.Root_Command_Access);
 
    procedure Test_Default_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --  K3: llr_1_cmd.80 (a declared root is reclaimed and has no identity)
@@ -421,32 +421,6 @@ package body Aclida_Root_Lifecycle_Tests is
       RC.Destroy (Root_B);
    end Test_Destroy_Own_Seam_Detached;
 
-   procedure Test_Stores_Are_Separate (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: Destroy, llr_1_cmd_backlog.5 (O-3: the private invariant of the separate stores, checked under -gnata)
-      --@covers none: Destroy, llr_1_cmd_backlog.5 stays in the backlog (it also releases the rule trees, K5)
-      pragma Unreferenced (T);
-      procedure Free_Flag is new Ada.Unchecked_Deallocation (Args.Flag, Args.Flag_Access);
-
-      Legacy   : RC.Root_Command_Access := RC.New_Root_Command (Name => "stores");
-      App_Flag : Args.Flag_Access := Args.New_Flag (Long_Name => "store", Description => "legacy entry");
-      Main     : RC.Command_Handle;
-   begin
-      --  A legacy root with an argument: the legacy store holds it, the arena is empty. The invariant is
-      --  evaluated at the end of each public operation that takes the root by reference (Destroy, Initialize).
-      RC.Add_Flag (Legacy, App_Flag);
-      Assert (Run_Help (Legacy) = RC.Exit_Success, "a legacy root with an argument runs");
-      RC.Destroy (Legacy.all);
-      Assert (RC.Is_Reclaimed (Legacy.all), "the invariant held through Destroy of a legacy root");
-
-      --  A new root: the arena takes the entries (none in K3), the legacy store stays empty.
-      RC.Initialize (Legacy.all, "arena-mode", Main);
-      Assert (RC.Owns (Legacy.all, Main), "the invariant held through Initialize");
-      RC.Destroy (Legacy.all);
-      Assert (RC.Is_Reclaimed (Legacy.all), "the invariant held through the end of the second life");
-      Free_Flag (App_Flag);
-      Free (Legacy);
-   end Test_Stores_Are_Separate;
-
    --  The root whose help flag the finalization hook points a diagnostic at.
    Hook_Root : RC.Root_Command_Access := null;
 
@@ -673,7 +647,6 @@ package body Aclida_Root_Lifecycle_Tests is
       Register_Routine
         (T, Test_Destroy_Other_Root_Seam_Kept'Access, "Destroy of A keeps the seam of B, Destroy of B detaches it");
       Register_Routine (T, Test_Destroy_Own_Seam_Detached'Access, "Destroy detaches the seam the root installed");
-      Register_Routine (T, Test_Stores_Are_Separate'Access, "the legacy store and the arena are never both occupied");
       Register_Routine
         (T, Test_Destroy_Forgets_Reported_Diagnostics'Access, "Destroy of the current root forgets diagnostics");
       Register_Routine

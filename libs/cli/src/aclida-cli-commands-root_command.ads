@@ -133,11 +133,13 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  A root command. Limited: no copy of a root exists. A declared root is not live and is reclaimed; Initialize
-   --  makes it live, Destroy reclaims it (ADR-0044 § 1).
-   type Root_Command is tagged limited private
+   --  makes it live, Destroy reclaims it (ADR-0044 § 1). Not tagged: no derivation, no class-wide view, no prefixed
+   --  call; every operation is called qualified, Root.Operation (App, ...).
+   type Root_Command is limited private
    with Default_Initial_Condition => not Is_Live (Root_Command) and then Is_Reclaimed (Root_Command);
 
-   type Root_Command_Access is access all Root_Command'Class;
+   --  Access to a root: the legacy form of the API (New_Root_Command), removed in KI-051 K8 (ADR-0044 § 1).
+   type Root_Command_Access is access all Root_Command;
 
    ---------------------------------------------------------------------------
    --  Exit Code Type
@@ -410,6 +412,9 @@ package Aclida.CLI.Commands.Root_Command is
    --  Run: the tree is already installed (a new call only replaces the provider), or the registry, the direct
    --  children of the root and the handlers hold room for the four commands, the one child and the three
    --  handlers on top of Remaining_Builtin_Reserve.
+   function Has_Shortcut_Command_Capacity (Root : Root_Command) return Boolean;
+
+   --  Access-based overload of Has_Shortcut_Command_Capacity: the same answer for Root.all.
    function Has_Shortcut_Command_Capacity (Root : Root_Command_Access) return Boolean
    with Pre => Root /= null;
 
@@ -716,8 +721,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  Applications must call this explicitly — no auto-registration.
    --  @relation(FUNC-SHELL-011-F)
    procedure Register_Builtin_Shortcut_Command
-     (Self : in out Root_Command; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
-   with Pre => Has_Shortcut_Command_Capacity (Self'Unchecked_Access);
+     (Root : in out Root_Command; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
+   with Pre => Has_Shortcut_Command_Capacity (Root);
 
    --  Access-based overload of Register_Builtin_Shortcut_Command.  The tree needs room besides the places
    --  reserved for Run (Has_Shortcut_Command_Capacity); a new call on a root that already holds the tree only
@@ -3026,7 +3031,7 @@ private
       Index    : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
    end record;
 
-   type Root_Command is tagged limited record
+   type Root_Command is limited record
       --  True between Initialize (or New_Root_Command) and Destroy (Is_Live).
       Live : Boolean := False;
 
@@ -3170,16 +3175,12 @@ private
       --  (LC_ALL > LC_MESSAGES > LANG, normalized, lazily cached)
       --  @relation(FUNC-I18N-002)
       Locale_Override : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored ("");
-   end record
-   with
-     Type_Invariant =>
-       --  The two stores of a root are separate (ADR-0044 § 8): the legacy store (Custom_Args, whose objects the
-       --  application allocated) and the arena (whose objects the root owns) are never both occupied. The way a
-       --  root is built fixes which one takes entries: New_Root_Command gives the legacy store, Initialize the
-       --  arena. In K3 no public operation inserts into the arena (KI-051 K4), so the arena stays empty. Not
-       --  public: no counter or predicate of the stores is exposed (O-3). Stated in the aspect, as the other
-       --  invariants of the library are, not in a function of its own.
-       Root_Command.Custom_Args.Count = 0 or else Aclida.CLI.Argument_Arena.Count (Root_Command.Arena) = 0;
+   end record;
+   --  The two stores of a root are separate (ADR-0044 § 8): the legacy store (Custom_Args, whose objects the
+   --  application allocated) and the arena (whose objects the root owns). No contract states it in K3: GNATprove
+   --  supports no Type_Invariant together with the Default_Initial_Condition of the root, and no public operation
+   --  inserts into the arena yet. On the arena side it follows from Owns (a legacy root has NO_IDENTITY); KI-051 K4
+   --  handles the legacy side, and K8 removes the legacy store.
 
    ---------------------------------------------------------------------------
    --  Internal Helpers
