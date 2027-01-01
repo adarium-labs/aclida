@@ -31,4 +31,4 @@ A-PP-1 = Q1 A, A-PP-2 = Q2 A, A-PP-3 = Q5 A (details: SYNTHESIS.md § 10). Q3, Q
 | 1. decisions recorded | done |
 | 2. ADR-0047 (Proposed) + rule in `.opencode/ada-style-guide.md` | drafted by Sonnet 5.5 3559a635, r3 by Opus 5.5 cfd6e80d |
 | 3. review by a fresh Astra | r1 d8255189 DO NOT SHIP (3 P1) → fixed by the drafter; r2 bc706a23 DO NOT SHIP (1 P1) → escalated to a fresh Opus 5.5 (cfd6e80d); r3 c619a743 SHIPS (2 P2 wording left) |
-| 4. exact text to the parent for the human (a new ADR is a human decision): separate commit, drop if rejected | sent |
+| 4. exact text to the parent for the human (a new ADR is a human decision): separate commit 426b9aef | done: A-PP-4 accepted as written (2027-01-01), status Proposed unchanged, r3 P2 wording not applied |

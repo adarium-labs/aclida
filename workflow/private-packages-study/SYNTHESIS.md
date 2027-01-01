@@ -608,6 +608,7 @@ the rough Q1-C figure becomes 7–10 d, because C also needs the pilot. § 1, §
 | A-PP-1 | Q1 mechanism | **A**: `private package` + `Library_Interface` + a separate ledger of promised API |
 | A-PP-2 | Q2 schedule | **A**: four stages (policy ADR now; code after 2b phase 1 via PP-1..PP-4; lexer/parser with KI-045 before T3-6a2 (PP-5); ledger review at lot 11 (PP-6)) |
 | A-PP-3 | Q5 reserved namespace | **A**: client units named `Aclida.*` are reserved / unsupported, with a gate probe showing the residual bypass |
+| A-PP-4 | ADR-0047 (PP-0) | accepted as written (commit 426b9aef kept, status Proposed unchanged; the two P2 wording points of the r3 review not applied) |
 
 Still open: Q3 (test access), Q4 (1.0 distribution), Q6 (docgen's internal import). Deadlines: Q6 before the end of
 lot 2b; Q3 and Q4 before the PP-2 pilot. The parent re-asks them at those points. Merge of the study approved by the
