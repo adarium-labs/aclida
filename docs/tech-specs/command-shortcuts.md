@@ -239,11 +239,13 @@ user-supplied loader for `File_Shortcut_Provider`. **Open question 1 in
 
 Semantics:
 - If `Token` already has a mapping, the previous expansion is replaced.
-- If `Token` collides with a subcommand name of the root command at call
-  time, `Result` is a failure identifying the colliding name; no mapping is
-  installed. Collision is checked here in addition to
-  `Register_Shortcut_Provider` because `Add` may be invoked *after*
-  registration through the built-in `shortcut add` command (FUNC-SHELL-011-F).
+- `Add` is the storage primitive and performs no collision check. Seeds
+  installed before registration are checked by `Register_Shortcut_Provider`
+  (§4.2). Later additions, including the built-in `shortcut add`
+  (FUNC-SHELL-011-F), go through `Root_Command.Add_Shortcut` (§4.4), which
+  checks the token against the root's sub-command names and aliases and against
+  the tokens of the other registered providers, before any mutation, and only
+  then calls `Add`.
 - `Remove` returns a failure `Result` if `Token` is not registered.
 - `Clear` unconditionally empties the map.
 
@@ -354,11 +356,11 @@ time; first-registered, first-consulted. For a given token the first
 provider returning `Found` wins (§5.2).
 
 **Provider must be fully populated before Register.** Adding a new
-shortcut *after* registration (e.g. via `shortcut add` at runtime) uses the
-provider's own `Add` primitive, which repeats the collision check locally
-(§3.4). This means new shortcuts added after registration are still
-guarded, but the framework does not re-walk the whole provider — it trusts
-`Add` to be self-consistent.
+shortcut *after* registration (e.g. via `shortcut add` at runtime) goes
+through `Root_Command.Add_Shortcut` (§4.4), which runs the collision checks
+before it calls the provider's `Add` (§3.4). `Add` itself checks no
+collision. The framework does not re-walk the whole provider after
+registration; the checks of `Add_Shortcut` cover the one token being added.
 
 **Storage** mirrors `Value_Providers` exactly
 (`aclida-cli-commands-root_command.ads:1155-1166`): a
@@ -380,7 +382,7 @@ Wires the built-in `shortcut` subcommand tree onto `Root` (FUNC-SHELL-011-F):
 
 - `shortcut add <token> <expansion…>` — variadic positional; the handler
   builds a `Token_Vector` from the positional arguments and calls
-  `Target.Add`.
+  `Root_Command.Add_Shortcut` (§4.4) with `Target`.
 - `shortcut remove <token>` — calls `Target.Remove`.
 - `shortcut list` — enumerates every registered provider on `Root` via
   `Provider.List`, concatenates all entries into a single stream, **sorts
@@ -398,6 +400,39 @@ registered providers, giving the user a unified view.
 `Register_Builtin_Shortcut_Command` explicitly. This mirrors the built-in
 `completion` and `help` opt-in stance and avoids clashing with an
 application that already defines its own `shortcut` subcommand.
+
+### 4.4 `Add_Shortcut`
+
+```ada
+procedure Add_Shortcut
+  (Self      : in out Root_Command;
+   Provider  : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
+   Token     : Aclida.UTF_8.UTF_8_String;
+   Expansion : Aclida.CLI.Shortcuts.Token_Vector;
+   Result    : out Aclida.CLI.Shortcuts.Result_Type);
+```
+
+Access-based overload: `Root : not null Root_Command_Access`, the other
+parameters unchanged.
+
+Root-aware addition (llr_20_shell.97). Before any mutation of `Provider`, and
+before any save of a file-backed provider, the token is checked against:
+
+- the names and aliases of the sub-commands of `Self`, hidden ones included;
+- the tokens of every other provider registered on `Self`.
+
+A refused token leaves `Provider` unchanged and does not call its `Add`. The
+refusal has one of two shapes of §8.3: a name or alias collision gives
+`"shortcut '<token>' shadows existing subcommand '<subcommand>' (provider
+'<Provider.Name>')"`; a provider-token collision gives `"shortcut token
+'<token>' already registered by provider '<Holder.Name>' (adding to provider
+'<Provider.Name>')"`. When no check refuses the token, `Add_Shortcut` returns
+the result of `Provider.Add`: replacing an entry of `Provider` itself is
+allowed, and an empty token or an empty expansion is refused there. An
+exception raised by `Provider.Add` is a failure result naming the raise
+(llr_20_shell.55). The declaration carries no `Post`, because the effect on
+`Provider` is not expressible with the model functions available; the
+behaviour is checked by the tests of llr_20_shell.97.
 
 ## 5. Run-Pipeline Integration
 

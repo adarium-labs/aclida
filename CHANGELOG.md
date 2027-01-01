@@ -104,6 +104,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Has_Delimiters (Option'Class)` and `Implicit_Count (Option'Class)` (A-U5c-12, A-U5c-13).
 
 ### Added
+- `Root_Command.Add_Shortcut` (and its access-based overload): adds or replaces a shortcut on a shortcut provider. It
+  refuses, before any mutation or save, a token that equals a sub-command name or alias of the root, or a token of
+  another provider registered on it, with a failure that names the colliding token. The built-in `shortcut add` goes
+  through it. A provider's `Add` remains the storage primitive used to seed a provider before registration.
 - The former option API keeps the raw value of each value: `Get_Raw_Value (Opt)` and `Get_Raw_Value_At (Opt, Index)`
   on `Extended_Option` (the octets received, ADR-0045 §4; the UTF-8 of the default when no value is stored),
   `Get_Raw_Value (Result)` on the `Option_Result` of the execution context (the octets of the recorded occurrence).
@@ -506,6 +510,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   public API is unchanged; each bound stays a precondition of its `Add_*` operation.
 
 ### Fixed
+- A shortcut no longer shadows a real sub-command (KI-049): when the first argument is the name or an alias of a
+  sub-command, the real command runs and no shortcut is expanded for it. The built-in `shortcut add` refuses such a
+  token with the section 8.3 message.
 - Typed string values read from an environment variable: `Strings.Has_Typed_Value` and `Get_Typed_Value` now see the
   environment value and the declared default, as the other typed families do. The constraints of the type (range,
   lengths, character sets, validators) apply to them (ADR-0043 D16h, `llr_17_env.26`).
