@@ -2970,6 +2970,103 @@ package body Aclida_Shortcuts_Tests is
       Result := SC.Make_Failure (Errs.Make_Error ("arming: Remove not supported"));
    end Remove;
 
+   --  A provider whose Shortcut_Count (without Token) raises; its List is the one of Minimal_Provider.
+   type Raising_Count_Provider is new Minimal_Provider with null record;
+
+   overriding
+   function Shortcut_Count (Self : Raising_Count_Provider) return Natural;
+
+   overriding
+   function Shortcut_Count (Self : Raising_Count_Provider) return Natural is
+      pragma Unreferenced (Self);
+   begin
+      raise Program_Error with "count refused by provider";
+      return 0;
+   end Shortcut_Count;
+
+   procedure Test_Add_Raising_List_Of_Target_Is_Refused (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Target : aliased Arming_List_Provider;
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Success;
+   begin
+      Target.Armed := True;
+      SC.Append (Exp, "commit");
+      Root.Add_Shortcut (R, Target'Unchecked_Access, "ci", Exp, Result);
+      Assert (SC.Is_Failure (Result), "a target whose List raises must refuse the Add");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result))
+         = "the shortcut provider raised the exception 'PROGRAM_ERROR': list refused by provider",
+         "the raise of the target's List must be reported, and the Add of the target must not be reached");
+   end Test_Add_Raising_List_Of_Target_Is_Refused;
+
+   procedure Test_Add_Raising_Count_Of_Target_Is_Refused (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Target : aliased Raising_Count_Provider;
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Success;
+      Before : constant Natural := Minimal_Add_Calls;
+   begin
+      SC.Append (Exp, "commit");
+      Root.Add_Shortcut (R, Target'Unchecked_Access, "ci", Exp, Result);
+      Assert (SC.Is_Failure (Result), "a target whose Shortcut_Count raises must refuse the Add");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result))
+         = "the shortcut provider raised the exception 'PROGRAM_ERROR': count refused by provider",
+         "the raise of the target's Shortcut_Count must be reported");
+      Assert (Minimal_Add_Calls = Before, "Add must not be called");
+      Assert (SC.Length (Target.Items) = 0, "the target must stay empty");
+   end Test_Add_Raising_Count_Of_Target_Is_Refused;
+
+   procedure Test_Add_Full_Reports_Full_Before_Collision (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Remote : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Prov   : aliased Minimal_Provider;
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Success;
+      Before : constant Natural := Minimal_Add_Calls;
+   begin
+      Cmd.Add_Alias (Remote, "rm");
+      Root.Add_Subcommand (R, Remote);
+      Fill_Entries (Prov.Items);
+      SC.Append (Exp, "never");
+      Root.Add_Shortcut (R, Prov'Unchecked_Access, "rm", Exp, Result);
+      Assert (SC.Is_Failure (Result), "a new token on a full provider must be refused");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result)) = "the shortcut provider is full",
+         "the capacity is reported before the alias collision");
+      Assert (Minimal_Add_Calls = Before, "Add must not be called");
+      Assert (SC.Length (Prov.Items) = SC.Max_Shortcut_Entries, "the full provider must stay unchanged");
+   end Test_Add_Full_Reports_Full_Before_Collision;
+
+   procedure Test_Add_Not_Full_Reports_Alias_Collision (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Remote : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Prov   : aliased Minimal_Provider;
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Success;
+      Before : constant Natural := Minimal_Add_Calls;
+   begin
+      Cmd.Add_Alias (Remote, "rm");
+      Root.Add_Subcommand (R, Remote);
+      SC.Append (Exp, "never");
+      Root.Add_Shortcut (R, Prov'Unchecked_Access, "rm", Exp, Result);
+      Assert (SC.Is_Failure (Result), "an alias of a sub-command must be refused");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result))
+         = "shortcut 'rm' shadows existing subcommand 'remote' (provider 'minimal')",
+         "the collision message of section 8.3 must be reported on a provider with room");
+      Assert (Minimal_Add_Calls = Before, "Add must not be called");
+   end Test_Add_Not_Full_Reports_Alias_Collision;
+
    procedure Test_Add_Full_Refuses_New_Token (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.97
       pragma Unreferenced (T);
@@ -3360,6 +3457,17 @@ package body Aclida_Shortcuts_Tests is
       S.Add_Test (Caller.Create ("Test_Add_Raising_Name_Is_Refused", Test_Add_Raising_Name_Is_Refused'Access));
       S.Add_Test (Caller.Create ("Test_Add_Full_Refuses_New_Token", Test_Add_Full_Refuses_New_Token'Access));
       S.Add_Test (Caller.Create ("Test_Add_Full_Accepts_Held_Token", Test_Add_Full_Accepts_Held_Token'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Add_Raising_List_Of_Target_Is_Refused", Test_Add_Raising_List_Of_Target_Is_Refused'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Add_Raising_Count_Of_Target_Is_Refused", Test_Add_Raising_Count_Of_Target_Is_Refused'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Add_Full_Reports_Full_Before_Collision", Test_Add_Full_Reports_Full_Before_Collision'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Add_Not_Full_Reports_Alias_Collision", Test_Add_Not_Full_Reports_Alias_Collision'Access));
       S.Add_Test
         (Caller.Create ("Test_Add_Refuses_Empty_Token_By_Provider", Test_Add_Refuses_Empty_Token_By_Provider'Access));
       S.Add_Test
