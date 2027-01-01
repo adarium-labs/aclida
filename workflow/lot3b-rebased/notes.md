@@ -306,6 +306,12 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
   Revue r2 Astra 797b26b8 : SHIPS, F1-F5 FIXED ; P2 tests --amend/--help peu discriminants (suite:2700, :2717) ; P2 test
   .20 sans sous-commande homonyme (suite:920) ; P3 known-issues:1223 trop absolu. Clause négative .23 identique à main,
   W-RS3 .22 préexistant (README:104 une obligation par énoncé) → backlog, non bloquant. Fix mineur + Terra delta.
+  Fix Haiku a056aa56 → 9acaf519 + 956cdeca (3524/0, pre-review 0). Revue Terra 5700072b : SHIPS ; G2/G3 FIXED ; G1
+  P2 résiduel (le test sans `--` utilise `ci --amend`, pas `ci commit --amend`) : ACCEPTÉ (O-11), listé au rapport.
+  R4 clos (refus 1).
+- O-11 (orchestrateur + Terra SHIPS) : résiduels P2/P3 non bloquants listés au rapport de merge, pas de nouveau round :
+  G1 (forme `ci commit --amend` non testée telle quelle), test .20 ne couvre pas un provider déjà enregistré, W-RS3 .22
+  (préexistant, backlog), F1 R2 sans test (O-5).
 
 ## § Pièges
 - Run state modifié non commité pendant qu'un codeur travaille → pre-review TREE rouge : commiter notes/plan AVANT de
