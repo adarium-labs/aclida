@@ -112,8 +112,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   execution engine, its argument arena, the built-in flags and the captured arguments of the built-in sub-commands) and
   forgets what the application registered: the arguments, value and shortcut providers, translators, shell backends and
   constraint trees stay valid and are never freed. It also detaches the process-wide state that references the root (the
-  current root, the translation seam the root installed, the data of its last run); destroying a root keeps the seam of
-  another root. Destroy of a root that is not live changes nothing.
+  current root, the translation seam the root installed, the data of its last run, including the diagnostics it reported);
+  destroying a root keeps the seam of another root and the seam the application installed with `I18n.Activate`. Destroy of a root that is not live changes nothing.
 - `Root_Command.Add_Shortcut` (and its access-based overload): adds or replaces a shortcut on a shortcut provider. It
   refuses, before any mutation or save, a token that equals a sub-command name or alias of the root, or a token of
   another provider registered on it, with a failure that names the colliding token. The built-in `shortcut add` goes

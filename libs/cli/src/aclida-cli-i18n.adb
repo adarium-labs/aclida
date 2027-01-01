@@ -26,6 +26,7 @@
 
 with Aclida.CLI.Boundary_Cuts;
 with Aclida.CLI.Env_Text;
+with Aclida.CLI.Seam_Installer;
 with Aclida.OS_Ingress;
 with Aclida.CLI.Ingress;
 
@@ -174,6 +175,8 @@ package body Aclida.CLI.I18n is
    --  @relation(FUNC-I18N-003)
    procedure Activate (Translator : Translation_Func; Locale : Aclida.UTF_8.UTF_8_String) is
    begin
+      --  A direct installation takes the seam over: the root that installed the previous one no longer owns it.
+      Aclida.CLI.Seam_Installer.Clear;
       if Translator = null then
          Active_Translator := null;
          Active_Locale := Storage.To_Stored ("");
@@ -187,6 +190,7 @@ package body Aclida.CLI.I18n is
    --  @relation(FUNC-I18N-003)
    procedure Deactivate is
    begin
+      Aclida.CLI.Seam_Installer.Clear;
       Active_Translator := null;
       Active_Locale := Storage.To_Stored ("");
    end Deactivate;

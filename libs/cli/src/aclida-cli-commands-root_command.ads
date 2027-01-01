@@ -833,17 +833,20 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Get the built-in help flag.
    --
-   --  The returned handle is created on the first Run and stays valid for the
-   --  whole lifetime of the root: Get_Help_Flag returns the same access value
-   --  before and after any spelling change, and the object is never freed or
-   --  replaced.  Its own short name is the framework default 'h'; the
+   --  The returned handle is created on the first Run and is
+   --  borrowed from the root: Get_Help_Flag returns the same access value
+   --  before and after any spelling change until the next Destroy of this
+   --  root, and the object is never replaced.  Destroy frees the object: the
+   --  handle is invalid from that call, and the caller must not keep it.
+   --  Its own short name is the framework default 'h'; the
    --  effective per-command short spelling (which may be long-only) is
    --  obtained from Builtin_Help_Short_Name and is what the parser, the help
    --  rows, the usage line and the IR use.
    function Get_Help_Flag (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
 
    --  Get the built-in version flag.  Same lifetime contract as
-   --  Get_Help_Flag: the handle is stable and never freed or replaced, and
+   --  Get_Help_Flag: the handle is borrowed, stable until the next Destroy of
+   --  the root (which frees the object and invalidates it) and never replaced, and
    --  its own short name stays the framework default 'V'; the effective
    --  root-only spelling (which may be long-only) is obtained from
    --  Builtin_Version_Short_Name.

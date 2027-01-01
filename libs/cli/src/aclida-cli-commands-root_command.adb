@@ -30,6 +30,7 @@ with Ada.Streams.Stream_IO;
 with Ada.Unchecked_Deallocation;
 with System;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Seam_Installer;
 with Aclida.CLI.Stored_String_Vectors;
 with Aclida.CLI.Code_Point_Slice;
 with Aclida.CLI.Parsing.Lexer;
@@ -1397,15 +1398,15 @@ package body Aclida.CLI.Commands.Root_Command is
    Current_Path_Ids          : Cmd.Command_Path (Cmd.Max_Path_Depth);
    Current_Command_Words     : Natural := 0;
 
-   --  The root whose Run or Generate_Help installed the active translation seam (I18n.Activate), by address;
-   --  Null_Address when none did. Destroy detaches the seam only when the destroyed root is its installer, so
-   --  destroying one root never removes the seam another root installed (ADR-0044 § 1.3, § 1.4).
+   --  The root whose Run or Generate_Help installed the active translation seam is recorded in
+   --  Aclida.CLI.Seam_Installer (cleared by any direct I18n.Activate / Deactivate). Destroy detaches the seam only
+   --  when the destroyed root is its installer, so destroying one root never removes a seam another root or the
+   --  application installed (ADR-0044 § 1.3, § 1.4).
    use type System.Address;
 
-   Seam_Owner : System.Address := System.Null_Address;
-
-   --  Forgets the data of the last run (its parse tree, command path, argv, locations and provider names), all
-   --  of it derived from the root that ran. Called by Destroy when the destroyed root is Current_Root.
+   --  Forgets the data of the last run (its parse tree, command path, argv, locations, provider names and
+   --  reported diagnostics), all of it derived from the root that ran. Called by Destroy
+   --  when the destroyed root is Current_Root.
    procedure Forget_Run_State;
 
    --  Built-in surface of the running root, read by the built-in handlers
@@ -1678,9 +1679,10 @@ package body Aclida.CLI.Commands.Root_Command is
    end Has_Visible_Short_Name;
 
    --  Create the built-in flag objects once, on the first Run.  Their
-   --  identity is stable for the whole lifetime of the root: Get_Help_Flag /
+   --  identity is stable until the next Destroy of the root: Get_Help_Flag /
    --  Get_Version_Flag always return the same access value, and the objects
-   --  are never freed or replaced.  The effective short spelling is resolved
+   --  are never replaced; Destroy frees them (the handles are borrowed, valid
+   --  until the next Destroy of the root).  The effective short spelling is resolved
    --  per command level on demand (Builtin_Help_Short_Name /
    --  Builtin_Version_Short_Name); the objects keep their framework default
    --  short names ('h' / 'V').
@@ -1823,9 +1825,8 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
 
       --  Process-wide state first, while the root is still whole.
-      if Seam_Owner = Root'Address then
+      if Aclida.CLI.Seam_Installer.Installer = Root'Address then
          Aclida.CLI.I18n.Deactivate;
-         Seam_Owner := System.Null_Address;
       end if;
       if Current_Root /= null and then Current_Root.all'Address = Root'Address then
          Current_Root := null;
@@ -3735,7 +3736,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  byte-identical (FUNC-I18N-003).
       --  @relation(FUNC-I18N-003) @relation(llr_19_config.5) @relation(llr_16_i18n.4)
       Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
-      Seam_Owner := Root_Cmd.all'Address;
+      Aclida.CLI.Seam_Installer.Set_Installer (Root_Cmd.all'Address);
       begin
          Aclida.CLI.Help.Builder.Build_Help_Document
            (Root_Cmd   => Root_Cmd,
@@ -4527,6 +4528,9 @@ package body Aclida.CLI.Commands.Root_Command is
       Current_Parse_Error_Token := 0;
       Cmd.Path_Vectors.Clear (Current_Path_Ids);
       Current_Command_Words := 0;
+      --  The diagnostics the run recorded (a hook or a handler may have reported one pointing at an argument): a
+      --  pending point holds an access to an argument the root is about to free (F1 of the S2 r1 review).
+      Diag.Clear_Reported;
       Current_Run.Argv.Clear;
       Current_Run.Path.Clear;
       Current_Run.Last_Error := Aclida.UTF_8_Storage.To_Stored ("");
@@ -8143,7 +8147,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  metadata only — never passed to the callback (FUNC-I18N-002).
       --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-002)
       Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
-      Seam_Owner := Root_Cmd.all'Address;
+      Aclida.CLI.Seam_Installer.Set_Installer (Root_Cmd.all'Address);
 
       --  Steps 0 to 0.2 install the built-in surface.  The completion and the
       --  hidden dump install once per root (KI-009); the help/version
