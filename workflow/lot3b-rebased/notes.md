@@ -279,7 +279,8 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
   n° 2) : F1-F5 FIXED ; nouveau P1 la garde de capacité appelle Shortcut_Count (dispatch List de la cible) hors Try_* →
   exception propagée par l'API publique ; P2 priorité des diagnostics (cible pleine + token alias) ambiguë dans .97.
   → Escalade Sonnet 5.5 (règle c : 2 refus). Sonnet 2be9b209 → 7fa1cace, cb58ef9a, b508c3ba (helper interne
-  Try_Refuse_Full ; 3513/0 ; gates 0 ; suite non relancée après format, pre-review FORMAT PASS). Revue r3 : Astra neuf.
+  Try_Refuse_Full ; 3513/0 ; gates 0 ; suite non relancée après format, pre-review FORMAT PASS). Revue r3 Astra
+  a8226cfd : SHIPS, N1/N2 FIXED, 0 finding ; table des dispatchs tous protégés. R3 clos (refus 2, escalade Sonnet).
 
 ## § Pièges
 - Run state modifié non commité pendant qu'un codeur travaille → pre-review TREE rouge : commiter notes/plan AVANT de
