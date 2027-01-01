@@ -486,7 +486,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Static_Make_Name;
 
    procedure Test_Static_Lookup_Empty_Absent (T : in out Shortcuts_Test) is
-      --@covers none: Static_Shortcut_Provider behaviour governed by the review-verified llr_20_shell.20
+      --@covers llr_20_shell.20
       pragma Unreferenced (T);
       P : constant SC.Static_Shortcut_Provider := SC.Make ("app.static");
       R : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup ("radd");
@@ -876,7 +876,7 @@ package body Aclida_Shortcuts_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Add_Empty_Token_Failure (T : in out Shortcuts_Test) is
-      --@covers none: Static.Add token validation governed by the review-verified llr_20_shell.20
+      --@covers llr_20_shell.20
       pragma Unreferenced (T);
       P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Exp    : SC.Token_Vector := SC.Empty_Tokens;
@@ -889,7 +889,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Add_Empty_Token_Failure;
 
    procedure Test_Add_Empty_Expansion_Failure (T : in out Shortcuts_Test) is
-      --@covers none: Static.Add expansion validation governed by the review-verified llr_20_shell.20
+      --@covers llr_20_shell.20
       pragma Unreferenced (T);
       P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Empty  : constant SC.Token_Vector := SC.Empty_Tokens;
@@ -900,7 +900,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Add_Empty_Expansion_Failure;
 
    procedure Test_Remove_Unknown_Token_Failure (T : in out Shortcuts_Test) is
-      --@covers none: Static.Remove unknown-token validation governed by the review-verified llr_20_shell.20
+      --@covers llr_20_shell.20
       pragma Unreferenced (T);
       P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Result : SC.Result_Type := SC.Make_Success;
@@ -908,6 +908,34 @@ package body Aclida_Shortcuts_Tests is
       SC.Remove (P, "never-registered", Result);
       Assert (SC.Is_Failure (Result), "Remove of unknown Token must return Failure (FUNC-SHELL-011-D)");
    end Test_Remove_Unknown_Token_Failure;
+
+   procedure Test_Static_Add_No_Collision_Check (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.20
+      pragma Unreferenced (T);
+      P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Failure (Errs.Make_Error ("not called"));
+   begin
+      SC.Append (Exp, "commit");
+      SC.Add (P, "remote", Exp, Result);
+      Assert (SC.Is_Success (Result), "Add does not check names: the collision walk and Add_Shortcut do");
+      Assert (P.Shortcut_Count ("remote") = 1, "Add stores a token that names a subcommand");
+   end Test_Static_Add_No_Collision_Check;
+
+   procedure Test_Static_Clear_Removes_All (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.20
+      pragma Unreferenced (T);
+      P      : SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Success;
+   begin
+      SC.Append (Exp, "one");
+      SC.Add (P, "t1", Exp, Result);
+      SC.Add (P, "t2", Exp, Result);
+      Assert (P.Shortcut_Count = 2, "two mappings before Clear");
+      SC.Clear (P);
+      Assert (P.Shortcut_Count = 0, "Clear removes every mapping unconditionally");
+   end Test_Static_Clear_Removes_All;
 
    --  Bind_Shortcuts argv rewriting (FUNC-SHELL-011-C / -G)
 
@@ -1718,6 +1746,9 @@ package body Aclida_Shortcuts_Tests is
       Shortcut_Id : Cmd.Command_Id_Extended;
    begin
       Root.Enable_Shortcuts (R);
+      Assert
+        (Root.Find_Subcommand (R, "shortcut") = Cmd.No_Command,
+         "shortcut is opt-in: not installed before Register_Builtin_Shortcut_Command");
       Root.Register_Builtin_Shortcut_Command (R, Prov'Unchecked_Access);
       Shortcut_Id := Root.Find_Subcommand (R, "shortcut");
       Assert (Shortcut_Id /= Cmd.No_Command, "Register_Builtin_Shortcut_Command must add 'shortcut' subcommand");
@@ -2466,23 +2497,15 @@ package body Aclida_Shortcuts_Tests is
       Assert (Expands_To (P, Fill_Token (1), "replaced"), "Add received the whole expansion given");
    end Test_Builtin_Add_At_Full_Provider;
 
-   --  The expansion of Token held by P, its words joined by one space; "" when P does not hold Token.
-   function Expansion_Text (P : SC.Shortcut_Provider'Class; Token : String) return String is
+   --  The words of the expansion of Token held by P; an empty vector when P does not hold Token.
+   function Expansion_Words (P : SC.Shortcut_Provider'Class; Token : String) return SC.Token_Vector is
       Look : constant SC.Lookup_Result := P.Lookup (Token);
-      Text : Text_Holders.Holder := Text_Holders.To_Holder ("");
    begin
-      if not SC.Is_Found (Look) then
-         return "";
+      if SC.Is_Found (Look) then
+         return SC.Tokens (Look);
       end if;
-      declare
-         Words : constant SC.Token_Vector := SC.Tokens (Look);
-      begin
-         for I in 1 .. SC.Length (Words) loop
-            Text.Replace_Element ((if I = 1 then "" else Text.Element & " ") & SC.Element (Words, I));
-         end loop;
-      end;
-      return Text.Element;
-   end Expansion_Text;
+      return SC.Empty_Tokens;
+   end Expansion_Words;
 
    procedure Test_Builtin_Add_Ordinary_Expansion (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22, llr_20_shell.97
@@ -2500,9 +2523,15 @@ package body Aclida_Shortcuts_Tests is
       Run_Capture (R, Argv, Out_Text, Err_Text, Code);
       Assert (Code = Root.Exit_Success, "shortcut add with an ordinary expansion exits 0");
       Assert (Err_Text.Element'Length = 0, "shortcut add with an ordinary expansion writes nothing on stderr");
-      Assert
-        (Expansion_Text (P, "ci") = "commit hello",
-         "the expansion is the exact word sequence after the token: [" & Expansion_Text (P, "ci") & "]");
+      declare
+         Words : constant SC.Token_Vector := Expansion_Words (P, "ci");
+      begin
+         Assert (SC.Length (Words) = 2, "the expansion has exactly two words");
+         if SC.Length (Words) = 2 then
+            Assert (SC.Element (Words, 1) = "commit", "word 1 of the expansion is commit");
+            Assert (SC.Element (Words, 2) = "hello", "word 2 of the expansion is hello");
+         end if;
+      end;
    end Test_Builtin_Add_Ordinary_Expansion;
 
    --  KI-050: after the token, "--" ends the options, so "--amend" and "-x" are expansion words, not options
@@ -2525,9 +2554,16 @@ package body Aclida_Shortcuts_Tests is
       Run_Capture (R, Argv, Out_Text, Err_Text, Code);
       Assert (Code = Root.Exit_Success, "shortcut add ci -- ... exits 0");
       Assert (Err_Text.Element'Length = 0, "shortcut add ci -- ... writes nothing on stderr");
-      Assert
-        (Expansion_Text (P, "ci") = "commit --amend -x",
-         "the words after -- are the expansion, without the separator: [" & Expansion_Text (P, "ci") & "]");
+      declare
+         Words : constant SC.Token_Vector := Expansion_Words (P, "ci");
+      begin
+         Assert (SC.Length (Words) = 3, "the expansion has exactly three words, the separator not among them");
+         if SC.Length (Words) = 3 then
+            Assert (SC.Element (Words, 1) = "commit", "word 1 of the expansion is commit");
+            Assert (SC.Element (Words, 2) = "--amend", "word 2 is --amend, kept as a word");
+            Assert (SC.Element (Words, 3) = "-x", "word 3 is -x, kept as a word");
+         end if;
+      end;
    end Test_Builtin_Add_Expansion_After_Separator;
 
    --  The usage example of shortcut add, in the help rendered by its --help flag and by the help built-in.
@@ -2551,14 +2587,14 @@ package body Aclida_Shortcuts_Tests is
    end Check_Add_Example_In_Help;
 
    procedure Test_Builtin_Add_Help_Flag_Shows_Example (T : in out Shortcuts_Test) is
-      --@covers llr_12_help.18, llr_20_shell.22
+      --@covers llr_12_help.18
       pragma Unreferenced (T);
    begin
       Check_Add_Example_In_Help (Line ("shortcut", "add", "--help"), "shortcut add --help");
    end Test_Builtin_Add_Help_Flag_Shows_Example;
 
    procedure Test_Builtin_Help_Builtin_Shows_Example (T : in out Shortcuts_Test) is
-      --@covers llr_12_help.18, llr_20_shell.22
+      --@covers llr_12_help.18
       pragma Unreferenced (T);
    begin
       Check_Add_Example_In_Help (Line ("help", "shortcut", "add"), "help shortcut add");
@@ -2566,7 +2602,7 @@ package body Aclida_Shortcuts_Tests is
 
    --  KI-050: a separator before the token leaves no expansion; the diagnostic names the form of section 8.3.
    procedure Test_Builtin_Add_Separator_Before_Token_Is_Usage_Error (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.22, llr_20_shell.97
+      --@covers llr_20_shell.22
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       P        : aliased Minimal_Provider;
@@ -2579,7 +2615,7 @@ package body Aclida_Shortcuts_Tests is
       Root.Register_Builtin_Shortcut_Command (R, P'Unchecked_Access);
       Run_Capture (R, Argv, Out_Text, Err_Text, Code);
       Assert (Code /= Root.Exit_Success, "shortcut add -- ci without an expansion fails");
-      Assert (Expansion_Text (P, "ci") = "", "no shortcut is added by the malformed line");
+      Assert (P.Shortcut_Count ("ci") = 0, "no shortcut is added by the malformed line");
       Assert
         (Ada.Strings.Fixed.Index (Err_Text.Element, "a token and an expansion are required") > 0,
          "the diagnostic says that an expansion is required: [" & Err_Text.Element & "]");
@@ -2587,6 +2623,42 @@ package body Aclida_Shortcuts_Tests is
         (Ada.Strings.Fixed.Index (Err_Text.Element, "use the form 'shortcut add <token> [--] <expansion...>'") > 0,
          "the diagnostic gives the form with the separator: [" & Err_Text.Element & "]");
    end Test_Builtin_Add_Separator_Before_Token_Is_Usage_Error;
+
+   --  KI-050: without "--", an option-like word after the token is read as an option of shortcut add. An unknown
+   --  one ("--amend") is refused and adds nothing; a recognised one ("--help") shows the help and adds nothing.
+   procedure Test_Builtin_Add_Unknown_Option_Without_Separator_Fails (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.22
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      P        : aliased Minimal_Provider;
+      Out_Text : Text_Holders.Holder;
+      Err_Text : Text_Holders.Holder;
+      Code     : Root.Exit_Code;
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Builtin_Shortcut_Command (R, P'Unchecked_Access);
+      Run_Capture (R, Line ("shortcut", "add", "ci", "--amend"), Out_Text, Err_Text, Code);
+      Assert (Code /= Root.Exit_Success, "an unknown option after the token is refused");
+      Assert (Err_Text.Element'Length > 0, "the refused option is reported on stderr");
+      Assert (P.Shortcut_Count ("ci") = 0, "the refused line adds no shortcut");
+   end Test_Builtin_Add_Unknown_Option_Without_Separator_Fails;
+
+   procedure Test_Builtin_Add_Known_Option_Without_Separator_Shows_Help (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.22
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      P        : aliased Minimal_Provider;
+      Out_Text : Text_Holders.Holder;
+      Err_Text : Text_Holders.Holder;
+      Code     : Root.Exit_Code;
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Builtin_Shortcut_Command (R, P'Unchecked_Access);
+      Run_Capture (R, Line ("shortcut", "add", "ci", "--help"), Out_Text, Err_Text, Code);
+      Assert (Code = Root.Exit_Success, "a recognised option after the token shows the help and exits 0");
+      Assert (Out_Text.Element'Length > 0, "the help is written on stdout");
+      Assert (P.Shortcut_Count ("ci") = 0, "the help adds no shortcut");
+   end Test_Builtin_Add_Known_Option_Without_Separator_Shows_Help;
 
    procedure Test_Builtin_Provider_Retargeted_After_Run (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22
@@ -2695,7 +2767,7 @@ package body Aclida_Shortcuts_Tests is
    --  Static.Add duplicate replacement (polish)
 
    procedure Test_Static_Add_Replaces_Duplicate (T : in out Shortcuts_Test) is
-      --@covers none: Static.Add duplicate replacement governed by the review-verified llr_20_shell.20
+      --@covers llr_20_shell.20
       pragma Unreferenced (T);
       P    : SC.Static_Shortcut_Provider := SC.Make ("app.static");
       Exp1 : SC.Token_Vector := SC.Empty_Tokens;
@@ -3645,6 +3717,16 @@ package body Aclida_Shortcuts_Tests is
         (Caller.Create ("Test_Builtin_Add_Help_Flag_Shows_Example", Test_Builtin_Add_Help_Flag_Shows_Example'Access));
       S.Add_Test
         (Caller.Create ("Test_Builtin_Help_Builtin_Shows_Example", Test_Builtin_Help_Builtin_Shows_Example'Access));
+      S.Add_Test (Caller.Create ("Test_Static_Add_No_Collision_Check", Test_Static_Add_No_Collision_Check'Access));
+      S.Add_Test (Caller.Create ("Test_Static_Clear_Removes_All", Test_Static_Clear_Removes_All'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Builtin_Add_Unknown_Option_Without_Separator_Fails",
+            Test_Builtin_Add_Unknown_Option_Without_Separator_Fails'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Builtin_Add_Known_Option_Without_Separator_Shows_Help",
+            Test_Builtin_Add_Known_Option_Without_Separator_Shows_Help'Access));
 
       return S;
    end Suite;
