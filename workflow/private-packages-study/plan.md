@@ -18,3 +18,17 @@ Base: main 9e089926. Branch: docs/private-packages-study.
 
 Rules: ≤ 2 live agents; one writer in the worktree at a time; reviewers and Codex authors read-only, the
 orchestrator commits their text. Refusal counter (task 5): 3, closed by SHIPS at r4.
+
+## Human decisions (2027-01-01)
+
+A-PP-1 = Q1 A, A-PP-2 = Q2 A, A-PP-3 = Q5 A (details: SYNTHESIS.md § 10). Q3, Q4, Q6 open. Merge approved
+(FF + push by the parent after K3).
+
+## PP-0 (policy ADR, docs only)
+
+| Step | Status |
+|--|--|
+| 1. decisions recorded | done |
+| 2. ADR-0047 (Proposed) + rule in `.opencode/ada-style-guide.md` | in-progress |
+| 3. review by a fresh Astra | todo |
+| 4. exact text to the parent for the human before commit (a new ADR is a human decision) | todo |
