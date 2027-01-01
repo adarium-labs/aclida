@@ -604,8 +604,19 @@ is acceptable at typical shortcut counts (< 1e3).
 
 ### 8.3 Diagnostic message shape
 
-- **Registration collision**:
-  `"shortcut '<token>' shadows existing subcommand '<subcommand>' (provider '<Provider.Name>')"`.
+- **Addition collision** (`Root_Command.Add_Shortcut`, llr_20_shell.97):
+  - name or alias of a sub-command:
+    `"shortcut '<token>' shadows existing subcommand '<subcommand>' (provider '<Provider.Name>')"`;
+  - token held by another provider:
+    `"shortcut token '<token>' already registered by provider '<Holder.Name>' (adding to provider '<Provider.Name>')"`.
+- **Registration collision** (`Register_Shortcut_Provider`, llr_20_shell.23):
+  - name or alias of a sub-command: the same shape as the addition collision above;
+  - token held by an earlier provider:
+    `"Register_Shortcut_Provider: shortcut token '<token>' already registered by provider '<Holder.Name>'"`.
+- **Full provider** (`Root_Command.Add_Shortcut`, llr_20_shell.97): a token the
+  provider does not hold, on a provider holding `Max_Shortcut_Entries` pairs:
+  `"the shortcut provider is full"`. The built-in `shortcut add` reports it
+  wrapped in its own `cannot add the shortcut` message.
 - **Runtime `Failed`**:
   `"shortcut lookup for '<token>' failed in provider '<Provider.Name>': <String_Error message>"`.
 - **Parse failure on expanded argv** (added to every affected diagnostic):
