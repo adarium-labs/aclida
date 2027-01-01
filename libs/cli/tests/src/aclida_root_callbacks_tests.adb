@@ -48,9 +48,9 @@ package body Aclida_Root_Callbacks_Tests is
    Callback_Root : aliased RC.Root_Command;
 
    --  The flag of the legacy-root test, and what its handler read from it.
-   Verbose_Flag        : Args.Flag_Access := null;
-   Verbose_Seen        : Boolean := False;
-   Flag_Handler_Calls  : Natural := 0;
+   Verbose_Flag       : Args.Flag_Access := null;
+   Verbose_Seen       : Boolean := False;
+   Flag_Handler_Calls : Natural := 0;
 
    procedure Free is new Ada.Unchecked_Deallocation (RC.Root_Command'Class, RC.Root_Command_Access);
    procedure Free_Flag is new Ada.Unchecked_Deallocation (Args.Flag, Args.Flag_Access);
@@ -133,9 +133,7 @@ package body Aclida_Root_Callbacks_Tests is
    end Register_Callbacks;
 
    --  Runs Root on Argv with captured output, and returns the exit code of the run.
-   function Run_With
-     (Root : RC.Root_Command_Access; Argv : Aclida.CLI.Native_Vectors.Vector) return RC.Exit_Code
-   is
+   function Run_With (Root : RC.Root_Command_Access; Argv : Aclida.CLI.Native_Vectors.Vector) return RC.Exit_Code is
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
    begin
@@ -248,7 +246,7 @@ package body Aclida_Root_Callbacks_Tests is
       --  K3: hlr_1_cli_commands_backlog.1, llr_1_cmd_backlog.3
       --@covers none: K3 S3, promoted in S4
       pragma Unreferenced (T);
-      Legacy : RC.Root_Command_Access := RC.New_Root_Command (Name => "legacy-flag", Description => "Legacy");
+      Legacy    : RC.Root_Command_Access := RC.New_Root_Command (Name => "legacy-flag", Description => "Legacy");
       Argv_Flag : Aclida.CLI.Native_Vectors.Vector;
       Argv_None : Aclida.CLI.Native_Vectors.Vector;
       Code      : RC.Exit_Code;
