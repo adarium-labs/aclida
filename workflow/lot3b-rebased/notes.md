@@ -321,6 +321,9 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
 - O-12 (orchestrateur, proposé au parent) : delta 2de6d97b..HEAD = libs/cli/po/aclida_cli.pot + workflow/ seulement →
   relance ciblée pot, reqs, dco, pre-review sur le HEAD final au lieu d'un closing complet.
 
+- Relance ciblée (runner c36b5cc9) run c3d34d9df8364074991d7c09e76f3945 sur f4f8f3fb : pot, reqs, dco, pre-review
+  RC 0, state=ok. Rapport READY-TO-MERGE : workflow/lot3b-rebased/report.md.
+
 ## § Pièges
 - Run state modifié non commité pendant qu'un codeur travaille → pre-review TREE rouge : commiter notes/plan AVANT de
   lancer un codeur.
@@ -330,4 +333,5 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
 ## § HANDOFF
 
 ### Journal
+- 2027-01-01 : R1-R4 SHIPS, closing + relance ciblée verts, READY-TO-MERGE envoyé au parent.
 - 2027-01-01 : ouverture, run state créé ; inventaire ; O-1..O-4 ; Q1 au parent ; R1 lancé.
