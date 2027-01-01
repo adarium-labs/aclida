@@ -4,8 +4,8 @@
 |---|---|
 | 1. Inventaire délégué (lecture seule) | oracle-passed (Haiku c29e38df) |
 | 2. Décision : ré-application par tâche (O-1..O-4, Codex Astra 102553cf) | oracle-passed |
-| R1. T0 : 6 tests booléens typés portés (UTF-8) | in-progress (a6056bce) |
-| R2. KI-049 : garde sous-commande/alias + built-ins avant bind + tests | todo |
+| R1. T0 : 6 tests booléens typés portés (UTF-8) | oracle-passed (758d15bb, SHIPS) |
+| R2. KI-049 : garde sous-commande/alias + built-ins avant bind + tests | in-progress (f158b35f, revue) |
 | R3. Add_Shortcut + `shortcut add` + LLR nouvel ID + tests (Q1 Try_Add) | todo (A-3b-1 : helper interne) |
 | R4. T3 / KI-050 : test `--`, aide, exemple, guide, KI | todo |
 | C. Closing complet (tour si revenue, sinon VPS) + ci-local-fast VPS | todo |

@@ -238,11 +238,19 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
 - A-3b-1 (humain 2027-01-01, réponse Q1) : `Try_Add` = helper interne au corps de Root_Command, aucune API publique ; appliqué en R3.
 
 ## § Tâches en vol
-- a6056bce-e799-4335-97ab-712e2571cfc0 : [codeur] R1 tests booléens typés T0 (Haiku), lancé 2027-01-01 ; refus 0.
+- R2 revue : Astra high (agent en vol, lecture seule) sur 76ce0b62..f158b35f.
 
 ## § Verdicts / refus
+- R1 : codeur Haiku a6056bce → 758d15bb (3482 tests 0 échec, trace-check-code 0, pre-review TREE rouge à cause du run
+  state non commité de l'orchestrateur, autres PASS). Revue Terra 6.1 34a9af8c : SHIPS, 0 finding. Refus 0.
+- R2 : codeur Haiku 0d27250e → 9925b6dd + f158b35f (3490 tests 0 échec lancés depuis libs/cli/tests ; validate-reqs 0,
+  trace-check-code 0, pre-review 0). Aucun changement d'exigence (.23 sur main couvre déjà précédence + ordre).
 
 ## § Pièges
+- Run state modifié non commité pendant qu'un codeur travaille → pre-review TREE rouge : commiter notes/plan AVANT de
+  lancer un codeur.
+- Binaire de tests à lancer depuis libs/cli/tests (goldens en chemin relatif) ; ctx_shell détaché peut mourir sans RC
+  → Bash au premier plan.
 
 ## § HANDOFF
 
