@@ -323,6 +323,8 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
 - Revue S3 r1 : agent a2842b26 (Terra 6.1, archivé) DO NOT SHIP : F1 P1 aclida_root_callbacks_tests.adb:239, la vie 2
   ré-enregistre les handlers avant tout Run, donc un handler de la vie 1 conservé par erreur serait masqué.
   MIDDLEWARE non atteignable confirmé (O-12 validé par consensus). **Refus S3 : 1.**
+- Fix S3 r1 : agent 5c0726f1 (Haiku, archivé) → e3d3421d ; tests 3545 rc 0 ; mutation détectée (l. 249). Revue S3 r2 :
+  agent 5bded94d (Terra 6.1).
 
 ## § Verdicts / refus
 
