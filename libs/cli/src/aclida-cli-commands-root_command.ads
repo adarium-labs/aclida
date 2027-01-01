@@ -114,10 +114,13 @@ with Aclida.CLI.Validation;
 with Aclida.Terminal;
 with Ada.Command_Line;
 with Aclida.CLI.Command.Serialization;
+with Aclida.CLI.Identities;
+private with Aclida.CLI.Argument_Arena;
 private with Aclida.UTF_8_Storage;
 
 package Aclida.CLI.Commands.Root_Command is
 
+   use type Aclida.CLI.Identities.Root_Identity;
    use type Aclida.CLI.Hooks.Hook_Procedure;
    use type Aclida.CLI.Hooks.Hook_Outcome;
    use type Aclida.CLI.Value_Providers.Value_Provider_Access;
@@ -127,7 +130,11 @@ package Aclida.CLI.Commands.Root_Command is
    --  Forward Declarations and Access Types
    ---------------------------------------------------------------------------
 
-   type Root_Command is tagged private;
+   --  A root command. Limited: no copy of a root exists. A declared root is not live and is reclaimed; Initialize
+   --  makes it live, Destroy reclaims it (ADR-0044 § 1).
+   type Root_Command is tagged limited private
+   with Default_Initial_Condition => not Is_Live (Root_Command) and then Is_Reclaimed (Root_Command);
+
    type Root_Command_Access is access all Root_Command'Class;
 
    ---------------------------------------------------------------------------
@@ -182,6 +189,72 @@ package Aclida.CLI.Commands.Root_Command is
      (Name        : Aclida.UTF_8.UTF_8_String;
       Description : Aclida.UTF_8.UTF_8_String := "";
       Handler     : Aclida.CLI.Execution.Command_Handler := null) return Root_Command_Access;
+
+   ---------------------------------------------------------------------------
+   --  Root Life Cycle (ADR-0044 § 1, § 2, § 4)
+   ---------------------------------------------------------------------------
+
+   --  An opaque reference to a command of one root. It carries the identity of the root that issued it, so a handle
+   --  of another root, or of an earlier life of the same root object, is not owned (Owns).
+   type Command_Handle is private;
+
+   --  The root is in use: initialized by Initialize, or created by New_Root_Command.
+   --
+   --  @param Root The root queried
+   --  @return True between Initialize (or New_Root_Command) and Destroy
+   function Is_Live (Root : Root_Command) return Boolean;
+
+   --  The root holds nothing: declared and not initialized, or destroyed. The opposite of Is_Live.
+   --
+   --  @param Root The root queried
+   --  @return True when Initialize may be called
+   function Is_Reclaimed (Root : Root_Command) return Boolean;
+
+   --  The identity Initialize issued to the root for its current life (NO_IDENTITY for a root that is not
+   --  initialized by Initialize: declared, destroyed, or created by New_Root_Command).
+   --
+   --  @param Root The root queried
+   --  @return The identity of the current life
+   function Identity (Root : Root_Command) return Aclida.CLI.Identities.Root_Identity;
+
+   --  Membership of a handle: the handle carries the identity of the current life of Root and designates a command
+   --  registered on it. Not ghost: a client that cannot prove it can test a handle.
+   --
+   --  @param Root The root queried
+   --  @param Handle The handle tested
+   --  @return True when Root owns Handle
+   function Owns (Root : Root_Command; Handle : Command_Handle) return Boolean;
+
+   --  Makes a declared (or destroyed) root live, with its main command registered, the built-in shell backends
+   --  registered, and a fresh identity issued by Aclida.CLI.Identities (one identity per life).
+   --
+   --  **Preconditions:**
+   --    - The root is reclaimed.
+   --    - The identity issuer is not exhausted (Last_Issued < MAX_IDENTITY).
+   --
+   --  **Postconditions:**
+   --    - The root is live, its identity is the identity just issued, and it owns Main.
+   --
+   --  @param Root The root initialized
+   --  @param Name Primary command name (application name)
+   --  @param Main The handle of the main command
+   --  @param Description Brief description for help text
+   procedure Initialize
+     (Root        : in out Root_Command;
+      Name        : Aclida.UTF_8.UTF_8_String;
+      Main        : out Command_Handle;
+      Description : Aclida.UTF_8.UTF_8_String := "")
+   with
+     Pre  => Is_Reclaimed (Root) and then Aclida.CLI.Identities.Last_Issued < Aclida.CLI.Identities.MAX_IDENTITY,
+     Post => Is_Live (Root) and then Identity (Root) = Aclida.CLI.Identities.Last_Issued and then Owns (Root, Main);
+
+   --  Reclaims a root. Total: no precondition, and a root that is not live (declared, or already destroyed) is
+   --  left as it is. The root never frees the providers, translators and shell backends the caller registered.
+   --  A reclaimed root can be initialized again; it never accepts a handle of its previous life.
+   --
+   --  @param Root The root destroyed
+   procedure Destroy (Root : in out Root_Command)
+   with Post => not Is_Live (Root) and then Is_Reclaimed (Root);
 
    ---------------------------------------------------------------------------
    --  Command Property Accessors
@@ -2925,7 +2998,21 @@ private
    --  Root Command Type - Private Part
    ---------------------------------------------------------------------------
 
-   type Root_Command is tagged record
+   --  The identity of the root life that issued the handle and the command's position in the registry
+   --  (No_Command for a handle that designates nothing).
+   type Command_Handle is record
+      Identity : Aclida.CLI.Identities.Root_Identity := Aclida.CLI.Identities.NO_IDENTITY;
+      Index    : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
+   end record;
+
+   type Root_Command is tagged limited record
+      --  True between Initialize (or New_Root_Command) and Destroy (Is_Live).
+      Live : Boolean := False;
+
+      --  The argument table of the root. Its identity is the root's identity (one identity per life); nothing
+      --  is allocated in it before the declarations of the argument handles (KI-051 K4).
+      Arena : Aclida.CLI.Argument_Arena.Arena;
+
       --  Command infrastructure
       Registry : Aclida.CLI.Command.Command_Registry;
       Engine   : Aclida.CLI.Execution.Execution_Engine;

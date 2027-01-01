@@ -1685,39 +1685,41 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Root Command Creation
    ---------------------------------------------------------------------------
 
-   function New_Root_Command
-     (Name        : Aclida.UTF_8.UTF_8_String;
-      Description : Aclida.UTF_8.UTF_8_String := "";
-      Handler     : Exec.Command_Handler := null) return Root_Command_Access
+   --  Fills a root whose components are all at their defaults: the main command, the execution engine, the help
+   --  palette and the four built-in shell backends. Shared by New_Root_Command and Initialize.
+   procedure Populate
+     (Root        : in out Root_Command'Class;
+      Name        : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String;
+      Handler     : Exec.Command_Handler)
    is
-      Result   : constant Root_Command_Access := new Root_Command;
       Root_Cmd : Cmd.Command;
       Root_Id  : Cmd.Command_Id;
    begin
-      --  Result.Registry is empty by default initialisation (no temporary, KI-037)
+      --  Root.Registry is empty by default initialisation (no temporary, KI-037)
 
       --  Create the root command entry
       Root_Cmd := Cmd.Make_Root_Command (Name => Name, Description => Description);
 
       --  Add root command to registry
-      Cmd.Initialize_Root (Result.Registry, Root_Cmd, Root_Id);
-      Result.Root_Id := Root_Id;
+      Cmd.Initialize_Root (Root.Registry, Root_Cmd, Root_Id);
+      Root.Root_Id := Root_Id;
 
       --  Create execution engine
-      Result.Engine := Exec.Create_Engine;
+      Root.Engine := Exec.Create_Engine;
 
       --  Register handler if provided
       if Handler /= null then
-         Exec.Attach_Handler (Result.Engine, Root_Id, Handler);
+         Exec.Attach_Handler (Root.Engine, Root_Id, Handler);
       end if;
 
       --  Built-in flags will be created at Run() time with conflict resolution
       --  (see Setup_Builtin_Flags procedure)
-      Result.Help_Flag := null;
-      Result.Version_Flag := null;
+      Root.Help_Flag := null;
+      Root.Version_Flag := null;
 
       --  Help palette: assigned here, not a component default (plan P12).
-      Result.Help_Style_Palette := Aclida.CLI.Help.Default_Help_Styles;
+      Root.Help_Style_Palette := Aclida.CLI.Help.Default_Help_Styles;
 
       --  Initialize metadata containers
       --  Authors vector is already initialized empty
@@ -1734,12 +1736,112 @@ package body Aclida.CLI.Commands.Root_Command is
          Ignored : Aclida.CLI.Completion.Shells.Registry.Result_Type;
       begin
          for K in Aclida.CLI.Completion.Shells.Shell_Kind loop
-            Shell_Registry.Register (Result.Shell_Backends, Shell_Builtins.Backend (K), Ignored);
+            Shell_Registry.Register (Root.Shell_Backends, Shell_Builtins.Backend (K), Ignored);
          end loop;
       end;
+   end Populate;
 
+   function New_Root_Command
+     (Name        : Aclida.UTF_8.UTF_8_String;
+      Description : Aclida.UTF_8.UTF_8_String := "";
+      Handler     : Exec.Command_Handler := null) return Root_Command_Access
+   is
+      Result : constant Root_Command_Access := new Root_Command;
+   begin
+      Populate (Result.all, Name, Description, Handler);
+
+      --  A legacy root is live (ADR-0044 § 8); its identity stays NO_IDENTITY.
+      Result.Live := True;
       return Result;
    end New_Root_Command;
+
+   ---------------------------------------------------------------------------
+   --  Root Life Cycle
+   ---------------------------------------------------------------------------
+
+   function Is_Live (Root : Root_Command) return Boolean
+   is (Root.Live);
+
+   function Is_Reclaimed (Root : Root_Command) return Boolean
+   is (not Root.Live);
+
+   function Identity (Root : Root_Command) return Aclida.CLI.Identities.Root_Identity
+   is (Aclida.CLI.Argument_Arena.Identity (Root.Arena));
+
+   function Owns (Root : Root_Command; Handle : Command_Handle) return Boolean
+   is (Handle.Identity /= Aclida.CLI.Identities.NO_IDENTITY
+       and then Handle.Identity = Identity (Root)
+       and then Handle.Index /= Cmd.No_Command
+       and then Natural (Handle.Index) <= Cmd.Command_Count (Root.Registry));
+
+   procedure Initialize
+     (Root        : in out Root_Command;
+      Name        : Aclida.UTF_8.UTF_8_String;
+      Main        : out Command_Handle;
+      Description : Aclida.UTF_8.UTF_8_String := "") is
+   begin
+      --  One identity per life: the arena's (ADR-0044 § 2).
+      Aclida.CLI.Argument_Arena.Open (Root.Arena);
+      Populate (Root, Name, Description, null);
+      Root.Live := True;
+      Main := (Identity => Identity (Root), Index => Cmd.Command_Id_Extended (Root.Root_Id));
+   end Initialize;
+
+   --  Gives every component but the arena its default (a root is limited, so the defaults of a fresh root are
+   --  copied component by component). What the caller owns (providers, translators, shell backends) is dropped,
+   --  never freed (ADR-0044 § 1.4). The argument objects the root allocated (built-in flags and their captured
+   --  handles) are not yet freed: the complete Destroy is sub-lot S2.
+   procedure Destroy (Root : in out Root_Command) is
+      Fresh : Root_Command;
+   begin
+      Aclida.CLI.Argument_Arena.Clear (Root.Arena);
+      Root.Registry := Fresh.Registry;
+      Root.Engine := Fresh.Engine;
+      Root.Help_Flag := null;
+      Root.Version_Flag := null;
+      Root.Builtins := Fresh.Builtins;
+      Root.Custom_Args := Fresh.Custom_Args;
+      Root.Provider_Sensitive := Fresh.Provider_Sensitive;
+      Root.Env_Entities := Fresh.Env_Entities;
+      Root.Value_Providers := Fresh.Value_Providers;
+      Root.Shell_Backends := Fresh.Shell_Backends;
+      Root.Shell_Backends_Sealed := Fresh.Shell_Backends_Sealed;
+      Root.Typed_Rules := Fresh.Typed_Rules;
+      Root.Version := Fresh.Version;
+      Root.Authors := Fresh.Authors;
+      Root.Metadata_Map := Fresh.Metadata_Map;
+      Root.Metadata_Used := Fresh.Metadata_Used;
+      Root.Env_Prefix := Fresh.Env_Prefix;
+      Root.Epilogue := Fresh.Epilogue;
+      Root.Info_Docs := Fresh.Info_Docs;
+      Root.Doc_Facts := Fresh.Doc_Facts;
+      Root.Env_Section_In_Help := Fresh.Env_Section_In_Help;
+      Root.Show_Option_Env_In_Env_Section := Fresh.Show_Option_Env_In_Env_Section;
+      Root.Option_Env_Category_Priority := Fresh.Option_Env_Category_Priority;
+      Root.Option_Env_Category_Pinned := Fresh.Option_Env_Category_Pinned;
+      Root.Option_Env_Category_Hidden := Fresh.Option_Env_Category_Hidden;
+      Root.Unknown_Mode := Fresh.Unknown_Mode;
+      Root.Collected_Warning := Fresh.Collected_Warning;
+      Root.Conflict := Fresh.Conflict;
+      Root.Default_Occurrences := Fresh.Default_Occurrences;
+      Root.Show_Inherited_Options := Fresh.Show_Inherited_Options;
+      Root.Examples := Fresh.Examples;
+      Root.Command_Category_Priorities := Fresh.Command_Category_Priorities;
+      Root.Option_Category_Priorities := Fresh.Option_Category_Priorities;
+      Root.Section_Order := Fresh.Section_Order;
+      Root.Hidden_Sections := Fresh.Hidden_Sections;
+      Root.Section_Renderers := Fresh.Section_Renderers;
+      Root.Opt_Format_Config := Fresh.Opt_Format_Config;
+      Root.Help_Layout_Setting := Fresh.Help_Layout_Setting;
+      Root.Help_Style_Palette := Aclida.CLI.Help.Default_Help_Styles;
+      Root.Suggestion_Settings := Fresh.Suggestion_Settings;
+      Root.Completion_Enabled := Fresh.Completion_Enabled;
+      Root.Shortcut_Providers := Fresh.Shortcut_Providers;
+      Root.Shortcuts_Enabled := Fresh.Shortcuts_Enabled;
+      Root.Translator := Fresh.Translator;
+      Root.Locale_Override := Fresh.Locale_Override;
+      Root.Live := False;
+   end Destroy;
 
    ---------------------------------------------------------------------------
    --  Command Property Accessors
