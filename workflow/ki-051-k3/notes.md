@@ -207,7 +207,51 @@ ab. Frameworks de référence : /home/heziode/workspaces/aclida-next/existing/fr
 
 ## § Inventaire
 
-(à remplir : agent d'inventaire lecture seule)
+Agent 5fac172b (Sonnet, lecture seule, 2027-01-01, archivé). Faits clés :
+- K2 sur main : `Aclida.CLI.Argument_Arena` (Arena limited private, Is_Valid/Is_Reclaimed/View/Identity/Count/
+  Capacity/Open/Insert/Clear, Slot_Reference, Owns(Decl_View), Extends) et `Aclida.CLI.Identities` (Issue,
+  Last_Issued, NO_IDENTITY), SPARK On, 0 non prouvé ; rien câblé dans la racine.
+- `Root_Command` = `tagged private` (root_command.ads:130), record :2928 ; `New_Root_Command` = `new` + affectation
+  composant par composant (adb:1693-1741). Paquetage sans SPARK_Mode de niveau paquetage ; `-internal` Off.
+- Copies/affectations de Root_Command à réécrire pour `limited` : **0** (libs, tests, examples, docgen : tout passe
+  par Root_Command_Access). Risque : composants non limités — compilation.
+- Handlers : `Execution_Engine.Handlers` borné (execution.ads:137) ; store legacy = `Custom_Args_Record`
+  (root_command.ads:2795). Pas d'Abstract_Binding. B-CB-1 = Handler_Handle.Callbacks.Invoke (Off) ;
+  registre Off = docs/proof/boundaries.md (B-CB-1, B-CB-2).
+- ADR-0046 « 69 sites » = Assertion_Policy, pas des Off → règle 4 sans objet pour Invoke ; un corps Off nouveau =
+  entrée boundaries.md (humain).
+- Baseline cli.txt : aucune entrée root_command (paquetage non analysé).
+- Grep ratchet (mots entiers, .ads/.adb ; cli/src | tests/src | examples | docgen) : Root_Command_Access 463 | 1481 |
+  42 | 2 ; New_Root_Command 7 | 391 | 29 | 1 ; Argument_Access 1026 | 1732 | 160 | 1 ; Flag_Access 54 | 306 | 81 |
+  1 ; Command_Id 656 | 714 | 58 | 0. (§ 5.1 = tableau de sites ; liste des noms SYNTHESIS:418, PLAN:277.)
+- mallinfo2 lié seulement dans spikes/ki-051-k1-measure/src/ki_051_k1_measure.adb:30-46.
+- Exigences : IDs cités existent ; cibles renumérotées (hlr_1_cli_commands.10 libre ; llr_1_cmd après .79 ;
+  llr_4_... après .7). Dérogation leaf 1.4 = requirements/trace_waivers.yaml:5-11 (conops.md:76 inchangé).
+  `llr_1_cmd_backlog.5` (Destroy) hors liste K3 alors que Destroy livré en K3.
+- Écarts plan : colonne bk / « standard et vss » (O-1) ; spikes/ki-051-ownership/measure supprimé (68d80725) ;
+  known-issues.md:31 « K2–K8 pending » périmé ; SYNTHESIS:74 String_Type.
+
+## § Position orchestrateur (écrite AVANT l'avis Codex, 2027-01-01)
+
+P1. `limited private` coût quasi nul côté usages (0 copie) ; le coût réel = Destroy complet (tout ce que le record
+    possède, adb 11k lignes) prouvé par le leak protocol (égalité uordblks 10 vs 500).
+P2. Abstract_Binding : en K3 aucun Bind (K4) → un store toujours vide = code non couvert (check-coverage rouge) et
+    corps Invoke Off sans appelant. Position : différer store + classe fermée en K4 (avec Bind), O-n ; aucune entrée
+    boundaries.md en K3 ; Destroy libère les bindings à partir de K4.
+P3. Invariant Legacy_Count = 0 or else Arena_Count = 0 : en K3 aucune insertion publique dans l'arène (déclarations
+    K4) → structurellement vrai ; fonctions privées (partie privée / -internal), vérifiées par test, pas d'API
+    publique nouvelle.
+P4. Nouvelle racine en K3 = objet `aliased` Initialize'd ; les API existantes (Root_Command_Access) s'y appliquent via
+    'Access dans les tests (hooks/middleware/handlers sur legacy ET nouvelle racine dans une suite). Destroy total
+    (ADR § 1.3), ne libère jamais les objets de l'appelant (§ 1.4) ; le leak test libère ses propres Argument_Access
+    ou n'utilise que des déclarations possédées par la racine.
+P5. llr_1_cmd_backlog.5 (Destroy) : le déplacer aussi en K3, puisque Destroy + leak protocol y sont livrés ; sinon
+    garder la liste du plan. (à trancher avec Codex)
+P6. Sous-lots : A1 (Sonnet) spec+corps Initialize/Is_Live/Is_Reclaimed/Identity/limited + tests cycle de vie ;
+    A2 (Sonnet, même chaîne) Destroy complet + leak protocol (binding mallinfo2 côté tests) + suite callbacks sur les
+    deux racines ; C (Haiku) exigences + trace_waivers (diff soumis à l'humain) + docs (known-issues chiffres, STATUS,
+    CHANGELOG) + compteurs ratchet au rapport. Séquentiel (un écrivain).
+P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closing VPS (~3,5 h) + ci-local-fast (~1,25 h).
 
 ## § Décisions (O-n)
 
