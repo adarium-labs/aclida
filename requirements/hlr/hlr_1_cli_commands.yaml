@@ -151,3 +151,24 @@ description:
         REQ-EXIT-008, REQ-EXIT-009
       priority: must
       status: implemented
+
+  10:
+    text: |-
+      The framework shall let an application initialize a root command,
+      destroy it with ``Destroy`` and initialize it again, reclaiming on
+      ``Destroy`` every object the root holds while leaving the objects the
+      application registered and owns untouched, and making every handle
+      obtained before a destruction or a re-initialization fail the root's
+      membership test ``Owns``.
+    source:
+      - CONOPS §1.4
+    meta:
+      origin: synthesized
+      decision: >-
+        promoted from hlr_1_cli_commands_backlog.1 (lot KI-051 K3, 2027-01-01,
+        branch feat/ki-051-k3-limited-root); original decision:
+        synthesized: human decision 2026-11-29, KI-051 K0 Q-B (CONOPS 1.4
+        accepted); umbrella of the root lifecycle LLRs of ADR-0044 (§ 1, § 2);
+        becomes hlr_1_cli_commands.10 in K3
+      priority: must
+      status: implemented

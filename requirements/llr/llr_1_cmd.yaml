@@ -1606,3 +1606,70 @@ description:
       status: implemented
       origin: synthesized
       decision: "U5e sub-lot L escalation (2026-12-30, R-CAP review): split from llr_1_cmd.69, one obligation per clause; clause added under an existing HLR by the standing rule (consensus orchestrator + blind Codex reviewer, recorded by the orchestrator); split from llr_1_cmd.74 by the U5e LLR r3 review (2026-12-30, lot A1, CMD-74): the deferred installation of help and version is a separate obligation; restricted by the U5e bounded LLR correction (2026-12-30, CMD-RUN-INSTALLATION): a nested Run or an argument above the ingress length limit returns before the installation (Run_With_Argv, Run_Ingress), so the clause holds for a Run that reaches it."
+
+  80:
+    text: |-
+      When the embedder initializes a reclaimed root, the framework shall
+      issue the root a fresh identity, make the root live and deliver the
+      handle of its main command as an ``out`` parameter.
+
+      * ``Initialize (Root : in out Root_Command; Name : UTF_8_String;
+        Main : out Command_Handle; …)`` takes the other parameters of the
+        former ``New_Root_Command`` except the handler.
+      * ``Pre => Is_Reclaimed (Root) and then Last_Issued < MAX_IDENTITY``;
+        ``Post => Is_Live (Root) and then Identity (Root) = Last_Issued
+        and then Owns (Root, Main)``.
+      * A root declared and never initialized is reclaimed
+        (``Default_Initial_Condition``), and a destroyed root can be
+        initialized again.
+    parent_req:
+      - hlr_1_cli_commands.10
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Initialize
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: >-
+        promoted from llr_1_cmd_backlog.1 (lot KI-051 K3, 2027-01-01,
+        branch feat/ki-051-k3-limited-root); original decision:
+        synthesized: human decision 2026-11-28, KI-051 study § 13 (direction
+        D, limited owning root); ADR-0044 § 1. Parent moved from
+        hlr_1_cli_commands.1 to the lifecycle umbrella (human decision
+        2026-11-29, KI-051 K0 Q-B; review K0 r1 F1). Planned K3;
+        amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018
+        Trace corrections at promotion (KI-051 K3):
+        verification 'proof' dropped at promotion: libs/cli is not proved yet (KI-039), no PROOF evidence
+        exists; it returns with the SPARK lot K7 (PLAN).
+  81:
+    text: |-
+      The framework shall support the declaration and the run of one root
+      from a single task only.
+
+      * The constraint is documented in the package header of
+        ``Aclida.CLI.Identities`` and of the root package; it is not a
+        run-time check. The framework already keeps process-wide run state
+        (llr_1_cmd.18).
+    parent_req:
+      - hlr_1_cli_commands.3
+    verification:
+      - method: review
+        justification: >-
+          documented constraint (KI-051 study § 2, review C10): no run-time check exists to test; reviewed
+          in the package headers at K2 and K3
+    implemented_by:
+      - Aclida.CLI.Generic_Identities
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: >-
+        promoted from llr_1_cmd_backlog.3 (lot KI-051 K3, 2027-01-01,
+        branch feat/ki-051-k3-limited-root); original decision:
+        synthesized: human decision 2026-11-28, KI-051 study § 13; single-task
+        constraint of study § 2 (review C10); ADR-0044 § 1. Planned K2, K3.
+        Trace corrections at promotion (KI-051 K3):
+        implemented_by names the generic package Aclida.CLI.Generic_Identities (its instance
+        Aclida.CLI.Identities is no CODE node of the inventory).
