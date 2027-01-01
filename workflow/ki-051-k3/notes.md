@@ -320,6 +320,9 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   **S2 close (refus 1).**
 - S3 : agent 910a07d0 (Haiku 5.5, archivé) → 178ec25e, fd3a03d7, 9052e670, 9d272fef ; tests 3545 (rc 0), pre-review
   RC 0 ; uordblks 10 = 500 = 533942048 (remesuré) ; builtins vie 50 = 350 = 533943680. Middleware non exercé (O-12).
+- Revue S3 r1 : agent a2842b26 (Terra 6.1, archivé) DO NOT SHIP : F1 P1 aclida_root_callbacks_tests.adb:239, la vie 2
+  ré-enregistre les handlers avant tout Run, donc un handler de la vie 1 conservé par erreur serait masqué.
+  MIDDLEWARE non atteignable confirmé (O-12 validé par consensus). **Refus S3 : 1.**
 
 ## § Verdicts / refus
 
