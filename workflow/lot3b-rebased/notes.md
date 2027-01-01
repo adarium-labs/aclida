@@ -243,6 +243,10 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
 - O-7 (consensus) : statut `approved` transitoire sur branche (engine/workflow/tasks/llr.md:47, D-3b-4) ; .20/.22/.23/.97
   passent à `implemented` (carte régénérée) dans le dernier commit avant le closing ; backlog KI-050 reste approved.
 - O-8 (consensus) : nouveau format des collisions à l'enregistrement conservé (D-3b-2, spec § 8.3).
+- O-9 (orchestrateur, à confirmer par la revue r3 ; divergence → parent) : ordre des refus de Add_Shortcut =
+  collisions (nom/alias de sous-commande, built-in, autre provider) d'abord, capacité ensuite : un token qui ne
+  peut jamais être ajouté reçoit sa raison définitive ; .97 l'énonce ; tout dispatch vers un provider (cible ou tiers)
+  passe par un Try_* / helper interne qui convertit l'exception en échec.
 - A-3b-1 (humain 2027-01-01, réponse Q1) : `Try_Add` = helper interne au corps de Root_Command, aucune API publique ; appliqué en R3.
 
 ## § Tâches en vol
@@ -268,6 +272,10 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
   F2 P2 assertion exacte du message de collision d'enregistrement perdue (test l.1665, covers none → .23) ; F3 P2 test
   de remplacement revendique .84 sans l'exercer (l.2933) ; F4 P2 sorties d'erreur sans oracle (adb 10881, 11041, 11046,
   token/expansion vides) ; P3 doc § 8.3 formats distincts.
+  Fix Haiku e3e0b69f → 11f1c966, 4a36a23f, 037a6692 (3509/0, gates 0). Revue r2 Astra 62a09d61 : DO NOT SHIP (refus R3
+  n° 2) : F1-F5 FIXED ; nouveau P1 la garde de capacité appelle Shortcut_Count (dispatch List de la cible) hors Try_* →
+  exception propagée par l'API publique ; P2 priorité des diagnostics (cible pleine + token alias) ambiguë dans .97.
+  → Escalade Sonnet 5.5 (règle c : 2 refus).
 
 ## § Pièges
 - Run state modifié non commité pendant qu'un codeur travaille → pre-review TREE rouge : commiter notes/plan AVANT de
