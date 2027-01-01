@@ -142,6 +142,8 @@ description:
         D, total Destroy, review C8) and human decision 2026-11-29, KI-051 K0
         Q-B (CONOPS 1.4); ADR-0044 § 1. Planned K3 (root, arena, bindings),
         K5 (rule trees).
+        Note (2027-01-01, lot KI-051 K3, O-2): the bindings are released in
+        K4, with Bind; K3 releases the root and the arena.
   6:
     text: |-
       When the embedder runs a root through the pull overload of ``Run``, the
