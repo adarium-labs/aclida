@@ -206,8 +206,6 @@ description:
         Trace corrections at promotion (KI-051 K3):
         implemented_by names the generic package Aclida.CLI.Generic_Identities (its instance
         Aclida.CLI.Identities is no CODE node of the inventory).
-        verification stays 'test' and 'proof'; no Post states the exhaustion (it is the Pre of Issue and of Initialize),
-        so no PROOF tag exists yet: the proof is carried to the SPARK lot K8 (PLAN) or withdrawn, a human decision.
         verification is 'test' only until the libs/cli proof lot (K8, workflow/ki-051-root-ownership/PLAN.md)
         by human decision A-K3-2 (2027-01-01): exhaustion is stated only as a precondition
         (Generic_Identities.Issue, Argument_Arena.Open, Root_Command.Initialize), and the PROOF layer reads
