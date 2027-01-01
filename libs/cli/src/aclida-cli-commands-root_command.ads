@@ -642,7 +642,9 @@ package Aclida.CLI.Commands.Root_Command is
    --  of Provider and before any save of a file-backed provider.
    --
    --  Refused (Result is a failure; Provider is unchanged; Provider.Add is not
-   --  called):
+   --  called), in this order, the first that applies being the one reported:
+   --    * Provider holds Max_Shortcut_Entries pairs and not Token: the failure is
+   --      "the shortcut provider is full", even when Token also collides below.
    --    * Token equals the name or an alias of a sub-command of Self, hidden
    --      sub-commands included.  The failure message has the shape of tech
    --      spec command-shortcuts.md section 8.3:
@@ -658,8 +660,9 @@ package Aclida.CLI.Commands.Root_Command is
    --  Accepted: Result is the result of Provider.Add, a replacement of an entry
    --  of Provider included.  An empty Token or an empty Expansion is refused by
    --  Provider.Add.  An exception raised by Provider.Add is a failure Result
-   --  carrying the raise (ADR-0042 layer 7, llr_20_shell.55); nothing leaves
-   --  the procedure.
+   --  carrying the raise (ADR-0042 layer 7, llr_20_shell.55); so is an exception
+   --  raised by any other call of a provider (Name, List, Shortcut_Count).  Nothing
+   --  leaves the procedure.
    --
    --  Register_Shortcut_Provider checks the seeds of a provider; this operation
    --  checks every later addition.  Provider.Add itself performs no collision

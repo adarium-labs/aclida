@@ -10967,6 +10967,37 @@ package body Aclida.CLI.Commands.Root_Command is
                     Aclida.CLI.Text_Seam.Message_Text_Of (Ada.Exceptions.Exception_Message (Error)))));
    end Try_Add;
 
+   --  Whether Provider, which holds Max_Shortcut_Entries pairs or fewer, refuses Token for want of room: a
+   --  provider at capacity accepts only a token it already holds (Pre'Class of Add).  The reads dispatch to
+   --  Shortcut_Count, which a provider may redefine and which may raise: the exception policy of the shortcut
+   --  providers (ADR-0042 layer 7, llr_20_shell.55) makes the raise a refusal, so Refused is set and Result is
+   --  the failure.  Result is a success when Refused is False.  A local helper of this body.
+   procedure Try_Refuse_Full
+     (Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
+      Token    : Aclida.UTF_8.UTF_8_String;
+      Refused  : out Boolean;
+      Result   : out Aclida.CLI.Shortcuts.Result_Type)
+   is
+      package Shr renames Aclida.CLI.Shortcuts;
+   begin
+      Result := Shr.Make_Success;
+      Refused :=
+        not (Provider.all.Shortcut_Count (Token) = 1 or else Provider.all.Shortcut_Count < Shr.Max_Shortcut_Entries);
+      if Refused then
+         Result :=
+           Shr.Make_Failure (Aclida.Errors.Make_Error (I18n_Calls.Tr ("the shortcut provider is full", "note")));
+      end if;
+   exception
+      when Error : others =>
+         Refused := True;
+         Result :=
+           Shr.Make_Failure
+             (Aclida.Errors.Make_Error
+                (Shortcut_Provider_Raised_Message
+                   (Aclida.CLI.Text_Seam.Message_Text_Of (Ada.Exceptions.Exception_Name (Error)),
+                    Aclida.CLI.Text_Seam.Message_Text_Of (Ada.Exceptions.Exception_Message (Error)))));
+   end Try_Refuse_Full;
+
    procedure Add_Shortcut
      (Self      : in out Root_Command;
       Provider  : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
@@ -10977,6 +11008,7 @@ package body Aclida.CLI.Commands.Root_Command is
       package Shr renames Aclida.CLI.Shortcuts;
 
       Owner_Id     : Cmd.Command_Id_Extended := Cmd.No_Command;
+      Full         : Boolean;
       Target_Name  : SPC.Callback_Text;
       Call_Raised  : Boolean := False;
       Call_Name    : SPC.Callback_Text;
@@ -10993,13 +11025,12 @@ package body Aclida.CLI.Commands.Root_Command is
                 (Shortcut_Provider_Raised_Message (SPC.Value (Call_Name), SPC.Value (Call_Message))));
       end Refuse_Raised;
    begin
-      --  A provider holding Max_Shortcut_Entries pairs accepts only a token it already holds (Pre'Class
-      --  of Add): any other token is refused here, with the full-provider diagnostic, and Add is not
-      --  called (llr_20_shell.97).
-      if not (Provider.all.Shortcut_Count (Token) = 1 or else Provider.all.Shortcut_Count < Shr.Max_Shortcut_Entries)
-      then
-         Result :=
-           Shr.Make_Failure (Aclida.Errors.Make_Error (I18n_Calls.Tr ("the shortcut provider is full", "note")));
+      --  Capacity first (llr_20_shell.97, llr_20_shell.87): a provider holding Max_Shortcut_Entries pairs
+      --  accepts only a token it already holds (Pre'Class of Add); any other token is refused with the
+      --  full-provider diagnostic, a collision included, and Add is not called.  Every provider call is
+      --  inside the exception policy of llr_20_shell.55 (Try_Refuse_Full, SPC.Try_*, Try_Add).
+      Try_Refuse_Full (Provider, Token, Full, Result);
+      if Full then
          return;
       end if;
 
