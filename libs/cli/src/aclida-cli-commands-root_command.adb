@@ -640,6 +640,13 @@ package body Aclida.CLI.Commands.Root_Command is
             return Binding_Of (Clone_Argv);
          end if;
 
+         --  A real sub-command of the root, by name or alias, always takes
+         --  precedence: no provider is consulted and argv is kept
+         --  (KI-049, llr_20_shell.23).  Same resolution as dispatch.
+         if Find_Subcommand (Root_Cmd, First_Token) /= Cmd.No_Command then
+            return Binding_Of (Clone_Argv);
+         end if;
+
          declare
             Provider_Count : constant Natural :=
               Natural (Shortcut_Provider_Vectors.Length (Root_Cmd.Shortcut_Providers));
@@ -7653,6 +7660,59 @@ package body Aclida.CLI.Commands.Root_Command is
       return Result;
    end Builtin_Request_Exit;
 
+   --  Installs the built-in sub-commands of a Run: help and version when the
+   --  root declares a sub-command of its own, completion when enabled, and the
+   --  hidden __dump-registry.  Each install is guarded by its flag, so a second
+   --  call adds nothing.  Called before the argv is bound (see
+   --  Argv_After_Builtin_Install), so Bind_Shortcuts sees the tree that dispatch
+   --  sees (KI-049, llr_20_shell.23).
+   procedure Install_Builtin_Subcommands (Root_Cmd : Root_Command_Access) is
+   begin
+      --  Step 0.1: Add built-in subcommands (help and version).  Human
+      --  decision 2026-10-14, W5-Q1: the built-in help and version
+      --  sub-commands exist only on a root that declares at least one
+      --  sub-command of its own (clap and cobra register their help
+      --  command only when the application does); on a leafless root the
+      --  words remain available to the positionals.  The completion
+      --  sub-command below is the deliberate exception: cobra keeps it
+      --  reachable on a leafless root because it has no flag form.
+      if Has_Application_Subcommand (Root_Cmd) then
+         if not Root_Cmd.Builtins.Help_Installed then
+            Add_Builtin_Help_Subcommand (Root_Cmd);
+         end if;
+         if not Root_Cmd.Builtins.Version_Installed then
+            Add_Builtin_Version_Subcommand (Root_Cmd);
+            Root_Cmd.Builtins.Version_Installed := True;
+         end if;
+      end if;
+
+      --  Step 0.1.1: Add built-in completion subcommands if enabled
+      if Root_Cmd.Completion_Enabled and then not Root_Cmd.Builtins.Completion_Installed then
+         Add_Builtin_Completion_Subcommand (Root_Cmd);
+      end if;
+
+      --  Step 0.1.2: Add the hidden __dump-registry dev subcommand
+      --  unconditionally (dev doc surface, not gated by Completion_Enabled;
+      --  hidden registration keeps it out of help/completions).
+      --  @relation(REQ-IRJSON-008)
+      if not Root_Cmd.Builtins.Dump_Installed then
+         Add_Builtin_Dump_Subcommand (Root_Cmd);
+         Root_Cmd.Builtins.Dump_Installed := True;
+      end if;
+   end Install_Builtin_Subcommands;
+
+   --  The argv of a Run, after the built-in flags and sub-commands are in
+   --  place.  Used as the argv actual of Bind_Shortcuts: every actual is
+   --  evaluated before the call executes, so the installs happen before the
+   --  shortcut lookup.
+   function Argv_After_Builtin_Install (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Str_Vec.Vector
+   is
+   begin
+      Setup_Builtin_Flags (Root_Cmd);
+      Install_Builtin_Subcommands (Root_Cmd);
+      return Raw_Argv;
+   end Argv_After_Builtin_Install;
+
    --  Hook_Raised is the run's flag: set when a hook raised and was caught.
    --  Run_With_Argv owns the flag and applies the first-failure rule.
    function Run_Core
@@ -7676,7 +7736,9 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-SHELL-011-C) @relation(FUNC-SHELL-011-G)
       Shortcut_Errors : Val.Aggregate_Result := Val.Create_Aggregate;
 
-      Shortcut_Binding_Result : constant Shortcut_Binding := Bind_Shortcuts (Root_Cmd, Raw_Argv, Shortcut_Errors);
+      --  The built-in sub-commands are installed before the lookup (KI-049).
+      Shortcut_Binding_Result : constant Shortcut_Binding :=
+        Bind_Shortcuts (Root_Cmd, Argv_After_Builtin_Install (Root_Cmd, Raw_Argv), Shortcut_Errors);
       Shortcut_Expanded       : constant Boolean := Expanded_Of (Shortcut_Binding_Result);
       --  A shortcut provider that raised (llr_20_shell.55): the run ends at the
       --  first statement that reads the argv (see Step 1-6).
@@ -7909,37 +7971,8 @@ package body Aclida.CLI.Commands.Root_Command is
       --  (-h or none for help, -V or none for version).
       Setup_Builtin_Flags (Root_Cmd);
 
-      --  Step 0.1: Add built-in subcommands (help and version).  Human
-      --  decision 2026-10-14, W5-Q1: the built-in help and version
-      --  sub-commands exist only on a root that declares at least one
-      --  sub-command of its own (clap and cobra register their help
-      --  command only when the application does); on a leafless root the
-      --  words remain available to the positionals.  The completion
-      --  sub-command below is the deliberate exception: cobra keeps it
-      --  reachable on a leafless root because it has no flag form.
-      if Has_Application_Subcommand (Root_Cmd) then
-         if not Root_Cmd.Builtins.Help_Installed then
-            Add_Builtin_Help_Subcommand (Root_Cmd);
-         end if;
-         if not Root_Cmd.Builtins.Version_Installed then
-            Add_Builtin_Version_Subcommand (Root_Cmd);
-            Root_Cmd.Builtins.Version_Installed := True;
-         end if;
-      end if;
-
-      --  Step 0.1.1: Add built-in completion subcommands if enabled
-      if Root_Cmd.Completion_Enabled and then not Root_Cmd.Builtins.Completion_Installed then
-         Add_Builtin_Completion_Subcommand (Root_Cmd);
-      end if;
-
-      --  Step 0.1.2: Add the hidden __dump-registry dev subcommand
-      --  unconditionally (dev doc surface, not gated by Completion_Enabled;
-      --  hidden registration keeps it out of help/completions).
-      --  @relation(REQ-IRJSON-008)
-      if not Root_Cmd.Builtins.Dump_Installed then
-         Add_Builtin_Dump_Subcommand (Root_Cmd);
-         Root_Cmd.Builtins.Dump_Installed := True;
-      end if;
+      --  Steps 0.1 to 0.1.2 (built-in sub-commands) run in
+      --  Install_Builtin_Subcommands, before the argv is bound (KI-049).
 
       --  Step 0.2: Make sure every command carries the built-in help flag with
       --  the current spelling.  The pass runs on every Run (W5-Q1 follow-up A)
