@@ -3259,7 +3259,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Ctxt    => "error",
                   Params  => [],
                   Default => "a token and an expansion are required"),
-               "shortcut add <token> <expansion...>"));
+               "shortcut add <token> [--] <expansion...>"));
          return;
       end if;
       declare
