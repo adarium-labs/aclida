@@ -1,10 +1,11 @@
-# Private packages study — synthesis (r3)
+# Private packages study — synthesis (r4)
 
 Base: main 9e089926, branch `docs/private-packages-study`. Inputs: `BRIEF.md`, `inventory.md`, `spike-report.md`
 (with its Provenance column), `claude.md` (Opus 5.5), `codex.md` (gpt-6.2-astra), `review-of-claude-by-astra.md`,
 `review-of-codex-by-claude.md`, `review-of-synthesis-by-astra-r1.md` (final review, round 1: DO NOT SHIP, three P1s,
-applied in r2), `review-of-synthesis-by-astra-r2.md` (round 2: DO NOT SHIP, two P1s and five P2/P3, dispositions in
-§ 9). The two studies each got DO NOT SHIP (two P1 each). This synthesis keeps their agreed parts and applies the
+applied in r2), `review-of-synthesis-by-astra-r2.md` (round 2: DO NOT SHIP, two P1s and five P2/P3, applied in r3),
+`review-of-synthesis-by-astra-r3.md` (round 3: DO NOT SHIP, three P1s and four P2/P3, dispositions in § 9). The two
+studies each got DO NOT SHIP (two P1 each). This synthesis keeps their agreed parts and applies the
 review findings, naming the finding wherever it departs from a study. The studies stay unchanged as records.
 
 Evidence labels:
@@ -63,7 +64,7 @@ No conclusion below rests on a [direct] result alone.
   - the code after lot 2b phase 1, starting with a pilot on `libs/cli` that ends in a go/no-go;
   - the lexer and parser units with KI-045, before T3-6a2;
   - the ledger review as part of release finishing (lot 11, proposal).
-  - Estimate: **11–17 developer-days** (§ 5), a planning estimate that becomes firm after PP-1.
+  - Estimate: **11.5–17.5 developer-days** (§ 5), a planning estimate that becomes firm after PP-1.
 
 ## 2. Java → Ada mapping (the human's stated intent)
 
@@ -166,9 +167,11 @@ Other consumers:
   - Flow on a stand-alone library is not measured; it is pilot oracle (c), run on `libs/cli` in `closed`.
 - **Coverage.** gnatcov instruments the library project, then builds the instrumented sources
   (`Makefile:679-689`).
-  - Its roots are the test crates (`COVERAGE_CRATES`, `Makefile:596-600`), so it runs in `open`. There the library
-    is not stand-alone [A, § 2], so gnatcov on a stand-alone library is never needed by the current gate. Pilot
-    oracle (d) checks that nothing regresses.
+  - Its roots are the test crates (`COVERAGE_CRATES`, `Makefile:596-600`). Four of them reach cli: the three cli
+    test crates, set to `open`, and `libs/docgen/tests`, which builds cli in `closed` as an ordinary consumer and
+    instruments only docgen (§ 5, per-root table). cli is instrumented only in `open` roots. There the library is
+    not stand-alone [A, § 2], so the current gate never needs gnatcov on a stand-alone library. Pilot oracle (d)
+    checks that nothing regresses, root by root.
   - Coverage measured in the open configuration is evidence for that configuration only. The sources are the same;
     only the packaging differs.
 - **Traceability.** Neither the keyword nor the interface list renames anything, so `--@covers`, `implemented_by`,
@@ -200,21 +203,23 @@ runs on the final crate shapes.
 
 | Sub-lot | Content | When | Days |
 |--|--|--|--|
-| PP-0 | ADR "library visibility policy": § 2 rules, ledger vs GPR list, reserved `Aclida.*` namespace, rule for new units (born private unless a cross-hierarchy wither forces otherwise), reviewer checklist line | now, documents only, after Q1/Q2 | 1 |
+| PP-0 | ADR "library visibility policy": § 2 rules, ledger vs GPR list, reserved `Aclida.*` namespace, rule for new units (born private unless a cross-hierarchy wither forces otherwise), reviewer checklist line | now, documents only, after Q1, Q2 and Q5 | 1 |
 | PP-1 | fresh inventory after 2b phase 1 + per-unit audit: visible renamings, subtypes, generic instances, contracts, family-shared direct imports, closure of listed specs **and of listed generic bodies** (CL2); where each B/D unit is used (visible or private part); positive test files affected, per owning project, exact parent and scenario, with one seam migration prototyped; the pilot interface list of `libs/cli` | after 2b phase 1 | 1.5–2 |
-| PP-2 | pilot on `libs/cli`, one oracle per question (table below), including the new client-proof fixture and the probe extensions; go/no-go | after PP-1, after Q3/Q4 | 2.5–3.5 |
+| PP-2 | pilot on `libs/cli`, one oracle per question (table below), including the new client-proof fixture, the probe extensions and the per-root configuration evidence; go/no-go | after PP-1, after Q3/Q4 | 3–4 |
 | PP-3 | `private` on the audited candidates (seams on the P4 pattern, or moves), `private with` conversions, redesign of the leaks found (including the docgen operation of Q6-A, about 0.5 d) | after PP-2; may overlap the KI-045 study | 3–5 |
-| PP-4 | `Library_Interface` on the other library crates under a per-crate scenario `closed`/`open`, and the PP-2 probes extended to them; `check-client`, the examples, docgen and `probe-framework-only` in `closed`; D9 warning as a build error (log check over the producer builds, generic bodies included). Lists final only after PP-5 | after PP-2, alongside PP-3 | 2–3 |
+| PP-4 | `Library_Interface` on the other library crates under a per-crate scenario `closed`/`open`, and the PP-2 probes extended to them; `check-client`, the examples, docgen and `probe-framework-only` in `closed`; D9 warning as a build error (log check over producer builds that rebuilt the library, as in PP-2 (a), generic bodies included). Lists final only after PP-5 | after PP-2, alongside PP-3 | 2–3 |
 | PP-5 | lexer/parser exposure once the KI-045 types are final; P4 seams rechecked | with KI-045, before T3-6a2 | 0.5–1.5 |
 | PP-6 | ledger and lists reviewed against the API reference pages (proposed as the 1.0 API review) | lot 11 | 0.5–1 |
 
-Total **11–17 d** (planning estimate; sum of the rows). Q4-B would add 1–2 d (12–19 d).
+Total **11.5–17.5 d** (planning estimate; sum of the rows). Q4-B would add 1–2 d (12.5–19.5 d).
 - Claude estimated 8–9.5 d and Codex 9–16 d. Both reviews found the figures unsupported: test churn and leak
   redesign were not counted. The range becomes firm after PP-1.
-- r2 gave PP-2 1.5–2 d. It gains the client-proof fixture (0.5–1 d) and the probe extensions (0.25–0.5 d), both
-  estimates. The fixture is needed anyway for the 1.0 criterion at T3-4
-  (`docs/plans/2026-11-22-road-to-1.0.0.md:9-13`); no such project exists in the repository today [code]. PP-2
-  brings it forward.
+- r2 gave PP-2 1.5–2 d. r3 added the client-proof fixture (0.5–1 d) and the probe extensions (0.25–0.5 d). r4 adds
+  0.5 d for the per-root configuration of the three cli test roots: two of them build seam projects that extend
+  `aclida_cli.gpr`. That covers one manifest line per root, the evidence line, one positive-control import per
+  root and the report check of (e). All figures are estimates. The fixture is needed anyway for the 1.0 criterion
+  at T3-4 (`docs/plans/2026-11-22-road-to-1.0.0.md:9-13`). No such project exists in the repository today [code],
+  so PP-2 brings it forward.
 
 **PP-2 pilot: `libs/cli`, in the closed configuration** (r2 review P1, finding 1).
 
@@ -227,36 +232,78 @@ its probes from `libs/cli` (`libs/cli/tests/scripts/check_framework_only.sh:37-3
 A pilot on another crate would need new commands first [A]: a crate argument for `run_prove_flow.sh` and a gate step
 per crate, a client and a probe bound to that crate. That is about 0.5–1 d more (estimate).
 
-**Binding to the closed configuration.** In the pilot, `closed` is the default value of the cli scenario variable,
-`ACLIDA_CLI_VISIBILITY` (name [A]). Only the manifest of `libs/cli/tests` sets `open`, through `[gpr-set-externals]`.
-The family already uses that table (`libs/common/alire.toml:13`, `libs/style/alire.toml:10`) [code]. No other
-manifest under `libs/` may set the variable; the probe extension checks this. As a result:
-- an ordinary consumer (the `check-client` client, the examples, docgen, the fixture) builds cli in `closed`;
+**Binding to the closed configuration.** In the pilot, `aclida_cli.gpr` declares the scenario variable
+`ACLIDA_CLI_VISIBILITY` (name [A]) with the default `closed`. `open` is set only through `[gpr-set-externals]`, the
+table the family already uses (`libs/common/alire.toml:13`, `libs/style/alire.toml:10`) [code]. It may be set only in
+an **allowlist of exactly three manifests**, the three Alire roots of `test-cli` (table below). The **static manifest
+check** belongs to the (a′) probe extension. It fails in two cases:
+- a manifest under `libs/` outside the allowlist sets the variable;
+- an allowlisted manifest does not set it to `open`.
+
+As a result:
+- the ordinary consumers build cli in `closed`: the `check-client` client, the examples, docgen, `libs/docgen/tests`
+  and the fixture of (e);
 - `tools/prove.sh cli` runs `alr exec -- gnatprove -P aclida_cli.gpr --no-subprojects` inside `libs/cli`
-  (`tools/prove.sh:151-164,1132-1135`), where nothing sets the variable, so it also proves cli in `closed`.
+  (`tools/prove.sh:151-164,1132-1135`). Nothing sets the variable there, so it also proves cli in `closed`.
+
+**Alire roots that build cli, and their intended configuration** (r3 finding 2). `test-cli` runs `alr build`, then
+the suite, in each directory of `CLI_TEST_CRATES` (`Makefile:98,265-276`). `coverage` visits the same roots through
+`COVERAGE_CRATES` (`Makefile:596-600`) and instruments and builds inside each one (`Makefile:681-684`). Each root
+resolves its own manifest, so each root is configured and checked on its own:
+
+| Root (manifest) | Gates | Project that reaches cli | Intended | Evidence required for this root |
+|--|--|--|--|--|
+| `libs/cli/tests` (`alire.toml:12-17`, pins cli) | `test-cli`; `coverage`, scope `aclida_cli` | `aclida_cli_tests.gpr` withs `aclida_cli.gpr` | `open` | (1) the static check finds `open` in this manifest; (2) the run's evidence line names this root with `cli=open`; (3) positive control: one test unit `with`s a cli unit that is legal for it in Ada but absent from the pilot list, and the root builds |
+| `libs/cli/tests/env_read_failure` (`alire.toml:19-24`, pins cli) | `test-cli`; `coverage`, scope `aclida_cli_env_read_failure` | `seam/aclida_cli_env_read_failure.gpr` **extends** `aclida_cli.gpr` (`seam/aclida_cli_env_read_failure.gpr:9`) | `open` | (1)–(3). The suite already `with`s the private `Aclida.CLI.Env_Reader` and `Env_Text` (`src/aclida-cli-environment-read_failure_tests.adb:19-20`, `libs/cli/src/aclida-cli-env_reader.ads:26`); they serve as the control if PP-1 leaves them unlisted |
+| `libs/cli/tests/validation_truncation` (`alire.toml:19-24`, pins cli) | `test-cli`; `coverage`, scope `aclida_cli_validation_truncation` | `seam/aclida_cli_validation_truncation.gpr` **extends** `aclida_cli.gpr` (`seam/aclida_cli_validation_truncation.gpr:9`) | `open` | (1)–(3), with one added control import |
+| `libs/docgen/tests` (`alire.toml:60-65`, pins docgen only) | `coverage`, scope `aclida_docgen` (also `test`) | docgen, which pins cli (`libs/docgen/alire.toml:24,29`) | `closed` | the static check finds no setting; the evidence line says `cli=closed`; it builds with `Diagnostics.Rendering` listed (Q6-B) |
+
+- **No other coverage root reaches cli.** Among the `libs/` manifests, only docgen depends on cli [code].
+- **Extending projects.** No root extends a `closed`, stand-alone cli, so that case is not exercised. Both seam
+  roots are `open`, so the case is not needed either [A].
+- **`check-truncation-config`** (`Makefile:267`) is a bash check, not an Alire root.
+- **The positive control pairs with a refusal.** The unit that each `open` root imports is the one the (a′)
+  negative probe imports in `closed`, where it must be refused.
+
+**Required deliverable of PP-2's plan: the evidence line.** Several tools print only a generic line on success:
+`check_client_no_ada2022.sh:172,192` redirects its build log, and `check_framework_only.sh:47` prints only the case
+name. The evidence line fixes that.
+- **Where:** the PP-2 plan adds it to `run-test-crates`, the coverage loop, `check_client_no_ada2022.sh`,
+  `check_framework_only.sh` and the fixture script.
+- **What:** one line per Alire invocation, `visibility-evidence: root=<dir> project=<gpr> cli=<value>`.
+- **Where the value comes from:** the root's environment, as `alr -n printenv` reports it. That Alire exports
+  `[gpr-set-externals]` values there is [A], to confirm in PP-2. If it does not, the plan names the replacement
+  source and its check.
+- **Pass condition:** each root of the table, and each closed consumer of (a′), prints one line per build with
+  its intended value. A missing or different line makes the row unknown.
+- **The line only identifies the root.** The positive control and its paired refusal remain the decisive
+  evidence.
 
 Runners launch every row through `gmake remote-gate` / `gmake local-gate` (AGENTS.md § Remote hosts).
 
 | Oracle | Command (gate step) | Configuration | Pass condition |
 |--|--|--|--|
-| (a) Producer build | `build-dev`, `build-release`, `build-all-crates` (the last one builds docgen against cli) | `closed` | RC 0. No `is not in the interface set` line in the step logs: the D9 rule, generic bodies included (finding 3). Each warned unit is added to the list and counted in the surface, or the interface is redesigned. |
-| (a′) Closed consumers | `check-client`; `e2e` (builds, then runs the example scenarios, `tools/run_e2e.sh:12`); `probe-framework-only`, **extended** (to create, in the 0.25–0.5 d above). The extension adds: an unrelated root `with`s an unlisted cli unit and is refused with the marker `it is not part of the interfaces of its project`; the R2 pair (an `Aclida.CLI.*` unit in another project is refused an unlisted unit and accepted a listed one); the `Execution` alias probe; a client instance of `Aclida.CLI.Types.Constrained.Integers`; the static manifest check | `closed` | RC 0, with every negative probe refused by its own marker. An ordinary consumer therefore stays closed. |
-| (a″) White-box tests | `test-cli` | `open` (set by `libs/cli/tests`) | RC 0. Only the requesting test root gets `open`. |
+| (a) Producer build | `build-dev`, `build-release`, `build-all-crates` (the last one builds docgen against cli) | `closed` | RC 0. **D9 rule** (finding 3), generic bodies included: no `is not in the interface set` line in the log of a closed build that actually rebuilt the cli library. The CI drivers reuse up-to-date trees (`tools/ci/build_all_crates.sh:10-12`), and a reused tree gives no D9 evidence. So the PP-2 script also runs one `alr build` of `libs/cli` after `alr exec -- gprclean -P aclida_cli.gpr` [A]. Its log must show the library step for `aclida_cli`; the exact marker is fixed in PP-2's plan. Without that step, the D9 check is unknown. Each warned unit is added to the list and counted in the surface, or the interface is redesigned. |
+| (a′) Closed consumers | `check-client` (the positive case: a fresh client builds and runs); `e2e` (builds, then runs the example scenarios, `tools/run_e2e.sh:12`); `probe-framework-only`, **extended** (to create, in the 0.25–0.5 d above). The extension adds: (1) an unrelated root `with`s the unlisted cli unit of the positive controls and is refused with the marker `it is not part of the interfaces of its project`; (2) the R2 pair: an `Aclida.CLI.*` unit in another project is refused an unlisted unit and accepted a listed one; (3) the `Execution` alias probe; (4) a client instance of `Aclida.CLI.Types.Constrained.Integers`; (5) the static manifest check | `closed` | RC 0. Every negative probe is refused with its own marker, and every consumer prints its `cli=closed` evidence line. |
+| (a″) White-box tests | `test-cli` | per root: the three cli roots `open` | RC 0, and evidence (1)–(3) for each of the three roots in the table. An aggregate RC 0 without that per-root evidence leaves the row unknown. |
 | (b) Proof | `prove`, then `prove-diff-cli` (`tools/prove_diff.sh cli`, the same as `gmake prove-diff CRATE=cli`, `Makefile:400-401`) | `closed` | RC 0. The cli capture has its `Summary logged in` line and no finding outside `tools/proof_baseline/cli.txt`. |
 | (c) Flow | `flow` | `closed` | RC 0 and no `prove.sh: dependency` line in its log (`run_prove_flow.sh:33-35`). |
-| (d) Coverage | `coverage` (`gmake coverage-test coverage-report-xml check-coverage`) | `open` (the test roots) | RC 0, against `tools/coverage_baseline.json`. gnatcov on a `closed` stand-alone library stays "not exercised" (§ 4). |
-| (e) Client proof | **to create** (0.5–1 d above). It is a fixture crate, `libs/cli/tests/probe_client_proof/` [A]: an `alire.toml` that pins `aclida_cli` by path and sets no external, and one `SPARK_Mode => On` procedure that calls ledger API subprograms with string literals. A script runs `alr build`, then `alr exec -- gnatprove -P <fixture>.gpr --no-subprojects -k -XACLIDA_CLI_VISIBILITY=<value>` in the fixture: the Alire route of `tools/prove.sh:1133`, which proves the fixture's units against cli's contracts. It runs once with `closed` and once with `open`. A new gate step `probe-client-proof` is added to `tools/gate_steps.txt` | `closed`, compared with `open` | The build passes in `closed`, and both runs give the same finding set. cli is not SPARK-legal yet (KI-039), so the absolute verdict "0 unproved check" belongs to T3-4. A finding or error that only `closed` produces is a no-go. |
-| (f) Alire externals | The ordinary-consumer side is covered by (a′) and the static check; the test-root side by (a″). Whether a dependency's `[gpr-set-externals]` value would reach its dependents is not needed once the static check holds | — | Static check green; the propagation question stays "unknown" unless a fixture exercises it. |
-| (g) Install | only if Q4-B: a clean-prefix installed-client gate, **to create** (in Q4-B's 1–2 d). `alr install --prefix` installed nothing in R3, so its route is itself open | installed | Build and run from the prefix alone. |
+| (d) Coverage | `coverage` (`gmake coverage-test coverage-report-xml check-coverage`) | per root: the three cli roots `open`, `libs/docgen/tests` `closed` | RC 0 against `tools/coverage_baseline.json`, and each of the four roots prints its evidence line with its intended value. gnatcov on a `closed` stand-alone library stays "not exercised" (§ 4). |
+| (e) Client proof | **to create** (0.5–1 d above). Fixture crate `libs/cli/tests/probe_client_proof/` [A]: (1) an `alire.toml` that pins `aclida_cli` by path and sets no external; (2) one `SPARK_Mode => On` procedure that calls ledger API subprograms with string literals, at least one of which has a `Pre`; (3) a file `expected_calls.txt` listing each call site (`file:line`). A script runs `alr build`, then `alr exec -- gnatprove -P <fixture>.gpr --no-subprojects -k --report=all -XACLIDA_CLI_VISIBILITY=<value>` in the fixture, the Alire route of `tools/prove.sh:1132-1135`. `--no-subprojects` analyses only the fixture's units; cli enters through its specs and contracts. Like `prove.sh`, the script needs cli's gnatprove data first (`tools/prove_diff.sh:43-45`), so it runs after `prove` in the same tree or proves cli first. It runs with `closed` (the verdict) and with `open` (the regression comparison). A new gate step `probe-client-proof` is added to `tools/gate_steps.txt` | `closed`; `open` for comparison | The `closed` run passes only if all four hold: (1) **the analysis completed**: exit 0, a `Summary logged in` line, no `no checks generated` line (the tests of `tools/prove.sh:1140-1160`, `tools/prove_diff.sh:43-46`); (2) **zero findings in the fixture**: the extractor of `tools/prove_findings.sh:9-11,89-92` (`file:l:c: error\|high\|medium\|low:`) finds none in the capture; a finding located in a cli source means the analysis had the wrong scope, and the row is unknown; (3) **positive evidence**: each entry of `expected_calls.txt` has at least one `info: … proved` line at its `file:line`, and each call of a subprogram with a `Pre` has `info: precondition proved`; (4) **the `open` run matches**: same findings (none) and the same proved lines. cli's 112 unproved checks (`STATUS.md:110-111`) stay out of this verdict: they lie in cli units, which `--no-subprojects` does not analyse, and (2) only admits fixture findings. cli has 0 legality errors (same lines), so the fixture can be analysed now. If a selected call does not prove, the row fails: the verdict records the VC and the contract involved, and the pilot is a no-go for now. The producer-wide zero stays the T3-4 target. |
+| (f) Alire externals | The ordinary-consumer side is covered by (a′) and the static check; the test-root side by (a″) and (d). Test roots are never dependencies, so whether a dependency's `[gpr-set-externals]` value would reach its dependents is not needed once the static check holds | — | Static check green (allowlist exactly the three cli test manifests, each set to `open`); the propagation question stays "unknown" unless a fixture exercises it. |
+| (g) Install | only if Q4-B: a clean-prefix installed-client gate, **to create** (in Q4-B's 1–2 d). `alr install --prefix` returned 0 and installed nothing in R3 (`spike-report.md:117-132`), so the way to produce the prefix is itself open | installed | An installed `aclida_cli` project exists under the prefix; a client whose project path holds only the prefix (no source-tree path) builds and runs. **Mandatory for Go when Q4-B is chosen.** |
 
 For docgen to build in (a), the pilot list carries `Aclida.CLI.Diagnostics.Rendering` as a family-unsupported unit
 (Q6-B) until Q6 is settled.
 
 Verdict rules:
-- A row that did not run through the gate scripts, or whose log does not name `libs/cli` / `aclida_cli.gpr`,
-  stays **unknown**. A green result from another crate does not count.
-- **Go:** (a), (a′), (a″), (b), (c) and (e) pass; (d) passes; (f)'s static check passes.
+- **Evidence.** A row counts only if it ran through the gate scripts, with its step `.meta` (command, tested HEAD),
+  and if its log carries the evidence the row names: the evidence lines, the probe markers, the fixture report
+  lines. Otherwise the row stays **unknown**. A green result from another crate does not count.
+- **Go:** (a), (a′), (a″), (b), (c), (d), (e) and (f) pass, **and, if Q4-B was chosen, (g) passes.**
 - **Unknown or fail** on a required row means no-go for now.
+- **(g) failed under Q4-B.** Supporting Alire only is then not a Go of the pilot. It is a change to the owner's
+  distribution decision: Q4 is asked again.
 - **Fallback on no-go:** keep Ada privacy plus the ledger for cli, record its remaining importable units, and skip
   PP-4 (`codex.md` § 6).
 
@@ -341,7 +388,7 @@ The costs and risks for Aclida:
 |--|--|--|--|
 | Q1, Q2, Q5 | avant l'ADR PP-0 (environ 1 jour, documents) | l'ADR de politique et la règle « toute nouvelle unité interne naît privée » | l'ADR n'est pas écrit ; la feuille de route existante continue (`STATUS.md:157-161`). Sans Q1/Q2 à la fin de la phase 1 de 2b, PP-1 à PP-6 ne démarrent pas. Sans réponse à T3-4, la 1.0 part avec les ~60 unités importables, qui deviennent de l'API de fait. |
 | Q6 | avant la fin du lot 2b, qui refond l'API de présentation | le choix de l'opération docgen | le pilote liste `Diagnostics.Rendering` comme unité de famille non supportée (B) pour que docgen compile ; A reste possible jusqu'à T3-4 |
-| Q3, Q4 | avant le pilote PP-2, juste après 2b phase 1 | le pilote (Q3 : comment les tests compilent en `closed` ; Q4 : faut-il le test d'installation (g)) | le pilote n'a pas lieu ; KI-045 et les lots de preuve continuent ; à T3-4, le repli s'applique (privé Ada + registre, sans `Library_Interface`) |
+| Q3, Q4 | avant le pilote PP-2, juste après 2b phase 1 | le pilote (Q3 : comment les racines de tests boîte blanche atteignent les unités internes ; Q4 : faut-il le test d'installation (g), qui devient alors une condition obligatoire du go) | le pilote n'a pas lieu ; KI-045 et les lots de preuve continuent ; à T3-4, le repli s'applique (privé Ada + registre, sans `Library_Interface`) |
 
 **Q1. Quel mécanisme pour la 1.0 ?**
 - **A (recommandé).** Une combinaison de trois éléments :
@@ -353,7 +400,7 @@ The costs and risks for Aclida:
   Les unités partagées entre crates Aclida deviennent des enfants privés de `Aclida` et sont listées.
   - **Limite :** seules des unités nommées `Aclida.*` peuvent importer ces unités partagées, et un utilisateur qui
     nomme son unité `Aclida.X` y accède (voir Q5).
-  - **Coût :** 11 à 17 jours au total (estimation, ferme après PP-1).
+  - **Coût :** 11,5 à 17,5 jours au total (estimation, ferme après PP-1).
   - **Réversibilité :** après la 1.0, rendre une unité publique ou l'ajouter à la liste ne casse rien. L'inverse
     casse les clients qui l'importent (règle ci-dessus). Les unités de famille listées restent donc, en pratique,
     à garder importables.
@@ -367,9 +414,11 @@ The costs and risks for Aclida:
     clients qui importent une unité non listée.
 - **C.** `Library_Interface` seul. Les unités déjà privées aujourd'hui (72 specs) le restent ; aucune autre ne
   devient privée.
-  - **Coût :** environ 7 à 10 jours (estimation grossière ; inclut le pilote PP-2).
-  - **Reste exposé :** les unités partagées entre crates sont listées, donc importables par tout client, et
-    aucune hiérarchie ne les protège.
+  - **Coût :** environ 7,5 à 10,5 jours (estimation grossière ; inclut le pilote PP-2).
+  - **Reste exposé :** les unités partagées entre crates qui restent publiques en Ada sont listées, donc
+    importables par tout client, et aucune hiérarchie ne les protège. Celles qui sont déjà privées, comme
+    `Aclida.UTF_8_Storage` (`libs/common/src/aclida-utf_8_storage.ads:30`), gardent la protection Ada : seules des
+    unités `Aclida.*` les nomment.
   - **Réversibilité :** avant la 1.0, on peut encore changer la visibilité. Après la 1.0, rendre privée une unité
     listée casse les clients qui l'importent. Le registre détermine si cet usage était pris en charge.
 - **D.** Convention `*.Internal` seule.
@@ -416,11 +465,15 @@ L'inventaire compte 233 imports de test vers 97 unités non-API. Le nombre réel
 compté en PP-1.
 - **A (recommandé).**
   - **Mécanisme :** une variable de scénario par crate, `closed` par défaut, `open` pour les tests boîte blanche
-    et la couverture (l'équivalent de `--add-exports` en Java). Seul le manifeste de la crate de tests la met à
-    `open` ; une application ordinaire reste en `closed` (le pilote le vérifie). `open` lève la seule règle GPR. La
-    règle Ada reste, et les seams restent nécessaires.
-  - **Exemple :** `libs/cli/tests` compile cli en `open` et peut importer une unité non listée ; le client de
-    `check-client` compile cli en `closed` et reçoit « it is not part of the interfaces of its project ».
+    et la couverture (l'équivalent de `--add-exports` en Java). Pour cli, seuls les manifestes de ses trois
+    crates de tests la mettent à `open` : `libs/cli/tests`, `env_read_failure` et `validation_truncation` (les deux
+    dernières étendent `aclida_cli.gpr`). Toute autre racine reste en `closed`, docgen et ses tests compris. Le
+    pilote le vérifie racine par racine. `open` lève la seule règle GPR. La règle Ada reste, et les seams restent
+    nécessaires.
+  - **Exemple :** `libs/cli/tests` compile cli en `open` et peut importer une unité non listée. La même
+    importation, dans la sonde négative ajoutée à `probe-framework-only`, compile cli en `closed` et reçoit « it is
+    not part of the interfaces of its project ». Le client de `check-client` reste le cas positif : il compile et
+    s'exécute en `closed`.
   - **Gates complémentaires en `closed` :** exemples, `check-client`, docgen, sondes et client de preuve.
   - **Coût :** inclus dans PP-2 et PP-4 (aucun jour de plus).
   - **Limite :** les tests boîte blanche compilent une configuration différente de celle livrée, d'où ces gates.
@@ -428,15 +481,15 @@ compté en PP-1.
     l'auraient mise à `open` eux-mêmes, un usage que l'ADR déclare non supporté.
 - **B.** Un projet de test qui étend la bibliothèque (`extends`) et redéclare son interface.
   - **Non vérifié :** pas rejoué via alr, et le comportement dans une chaîne de plusieurs projets n'est pas testé.
-  - **Coût :** 1 à 2 jours de plus que les 11 à 17 jours, pour le valider (estimation).
+  - **Coût :** 1 à 2 jours de plus que les 11,5 à 17,5 jours, pour le valider (estimation).
   - **Réversibilité :** repasser à A coûte environ une demi-journée (estimation : les projets de test reprennent
     la variable). Cela n'a aucun effet sur les clients, puisque seuls les tests changent.
 - **C.** Les tests recompilent eux-mêmes les sources de la bibliothèque.
   - **Non vérifié :** pas rejoué via alr.
   - **Inconvénient :** une seconde copie de la bibliothèque, qui se marie mal avec l'instrumentation gnatcov par
     projet.
-  - **Coût :** 1 à 2 jours de plus que les 11 à 17 jours (estimation grossière : projets de test et couverture à
-    refaire).
+  - **Coût :** 1 à 2 jours de plus que les 11,5 à 17,5 jours (estimation grossière : projets de test et
+    couverture à refaire).
   - **Réversibilité :** repasser à A coûte à peu près autant (estimation : 1 à 2 jours) ; aucun effet sur les
     clients.
 - **Avis :** Claude recommande A. Codex recommande B avec un test d'installation ; son relecteur a signalé que B
@@ -455,7 +508,11 @@ compté en PP-1.
   - **Ce qu'il faut en plus :** une liste complète pour la clôture et un gate client sur un préfixe installé
     propre, à créer (`alr install --prefix` n'a rien installé dans R3, donc la façon de produire ce préfixe est
     elle-même à trouver).
-  - **Coût :** 1 à 2 jours de plus que les 11 à 17 jours, plus un gate (estimation).
+  - **Coût :** 1 à 2 jours de plus que les 11,5 à 17,5 jours, plus un gate (estimation).
+  - **Condition du go :** si tu choisis B, le pilote ne peut conclure « go » que si ce gate passe. Il faut un
+    projet `aclida_cli` réellement installé dans le préfixe, et un client compilé puis exécuté à partir de ce seul
+    préfixe, sans repli sur l'arbre des sources. Si le gate échoue et qu'on se contente d'Alire, c'est un
+    changement de ta décision de distribution : Q4 te sera reposée, ce n'est pas un go du pilote.
   - **Réversibilité :** abandonner `gprinstall` après la 1.0 casse les utilisateurs qui installent ainsi.
   - **Preuve du problème :** le mode d'échec n'a été observé qu'en appelant gprbuild directement, pas via alr.
 - **Avis :** Codex demande un pilote d'installation et lie le support à la liste des distributions revendiquées,
@@ -503,15 +560,33 @@ Que faire ?
     enfant dans l'interface de cli (sinon docgen, projet distinct, est refusé : paire R2) ;
   - renommer la racine de docgen en `Aclida.Docgen.*`, côté docgen.
 
-  **Coût :** environ 1,5 à 2,5 jours de plus que les 11 à 17 jours, pour le renommage des unités de docgen, de
-  leurs tests et de leur traçabilité (estimation ; la demi-journée de A n'est alors pas dépensée).
+  **Coût :** environ 1,5 à 2,5 jours de travail, pour le renommage des unités de docgen, de leurs tests et de leur
+  traçabilité (estimation). La demi-journée de A, comptée dans les 11,5 à 17,5 jours, n'est alors pas dépensée :
+  le surcoût net est d'environ 1 à 2 jours.
   **Limite :** l'enfant listé reste nommable par toute unité `Aclida.*`, donc par le contournement de Q5.
   **Réversibilité :** revenir en arrière coûte à peu près autant (renommer de nouveau, estimation : 1,5 à 2,5
   jours). docgen est un exécutable, donc ses noms d'unités ne sont pas une API. En revanche, après la 1.0, retirer
   l'enfant listé casse les unités `Aclida.*` tierces qui l'importent.
 - **Avis :** Codex recommande A ; le relecteur de Codex a proposé C.
 
-## 9. Review dispositions (r2 final review → r3)
+## 9. Review dispositions
+
+### r3 final review → r4
+
+| r3 finding | Disposition |
+|--|--|
+| 1 · P1, row (e) does not show that the closed client call proves | **Applied.** The open comparison is kept only as a regression check. The `closed` run needs four things: a completed analysis (`Summary logged in`; no `no checks generated`); zero fixture findings, read with the `tools/prove_findings.sh` extractor; an `info: … proved` line at each listed call site, with `precondition proved` for each `Pre`; and the same result in `open`. cli's 112 unproved checks stay out: `--no-subprojects` does not analyse cli's units, and a finding located in cli makes the row unknown. The wrong deferral reason ("not SPARK-legal") is replaced by the fact: 0 legality errors (`STATUS.md:110-111`). A call that does not prove is a no-go, with its VC recorded. The producer-wide zero stays at T3-4. This also closes r2 finding 1's outstanding part. |
+| 2 · P1, one-manifest rule vs the three `test-cli` roots | **Applied.** A per-root table covers the three cli test roots and `libs/docgen/tests`: manifest lines, gates, the project that reaches cli (the two seam projects extend `aclida_cli.gpr`), intended mode and required evidence. The evidence is the static allowlist, the evidence line, and an open positive control paired with a closed refusal of the same unit. (a″), (d), (f), § 4 and Q3-A were updated together. PP-2 grows by 0.5 d. |
+| 3 · P1, Go rule omits (g) under Q4-B | **Applied.** Go requires (g) when Q4-B is chosen. (g) needs a real installed project and a client built and run from the prefix alone. If (g) fails and only Alire support is then accepted, that is a change to the owner's distribution decision, not a pilot Go (§ 5 verdict rules, Q4-B). |
+| 4 · P2, success logs do not name the crate | **Applied.** The evidence line is a required deliverable of PP-2's plan, in each gate script that invokes Alire, with its pass condition. The step `.meta` is accepted as the command and HEAD evidence. `check-client` stays the positive case. The unlisted-unit refusal moved from `check-client` to the extended negative probe (Q3-A example). |
+| 5 · P2, Q1-C "every listed shared unit" | **Applied.** The bullet now covers only shared units that stay public in Ada, and names `Aclida.UTF_8_Storage` as a counterexample. Q6-B keeps its ordinary public unit. |
+| 6 · P2, D9 silence on a reused build | **Applied.** The D9 check reads only the log of a closed build that rebuilt the cli library (gprclean first; the library-step marker is fixed in PP-2's plan). Without that step, the check is unknown. The PP-4 row is aligned. |
+| 7 · P3, Q5 dependency, Q3 summary, Q6-C net cost | **Applied.** PP-0 comes after Q1, Q2 and Q5. The deadline table describes Q3 as the way white-box roots reach internals. Q6-C gives 1.5–2.5 d of work and a net extra cost of 1–2 d. |
+
+None rejected. Totals changed: PP-2 2.5–3.5 d → 3–4 d, so the base becomes 11.5–17.5 d (12.5–19.5 d with
+Q4-B), and the rough Q1-C figure becomes 7.5–10.5 d. § 1, § 5 and § 8 carry the new figures.
+
+### r2 final review → r3
 
 | r2 finding | Disposition |
 |--|--|
