@@ -323,6 +323,7 @@ is
        and then (Is_Reclaimed (Values) or else raise Ada.Assertions.Assertion_Error with NOT_RECLAIMED_MESSAGE)
        and then (Last_Issued < MAX_IDENTITY
                  or else raise Ada.Assertions.Assertion_Error with Aclida.CLI.Identities.EXHAUSTED_MESSAGE),
+     --@covers llr_4_handler_captured_arg_access.10
      Post   =>
        Is_Valid (Values)
        and then Is_Reclaimed (Values)
@@ -629,6 +630,7 @@ is
    procedure Clear (Values : in out Arena)
    with
      Global => null,
+     --@covers llr_4_handler_captured_arg_access.10
      Post   => Is_Valid (Values) and then Is_Reclaimed (Values) and then Identity (Values) = NO_IDENTITY;
 
 private

@@ -94,6 +94,7 @@ is
    with
      Global => (In_Out => Issuer_State),
      Pre    => (Last_Issued < MAX_IDENTITY or else raise Ada.Assertions.Assertion_Error with EXHAUSTED_MESSAGE),
+     --@covers llr_4_handler_captured_arg_access.8
      Post   => Last_Issued = Last_Issued'Old + 1 and then Id = Last_Issued;
 
 end Aclida.CLI.Generic_Identities;

@@ -249,6 +249,7 @@ package Aclida.CLI.Commands.Root_Command is
       Description : Aclida.UTF_8.UTF_8_String := "")
    with
      Pre  => Is_Reclaimed (Root) and then Aclida.CLI.Identities.Last_Issued < Aclida.CLI.Identities.MAX_IDENTITY,
+     --@covers llr_1_cmd.80
      Post => Is_Live (Root) and then Identity (Root) = Aclida.CLI.Identities.Last_Issued and then Owns (Root, Main);
 
    --  Reclaims a root. Total: no precondition. A live root (initialized by Initialize, or created by
