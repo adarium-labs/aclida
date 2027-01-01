@@ -1201,16 +1201,18 @@ regression test. Check the same for `File_Shortcut_Provider`.
 
 ## KI-050 — `shortcut add` reads an option-like expansion word as its own option
 
-**Found:** 2026-11-28. **Status:** closed 2027-01-01 (lot 3b, T3), by the `--` separator
+**Found:** 2026-11-28. **Status:** closed 2027-01-01 (lot 3b, T3; commits 4c4b5f8f usage diagnostic, 8088b0b9 tests, 81e14d85 help example), by the `--` separator
 after the token: `shortcut add ci -- commit --amend -x` stores `commit --amend -x`, without
 the `--`. The behaviour is tested (`Test_Builtin_Add_Expansion_After_Separator`,
 `Test_Builtin_Add_Separator_Before_Token_Is_Usage_Error`) and documented in the how-to.
 Still by design: without `--`, an option-like word after the token is read as an option of
-`shortcut add` and refused. Open: the generated synopsis of `shortcut add --help` still reads
+`shortcut add`. An unknown one (`--amend`) fails with an error and adds nothing
+(`Test_Builtin_Add_Unknown_Option_Without_Separator_Fails`); a recognised one (`--help`) shows the
+help of `shortcut add` and adds nothing (`Test_Builtin_Add_Known_Option_Without_Separator_Shows_Help`). Open: the generated synopsis of `shortcut add --help` still reads
 `[ARGUMENTS]...`, not the form with `[--]`, because the synopsis is built from the declared
 arguments.
 
-**Symptom.**
+**Symptom before the separator.**
 
 ```text
 $ showcase_app shortcut add ci install --token t
@@ -1218,10 +1220,10 @@ error: unknown option '--token'
   = note: option '--token' belongs to the command 'install'
 ```
 
-The expansion `install --token t` cannot be given, because `--token` is parsed as
+The expansion `install --token t` could not be given, because `--token` was parsed as
 an option of `shortcut add`. A shortcut that expands to a command with options
-(the main use of one) has to be declared in code through `Shr.Add`; the user-facing
-command cannot create it.
+(the main use of one) had to be declared in code through `Shr.Add`; the user-facing
+command could not create it.
 
 **Direction to study.** Whether the expansion should be a positional list read after
 `--` (`shortcut add ci -- install --token t`), and what that means for the other
