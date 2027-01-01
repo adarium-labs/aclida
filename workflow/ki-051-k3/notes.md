@@ -295,6 +295,9 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   d'enregistrement de middleware (Register_Middleware / Register_Global_Middleware n'existent que sur un
   Execution_Engine autonome, aclida-cli-execution.ads:278,288). La suite K3 exerce hooks et handlers sur les deux
   racines ; le middleware sur racine arrive en K4 (ADR-0044 § 6.7). Aucune API publique ajoutée.
+- O-13 (consensus Astra + orchestrateur) : le Post public d'Initialize est renforcé par la progression de l'émetteur
+  (Last_Issued = Last_Issued'Old + 1), cohérente avec ADR-0044 § 2.2 (Post d'Issue) ; contrat d'un sous-programme déjà
+  prévu, pas d'API nouvelle ; la preuve du corps reste en K8.
 - O-8 : le paquet de mesure `spikes/ki-051-ownership/measure` cité par le plan a été supprimé (68d80725) ; le leak
   protocol est un test AUnit ou un programme de test (binding mallinfo2 côté tests, modèle
   spikes/ki-051-k1-measure).
@@ -343,7 +346,10 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
 - Grep ratchet (vérifié orchestrateur, git diff main..HEAD -- libs/cli/src) : New_Root_Command 7 → 15 = +8 commentaires
   de doc ; Flag_Access 54 → 55 = instanciation Free_Flag_Object (Destroy libère les flags built-in) ; aucun usage legacy
   nouveau en production. Compteurs de fin = baseline.
-- Revue S4 r2 : Astra neuf.
+- Revue S4 r2 : agent 22b751ec (Astra, archivé) DO NOT SHIP : old F2/F3 FIXED ; old F1 NOT FIXED via N1 P1 (Post
+  d'Initialize sans fraîcheur : Last_Issued = Last_Issued'Old + 1 manque) ; N2 P2 ADR-0044:281 « seven » → six ;
+  N3 P2 llr_1_cmd_backlog.yaml:143 bindings « Planned K3 » → note K4. Tag Post hors SPARK jugé conforme.
+  **Refus S4 : 2 → escalade Opus 5.5 neuf.**
 
 ## § Verdicts / refus
 
