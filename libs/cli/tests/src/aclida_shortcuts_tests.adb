@@ -2664,6 +2664,79 @@ package body Aclida_Shortcuts_Tests is
       Result := SC.Make_Failure (Errs.Make_Error ("raiser: Remove not supported"));
    end Remove;
 
+   --  A provider whose Name raises: the target's name is read before any check,
+   --  so Add_Shortcut refuses with the raise and Add is not reached.
+   type Raising_Name_Provider is new SC.Shortcut_Provider with null record;
+
+   overriding
+   function Name (Self : Raising_Name_Provider) return Aclida.UTF_8.UTF_8_String;
+
+   overriding
+   function Lookup (Self : Raising_Name_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result;
+
+   overriding
+   function List (Self : Raising_Name_Provider) return SC.Entries;
+
+   overriding
+   procedure Add
+     (Self      : in out Raising_Name_Provider;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type);
+
+   overriding
+   procedure Remove
+     (Self : in out Raising_Name_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
+
+   procedure Refuse_Name (Text : Aclida.UTF_8.UTF_8_String) is
+      pragma Unreferenced (Text);
+   begin
+      raise Program_Error with "name refused by provider";
+   end Refuse_Name;
+
+   overriding
+   function Name (Self : Raising_Name_Provider) return Aclida.UTF_8.UTF_8_String is
+      pragma Unreferenced (Self);
+   begin
+      Refuse_Name ("raiser");
+      return "raiser";
+   end Name;
+
+   overriding
+   function Lookup (Self : Raising_Name_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
+      pragma Unreferenced (Self, Token);
+   begin
+      return SC.Make_Absent;
+   end Lookup;
+
+   overriding
+   function List (Self : Raising_Name_Provider) return SC.Entries is
+      pragma Unreferenced (Self);
+   begin
+      return SC.Empty_Entries;
+   end List;
+
+   overriding
+   procedure Add
+     (Self      : in out Raising_Name_Provider;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type)
+   is
+      pragma Unreferenced (Self, Token, Expansion, Result);
+   begin
+      raise Program_Error with "add must not be reached";
+   end Add;
+
+   overriding
+   procedure Remove
+     (Self : in out Raising_Name_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type)
+   is
+      pragma Unreferenced (Self, Token);
+   begin
+      Result := SC.Make_Failure (Errs.Make_Error ("raiser: Remove not supported"));
+   end Remove;
+
    --  Asserts that Add_Shortcut refuses Token with exactly Expected, and that
    --  Provider keeps the same number of entries.
    procedure Assert_Add_Refused
@@ -2787,6 +2860,24 @@ package body Aclida_Shortcuts_Tests is
          "the raise must be reported with the provider-raised shape");
       Assert (SC.Length (Prov.List) = 0, "a raising Add must leave the provider without entries");
    end Test_Add_Raising_Provider_Is_Refused;
+
+   procedure Test_Add_Raising_Name_Is_Refused (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Prov   : aliased Raising_Name_Provider;
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Success;
+   begin
+      SC.Append (Exp, "commit");
+      Root.Add_Shortcut (R, Prov'Unchecked_Access, "ci", Exp, Result);
+      Assert (SC.Is_Failure (Result), "a raising Name must come back as a failure Result");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result))
+         = "the shortcut provider raised the exception 'PROGRAM_ERROR': name refused by provider",
+         "the raise of the target's name must be reported, and Add must not be reached");
+      Assert (SC.Length (Prov.List) = 0, "a refused Add must leave the provider without entries");
+   end Test_Add_Raising_Name_Is_Refused;
 
    procedure Test_Add_File_Refusal_Skips_Save (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.97
@@ -3033,6 +3124,7 @@ package body Aclida_Shortcuts_Tests is
       S.Add_Test
         (Caller.Create ("Test_Add_Refuses_Other_Provider_Token", Test_Add_Refuses_Other_Provider_Token'Access));
       S.Add_Test (Caller.Create ("Test_Add_Raising_Provider_Is_Refused", Test_Add_Raising_Provider_Is_Refused'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Raising_Name_Is_Refused", Test_Add_Raising_Name_Is_Refused'Access));
       S.Add_Test (Caller.Create ("Test_Add_File_Refusal_Skips_Save", Test_Add_File_Refusal_Skips_Save'Access));
       S.Add_Test (Caller.Create ("Test_Add_Accepts_Fresh_Token", Test_Add_Accepts_Fresh_Token'Access));
       S.Add_Test
