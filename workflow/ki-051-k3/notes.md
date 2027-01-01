@@ -287,6 +287,7 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   spikes/ki-051-k1-measure).
 
 ## § Tâches en vol
+- S1 : agent 8855bf80 (Sonnet 5.5), lancé 2027-01-01 ; refus 0.
 
 ## § Verdicts / refus
 
