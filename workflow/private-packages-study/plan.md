@@ -13,8 +13,8 @@ Base: main 9e089926. Branch: docs/private-packages-study.
 | 2c | Spike replay via `alr build` only (human rule: never gprbuild directly, no hook bypass): honest note in spike-report.md, helper scripts marked non-compliant, replay 3 key findings | Sonnet 5.5 | done (0ecdc033; R1 R2 replayed, R3 build-tree only, gprinstall cases not replayed) |
 | 3a | Review of claude.md by Astra (`review-of-claude-by-astra.md`) | codex/gpt-6.2-astra, fresh 5a22569f | done: DO NOT SHIP (2 P1), folded into SYNTHESIS |
 | 3b | Review of codex.md by Claude (`review-of-codex-by-claude.md`) | Opus 5.5, fresh 543f6588 | done: DO NOT SHIP (2 P1), folded into SYNTHESIS |
-| 4 | `SYNTHESIS.md` | orchestrator | todo |
-| 5 | Final review of SYNTHESIS | codex/gpt-6.2-astra, fresh | todo |
+| 4 | `SYNTHESIS.md` | orchestrator | done |
+| 5 | Final review of SYNTHESIS (`review-of-synthesis-by-astra.md`) | codex/gpt-6.2-astra, fresh | in-progress |
 
 Rules: ≤ 2 live agents; one writer in the worktree at a time; reviewers and Codex authors read-only, the
 orchestrator commits their text. Refusal counter (task 5): 0.
