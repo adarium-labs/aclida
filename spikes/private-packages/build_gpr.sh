@@ -1,4 +1,5 @@
 #!/bin/bash
+# NON-COMPLIANT: calls gprbuild directly, bypasses the repo hook; kept as record only (see spike-report.md, Compliance note).
 # usage: bash build_gpr.sh <dir-relative-to-here> <project.gpr> [extra args]
 # Plain project build with the alr-selected GNAT 16.1 (environment from the pp_lib crate).
 here="$(cd "$(dirname "$0")" && pwd)"

@@ -1,0 +1,8 @@
+with "config/r1_client_config.gpr";
+project R1_client is
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   for Main use ("main.adb");
+   package Compiler is for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa"); end Compiler;
+end R1_client;

@@ -1,0 +1,10 @@
+name = "r2_client"
+version = "0.1.0"
+description = "alr replay client"
+licenses = "Apache-2.0"
+executables = ["main"]
+[[depends-on]]
+gnat_native = "=16.1.0"
+pp_lib = "*"
+[[pins]]
+pp_lib = { path = "../../pp_lib" }

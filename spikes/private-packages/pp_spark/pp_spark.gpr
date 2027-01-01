@@ -1,3 +1,4 @@
+-- NON-COMPLIANT: only built by direct gprbuild/gnatprove via the helper scripts; kept as record only (see spike-report.md, Compliance note).
 project Pp_Spark is
    for Source_Dirs use ("src");
    for Object_Dir use "obj";
