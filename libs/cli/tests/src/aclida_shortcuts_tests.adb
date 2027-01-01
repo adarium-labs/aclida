@@ -1643,8 +1643,7 @@ package body Aclida_Shortcuts_Tests is
    end Test_Register_Collides_With_Alias;
 
    procedure Test_Register_Collides_With_Earlier_Provider (T : in out Shortcuts_Test) is
-      --@covers none: rejects a duplicate shortcut token across providers; llr_20_shell.23's collision policy names
-      --  subcommand names only
+      --@covers llr_20_shell.23
       pragma Unreferenced (T);
       R            : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
       Exp          : SC.Token_Vector := SC.Empty_Tokens;
@@ -1662,7 +1661,11 @@ package body Aclida_Shortcuts_Tests is
       Register_Shortcut (R, Prov_A'Unchecked_Access, Reg_A_Result);
       Assert (SC.Is_Success (Reg_A_Result), "first registration should succeed");
       Register_Shortcut (R, Prov_B'Unchecked_Access, Reg_B_Result);
-      Assert (SC.Is_Failure (Reg_B_Result), "second registration must fail: token 'ci' already registered by prov-a");
+      Assert (SC.Is_Failure (Reg_B_Result), "second registration must be refused");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Reg_B_Result))
+         = "Register_Shortcut_Provider: shortcut token 'ci' already registered by provider 'prov-a'",
+         "the registration refusal must name the token and the provider holding it");
    end Test_Register_Collides_With_Earlier_Provider;
 
    --  File persistence + rollback (FUNC-SHELL-011-E completion)
@@ -2879,6 +2882,231 @@ package body Aclida_Shortcuts_Tests is
       Assert (SC.Length (Prov.List) = 0, "a refused Add must leave the provider without entries");
    end Test_Add_Raising_Name_Is_Refused;
 
+   --  A registered provider whose Name raises: the Add of another provider reads it in its walk.
+   --  Registration does not read the Name of a provider without a collision.
+   --  A provider listing the subcommand 'remote' whose Name raises: its registration refuses the collision
+   --  by reading the Name (llr_20_shell.59).
+   type Raising_Name_Listing_Provider is new Raising_Name_Provider with null record;
+
+   overriding
+   function List (Self : Raising_Name_Listing_Provider) return SC.Entries;
+
+   overriding
+   function List (Self : Raising_Name_Listing_Provider) return SC.Entries is
+      pragma Unreferenced (Self);
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Listed : SC.Entries := SC.Empty_Entries;
+   begin
+      SC.Append (Exp, "status");
+      SC.Append (Listed, "remote", Exp);
+      return Listed;
+   end List;
+
+   --  A provider whose List raises once Armed is set: registration reads List while it is not armed.
+   type Arming_List_Provider is new SC.Shortcut_Provider with record
+      Armed : Boolean := False;
+   end record;
+
+   overriding
+   function Name (Self : Arming_List_Provider) return Aclida.UTF_8.UTF_8_String;
+
+   overriding
+   function Lookup (Self : Arming_List_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result;
+
+   overriding
+   function List (Self : Arming_List_Provider) return SC.Entries;
+
+   overriding
+   procedure Add
+     (Self      : in out Arming_List_Provider;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type);
+
+   overriding
+   procedure Remove
+     (Self : in out Arming_List_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type);
+
+   overriding
+   function Name (Self : Arming_List_Provider) return Aclida.UTF_8.UTF_8_String is
+      pragma Unreferenced (Self);
+   begin
+      return "arming.static";
+   end Name;
+
+   overriding
+   function Lookup (Self : Arming_List_Provider; Token : Aclida.UTF_8.UTF_8_String) return SC.Lookup_Result is
+      pragma Unreferenced (Self, Token);
+   begin
+      return SC.Make_Absent;
+   end Lookup;
+
+   overriding
+   function List (Self : Arming_List_Provider) return SC.Entries is
+   begin
+      if Self.Armed then
+         raise Program_Error with "list refused by provider";
+      end if;
+      return SC.Empty_Entries;
+   end List;
+
+   overriding
+   procedure Add
+     (Self      : in out Arming_List_Provider;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type)
+   is
+      pragma Unreferenced (Self, Token, Expansion);
+   begin
+      Result := SC.Make_Failure (Errs.Make_Error ("arming: Add not supported"));
+   end Add;
+
+   overriding
+   procedure Remove (Self : in out Arming_List_Provider; Token : Aclida.UTF_8.UTF_8_String; Result : out SC.Result_Type)
+   is
+      pragma Unreferenced (Self, Token);
+   begin
+      Result := SC.Make_Failure (Errs.Make_Error ("arming: Remove not supported"));
+   end Remove;
+
+   procedure Test_Add_Full_Refuses_New_Token (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Prov   : aliased Minimal_Provider;
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Success;
+      Before : constant Natural := Minimal_Add_Calls;
+   begin
+      Fill_Entries (Prov.Items);
+      SC.Append (Exp, "never");
+      Root.Add_Shortcut (R, Prov'Unchecked_Access, "brand-new", Exp, Result);
+      Assert (SC.Is_Failure (Result), "a new token at full capacity must be refused");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result)) = "the shortcut provider is full",
+         "the refusal must carry the full-provider diagnostic, not a provider raise");
+      Assert (Minimal_Add_Calls = Before, "Add must not be called for a new token at full capacity");
+      Assert (SC.Length (Prov.Items) = SC.Max_Shortcut_Entries, "a refused Add must leave the full provider unchanged");
+   end Test_Add_Full_Refuses_New_Token;
+
+   procedure Test_Add_Full_Accepts_Held_Token (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Prov   : aliased Minimal_Provider;
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Failure (Errs.Make_Error ("not called"));
+      Before : constant Natural := Minimal_Add_Calls;
+   begin
+      Fill_Entries (Prov.Items);
+      SC.Append (Exp, "second");
+      Root.Add_Shortcut (R, Prov'Unchecked_Access, Fill_Token (1), Exp, Result);
+      Assert (SC.Is_Success (Result), "a held token at full capacity must be accepted");
+      Assert (Minimal_Add_Calls = Before + 1, "an accepted Add must call the provider's Add exactly once");
+      Assert (SC.Length (Prov.Items) = SC.Max_Shortcut_Entries, "the replacement must not change the count of entries");
+      Assert (Expands_To (Prov, Fill_Token (1), "second"), "the replacement expansion must be stored");
+   end Test_Add_Full_Accepts_Held_Token;
+
+   procedure Test_Add_Refuses_Empty_Token_By_Provider (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Prov   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Success;
+   begin
+      SC.Append (Exp, "commit");
+      Root.Add_Shortcut (R, Prov'Unchecked_Access, "", Exp, Result);
+      Assert (SC.Is_Failure (Result), "an empty token must be refused");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result)) = "the shortcut token is empty",
+         "the refusal must be the message of the provider's Add");
+      Assert (SC.Length (Prov.List) = 0, "a refused Add must leave the provider without entries");
+   end Test_Add_Refuses_Empty_Token_By_Provider;
+
+   procedure Test_Add_Refuses_Empty_Expansion_By_Provider (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Prov   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Result : SC.Result_Type := SC.Make_Success;
+   begin
+      Root.Add_Shortcut (R, Prov'Unchecked_Access, "fresh", SC.Empty_Tokens, Result);
+      Assert (SC.Is_Failure (Result), "an empty expansion must be refused");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result)) = "the shortcut expansion is empty",
+         "the refusal must be the message of the provider's Add");
+      Assert (SC.Length (Prov.List) = 0, "a refused Add must leave the provider without entries");
+   end Test_Add_Refuses_Empty_Expansion_By_Provider;
+
+   procedure Test_Add_Raising_Name_Of_Registered_Is_Refused (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Raiser     : aliased Raising_Name_Provider;
+      Target     : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Exp        : SC.Token_Vector := SC.Empty_Tokens;
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+      Result     : SC.Result_Type := SC.Make_Success;
+   begin
+      Register_Shortcut (R, Raiser'Unchecked_Access, Reg_Result);
+      Assert (SC.Is_Success (Reg_Result), "the provider registers: its Name is read only by a collision walk");
+      SC.Append (Exp, "commit");
+      Root.Add_Shortcut (R, Target'Unchecked_Access, "ci", Exp, Result);
+      Assert (SC.Is_Failure (Result), "a registered provider whose Name raises must refuse the Add");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result))
+         = "the shortcut provider raised the exception 'PROGRAM_ERROR': name refused by provider",
+         "the raise of the registered provider's Name must be reported");
+      Assert (SC.Length (Target.List) = 0, "the target must stay empty: its Add is not reached");
+   end Test_Add_Raising_Name_Of_Registered_Is_Refused;
+
+   procedure Test_Add_Raising_List_Of_Registered_Is_Refused (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.97
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Armed      : aliased Arming_List_Provider;
+      Target     : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Exp        : SC.Token_Vector := SC.Empty_Tokens;
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+      Result     : SC.Result_Type := SC.Make_Success;
+   begin
+      Register_Shortcut (R, Armed'Unchecked_Access, Reg_Result);
+      Assert (SC.Is_Success (Reg_Result), "the provider registers while its List does not raise");
+      Armed.Armed := True;
+      SC.Append (Exp, "commit");
+      Root.Add_Shortcut (R, Target'Unchecked_Access, "ci", Exp, Result);
+      Assert (SC.Is_Failure (Result), "a registered provider whose List raises must refuse the Add");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Result))
+         = "the shortcut provider raised the exception 'PROGRAM_ERROR': list refused by provider",
+         "the raise of the registered provider's List must be reported");
+      Assert (SC.Length (Target.List) = 0, "the target must stay empty: its Add is not reached");
+   end Test_Add_Raising_List_Of_Registered_Is_Refused;
+
+   procedure Test_Register_Raising_Name_On_Collision_Is_Refused (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.59
+      pragma Unreferenced (T);
+      use type CO.Status_Type;
+      R           : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Remote      : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Prov        : aliased Raising_Name_Listing_Provider;
+      Reg_Result  : SC.Result_Type := SC.Make_Success;
+      Reg_Outcome : CO.Outcome;
+   begin
+      Root.Add_Subcommand (R, Remote);
+      Root.Enable_Shortcuts (R);
+      Root.Register_Shortcut_Provider (R.all, Prov'Unchecked_Access, Reg_Result, Reg_Outcome);
+      Assert (SC.Is_Failure (Reg_Result), "a collision whose walk raises on the incoming Name must refuse");
+      Assert
+        (Errs.Get_Message (SC.Get_Error (Reg_Result))
+         = "the shortcut provider raised the exception 'PROGRAM_ERROR': name refused by provider",
+         "the raise of the incoming Name must be reported");
+      Assert (CO.Status_Of (Reg_Outcome) = CO.Callback_Raised, "the refusal is the raised outcome");
+      Assert (Root.Shortcut_Provider_Count (R) = 0, "the refused provider must not be registered");
+   end Test_Register_Raising_Name_On_Collision_Is_Refused;
+
    procedure Test_Add_File_Refusal_Skips_Save (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.97
       pragma Unreferenced (T);
@@ -2930,18 +3158,23 @@ package body Aclida_Shortcuts_Tests is
    end Test_Add_Accepts_Fresh_Token;
 
    procedure Test_Add_Accepts_Replacement_Of_Target_Token (T : in out Shortcuts_Test) is
-      --@covers llr_20_shell.97, llr_20_shell.84
+      --@covers llr_20_shell.97
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
-      Prov   : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
-      Old    : SC.Token_Vector := SC.Empty_Tokens;
-      New_E  : SC.Token_Vector := SC.Empty_Tokens;
-      Add_R  : SC.Result_Type := SC.Make_Success;
-      Result : SC.Result_Type := SC.Make_Failure (Errs.Make_Error ("not called"));
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Prov       : aliased SC.Static_Shortcut_Provider := SC.Make ("app.static");
+      Old        : SC.Token_Vector := SC.Empty_Tokens;
+      New_E      : SC.Token_Vector := SC.Empty_Tokens;
+      Add_R      : SC.Result_Type := SC.Make_Success;
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+      Result     : SC.Result_Type := SC.Make_Failure (Errs.Make_Error ("not called"));
    begin
       SC.Append (Old, "commit");
       SC.Add (Prov, "ci", Old, Add_R);
       Assert (SC.Is_Success (Add_R), "seed add must succeed");
+      --  The target is registered first, so that its own entry is walked: the exclusion of the target is
+      --  what lets the replacement through.
+      Register_Shortcut (R, Prov'Unchecked_Access, Reg_Result);
+      Assert (SC.Is_Success (Reg_Result), "the target must register");
       SC.Append (New_E, "amend");
       Root.Add_Shortcut (R, Prov'Unchecked_Access, "ci", New_E, Result);
       Assert (SC.Is_Success (Result), "re-adding a token of the target provider must replace it");
@@ -3125,6 +3358,23 @@ package body Aclida_Shortcuts_Tests is
         (Caller.Create ("Test_Add_Refuses_Other_Provider_Token", Test_Add_Refuses_Other_Provider_Token'Access));
       S.Add_Test (Caller.Create ("Test_Add_Raising_Provider_Is_Refused", Test_Add_Raising_Provider_Is_Refused'Access));
       S.Add_Test (Caller.Create ("Test_Add_Raising_Name_Is_Refused", Test_Add_Raising_Name_Is_Refused'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Full_Refuses_New_Token", Test_Add_Full_Refuses_New_Token'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Full_Accepts_Held_Token", Test_Add_Full_Accepts_Held_Token'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Add_Refuses_Empty_Token_By_Provider", Test_Add_Refuses_Empty_Token_By_Provider'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Add_Refuses_Empty_Expansion_By_Provider", Test_Add_Refuses_Empty_Expansion_By_Provider'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Add_Raising_Name_Of_Registered_Is_Refused", Test_Add_Raising_Name_Of_Registered_Is_Refused'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Add_Raising_List_Of_Registered_Is_Refused", Test_Add_Raising_List_Of_Registered_Is_Refused'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Register_Raising_Name_On_Collision_Is_Refused",
+            Test_Register_Raising_Name_On_Collision_Is_Refused'Access));
       S.Add_Test (Caller.Create ("Test_Add_File_Refusal_Skips_Save", Test_Add_File_Refusal_Skips_Save'Access));
       S.Add_Test (Caller.Create ("Test_Add_Accepts_Fresh_Token", Test_Add_Accepts_Fresh_Token'Access));
       S.Add_Test
