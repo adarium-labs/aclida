@@ -307,7 +307,10 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   l'application (Seam_Owner) ; F3 P1 import mallinfo2 inconditionnel dans le binaire AUnit → pas de link macOS ;
   F4 P2 doc Get_Help_Flag/Get_Version_Flag « never freed » ; F5 P3 test builtins n'exerce pas les 2 args shortcut.
   **Refus S2 : 1.**
-- Fix S2 r1 : agent 22bfea25 (Sonnet 5.5 neuf), lancé 2027-01-01.
+- Fix S2 r1 : agent 22bfea25 (Sonnet 5.5, archivé) → 38c6f3f2, a682654b, 8baebbb3 ; F1-F5 CONFIRMED ; tests 3541/3541
+  rc 0, pre-review RC 0 ; nouvelle unité privée Aclida.CLI.Seam_Installer (SPARK On) ; mesure du tas par shim C
+  (glibc ≥ 2.33 mesure, sinon tests « NOT MEASURED », non vérifié localement) ; tolérance builtins 4096 o ;
+  uordblks 10 = 500 = 533938016. Revue S2 r2 : Astra neuf.
 
 ## § Verdicts / refus
 
