@@ -326,7 +326,24 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
 - Fix S3 r1 : agent 5c0726f1 (Haiku, archivé) → e3d3421d ; tests 3545 rc 0 ; mutation détectée (l. 249). Revue S3 r2 :
   agent 5bded94d (Terra 6.1, archivé) **SHIPS** ; old-F1 FIXED ; N1 P2 commentaire l. 243 (« serve » de la vie 1) → S4.
   **S3 close (refus 1).**
-- S4 : Sonnet 5.5, lancé 2027-01-01.
+- S4 : agent fe85e4d0 (Sonnet, archivé) → e03cad8a, 7d0b5360, 873bd384 ; waiver préparé non commité ; STATUS.md retiré
+  du périmètre (règle road-to-1.0.0 : orchestrateur seul, au merge).
+- Revue S4 r1 : agent c7372c89 (Astra, archivé) DO NOT SHIP : F1 P1 retrait de `proof` sur 4 LLR promus alors que la
+  couche PROOF lit des Post tagués ; F2 P2 renumérotation du backlog contraire à PLAN.md:46-51 (clés retired) ;
+  F3 P2 notes de succession llr_4 fausses. **Refus S4 : 1.**
+- A-K3-1 (humain, 2027-01-01) : retrait du waiver CONOPS 1.4 approuvé tel que soumis → commit bf7037c6 (orchestrateur) ;
+  `gmake signoff` reste humain, hors lot.
+- A-K3-2 (humain, 2027-01-01) : retrait temporaire de `proof` accepté (test seul + meta.decision, preuve au lot de preuve
+  de libs/cli), sauf P1 d'Astra. Appliqué seulement à llr_4_handler_captured_arg_access.9 (épuisement = Pre seulement,
+  aucun Post) ; les autres gardent `proof` avec Post tagués (F1).
+- Fix S4 r1 : agent 9ae76091 (Sonnet, archivé) → 2128a532, 6fa0bc51, 81ee4f27, b4f2ac89, 537ce974 (F1-F3 CONFIRMED ;
+  clés retired ; Post tagués : llr_1_cmd.80 ← Initialize.Post (non prouvé, KI-039), llr_4.8 ← Generic_Identities.Issue,
+  llr_4.10 ← Argument_Arena.Open/Clear) ; agent 567afafc (Haiku, archivé) → e565cb58, 8da42003 (llr_4.9 test seul,
+  A-K3-2). validate-reqs, trace-check, pre-review RC 0.
+- Grep ratchet (vérifié orchestrateur, git diff main..HEAD -- libs/cli/src) : New_Root_Command 7 → 15 = +8 commentaires
+  de doc ; Flag_Access 54 → 55 = instanciation Free_Flag_Object (Destroy libère les flags built-in) ; aucun usage legacy
+  nouveau en production. Compteurs de fin = baseline.
+- Revue S4 r2 : Astra neuf.
 
 ## § Verdicts / refus
 
