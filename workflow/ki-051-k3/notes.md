@@ -324,7 +324,9 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   ré-enregistre les handlers avant tout Run, donc un handler de la vie 1 conservé par erreur serait masqué.
   MIDDLEWARE non atteignable confirmé (O-12 validé par consensus). **Refus S3 : 1.**
 - Fix S3 r1 : agent 5c0726f1 (Haiku, archivé) → e3d3421d ; tests 3545 rc 0 ; mutation détectée (l. 249). Revue S3 r2 :
-  agent 5bded94d (Terra 6.1).
+  agent 5bded94d (Terra 6.1, archivé) **SHIPS** ; old-F1 FIXED ; N1 P2 commentaire l. 243 (« serve » de la vie 1) → S4.
+  **S3 close (refus 1).**
+- S4 : Sonnet 5.5, lancé 2027-01-01.
 
 ## § Verdicts / refus
 
