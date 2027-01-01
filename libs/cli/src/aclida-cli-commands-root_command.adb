@@ -11138,6 +11138,19 @@ package body Aclida.CLI.Commands.Root_Command is
       --  shortcut add <token> <expansion...>
       Cmd.Add_Subcommand (Registry => Self.Registry, Parent_Id => Shortcut_Id, Cmd => Add_Cmd, Child_Id => Add_Id);
       Exec.Attach_Handler (Self.Engine, Add_Id, Handle_Shortcut_Add'Access);
+      --  Usage example, spelled with the program's name (FUNC-HELP-019): after "--", the words that start
+      --  with "-" belong to the expansion (KI-050, llr_20_shell.22).
+      Command_Example_Vectors.Append
+        (Self.Examples,
+         (Command_Id => Cmd.Command_Id_Extended (Add_Id),
+          Example    =>
+            Aclida.CLI.Help.Make_Example
+              (Description =>
+                 "Expand 'ci' to 'commit --amend -x'; after '--', the words that start with '-' "
+                 & "belong to the expansion",
+               Command     =>
+                 Cmd.Get_Name (Cmd.Get_Command (Self.Registry, Self.Root_Id))
+                 & " shortcut add ci -- commit --amend -x")));
       Self.Builtins.Shortcut_Add_Args_Arg :=
         String_Args.Create_Argument
           (Name => "arguments", Description => "Token followed by expansion tokens", Arity_In => Ari.Any_Count);
