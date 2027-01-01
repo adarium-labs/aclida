@@ -250,6 +250,12 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
   ordre des refus de Add_Shortcut = capacité d'abord, puis nom/alias de sous-commande (cachées et built-ins compris),
   puis token d'un autre provider ; tout refus sans Add ni sauvegarde ; .97 l'énonce et cite .87 ; tout dispatch vers un
   provider protégé (Try_* ou helper interne).
+- O-10 (consensus orch + Terra aveugle 36b217be, À LISTER AU RAPPORT DE MERGE) : synopsis `--help` de `shortcut add`
+  = option A : exemple d'usage via `Add_Example` existant (`shortcut add ci -- commit --amend -x`) + description du rôle
+  de `--` ; synopsis généré inchangé (`[ARGUMENTS]...`) ; écart au libellé du plan source (« help/usage `<token> [--]
+  <expansion…>` ») : satisfait par le diagnostic d'usage et l'exemple, pas par le synopsis ; un synopsis personnalisé
+  générique = API future, décision humaine hors lot. Goldens/dump docgen régénérés par libs/docgen/scripts/regen_fixtures.sh
+  seulement ; deux chemins d'aide vérifiés à l'exécution.
 - A-3b-1 (humain 2027-01-01, réponse Q1) : `Try_Add` = helper interne au corps de Root_Command, aucune API publique ; appliqué en R3.
 
 ## § Tâches en vol
