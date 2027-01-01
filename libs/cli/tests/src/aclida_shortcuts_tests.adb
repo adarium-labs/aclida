@@ -31,7 +31,9 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Validation;
 with Aclida.Containers.String_Vectors;
+with Aclida.CLI.Context;
 
+with Aclida_Integration_Support;
 with Aclida_Test_Terminal;
 
 package body Aclida_Shortcuts_Tests is
@@ -48,6 +50,7 @@ package body Aclida_Shortcuts_Tests is
    package Vec renames Aclida.Containers.String_Vectors;
    package CO renames Aclida.CLI.Callback_Outcome;
    package Term renames Aclida_Test_Terminal;
+   package Ctx renames Aclida.CLI.Context;
 
    use type Root.Exit_Code;
 
@@ -1073,6 +1076,377 @@ package body Aclida_Shortcuts_Tests is
          end;
       end;
    end Test_Bind_Shortcuts_Failed_Provider_Continues;
+
+   --  Sub-command precedence (KI-049, llr_20_shell.23): a word that names a real
+   --  sub-command of the root, by name or by alias, is never rewritten by a
+   --  shortcut provider.  The provider registered for that word would expand it
+   --  to "other"; the expansion must not happen.
+
+   Remote_Handler_Ran  : Boolean := False;
+   Other_Handler_Ran   : Boolean := False;
+   Subcommand_Consults : aliased Natural := 0;
+
+   procedure Remote_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Remote_Handler_Ran := True;
+   end Remote_Handler;
+
+   procedure Other_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Other_Handler_Ran := True;
+   end Other_Handler;
+
+   --  Argv [Token, "add", "origin"] is bound unchanged: no expansion, the exact
+   --  tokens, no aggregated diagnostic.  The caller checks the provider counter.
+   procedure Assert_Real_Subcommand_Kept (R : Root.Root_Command_Access; Token : Aclida.UTF_8.UTF_8_String) is
+      Argv     : Vec.Vector := Vec.Empty_Vector (3);
+      Errs_Agg : Val.Aggregate_Result := Val.Create_Aggregate;
+   begin
+      Vec.Append (Argv, Token);
+      Vec.Append (Argv, "add");
+      Vec.Append (Argv, "origin");
+
+      declare
+         Binding : constant Root.Shortcut_Binding := Bind_Expansion (R, Argv, Errs_Agg);
+         Result  : constant Vec.Vector := Root.Arguments_Of (Binding);
+      begin
+         Assert (not Root.Expanded_Of (Binding), "a real sub-command word must not be expanded");
+         Assert
+           (Root.Original_Token_Of (Binding) = "", "no Original_Token may be reported for a real sub-command word");
+         Assert (Root.Provider_Name_Of (Binding) = "", "no Provider_Name may be reported for a real sub-command word");
+         Assert (Natural (Vec.Length (Result)) = 3, "argv must come back unchanged (3 tokens)");
+         Assert (Vec.Element (Result, 1) = Token, "token 1 must be the sub-command word, unchanged");
+         Assert (Vec.Element (Result, 2) = "add", "token 2 must be 'add'");
+         Assert (Vec.Element (Result, 3) = "origin", "token 3 must be 'origin'");
+         Assert (Val.Error_Count (Errs_Agg) = 0, "a real sub-command word must not aggregate any note or error");
+      end;
+   end Assert_Real_Subcommand_Kept;
+
+   --  A token with no real sub-command behind it still expands.
+   procedure Assert_Non_Colliding_Still_Expands (R : Root.Root_Command_Access) is
+      Argv     : Vec.Vector := Vec.Empty_Vector (3);
+      Errs_Agg : Val.Aggregate_Result := Val.Create_Aggregate;
+   begin
+      Vec.Append (Argv, "ci");
+      Vec.Append (Argv, "--message");
+      Vec.Append (Argv, "hello");
+
+      declare
+         Binding : constant Root.Shortcut_Binding := Bind_Expansion (R, Argv, Errs_Agg);
+         Result  : constant Vec.Vector := Root.Arguments_Of (Binding);
+      begin
+         Assert (Root.Expanded_Of (Binding), "a non-colliding token must still expand");
+         Assert (Root.Original_Token_Of (Binding) = "ci", "Original_Token must be 'ci'");
+         Assert (Root.Provider_Name_Of (Binding) = "stub-ci", "Provider_Name must be 'stub-ci'");
+         Assert (Natural (Vec.Length (Result)) = 3, "expansion(1) + trailing(2) must yield 3 tokens");
+         Assert (Vec.Element (Result, 1) = "commit", "token 1 must be 'commit'");
+         Assert (Vec.Element (Result, 2) = "--message", "token 2 must be '--message'");
+         Assert (Vec.Element (Result, 3) = "hello", "token 3 must be 'hello'");
+      end;
+   end Assert_Non_Colliding_Still_Expands;
+
+   procedure Test_Bind_Subcommand_Name_Takes_Precedence (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      R           : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Remote      : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Reg_Result  : SC.Result_Type := SC.Make_Success;
+      Toks_Remote : SC.Token_Vector := SC.Empty_Tokens;
+      Toks_Ci     : SC.Token_Vector := SC.Empty_Tokens;
+   begin
+      Root.Enable_Shortcuts (R);
+      SC.Append (Toks_Remote, "other");
+      SC.Append (Toks_Ci, "commit");
+      Subcommand_Consults := 0;
+
+      declare
+         P_Remote : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider
+            with
+              Provider_Name   => Text_Holders.To_Holder ("stub-remote"),
+              Match_Token     => Text_Holders.To_Holder ("remote"),
+              Canned_Tokens   => Toks_Remote,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => Subcommand_Consults'Access);
+         P_Ci     : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider
+            with
+              Provider_Name   => Text_Holders.To_Holder ("stub-ci"),
+              Match_Token     => Text_Holders.To_Holder ("ci"),
+              Canned_Tokens   => Toks_Ci,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => null);
+      begin
+         Register_Shortcut (R, P_Remote'Unchecked_Access, Reg_Result);
+         Assert (SC.Is_Success (Reg_Result), "the 'remote' provider must register");
+         Register_Shortcut (R, P_Ci'Unchecked_Access, Reg_Result);
+         Assert (SC.Is_Success (Reg_Result), "the 'ci' provider must register");
+         Root.Add_Subcommand (R, Remote);
+
+         Assert_Real_Subcommand_Kept (R, "remote");
+         Assert (Subcommand_Consults = 0, "no provider may be consulted for a sub-command name");
+         Assert_Non_Colliding_Still_Expands (R);
+      end;
+   end Test_Bind_Subcommand_Name_Takes_Precedence;
+
+   procedure Test_Bind_Subcommand_Alias_Takes_Precedence (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      R           : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Remote      : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Reg_Result  : SC.Result_Type := SC.Make_Success;
+      Toks_Remote : SC.Token_Vector := SC.Empty_Tokens;
+      Toks_Ci     : SC.Token_Vector := SC.Empty_Tokens;
+   begin
+      Root.Enable_Shortcuts (R);
+      SC.Append (Toks_Remote, "other");
+      SC.Append (Toks_Ci, "commit");
+      Subcommand_Consults := 0;
+
+      declare
+         P_Alias : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider
+            with
+              Provider_Name   => Text_Holders.To_Holder ("stub-alias"),
+              Match_Token     => Text_Holders.To_Holder ("r"),
+              Canned_Tokens   => Toks_Remote,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => Subcommand_Consults'Access);
+         P_Ci    : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider
+            with
+              Provider_Name   => Text_Holders.To_Holder ("stub-ci"),
+              Match_Token     => Text_Holders.To_Holder ("ci"),
+              Canned_Tokens   => Toks_Ci,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => null);
+      begin
+         Register_Shortcut (R, P_Alias'Unchecked_Access, Reg_Result);
+         Assert (SC.Is_Success (Reg_Result), "the 'r' provider must register");
+         Register_Shortcut (R, P_Ci'Unchecked_Access, Reg_Result);
+         Assert (SC.Is_Success (Reg_Result), "the 'ci' provider must register");
+         Cmd.Add_Alias (Remote, "r");
+         Root.Add_Subcommand (R, Remote);
+
+         Assert_Real_Subcommand_Kept (R, "r");
+         Assert (Subcommand_Consults = 0, "no provider may be consulted for a sub-command alias");
+         Assert_Non_Colliding_Still_Expands (R);
+      end;
+   end Test_Bind_Subcommand_Alias_Takes_Precedence;
+
+   --  Through the run: the real sub-command's handler runs, the handler of the
+   --  shortcut target does not.
+   procedure Test_Run_Subcommand_Name_Beats_Shortcut (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      R           : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Remote      : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Other       : Cmd.Command := Cmd.Make_Command ("other", "Other");
+      Remote_Id   : Cmd.Command_Id;
+      Other_Id    : Cmd.Command_Id;
+      Reg_Result  : SC.Result_Type := SC.Make_Success;
+      Toks_Remote : SC.Token_Vector := SC.Empty_Tokens;
+      Code        : Root.Exit_Code;
+   begin
+      Remote_Handler_Ran := False;
+      Other_Handler_Ran := False;
+      Root.Enable_Shortcuts (R);
+      SC.Append (Toks_Remote, "other");
+
+      declare
+         P_Remote : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider
+            with
+              Provider_Name   => Text_Holders.To_Holder ("stub-remote"),
+              Match_Token     => Text_Holders.To_Holder ("remote"),
+              Canned_Tokens   => Toks_Remote,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => null);
+      begin
+         Register_Shortcut (R, P_Remote'Unchecked_Access, Reg_Result);
+         Assert (SC.Is_Success (Reg_Result), "the 'remote' provider must register");
+         Root.Add_Subcommand (R, Remote, Remote_Id, Handler => Remote_Handler'Access);
+         Root.Add_Subcommand (R, Other, Other_Id, Handler => Other_Handler'Access);
+
+         Code := Aclida_Integration_Support.Run_Captured (R, "remote").Code;
+         Assert (Code = Root.Exit_Success, "the run must succeed, got" & Code'Image);
+         Assert (Remote_Handler_Ran, "the real 'remote' handler must run");
+         Assert (not Other_Handler_Ran, "the shortcut target 'other' must not run");
+      end;
+   end Test_Run_Subcommand_Name_Beats_Shortcut;
+
+   procedure Test_Run_Subcommand_Alias_Beats_Shortcut (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      R           : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Remote      : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Other       : Cmd.Command := Cmd.Make_Command ("other", "Other");
+      Remote_Id   : Cmd.Command_Id;
+      Other_Id    : Cmd.Command_Id;
+      Reg_Result  : SC.Result_Type := SC.Make_Success;
+      Toks_Remote : SC.Token_Vector := SC.Empty_Tokens;
+      Code        : Root.Exit_Code;
+   begin
+      Remote_Handler_Ran := False;
+      Other_Handler_Ran := False;
+      Root.Enable_Shortcuts (R);
+      SC.Append (Toks_Remote, "other");
+
+      declare
+         P_Alias : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider
+            with
+              Provider_Name   => Text_Holders.To_Holder ("stub-alias"),
+              Match_Token     => Text_Holders.To_Holder ("r"),
+              Canned_Tokens   => Toks_Remote,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => null);
+      begin
+         Register_Shortcut (R, P_Alias'Unchecked_Access, Reg_Result);
+         Assert (SC.Is_Success (Reg_Result), "the 'r' provider must register");
+         Cmd.Add_Alias (Remote, "r");
+         Root.Add_Subcommand (R, Remote, Remote_Id, Handler => Remote_Handler'Access);
+         Root.Add_Subcommand (R, Other, Other_Id, Handler => Other_Handler'Access);
+
+         Code := Aclida_Integration_Support.Run_Captured (R, "r").Code;
+         Assert (Code = Root.Exit_Success, "the run must succeed, got" & Code'Image);
+         Assert (Remote_Handler_Ran, "the real 'remote' handler must run for its alias 'r'");
+         Assert (not Other_Handler_Ran, "the shortcut target 'other' must not run");
+      end;
+   end Test_Run_Subcommand_Alias_Beats_Shortcut;
+
+   --  First run (KI-049, llr_20_shell.23): Run installs the built-in
+   --  sub-commands after the argv was bound, so a provider registered for a
+   --  built-in word must not rewrite it on the very first run either.
+
+   procedure Test_First_Run_Builtin_Help_Beats_Shortcut (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Remote     : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Other      : Cmd.Command := Cmd.Make_Command ("other", "Other");
+      Other_Id   : Cmd.Command_Id;
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+      Toks       : SC.Token_Vector := SC.Empty_Tokens;
+      Code       : Root.Exit_Code;
+   begin
+      Other_Handler_Ran := False;
+      Root.Enable_Shortcuts (R);
+      SC.Append (Toks, "other");
+
+      declare
+         P : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider
+            with
+              Provider_Name   => Text_Holders.To_Holder ("stub-help"),
+              Match_Token     => Text_Holders.To_Holder ("help"),
+              Canned_Tokens   => Toks,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => null);
+      begin
+         Register_Shortcut (R, P'Unchecked_Access, Reg_Result);
+         Assert (SC.Is_Success (Reg_Result), "the 'help' provider must register");
+         Root.Add_Subcommand (R, Remote);
+         Root.Add_Subcommand (R, Other, Other_Id, Handler => Other_Handler'Access);
+
+         Code := Aclida_Integration_Support.Run_Captured (R, "help").Code;
+         Assert (Code = Root.Exit_Success, "the first run must succeed, got" & Code'Image);
+         Assert (not Other_Handler_Ran, "on the first run the built-in 'help' must win over the shortcut to 'other'");
+      end;
+   end Test_First_Run_Builtin_Help_Beats_Shortcut;
+
+   procedure Test_First_Run_Builtin_Completion_Beats_Shortcut (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Other      : Cmd.Command := Cmd.Make_Command ("other", "Other");
+      Other_Id   : Cmd.Command_Id;
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+      Toks       : SC.Token_Vector := SC.Empty_Tokens;
+      Code       : Root.Exit_Code;
+   begin
+      Other_Handler_Ran := False;
+      Root.Enable_Shortcuts (R);
+      SC.Append (Toks, "other");
+
+      declare
+         P : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider
+            with
+              Provider_Name   => Text_Holders.To_Holder ("stub-completion"),
+              Match_Token     => Text_Holders.To_Holder ("completion"),
+              Canned_Tokens   => Toks,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => null);
+      begin
+         Register_Shortcut (R, P'Unchecked_Access, Reg_Result);
+         Assert (SC.Is_Success (Reg_Result), "the 'completion' provider must register");
+         Root.Add_Subcommand (R, Other, Other_Id, Handler => Other_Handler'Access);
+
+         Code := Aclida_Integration_Support.Run_Captured (R, "completion").Code;
+         Assert (not Other_Handler_Ran, "first run: built-in 'completion' must beat the shortcut");
+         Assert (Code /= Root.Exit_Internal, "the run must not end in an internal error, got" & Code'Image);
+      end;
+   end Test_First_Run_Builtin_Completion_Beats_Shortcut;
+
+   procedure Test_First_Run_Builtin_Complete_Beats_Shortcut (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Other      : Cmd.Command := Cmd.Make_Command ("other", "Other");
+      Other_Id   : Cmd.Command_Id;
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+      Toks       : SC.Token_Vector := SC.Empty_Tokens;
+      Code       : Root.Exit_Code;
+   begin
+      Other_Handler_Ran := False;
+      Root.Enable_Shortcuts (R);
+      SC.Append (Toks, "other");
+
+      declare
+         P : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider
+            with
+              Provider_Name   => Text_Holders.To_Holder ("stub-complete"),
+              Match_Token     => Text_Holders.To_Holder ("__complete"),
+              Canned_Tokens   => Toks,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => null);
+      begin
+         Register_Shortcut (R, P'Unchecked_Access, Reg_Result);
+         Assert (SC.Is_Success (Reg_Result), "the '__complete' provider must register");
+         Root.Add_Subcommand (R, Other, Other_Id, Handler => Other_Handler'Access);
+
+         Code := Aclida_Integration_Support.Run_Captured (R, "__complete").Code;
+         Assert (Code /= Root.Exit_Internal, "the run must not end in an internal error, got" & Code'Image);
+         Assert (not Other_Handler_Ran, "first run: built-in '__complete' must beat the shortcut");
+      end;
+   end Test_First_Run_Builtin_Complete_Beats_Shortcut;
+
+   --  A second Run on the same root installs no built-in sub-command again
+   --  (KI-049, llr_20_shell.23): the tree is the same after both runs.
+   procedure Test_Second_Run_Keeps_One_Builtin_Tree (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      R                 : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      Other             : Cmd.Command := Cmd.Make_Command ("other", "Other");
+      Code              : Root.Exit_Code;
+      Count_After_First : Natural;
+   begin
+      Root.Add_Subcommand (R, Other);
+
+      Code := Aclida_Integration_Support.Run_Captured (R, "help").Code;
+      Assert (Code = Root.Exit_Success, "the first run must succeed, got" & Code'Image);
+      Count_After_First := Root.Subcommand_Count (R);
+
+      Code := Aclida_Integration_Support.Run_Captured (R, "help").Code;
+      Assert (Code = Root.Exit_Success, "the second run must succeed, got" & Code'Image);
+      Assert
+        (Root.Subcommand_Count (R) = Count_After_First,
+         "a second Run must not install the built-in sub-commands again");
+   end Test_Second_Run_Keeps_One_Builtin_Tree;
 
    --  The readers of a binding hand back the octets of a non ASCII token and provider name, and
    --  empty texts with an Ok outcome when nothing expanded.
@@ -2258,6 +2632,28 @@ package body Aclida_Shortcuts_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Bind_Shortcuts_Failed_Provider_Continues", Test_Bind_Shortcuts_Failed_Provider_Continues'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Bind_Subcommand_Name_Takes_Precedence", Test_Bind_Subcommand_Name_Takes_Precedence'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Bind_Subcommand_Alias_Takes_Precedence", Test_Bind_Subcommand_Alias_Takes_Precedence'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Run_Subcommand_Name_Beats_Shortcut", Test_Run_Subcommand_Name_Beats_Shortcut'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Run_Subcommand_Alias_Beats_Shortcut", Test_Run_Subcommand_Alias_Beats_Shortcut'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_First_Run_Builtin_Help_Beats_Shortcut", Test_First_Run_Builtin_Help_Beats_Shortcut'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_First_Run_Builtin_Completion_Beats_Shortcut",
+            Test_First_Run_Builtin_Completion_Beats_Shortcut'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_First_Run_Builtin_Complete_Beats_Shortcut", Test_First_Run_Builtin_Complete_Beats_Shortcut'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Second_Run_Keeps_One_Builtin_Tree", Test_Second_Run_Keeps_One_Builtin_Tree'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Bind_Shortcuts_Truncated_Failure_Keeps_Winner",

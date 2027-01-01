@@ -90,6 +90,18 @@ package Aclida_Shortcuts_Tests is
    procedure Test_Bind_Shortcuts_First_Found_Wins (T : in out Shortcuts_Test);
    procedure Test_Bind_Shortcuts_Failed_Provider_Continues (T : in out Shortcuts_Test);
 
+   --  Real sub-command precedence over shortcuts (KI-049, llr_20_shell.23)
+   procedure Test_Bind_Subcommand_Name_Takes_Precedence (T : in out Shortcuts_Test);
+   procedure Test_Bind_Subcommand_Alias_Takes_Precedence (T : in out Shortcuts_Test);
+   procedure Test_Run_Subcommand_Name_Beats_Shortcut (T : in out Shortcuts_Test);
+   procedure Test_Run_Subcommand_Alias_Beats_Shortcut (T : in out Shortcuts_Test);
+
+   --  First run: built-in sub-commands installed by Run (KI-049, llr_20_shell.23)
+   procedure Test_First_Run_Builtin_Help_Beats_Shortcut (T : in out Shortcuts_Test);
+   procedure Test_First_Run_Builtin_Completion_Beats_Shortcut (T : in out Shortcuts_Test);
+   procedure Test_First_Run_Builtin_Complete_Beats_Shortcut (T : in out Shortcuts_Test);
+   procedure Test_Second_Run_Keeps_One_Builtin_Tree (T : in out Shortcuts_Test);
+
    --  Register_Shortcut_Provider collision walk (FUNC-SHELL-011-C polish)
    procedure Test_Register_Collides_With_Subcommand_Name (T : in out Shortcuts_Test);
    procedure Test_Register_Collides_With_Alias (T : in out Shortcuts_Test);
