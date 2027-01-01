@@ -17,12 +17,16 @@ with AUnit.Test_Cases;
 with Aclida.UTF_8;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
+with Aclida.CLI.Context;
+with Aclida.CLI.Diagnostics;
+with Aclida.CLI.Hooks;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Help;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Identities;
 with Aclida.CLI.Native_Vectors;
 with Aclida.CLI.Shortcuts;
+with Aclida_Test_Heap;
 with Aclida_Test_Terminal;
 
 package body Aclida_Root_Lifecycle_Tests is
@@ -32,10 +36,13 @@ package body Aclida_Root_Lifecycle_Tests is
 
    package Args renames Aclida.CLI.Arguments;
    package Term renames Aclida_Test_Terminal;
+   package Diag renames Aclida.CLI.Diagnostics;
+   package Shr renames Aclida.CLI.Shortcuts;
 
    use type Ids.Root_Identity;
    use type Aclida.CLI.Help.Help_Styles;
    use type Args.Flag_Access;
+   use type Args.Nullable_Argument_Access;
    use type RC.Exit_Code;
 
    --  Roots of the tests: library level and aliased (ADR-0044 § 1.5, O-4), so the existing Root_Command_Access
@@ -431,30 +438,97 @@ package body Aclida_Root_Lifecycle_Tests is
       Free (Legacy);
    end Test_Stores_Are_Separate;
 
-   --  struct mallinfo2 of glibc: ten size_t fields, uordblks is the eighth (as in spikes/ki-051-k1-measure).
-   type Malloc_Info is record
-      Arena    : Interfaces.C.size_t;
-      Ordblks  : Interfaces.C.size_t;
-      Smblks   : Interfaces.C.size_t;
-      Hblks    : Interfaces.C.size_t;
-      Hblkhd   : Interfaces.C.size_t;
-      Usmblks  : Interfaces.C.size_t;
-      Fsmblks  : Interfaces.C.size_t;
-      Uordblks : Interfaces.C.size_t;
-      Fordblks : Interfaces.C.size_t;
-      Keepcost : Interfaces.C.size_t;
-   end record
-   with Convention => C;
+   --  The root whose help flag the finalization hook points a diagnostic at.
+   Hook_Root : RC.Root_Command_Access := null;
 
-   function C_Mallinfo2 return Malloc_Info
-   with Import, Convention => C, External_Name => "mallinfo2";
+   --  An On_Finalize hook that reports a diagnostic pointing at the built-in help flag of Hook_Root: after the
+   --  early return of "--help" the diagnostic stays reported, and its pending point holds the access to the flag.
+   procedure Report_At_Help_Flag
+     (Context  : in out Aclida.CLI.Context.Execution_Context;
+      Hook_Ctx : in out Aclida.CLI.Hooks.Hook_Context;
+      Result   : out Aclida.CLI.Hooks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+      D : Diag.Diagnostic := Diag.Error ("K3-F1", "finalization diagnostic pointing at the help flag");
+   begin
+      Diag.Point_At (D, Args.Nullable_Argument_Access (RC.Get_Help_Flag (Hook_Root)));
+      Aclida.CLI.Context.Report (Context, D);
+      Result := Aclida.CLI.Hooks.Hook_Types.Hook_Continue;
+   end Report_At_Help_Flag;
+
+   procedure Test_Destroy_Forgets_Reported_Diagnostics (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --  K3: llr_1_cmd_backlog.3 (S2 r1 F1: a diagnostic reported in finalization points at a built-in flag that
+      --  Destroy frees, so Destroy of the current root forgets the reported diagnostics)
+      --@covers none: K3 S2, promoted in S4
+      pragma Unreferenced (T);
+      Main_A : RC.Command_Handle;
+      Main_B : RC.Command_Handle;
+      Code   : RC.Exit_Code;
+      pragma Unreferenced (Code);
+   begin
+      Diag.Clear_Reported;
+      RC.Initialize (Root_A, "diag-a", Main_A);
+      RC.Initialize (Root_B, "diag-b", Main_B);
+      Hook_Root := Root_A'Access;
+      RC.Register_Global_Hook (Root_A'Access, Aclida.CLI.Hooks.On_Finalize, Report_At_Help_Flag'Access);
+      Code := Run_Help (Root_A'Access);
+
+      --  The premise: the run left one reported diagnostic whose pending point is the help flag.
+      Assert (Diag.Length (Diag.Reported) = 1, "the finalization hook left one reported diagnostic");
+      Assert (Diag.Pending_Count (Diag.Element (Diag.Reported, 1)) = 1, "the diagnostic keeps one pending point");
+      Assert
+        (Diag.Pending_At (Diag.Element (Diag.Reported, 1), 1).Handle
+         = Args.Nullable_Argument_Access (RC.Get_Help_Flag (Root_A'Access)),
+         "the pending point is the built-in help flag of A");
+
+      --  B is not the current root: destroying it keeps the diagnostics of the run of A.
+      RC.Destroy (Root_B);
+      Assert (Diag.Length (Diag.Reported) = 1, "destroying another root keeps the reported diagnostic");
+
+      --  A is the current root: its Destroy removes the diagnostic before it frees the flag.
+      RC.Destroy (Root_A);
+      Assert (Diag.Length (Diag.Reported) = 0, "destroying the current root forgets the reported diagnostics");
+      Hook_Root := null;
+   end Test_Destroy_Forgets_Reported_Diagnostics;
+
+   procedure Test_Direct_Activate_Takes_Over_Seam (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --  K3: llr_1_cmd.18 (S2 r1 F2: an I18n.Activate made by the application replaces the seam of the root, so
+      --  Destroy of the root that installed the previous one leaves it alone)
+      --@covers none: K3 S2, promoted in S4
+      pragma Unreferenced (T);
+      Main : RC.Command_Handle;
+   begin
+      RC.Initialize (Root_A, "seam-direct", Main);
+      RC.Set_Translation_Function (Root_A'Access, Translate_A'Access);
+      Install_Seam (Root_A'Access);
+      Aclida.CLI.I18n.Activate (Translate_B'Access, "fr");
+
+      RC.Destroy (Root_A);
+      Assert (Aclida.CLI.I18n.Active_Translation_Installed, "Destroy of A kept the seam the application installed");
+      Assert (Aclida.CLI.I18n.Get_Active_Locale = "fr", "the locale of the application seam is kept");
+      Calls_A := 0;
+      Calls_B := 0;
+      Consult_Seam;
+      Assert (Calls_B = 1, "the callback of the application is still called once");
+      Assert (Calls_A = 0, "the callback of A is never called");
+
+      Aclida.CLI.I18n.Deactivate;
+   end Test_Direct_Activate_Takes_Over_Seam;
+
+   --  The provider every life with a run registers, so that a run installs the captured arguments of
+   --  "shortcut add" and "shortcut remove" (the eight objects Destroy frees).
+   Shortcut_Store : aliased Shr.Static_Shortcut_Provider := Shr.Make ("lifecycle.test");
 
    --  One life of the root of the leak protocol (SYNTHESIS § 5.3): Initialize, the same declarations (the same
    --  main command, the same sub-commands with stored text, descriptions and an alias, a translator and a
    --  generated help that installs its seam), Destroy. The arena stays empty in K3 (Open allocates nothing before
    --  the first Insert, which comes with K4).
    --
-   --  With_Run adds a run of "--version", which installs the built-in flags and sub-commands that Destroy frees.
+   --  With_Run registers the shortcut provider (so the run also allocates the captured arguments of "shortcut add"
+   --  and "shortcut remove") and adds a run of "--version", which installs the built-in flags and sub-commands that
+   --  Destroy frees. The provider is kept out of the exact protocol: registering the shortcut tree makes the heap
+   --  step up by 320 and then 640 bytes in the first 50 cycles (measured: cycles 2, 5 = 533939424, cycles 10, 20 =
+   --  +320, cycles 50 to 499 = +960, flat), a warm-up of the process, not a growth per cycle.
    --  A run is kept out of the exact protocol: the runs of a process grow the heap a little for their first
    --  hundreds of calls and then stay flat (measured with a throw-away program: 1000 runs of "--version" on a root
    --  that is never destroyed, or in a loop of Initialize, Run, Destroy, grow by 2 to 8 KB in steps, while 1000
@@ -470,8 +544,11 @@ package body Aclida_Root_Lifecycle_Tests is
       RC.Add_Subcommand (Root_A'Access, Serve);
       RC.Add_Subcommand (Root_A'Access, Deploy);
       RC.Set_Translation_Function (Root_A'Access, Translate_A'Access);
-      if With_Run and then Run_Version (Root_A'Access) /= RC.Exit_Success then
-         raise Program_Error with "the run of the leak test failed";
+      if With_Run then
+         RC.Register_Builtin_Shortcut_Command (Root_A'Access, Shortcut_Store'Access);
+         if Run_Version (Root_A'Access) /= RC.Exit_Success then
+            raise Program_Error with "the run of the leak test failed";
+         end if;
       end if;
       Install_Seam (Root_A'Access);
       RC.Destroy (Root_A);
@@ -490,9 +567,9 @@ package body Aclida_Root_Lifecycle_Tests is
       for Cycle in 1 .. Cycles loop
          One_Life (With_Run => False);
          if Cycle = Warm_Cycle then
-            At_Warm := C_Mallinfo2.Uordblks;
+            At_Warm := Aclida_Test_Heap.Bytes_In_Use;
          elsif Cycle = Cycles then
-            At_The_End := C_Mallinfo2.Uordblks;
+            At_The_End := Aclida_Test_Heap.Bytes_In_Use;
          end if;
       end loop;
       Ada.Text_IO.Put_Line
@@ -504,8 +581,12 @@ package body Aclida_Root_Lifecycle_Tests is
          & Cycles'Image
          & " ="
          & At_The_End'Image);
-      Assert (At_Warm /= 0, "the heap was measured");
-      Assert (At_The_End = At_Warm, "no heap growth between cycle 10 and cycle 500");
+      if Aclida_Test_Heap.Measurable then
+         Assert (At_Warm /= 0, "the heap was measured");
+         Assert (At_The_End = At_Warm, "no heap growth between cycle 10 and cycle 500");
+      else
+         Ada.Text_IO.Put_Line ("K3 leak protocol: NOT MEASURED, the heap cannot be measured on this platform");
+      end if;
    end Test_Leak_Protocol;
 
    procedure Test_Builtin_Arguments_Freed (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -515,19 +596,21 @@ package body Aclida_Root_Lifecycle_Tests is
       use type Interfaces.C.size_t;
       First_Measured : constant := 50;
       Last_Measured  : constant := 350;
-      --  Without the frees a life costs about 650 bytes per freed object (measured: 1.3 KB per life with two of the
-      --  eight objects left allocated), that is 195 KB over the 300 lives measured; the growth that belongs to Run
-      --  (see One_Life) is at most 8 KB.
-      Tolerance      : constant := 32_768;
+      --  Each life registers the shortcut provider and runs, so the eight argument objects Destroy frees are all
+      --  allocated. Measured with Destroy as it is: 0 bytes between life 50 and life 350 (533940544 both times).
+      --  Measured with one of the eight frees removed (the captured argument of "shortcut add"): +269616 bytes over
+      --  the 300 lives, about 900 bytes per life. The tolerance is 4096 bytes, a little above the 960 bytes of
+      --  process warm-up steps seen in the first 50 cycles of the leak protocol and 66 times below that signal.
+      Tolerance      : constant := 4_096;
       At_First       : Interfaces.C.size_t := 0;
       At_Last        : Interfaces.C.size_t := 0;
    begin
       for Cycle in 1 .. Last_Measured loop
          One_Life (With_Run => True);
          if Cycle = First_Measured then
-            At_First := C_Mallinfo2.Uordblks;
+            At_First := Aclida_Test_Heap.Bytes_In_Use;
          elsif Cycle = Last_Measured then
-            At_Last := C_Mallinfo2.Uordblks;
+            At_Last := Aclida_Test_Heap.Bytes_In_Use;
          end if;
       end loop;
       Ada.Text_IO.Put_Line
@@ -539,8 +622,12 @@ package body Aclida_Root_Lifecycle_Tests is
          & Last_Measured'Image
          & " ="
          & At_Last'Image);
-      Assert (At_First /= 0, "the heap was measured");
-      Assert (At_Last < At_First + Tolerance, "the built-in arguments of the root are freed by Destroy");
+      if Aclida_Test_Heap.Measurable then
+         Assert (At_First /= 0, "the heap was measured");
+         Assert (At_Last < At_First + Tolerance, "the built-in arguments of the root are freed by Destroy");
+      else
+         Ada.Text_IO.Put_Line ("K3 built-in arguments: NOT MEASURED, the heap cannot be measured on this platform");
+      end if;
    end Test_Builtin_Arguments_Freed;
 
    type Root_Lifecycle_Test is new AUnit.Test_Cases.Test_Case with null record;
@@ -578,8 +665,21 @@ package body Aclida_Root_Lifecycle_Tests is
         (T, Test_Destroy_Other_Root_Seam_Kept'Access, "Destroy of A keeps the seam of B, Destroy of B detaches it");
       Register_Routine (T, Test_Destroy_Own_Seam_Detached'Access, "Destroy detaches the seam the root installed");
       Register_Routine (T, Test_Stores_Are_Separate'Access, "the legacy store and the arena are never both occupied");
-      Register_Routine (T, Test_Leak_Protocol'Access, "leak protocol: 500 cycles of the same root");
-      Register_Routine (T, Test_Builtin_Arguments_Freed'Access, "Destroy frees the built-in arguments of a run");
+      Register_Routine
+        (T, Test_Destroy_Forgets_Reported_Diagnostics'Access, "Destroy of the current root forgets diagnostics");
+      Register_Routine
+        (T, Test_Direct_Activate_Takes_Over_Seam'Access, "a direct I18n.Activate takes the seam from the root");
+      if Aclida_Test_Heap.Measurable then
+         Register_Routine (T, Test_Leak_Protocol'Access, "leak protocol: 500 cycles of the same root");
+         Register_Routine (T, Test_Builtin_Arguments_Freed'Access, "Destroy frees the built-in arguments of a run");
+      else
+         Register_Routine
+           (T, Test_Leak_Protocol'Access, "leak protocol: NOT MEASURED (no heap measurement on this platform)");
+         Register_Routine
+           (T,
+            Test_Builtin_Arguments_Freed'Access,
+            "built-in arguments freed: NOT MEASURED (no heap measurement on this platform)");
+      end if;
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
