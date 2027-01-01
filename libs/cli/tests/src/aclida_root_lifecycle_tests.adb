@@ -6,20 +6,37 @@
 -------------------------------------------------------------------------------
 
 with Ada.Assertions;
+with Ada.Text_IO;
 with Ada.Unchecked_Deallocation;
+
+with Interfaces.C;
 
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
+with Aclida.UTF_8;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Help;
+with Aclida.CLI.I18n;
 with Aclida.CLI.Identities;
+with Aclida.CLI.Native_Vectors;
+with Aclida.CLI.Shortcuts;
+with Aclida_Test_Terminal;
 
 package body Aclida_Root_Lifecycle_Tests is
 
    package RC renames Aclida.CLI.Commands.Root_Command;
    package Ids renames Aclida.CLI.Identities;
 
+   package Args renames Aclida.CLI.Arguments;
+   package Term renames Aclida_Test_Terminal;
+
    use type Ids.Root_Identity;
+   use type Aclida.CLI.Help.Help_Styles;
+   use type Args.Flag_Access;
+   use type RC.Exit_Code;
 
    --  Roots of the tests: library level and aliased (ADR-0044 § 1.5, O-4), so the existing Root_Command_Access
    --  API applies to them through 'Access. Every test leaves them destroyed.
@@ -180,6 +197,352 @@ package body Aclida_Root_Lifecycle_Tests is
       Free (Legacy);
    end Test_Legacy_Root;
 
+   ---------------------------------------------------------------------------
+   --  S2: the complete Destroy (ADR-0044 § 1.3, § 1.4, § 8)
+   ---------------------------------------------------------------------------
+
+   --  Runs "--help" on Root with captured sinks: the run installs the built-in flags and the built-in
+   --  sub-commands, and sets the current root and the translation seam.
+   function Run_Help (Root : RC.Root_Command_Access) return RC.Exit_Code is
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
+   begin
+      Aclida.CLI.Native_Vectors.Append (Argv, "--help");
+      return RC.Run (Root, Argv, Out_Sink, Err_Sink);
+   end Run_Help;
+
+   --  Runs "--version" on Root: the run installs the built-in flags and sub-commands as "--help" does, and
+   --  renders no help. The leak protocol uses it, see One_Life.
+   function Run_Version (Root : RC.Root_Command_Access) return RC.Exit_Code is
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Argv     : Aclida.CLI.Native_Vectors.Vector;
+   begin
+      Aclida.CLI.Native_Vectors.Append (Argv, "--version");
+      return RC.Run (Root, Argv, Out_Sink, Err_Sink);
+   end Run_Version;
+
+   --  Two translators that count their calls, one per root of the seam tests.
+   Calls_A : Natural := 0;
+   Calls_B : Natural := 0;
+
+   function Translate_A (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
+   begin
+      Calls_A := Calls_A + 1;
+      return Aclida.CLI.I18n.Msgid (Request);
+   end Translate_A;
+
+   function Translate_B (Request : Aclida.CLI.I18n.Translation_Request) return Aclida.UTF_8.UTF_8_String is
+   begin
+      Calls_B := Calls_B + 1;
+      return Aclida.CLI.I18n.Msgid (Request);
+   end Translate_B;
+
+   --  Consults the active seam once, as the framework does for each message.
+   procedure Consult_Seam is
+      Ignored : constant Aclida.UTF_8.UTF_8_String :=
+        Aclida.CLI.I18n.Translate (Aclida.CLI.I18n.Make_Request (Aclida.CLI.I18n.Message_Simple, "probe"));
+      pragma Unreferenced (Ignored);
+   begin
+      null;
+   end Consult_Seam;
+
+   --  Generates the help of Root, which installs the translation seam of Root.
+   procedure Install_Seam (Root : RC.Root_Command_Access) is
+      Ignored : constant Aclida.UTF_8.UTF_8_String := RC.Generate_Help (Root);
+      pragma Unreferenced (Ignored);
+   begin
+      null;
+   end Install_Seam;
+
+   procedure Test_Destroy_Fresh_Root_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --  K3: llr_1_cmd_backlog.3 (F3: a root that is not live is left as it is)
+      --@covers none: K3 S2, promoted in S4
+      pragma Unreferenced (T);
+      Fresh   : aliased RC.Root_Command;
+      Before  : constant Aclida.CLI.Help.Help_Styles := RC.Get_Help_Styles (Fresh'Unchecked_Access);
+      Main    : RC.Command_Handle;
+      Default : constant Aclida.CLI.Help.Help_Styles := Aclida.CLI.Help.Default_Help_Styles;
+   begin
+      Assert (Before /= Default, "a declared root does not carry the default palette (the test can tell)");
+      RC.Destroy (Fresh);
+      Assert (RC.Get_Help_Styles (Fresh'Unchecked_Access) = Before, "Destroy of a declared root kept its palette");
+      Assert (not RC.Is_Live (Fresh) and then RC.Is_Reclaimed (Fresh), "a declared root stays reclaimed");
+
+      --  A life, then its end: the root is the declared root again, palette included.
+      RC.Initialize (Fresh, "palette", Main);
+      Assert (RC.Get_Help_Styles (Fresh'Unchecked_Access) = Default, "an initialized root has the default palette");
+      RC.Destroy (Fresh);
+      Assert
+        (RC.Get_Help_Styles (Fresh'Unchecked_Access) = Before,
+         "a destroyed root is the declared root again: its palette is the declared one");
+      RC.Destroy (Fresh);
+      Assert (RC.Get_Help_Styles (Fresh'Unchecked_Access) = Before, "the second Destroy changed nothing");
+   end Test_Destroy_Fresh_Root_Unchanged;
+
+   procedure Test_Destroy_After_Run_And_Reuse (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --  K3: llr_1_cmd_backlog.3 (Destroy after a run, Destroy twice, Destroy, Initialize, Destroy)
+      --@covers none: K3 S2, promoted in S4
+      pragma Unreferenced (T);
+      Main : RC.Command_Handle;
+      Sub  : Aclida.CLI.Command.Command := Aclida.CLI.Command.Make_Command ("serve", "Start the server");
+   begin
+      RC.Initialize (Root_A, "reuse", Main);
+      RC.Add_Subcommand (Root_A'Access, Sub);
+      Assert (RC.Get_Help_Flag (Root_A'Access) = null, "no built-in flag before the first run");
+      Assert (Run_Help (Root_A'Access) = RC.Exit_Success, "the first life runs");
+      Assert (RC.Get_Help_Flag (Root_A'Access) /= null, "the run created the built-in help flag");
+      RC.Destroy (Root_A);
+      Assert (not RC.Is_Live (Root_A) and then RC.Is_Reclaimed (Root_A), "Destroy after a run reclaims the root");
+      RC.Destroy (Root_A);
+      Assert (not RC.Is_Live (Root_A) and then RC.Is_Reclaimed (Root_A), "a second Destroy changes nothing");
+
+      RC.Initialize (Root_A, "reuse-again", Main);
+      Assert (RC.Get_Help_Flag (Root_A'Access) = null, "the second life starts without the built-in flags");
+      Assert (RC.Get_Name (Root_A'Access) = "reuse-again", "the second life carries its own name");
+      Assert (Run_Help (Root_A'Access) = RC.Exit_Success, "the second life runs: its built-ins are installed again");
+      Assert (RC.Get_Help_Flag (Root_A'Access) /= null, "the second run created its own built-in help flag");
+      RC.Destroy (Root_A);
+      Assert (not RC.Is_Live (Root_A) and then RC.Is_Reclaimed (Root_A), "the end of the second life reclaims");
+   end Test_Destroy_After_Run_And_Reuse;
+
+   procedure Test_Destroy_Legacy_Keeps_Caller_Objects (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --  K3: llr_1_cmd_backlog.3 (O-5: Destroy of a legacy root detaches what the application allocated)
+      --@covers none: K3 S2, promoted in S4
+      pragma Unreferenced (T);
+      procedure Free_Flag is new Ada.Unchecked_Deallocation (Args.Flag, Args.Flag_Access);
+
+      Legacy   : RC.Root_Command_Access := RC.New_Root_Command (Name => "legacy", Description => "Legacy root");
+      App_Flag : Args.Flag_Access := Args.New_Flag (Long_Name => "keep", Description => "owned by the application");
+      Provider : aliased Aclida.CLI.Shortcuts.Static_Shortcut_Provider := Aclida.CLI.Shortcuts.Make ("test.static");
+      Expand   : Aclida.CLI.Shortcuts.Token_Vector;
+      Outcome  : Aclida.CLI.Shortcuts.Result_Type;
+   begin
+      Aclida.CLI.Shortcuts.Append (Expand, "serve");
+      Aclida.CLI.Shortcuts.Add (Provider, "s", Expand, Outcome);
+      Assert (Aclida.CLI.Shortcuts.Is_Success (Outcome), "the provider holds a shortcut");
+
+      RC.Add_Flag (Legacy, App_Flag);
+      RC.Set_Translation_Function (Legacy, Translate_A'Access);
+      RC.Enable_Shortcuts (Legacy);
+      RC.Register_Builtin_Shortcut_Command (Legacy, Provider'Unchecked_Access);
+      Assert (Run_Help (Legacy) = RC.Exit_Success, "the legacy root runs");
+
+      RC.Destroy (Legacy.all);
+      Assert
+        (not RC.Is_Live (Legacy.all) and then RC.Is_Reclaimed (Legacy.all), "a destroyed legacy root is reclaimed");
+      Assert (Args.Get_Long_Name (App_Flag) = "keep", "the flag of the application is still valid and readable");
+      Assert (Aclida.CLI.Shortcuts.Shortcut_Count (Provider) = 1, "the provider of the application is untouched");
+      Assert (Aclida.CLI.Shortcuts.Name (Provider) = "test.static", "the provider of the application is usable");
+      Assert
+        (not Aclida.CLI.I18n.Active_Translation_Installed, "the translator of the root no longer reaches the seam");
+
+      Free_Flag (App_Flag);
+      Free (Legacy);
+   end Test_Destroy_Legacy_Keeps_Caller_Objects;
+
+   procedure Test_Destroy_Other_Root_Seam_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --  K3: llr_1_cmd.18 (F4 scenario A: destroying A keeps the seam B installed)
+      --@covers none: K3 S2, promoted in S4
+      pragma Unreferenced (T);
+      Main_A : RC.Command_Handle;
+      Main_B : RC.Command_Handle;
+   begin
+      Calls_A := 0;
+      Calls_B := 0;
+      RC.Initialize (Root_A, "seam-a", Main_A);
+      RC.Initialize (Root_B, "seam-b", Main_B);
+      RC.Set_Translation_Function (Root_A'Access, Translate_A'Access);
+      RC.Set_Translation_Function (Root_B'Access, Translate_B'Access);
+
+      --  A installs its seam, then B installs its own over it.
+      Install_Seam (Root_A'Access);
+      Install_Seam (Root_B'Access);
+      Assert (Aclida.CLI.I18n.Active_Translation_Installed, "the seam of B is active");
+
+      RC.Destroy (Root_A);
+      Assert (Aclida.CLI.I18n.Active_Translation_Installed, "destroying A kept the seam of B");
+      Calls_A := 0;
+      Calls_B := 0;
+      Consult_Seam;
+      Assert (Calls_B = 1, "the translator of B still answers after A is destroyed");
+      Assert (Calls_A = 0, "the translator of A is never called after A is destroyed");
+
+      RC.Destroy (Root_B);
+      Assert (not Aclida.CLI.I18n.Active_Translation_Installed, "destroying B removed the seam it installed");
+      Calls_B := 0;
+      Consult_Seam;
+      Assert (Calls_B = 0, "the translator of B is not called after B is destroyed");
+   end Test_Destroy_Other_Root_Seam_Kept;
+
+   procedure Test_Destroy_Own_Seam_Detached (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --  K3: llr_1_cmd.18 (F4 scenario B: Set_Translation_Function, Generate_Help, Destroy)
+      --@covers none: K3 S2, promoted in S4
+      pragma Unreferenced (T);
+      Main : RC.Command_Handle;
+   begin
+      Calls_B := 0;
+      RC.Initialize (Root_B, "seam-own", Main);
+      RC.Set_Translation_Function (Root_B'Access, Translate_B'Access);
+      Install_Seam (Root_B'Access);
+      Assert (Calls_B > 0, "Generate_Help consulted the translator of the root");
+      Assert (Aclida.CLI.I18n.Active_Translation_Installed, "Generate_Help installed the seam");
+
+      RC.Destroy (Root_B);
+      Calls_B := 0;
+      Consult_Seam;
+      Assert (Calls_B = 0, "no call reaches the translator of a destroyed root");
+      Assert (not Aclida.CLI.I18n.Active_Translation_Installed, "the seam is the identity again");
+
+      --  A root that installed nothing removes nothing: the seam of another root survives its destruction.
+      RC.Initialize (Root_A, "seam-later", Main);
+      RC.Initialize (Root_B, "seam-holder", Main);
+      RC.Set_Translation_Function (Root_B'Access, Translate_B'Access);
+      Install_Seam (Root_B'Access);
+      RC.Destroy (Root_A);
+      Assert (Aclida.CLI.I18n.Active_Translation_Installed, "a root that installed no seam removes none");
+      RC.Destroy (Root_B);
+   end Test_Destroy_Own_Seam_Detached;
+
+   procedure Test_Stores_Are_Separate (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --  K3: llr_1_cmd_backlog.3 (O-3: the private invariant of the separate stores, checked under -gnata)
+      --@covers none: K3 S2, promoted in S4
+      pragma Unreferenced (T);
+      procedure Free_Flag is new Ada.Unchecked_Deallocation (Args.Flag, Args.Flag_Access);
+
+      Legacy   : RC.Root_Command_Access := RC.New_Root_Command (Name => "stores");
+      App_Flag : Args.Flag_Access := Args.New_Flag (Long_Name => "store", Description => "legacy entry");
+      Main     : RC.Command_Handle;
+   begin
+      --  A legacy root with an argument: the legacy store holds it, the arena is empty. The invariant is
+      --  evaluated at the end of each public operation that takes the root by reference (Destroy, Initialize).
+      RC.Add_Flag (Legacy, App_Flag);
+      Assert (Run_Help (Legacy) = RC.Exit_Success, "a legacy root with an argument runs");
+      RC.Destroy (Legacy.all);
+      Assert (RC.Is_Reclaimed (Legacy.all), "the invariant held through Destroy of a legacy root");
+
+      --  A new root: the arena takes the entries (none in K3), the legacy store stays empty.
+      RC.Initialize (Legacy.all, "arena-mode", Main);
+      Assert (RC.Owns (Legacy.all, Main), "the invariant held through Initialize");
+      RC.Destroy (Legacy.all);
+      Assert (RC.Is_Reclaimed (Legacy.all), "the invariant held through the end of the second life");
+      Free_Flag (App_Flag);
+      Free (Legacy);
+   end Test_Stores_Are_Separate;
+
+   --  struct mallinfo2 of glibc: ten size_t fields, uordblks is the eighth (as in spikes/ki-051-k1-measure).
+   type Malloc_Info is record
+      Arena    : Interfaces.C.size_t;
+      Ordblks  : Interfaces.C.size_t;
+      Smblks   : Interfaces.C.size_t;
+      Hblks    : Interfaces.C.size_t;
+      Hblkhd   : Interfaces.C.size_t;
+      Usmblks  : Interfaces.C.size_t;
+      Fsmblks  : Interfaces.C.size_t;
+      Uordblks : Interfaces.C.size_t;
+      Fordblks : Interfaces.C.size_t;
+      Keepcost : Interfaces.C.size_t;
+   end record
+   with Convention => C;
+
+   function C_Mallinfo2 return Malloc_Info
+   with Import, Convention => C, External_Name => "mallinfo2";
+
+   --  One life of the root of the leak protocol (SYNTHESIS § 5.3): Initialize, the same declarations (the same
+   --  main command, the same sub-commands with stored text, descriptions and an alias, a translator and a
+   --  generated help that installs its seam), Destroy. The arena stays empty in K3 (Open allocates nothing before
+   --  the first Insert, which comes with K4).
+   --
+   --  With_Run adds a run of "--version", which installs the built-in flags and sub-commands that Destroy frees.
+   --  A run is kept out of the exact protocol: the runs of a process grow the heap a little for their first
+   --  hundreds of calls and then stay flat (measured with a throw-away program: 1000 runs of "--version" on a root
+   --  that is never destroyed, or in a loop of Initialize, Run, Destroy, grow by 2 to 8 KB in steps, while 1000
+   --  cycles of Initialize and Destroy alone stay exactly flat). That growth belongs to Run, not to the life
+   --  cycle of the root; Test_Builtin_Arguments_Freed bounds it instead.
+   procedure One_Life (With_Run : Boolean) is
+      Main   : RC.Command_Handle;
+      Serve  : Aclida.CLI.Command.Command := Aclida.CLI.Command.Make_Command ("serve", "Start the server");
+      Deploy : Aclida.CLI.Command.Command := Aclida.CLI.Command.Make_Command ("deploy", "Deploy the application");
+   begin
+      RC.Initialize (Root_A, "leak", Main, "Root of the leak protocol");
+      Aclida.CLI.Command.Add_Alias (Serve, "start");
+      RC.Add_Subcommand (Root_A'Access, Serve);
+      RC.Add_Subcommand (Root_A'Access, Deploy);
+      RC.Set_Translation_Function (Root_A'Access, Translate_A'Access);
+      if With_Run and then Run_Version (Root_A'Access) /= RC.Exit_Success then
+         raise Program_Error with "the run of the leak test failed";
+      end if;
+      Install_Seam (Root_A'Access);
+      RC.Destroy (Root_A);
+   end One_Life;
+
+   procedure Test_Leak_Protocol (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --  K3: llr_1_cmd_backlog.3 (leak protocol, SYNTHESIS § 5.3: the same root reused over 500 cycles)
+      --@covers none: K3 S2, promoted in S4
+      pragma Unreferenced (T);
+      use type Interfaces.C.size_t;
+      Cycles     : constant := 500;
+      Warm_Cycle : constant := 10;
+      At_Warm    : Interfaces.C.size_t := 0;
+      At_The_End : Interfaces.C.size_t := 0;
+   begin
+      for Cycle in 1 .. Cycles loop
+         One_Life (With_Run => False);
+         if Cycle = Warm_Cycle then
+            At_Warm := C_Mallinfo2.Uordblks;
+         elsif Cycle = Cycles then
+            At_The_End := C_Mallinfo2.Uordblks;
+         end if;
+      end loop;
+      Ada.Text_IO.Put_Line
+        ("K3 leak protocol: uordblks after cycle"
+         & Warm_Cycle'Image
+         & " ="
+         & At_Warm'Image
+         & ", after cycle"
+         & Cycles'Image
+         & " ="
+         & At_The_End'Image);
+      Assert (At_Warm /= 0, "the heap was measured");
+      Assert (At_The_End = At_Warm, "no heap growth between cycle 10 and cycle 500");
+   end Test_Leak_Protocol;
+
+   procedure Test_Builtin_Arguments_Freed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --  K3: llr_1_cmd_backlog.3 (the built-in flags and captured arguments a run installs are freed by Destroy)
+      --@covers none: K3 S2, promoted in S4
+      pragma Unreferenced (T);
+      use type Interfaces.C.size_t;
+      First_Measured : constant := 50;
+      Last_Measured  : constant := 350;
+      --  Without the frees a life costs about 650 bytes per freed object (measured: 1.3 KB per life with two of the
+      --  eight objects left allocated), that is 195 KB over the 300 lives measured; the growth that belongs to Run
+      --  (see One_Life) is at most 8 KB.
+      Tolerance      : constant := 32_768;
+      At_First       : Interfaces.C.size_t := 0;
+      At_Last        : Interfaces.C.size_t := 0;
+   begin
+      for Cycle in 1 .. Last_Measured loop
+         One_Life (With_Run => True);
+         if Cycle = First_Measured then
+            At_First := C_Mallinfo2.Uordblks;
+         elsif Cycle = Last_Measured then
+            At_Last := C_Mallinfo2.Uordblks;
+         end if;
+      end loop;
+      Ada.Text_IO.Put_Line
+        ("K3 built-in arguments: uordblks after life"
+         & First_Measured'Image
+         & " ="
+         & At_First'Image
+         & ", after life"
+         & Last_Measured'Image
+         & " ="
+         & At_Last'Image);
+      Assert (At_First /= 0, "the heap was measured");
+      Assert (At_Last < At_First + Tolerance, "the built-in arguments of the root are freed by Destroy");
+   end Test_Builtin_Arguments_Freed;
+
    type Root_Lifecycle_Test is new AUnit.Test_Cases.Test_Case with null record;
 
    overriding
@@ -207,6 +570,16 @@ package body Aclida_Root_Lifecycle_Tests is
       Register_Routine
         (T, Test_Initialize_Live_Root_Rejected'Access, "Initialize of a live root violates its precondition");
       Register_Routine (T, Test_Legacy_Root'Access, "legacy root: live, not reclaimed, destroyable");
+      Register_Routine (T, Test_Destroy_Fresh_Root_Unchanged'Access, "Destroy of a root not live changes nothing");
+      Register_Routine (T, Test_Destroy_After_Run_And_Reuse'Access, "Destroy after a run, twice, and reuse");
+      Register_Routine
+        (T, Test_Destroy_Legacy_Keeps_Caller_Objects'Access, "Destroy of a legacy root keeps caller objects");
+      Register_Routine
+        (T, Test_Destroy_Other_Root_Seam_Kept'Access, "Destroy of A keeps the seam of B, Destroy of B detaches it");
+      Register_Routine (T, Test_Destroy_Own_Seam_Detached'Access, "Destroy detaches the seam the root installed");
+      Register_Routine (T, Test_Stores_Are_Separate'Access, "the legacy store and the arena are never both occupied");
+      Register_Routine (T, Test_Leak_Protocol'Access, "leak protocol: 500 cycles of the same root");
+      Register_Routine (T, Test_Builtin_Arguments_Freed'Access, "Destroy frees the built-in arguments of a run");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
