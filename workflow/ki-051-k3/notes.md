@@ -307,6 +307,7 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   l'application (Seam_Owner) ; F3 P1 import mallinfo2 inconditionnel dans le binaire AUnit → pas de link macOS ;
   F4 P2 doc Get_Help_Flag/Get_Version_Flag « never freed » ; F5 P3 test builtins n'exerce pas les 2 args shortcut.
   **Refus S2 : 1.**
+- Fix S2 r1 : agent 22bfea25 (Sonnet 5.5 neuf), lancé 2027-01-01.
 
 ## § Verdicts / refus
 
