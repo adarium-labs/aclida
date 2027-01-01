@@ -492,8 +492,8 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Destroy_Forgets_Reported_Diagnostics;
 
    procedure Test_Direct_Activate_Takes_Over_Seam (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd.18 (S2 r1 F2: an I18n.Activate made by the application replaces the seam of the root, so
-      --  Destroy of the root that installed the previous one leaves it alone)
+      --  K3: llr_1_cmd.18, llr_1_cmd_backlog.3 (S2 r1 F2: an I18n.Activate made by the application replaces
+      --  the seam of the root, so Destroy of the root that installed the previous one leaves it alone)
       --@covers none: K3 S2, promoted in S4
       pragma Unreferenced (T);
       Main : RC.Command_Handle;
