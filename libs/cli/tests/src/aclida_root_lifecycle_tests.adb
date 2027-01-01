@@ -61,8 +61,8 @@ package body Aclida_Root_Lifecycle_Tests is
    procedure Free is new Ada.Unchecked_Deallocation (RC.Root_Command'Class, RC.Root_Command_Access);
 
    procedure Test_Default_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd_backlog.1
-      --@covers none: K3 S1, promoted in S4
+      --  K3: llr_1_cmd.80 (a declared root is reclaimed and has no identity)
+      --@covers llr_1_cmd.80
       pragma Unreferenced (T);
       Root : RC.Root_Command;
    begin
@@ -72,8 +72,8 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Default_Root;
 
    procedure Test_Initialize (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd_backlog.1, llr_4_handler_captured_arg_access_backlog.1
-      --@covers none: K3 S1, promoted in S4
+      --  K3: llr_1_cmd.80, llr_4_handler_captured_arg_access.8
+      --@covers llr_1_cmd.80, llr_4_handler_captured_arg_access.8
       pragma Unreferenced (T);
       Before : constant Ids.Root_Identity := Fresh_Identity;
       Main   : RC.Command_Handle;
@@ -92,8 +92,9 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Initialize;
 
    procedure Test_Destroy (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd_backlog.3
-      --@covers none: K3 S1, promoted in S4
+      --  K3: llr_4_handler_captured_arg_access.10 (a destroyed root owns no handle of its previous life); the
+      --  release done by Destroy is llr_1_cmd_backlog.3, which stays in the backlog (K5: the rule trees)
+      --@covers llr_4_handler_captured_arg_access.10
       pragma Unreferenced (T);
       Fresh : RC.Root_Command;
       Main  : RC.Command_Handle;
@@ -115,8 +116,8 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Destroy;
 
    procedure Test_Reinitialization (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_4_handler_captured_arg_access_backlog.1, llr_4_handler_captured_arg_access_backlog.9
-      --@covers none: K3 S1, promoted in S4
+      --  K3: llr_4_handler_captured_arg_access.8, llr_4_handler_captured_arg_access.10
+      --@covers llr_4_handler_captured_arg_access.8, llr_4_handler_captured_arg_access.10
       pragma Unreferenced (T);
       Old_Main : RC.Command_Handle;
       New_Main : RC.Command_Handle;
@@ -136,8 +137,9 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Reinitialization;
 
    procedure Test_Foreign_And_Default_Handles (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_4_handler_captured_arg_access_backlog.9
-      --@covers none: K3 S1, promoted in S4
+      --  K3: Owns of a handle of another root or of no root: llr_4_handler_captured_arg_access_backlog.2 (K4), which
+      --  stays in the backlog
+      --@covers none: foreign handle, llr_4_handler_captured_arg_access_backlog.2 stays in the backlog (K4)
       pragma Unreferenced (T);
       Main_A  : RC.Command_Handle;
       Main_B  : RC.Command_Handle;
@@ -156,10 +158,10 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Foreign_And_Default_Handles;
 
    procedure Test_Initialize_Live_Root_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_4_handler_captured_arg_access_backlog.2 (the precondition; the exhausted issuer cannot be reached
-      --  on the framework's issuer without consuming 2 ** 63 identities: the exhaustion itself is tested on a
-      --  small issuer in Aclida_Argument_Arena_Tests)
-      --@covers none: K3 S1, promoted in S4
+      --  K3: llr_1_cmd.80 (Pre => Is_Reclaimed: Initialize of a live root is rejected). The exhausted issuer cannot be
+      --  reached on the framework issuer without consuming 2 ** 63 identities: llr_4_handler_captured_arg_access.9 is
+      --  covered on a small issuer in Aclida_Argument_Arena_Tests
+      --@covers llr_1_cmd.80
       pragma Unreferenced (T);
       Main   : RC.Command_Handle;
       Second : RC.Command_Handle;
@@ -182,8 +184,9 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Initialize_Live_Root_Rejected;
 
    procedure Test_Legacy_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd_backlog.1 (O-5: a legacy root is live, not reclaimed, Destroy applies)
-      --@covers none: K3 S1, promoted in S4
+      --  K3: llr_1_cmd.80 (O-5: a legacy root is live, not reclaimed; once destroyed it can be initialized again and
+      --  owns its main command)
+      --@covers llr_1_cmd.80
       pragma Unreferenced (T);
       Legacy : RC.Root_Command_Access := RC.New_Root_Command (Name => "legacy", Description => "Legacy root");
       Main   : RC.Command_Handle;
@@ -264,8 +267,8 @@ package body Aclida_Root_Lifecycle_Tests is
    end Install_Seam;
 
    procedure Test_Destroy_Fresh_Root_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd_backlog.3 (F3: a root that is not live is left as it is)
-      --@covers none: K3 S2, promoted in S4
+      --  K3: Destroy, llr_1_cmd_backlog.3 (F3: a root that is not live is left as it is)
+      --@covers none: Destroy, llr_1_cmd_backlog.3 stays in the backlog (it also releases the rule trees, K5)
       pragma Unreferenced (T);
       Fresh   : aliased RC.Root_Command;
       Before  : constant Aclida.CLI.Help.Help_Styles := RC.Get_Help_Styles (Fresh'Unchecked_Access);
@@ -289,8 +292,8 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Destroy_Fresh_Root_Unchanged;
 
    procedure Test_Destroy_After_Run_And_Reuse (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd_backlog.3 (Destroy after a run, Destroy twice, Destroy, Initialize, Destroy)
-      --@covers none: K3 S2, promoted in S4
+      --  K3: Destroy, llr_1_cmd_backlog.3 (Destroy after a run, Destroy twice, Destroy, Initialize, Destroy)
+      --@covers none: Destroy, llr_1_cmd_backlog.3 stays in the backlog (it also releases the rule trees, K5)
       pragma Unreferenced (T);
       Main : RC.Command_Handle;
       Sub  : Aclida.CLI.Command.Command := Aclida.CLI.Command.Make_Command ("serve", "Start the server");
@@ -315,8 +318,8 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Destroy_After_Run_And_Reuse;
 
    procedure Test_Destroy_Legacy_Keeps_Caller_Objects (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd_backlog.3 (O-5: Destroy of a legacy root detaches what the application allocated)
-      --@covers none: K3 S2, promoted in S4
+      --  K3: Destroy, llr_1_cmd_backlog.3 (O-5: Destroy of a legacy root detaches what the application allocated)
+      --@covers none: Destroy, llr_1_cmd_backlog.3 stays in the backlog (it also releases the rule trees, K5)
       pragma Unreferenced (T);
       procedure Free_Flag is new Ada.Unchecked_Deallocation (Args.Flag, Args.Flag_Access);
 
@@ -350,8 +353,8 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Destroy_Legacy_Keeps_Caller_Objects;
 
    procedure Test_Destroy_Other_Root_Seam_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd.18 (F4 scenario A: destroying A keeps the seam B installed)
-      --@covers none: K3 S2, promoted in S4
+      --  K3: Destroy, llr_1_cmd_backlog.3 (F4 scenario A: destroying A keeps the seam B installed)
+      --@covers none: Destroy, llr_1_cmd_backlog.3 stays in the backlog (it also releases the rule trees, K5)
       pragma Unreferenced (T);
       Main_A : RC.Command_Handle;
       Main_B : RC.Command_Handle;
@@ -384,8 +387,8 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Destroy_Other_Root_Seam_Kept;
 
    procedure Test_Destroy_Own_Seam_Detached (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd.18 (F4 scenario B: Set_Translation_Function, Generate_Help, Destroy)
-      --@covers none: K3 S2, promoted in S4
+      --  K3: Destroy, llr_1_cmd_backlog.3 (F4 scenario B: Set_Translation_Function, Generate_Help, Destroy)
+      --@covers none: Destroy, llr_1_cmd_backlog.3 stays in the backlog (it also releases the rule trees, K5)
       pragma Unreferenced (T);
       Main : RC.Command_Handle;
    begin
@@ -413,8 +416,8 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Destroy_Own_Seam_Detached;
 
    procedure Test_Stores_Are_Separate (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd_backlog.3 (O-3: the private invariant of the separate stores, checked under -gnata)
-      --@covers none: K3 S2, promoted in S4
+      --  K3: Destroy, llr_1_cmd_backlog.3 (O-3: the private invariant of the separate stores, checked under -gnata)
+      --@covers none: Destroy, llr_1_cmd_backlog.3 stays in the backlog (it also releases the rule trees, K5)
       pragma Unreferenced (T);
       procedure Free_Flag is new Ada.Unchecked_Deallocation (Args.Flag, Args.Flag_Access);
 
@@ -457,9 +460,9 @@ package body Aclida_Root_Lifecycle_Tests is
    end Report_At_Help_Flag;
 
    procedure Test_Destroy_Forgets_Reported_Diagnostics (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd_backlog.3 (S2 r1 F1: a diagnostic reported in finalization points at a built-in flag that
-      --  Destroy frees, so Destroy of the current root forgets the reported diagnostics)
-      --@covers none: K3 S2, promoted in S4
+      --  K3: Destroy, llr_1_cmd_backlog.3 (S2 r1 F1: a diagnostic reported in finalization points at a built-in
+      --  flag that Destroy frees, so Destroy of the current root forgets the reported diagnostics)
+      --@covers none: Destroy, llr_1_cmd_backlog.3 stays in the backlog (it also releases the rule trees, K5)
       pragma Unreferenced (T);
       Main_A : RC.Command_Handle;
       Main_B : RC.Command_Handle;
@@ -492,9 +495,9 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Destroy_Forgets_Reported_Diagnostics;
 
    procedure Test_Direct_Activate_Takes_Over_Seam (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd.18, llr_1_cmd_backlog.3 (S2 r1 F2: an I18n.Activate made by the application replaces
+      --  K3: Destroy, llr_1_cmd_backlog.3 (S2 r1 F2: an I18n.Activate made by the application replaces
       --  the seam of the root, so Destroy of the root that installed the previous one leaves it alone)
-      --@covers none: K3 S2, promoted in S4
+      --@covers none: Destroy, llr_1_cmd_backlog.3 stays in the backlog (it also releases the rule trees, K5)
       pragma Unreferenced (T);
       Main : RC.Command_Handle;
    begin
@@ -555,8 +558,8 @@ package body Aclida_Root_Lifecycle_Tests is
    end One_Life;
 
    procedure Test_Leak_Protocol (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd_backlog.3 (leak protocol, SYNTHESIS § 5.3: the same root reused over 500 cycles)
-      --@covers none: K3 S2, promoted in S4
+      --  K3: Destroy, llr_1_cmd_backlog.3 (leak protocol, SYNTHESIS § 5.3: the same root reused over 500 cycles)
+      --@covers none: Destroy, llr_1_cmd_backlog.3 stays in the backlog (it also releases the rule trees, K5)
       pragma Unreferenced (T);
       use type Interfaces.C.size_t;
       Cycles     : constant := 500;
@@ -590,8 +593,8 @@ package body Aclida_Root_Lifecycle_Tests is
    end Test_Leak_Protocol;
 
    procedure Test_Builtin_Arguments_Freed (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: llr_1_cmd_backlog.3 (the built-in flags and captured arguments a run installs are freed by Destroy)
-      --@covers none: K3 S2, promoted in S4
+      --  K3: Destroy, llr_1_cmd_backlog.3 (the built-in flags and captured arguments a run installs are freed)
+      --@covers none: Destroy, llr_1_cmd_backlog.3 stays in the backlog (it also releases the rule trees, K5)
       pragma Unreferenced (T);
       use type Interfaces.C.size_t;
       First_Measured : constant := 50;

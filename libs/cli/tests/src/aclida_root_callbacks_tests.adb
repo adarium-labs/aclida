@@ -179,8 +179,9 @@ package body Aclida_Root_Callbacks_Tests is
 
    --  Legacy root: the scenario of Exercise_Root, then Destroy and a new Free.
    procedure Test_Legacy_Root_Callbacks (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: hlr_1_cli_commands_backlog.1, llr_1_cmd_backlog.3
-      --@covers none: K3 S3, promoted in S4
+      --  K3: hooks and handlers of a root; the umbrella hlr_1_cli_commands.10 is not cited by a test, and Destroy is
+      --  llr_1_cmd_backlog.3
+      --@covers none: no promoted statement states the callbacks; Destroy is llr_1_cmd_backlog.3 (K5)
       pragma Unreferenced (T);
       Legacy : RC.Root_Command_Access := RC.New_Root_Command (Name => "legacy-callbacks", Description => "Legacy");
    begin
@@ -199,8 +200,9 @@ package body Aclida_Root_Callbacks_Tests is
 
    --  New root: the scenario of Exercise_Root, after Initialize, and Destroy at the end.
    procedure Test_New_Root_Callbacks (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: hlr_1_cli_commands_backlog.1, llr_1_cmd_backlog.3
-      --@covers none: K3 S3, promoted in S4
+      --  K3: hooks and handlers of a root; the umbrella hlr_1_cli_commands.10 is not cited by a test, and Destroy is
+      --  llr_1_cmd_backlog.3
+      --@covers none: no promoted statement states the callbacks; Destroy is llr_1_cmd_backlog.3 (K5)
       pragma Unreferenced (T);
       Main : RC.Command_Handle;
    begin
@@ -214,8 +216,9 @@ package body Aclida_Root_Callbacks_Tests is
    --  New root: after Destroy and Initialize, the hooks of the previous life are gone and are not called; the
    --  same scenario, with the hooks registered again, runs exactly as in the first life.
    procedure Test_New_Root_Reinitialize_Replays_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: hlr_1_cli_commands_backlog.1, llr_1_cmd_backlog.3
-      --@covers none: K3 S3, promoted in S4
+      --  K3: hooks and handlers of a root; the umbrella hlr_1_cli_commands.10 is not cited by a test, and Destroy is
+      --  llr_1_cmd_backlog.3
+      --@covers none: no promoted statement states the callbacks; Destroy is llr_1_cmd_backlog.3 (K5)
       pragma Unreferenced (T);
       Main          : RC.Command_Handle;
       Length_Before : Natural;
@@ -240,8 +243,9 @@ package body Aclida_Root_Callbacks_Tests is
       Assert (RC.Total_Hook_Count (Callback_Root'Access) = 0, "the new life starts with no hook");
       Assert (Log_Length = Length_Before, "Initialize calls no hook of the previous life");
 
-      --  Before any registration, the reinitialized root runs the main command and the sub-command "serve" of
-      --  the first life: no hook and no handler of the previous life is called, so the log stays empty.
+      --  Before any registration, the reinitialized root runs the main command, then tries to run the sub-command
+      --  "serve" of the first life: that sub-command no longer exists, so the run ends with the usage error. No
+      --  hook and no handler of the previous life is called, so the log stays empty.
       Reset_Log;
       Code := Run_With (Callback_Root'Access, Empty);
       Assert (Log_Length = 0, "a run of the new life before registration calls no hook and no handler");
@@ -264,8 +268,9 @@ package body Aclida_Root_Callbacks_Tests is
 
    --  Legacy root: a handler reads the flag captured from argv, and the handler runs once per run.
    procedure Test_Legacy_Handler_Reads_Captured_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --  K3: hlr_1_cli_commands_backlog.1, llr_1_cmd_backlog.3
-      --@covers none: K3 S3, promoted in S4
+      --  K3: hooks and handlers of a root; the umbrella hlr_1_cli_commands.10 is not cited by a test, and Destroy is
+      --  llr_1_cmd_backlog.3
+      --@covers none: no promoted statement states the callbacks; Destroy is llr_1_cmd_backlog.3 (K5)
       pragma Unreferenced (T);
       Legacy    : RC.Root_Command_Access := RC.New_Root_Command (Name => "legacy-flag", Description => "Legacy");
       Argv_Flag : Aclida.CLI.Native_Vectors.Vector;

@@ -72,7 +72,7 @@ package body Aclida_Argument_Arena_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Issue_Strictly_Increasing (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: K2 unit not used by the root yet; its statements are traced in K3 and K4 (PLAN K2)
+      --@covers llr_4_handler_captured_arg_access.8
       pragma Unreferenced (T);
       First_Id  : constant Ids.Root_Identity := Fresh_Identity;
       Second_Id : constant Ids.Root_Identity := Fresh_Identity;
@@ -84,7 +84,7 @@ package body Aclida_Argument_Arena_Tests is
    end Test_Issue_Strictly_Increasing;
 
    procedure Test_Exhausted_Issuer (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: K2 unit not used by the root yet; its statements are traced in K3 and K4 (PLAN K2)
+      --@covers llr_4_handler_captured_arg_access.9
       pragma Unreferenced (T);
       Issued  : array (1 .. 3) of Small_Ids.Root_Identity;
       Last_Id : Small_Ids.Root_Identity := Small_Ids.NO_IDENTITY;
