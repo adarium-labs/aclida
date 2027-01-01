@@ -570,8 +570,8 @@ description:
       legacy: [FUNC-SHELL-011-D]
       legacy_parent: [llr_20_shell.16]
       priority: should
-      status: approved
-      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018. human, lot 3b Q1 (a), 2026-12-01 (A1): Provider.Add stays the storage primitive used to seed a provider before registration; the collision refusal moves out of Add, to Register_Shortcut_Provider (seeds) and to Root_Command.Add_Shortcut (llr_20_shell.97, ported from llr_20_shell.62 on branch lot3b-ki-049-050-shortcuts @bc718530). Status approved until the feature merges."
+      status: implemented
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018. human, lot 3b Q1 (a), 2026-12-01 (A1): Provider.Add stays the storage primitive used to seed a provider before registration; the collision refusal moves out of Add, to Register_Shortcut_Provider (seeds) and to Root_Command.Add_Shortcut (llr_20_shell.97, ported from llr_20_shell.62 on branch lot3b-ki-049-050-shortcuts @bc718530). implemented by lot 3b rebased, 2027-01-01."
 
   21:
     text: |-
@@ -631,7 +631,7 @@ description:
       legacy: [FUNC-SHELL-011-F]
       legacy_parent: [llr_20_shell.16]
       priority: should
-      status: approved
+      status: implemented
       decision: >-
         amended (human decision 2026-10-14, W5-Q1): the analogy drops the
         built-in help subcommand, which exists only on a root that declares at
@@ -654,6 +654,7 @@ description:
         -- commit --amend -x`, which the help of both paths shows
         (Test_Builtin_Add_Help_Flag_Shows_Example, Test_Builtin_Help_Builtin_Shows_Example);
         no requirement prescribes the generated synopsis.
+        implemented by lot 3b rebased, 2027-01-01.
 
   23:
     text: |-
@@ -708,8 +709,8 @@ description:
       legacy: [FUNC-SHELL-011-G]
       legacy_parent: [llr_20_shell.16]
       priority: should
-      status: approved
-      decision: "KI-048 P7d-2j, 2026-11-23, human: LLR aligned with the translatable note. human, lot 3b Q1 (a), 2026-12-01 (A1): the collision policy is split between Register_Shortcut_Provider and the root-aware Root_Command.Add_Shortcut (llr_20_shell.97); Provider.Add is the storage primitive. Ported from llr_20_shell.23 on branch lot3b-ki-049-050-shortcuts @bc718530."
+      status: implemented
+      decision: "KI-048 P7d-2j, 2026-11-23, human: LLR aligned with the translatable note. human, lot 3b Q1 (a), 2026-12-01 (A1): the collision policy is split between Register_Shortcut_Provider and the root-aware Root_Command.Add_Shortcut (llr_20_shell.97); Provider.Add is the storage primitive. Ported from llr_20_shell.23 on branch lot3b-ki-049-050-shortcuts @bc718530; implemented by lot 3b rebased, 2027-01-01."
 
   24:
     text: |-
@@ -2284,7 +2285,7 @@ description:
     meta:
       origin: synthesized
       priority: should
-      status: approved
+      status: implemented
       decision: >-
         human, lot 3b Q1 (a), 2026-12-01 (A1): "new public root-aware operation
         that checks the root's sub-command names and aliases and the other
@@ -2305,4 +2306,4 @@ description:
         also collides, as llr_20_shell.87 requires of the built-in
         `shortcut add`. Finding N1: every provider call of the primitive,
         Shortcut_Count of the target included, is inside the exception policy
-        of llr_20_shell.55.
+        of llr_20_shell.55. Implemented by lot 3b rebased, 2027-01-01.
