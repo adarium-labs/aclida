@@ -7713,6 +7713,34 @@ package body Aclida.CLI.Commands.Root_Command is
       return Raw_Argv;
    end Argv_After_Builtin_Install;
 
+   --  The defect diagnostic of Run_Core (llr_7_exit_codes.17, human decision 2026-11-24): names the exception and
+   --  its message, then re-raises the saved occurrence, also when writing the diagnostic raises.
+   procedure Report_Defect_And_Reraise (E : Ada.Exceptions.Exception_Occurrence) with No_Return is
+      Original : Ada.Exceptions.Exception_Occurrence;
+   begin
+      Ada.Exceptions.Save_Occurrence (Original, E);
+      begin
+         Emit_Diagnostic (Diag.Error ("internal-error", Exception_Identity_Text (Original)));
+      exception
+         when others =>
+            null;
+      end;
+      Ada.Exceptions.Reraise_Occurrence (Original);
+   end Report_Defect_And_Reraise;
+
+   --  Binds the argv after the built-in installs (KI-049).  Run_Core binds in its declarative part, before its
+   --  exception handler is in scope, so an exception raised by the installs or by the bind is reported here with the
+   --  same diagnostic as a defect in the body, then re-raised.
+   function Bind_Shortcuts_After_Builtin_Install
+     (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector; Validation_Errors : in out Val.Aggregate_Result)
+      return Shortcut_Binding is
+   begin
+      return Bind_Shortcuts (Root_Cmd, Argv_After_Builtin_Install (Root_Cmd, Raw_Argv), Validation_Errors);
+   exception
+      when E : others =>
+         Report_Defect_And_Reraise (E);
+   end Bind_Shortcuts_After_Builtin_Install;
+
    --  Hook_Raised is the run's flag: set when a hook raised and was caught.
    --  Run_With_Argv owns the flag and applies the first-failure rule.
    function Run_Core
@@ -7736,9 +7764,9 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-SHELL-011-C) @relation(FUNC-SHELL-011-G)
       Shortcut_Errors : Val.Aggregate_Result := Val.Create_Aggregate;
 
-      --  The built-in sub-commands are installed before the lookup (KI-049).
+      --  The built-in sub-commands are installed before the lookup (KI-049); the wrapper reports a defect raised there.
       Shortcut_Binding_Result : constant Shortcut_Binding :=
-        Bind_Shortcuts (Root_Cmd, Argv_After_Builtin_Install (Root_Cmd, Raw_Argv), Shortcut_Errors);
+        Bind_Shortcuts_After_Builtin_Install (Root_Cmd, Raw_Argv, Shortcut_Errors);
       Shortcut_Expanded       : constant Boolean := Expanded_Of (Shortcut_Binding_Result);
       --  A shortcut provider that raised (llr_20_shell.55): the run ends at the
       --  first statement that reads the argv (see Step 1-6).
@@ -9518,22 +9546,8 @@ package body Aclida.CLI.Commands.Root_Command is
       when E : others =>
          --  A defect: name the exception and its message, then fail loudly.
          --  Run_With_Argv runs the On_Finalize hooks in its handler for this
-         --  path before the exception leaves the run. The occurrence is saved
-         --  before the diagnostic is written, and it is the one re-raised even
-         --  when writing the diagnostic raises (llr_7_exit_codes.17, human
-         --  decision 2026-11-24).
-         declare
-            Original : Ada.Exceptions.Exception_Occurrence;
-         begin
-            Ada.Exceptions.Save_Occurrence (Original, E);
-            begin
-               Emit_Diagnostic (Diag.Error ("internal-error", Exception_Identity_Text (Original)));
-            exception
-               when others =>
-                  null;
-            end;
-            Ada.Exceptions.Reraise_Occurrence (Original);
-         end;
+         --  path before the exception leaves the run (see Report_Defect_And_Reraise).
+         Report_Defect_And_Reraise (E);
    end Run_Core;
 
    --  Run_Core, then the On_Finalize hooks when On_Initialize ran and the
