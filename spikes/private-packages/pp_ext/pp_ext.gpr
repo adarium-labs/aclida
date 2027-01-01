@@ -1,0 +1,5 @@
+project Pp_Ext extends "../pp_lib/pp_lib.gpr" is
+   for Object_Dir use "obj_lib";
+   for Library_Dir use "lib";
+   for Library_Interface use ("Pp_Lib", "Pp_Lib.Api", "Pp_Lib.Api2", "Pp_Lib.Internal", "Pp_Lib.Hidden");
+end Pp_Ext;
