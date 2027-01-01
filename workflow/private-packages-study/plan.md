@@ -14,7 +14,7 @@ Base: main 9e089926. Branch: docs/private-packages-study.
 | 3a | Review of claude.md by Astra (`review-of-claude-by-astra.md`) | codex/gpt-6.2-astra, fresh 5a22569f | done: DO NOT SHIP (2 P1), folded into SYNTHESIS |
 | 3b | Review of codex.md by Claude (`review-of-codex-by-claude.md`) | Opus 5.5, fresh 543f6588 | done: DO NOT SHIP (2 P1), folded into SYNTHESIS |
 | 4 | `SYNTHESIS.md` | orchestrator | done |
-| 5 | Final review of SYNTHESIS | codex/gpt-6.2-astra, fresh each round | r1 092ddead DO NOT SHIP (3 P1, applied in r2); r2 028c0a10 DO NOT SHIP (2 P1); escalated: r3 by fresh Opus 5.5 Architect |
+| 5 | Final review of SYNTHESIS | codex/gpt-6.2-astra, fresh each round | r1 092ddead DO NOT SHIP (3 P1, applied in r2); r2 028c0a10 DO NOT SHIP (2 P1); escalated: r3 by fresh Opus 5.5 Architect 3ffb6aee; r3 review in-progress |
 
 Rules: ≤ 2 live agents; one writer in the worktree at a time; reviewers and Codex authors read-only, the
 orchestrator commits their text. Refusal counter (task 5): 2 (escalated to Opus 5.5 Architect for r3).
