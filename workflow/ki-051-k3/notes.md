@@ -378,6 +378,20 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   l'invariant O-3 : le différer en K4 avec les insertions dans l'arène (il est vide de sens en K3 : aucune insertion
   publique) plutôt que des Post sur les mutateurs legacy publics (contrats publics nouveaux). O-4 (« garder tagged
   limited private », Astra) est démenti par l'outil.
+- A-K3-3 (humain, 2027-01-01, après deux analyses « vision 1.0 » : q-s5-1-vision-opus.md, q-s5-1-vision-astra.md) :
+  Root_Command `limited private` NON tagué (lettre ADR-0044 § 1.1) ; Root_Command_Access = `access all Root_Command`.
+  O-4 (« garder tagged ») est remplacé.
+- A-K3-4 (humain) : amendement ADR-0044 § 1.1 bis approuvé sur le principe (texte proposé en fin de
+  q-s5-1-vision-opus.md) ; corriger docs/guide/reference/api-command.md:27-28 ; texte EXACT soumis à l'humain avant
+  commit.
+- A-K3-5 (humain) : A1-b : nouvelle fonction publique Has_Shortcut_Command_Capacity (Root : Root_Command) (forme
+  1.0), la surcharge par accès délègue jusqu'en K8 ; Self → Root sur Register_Builtin_Shortcut_Command ; surcharge
+  objet de Remaining_Builtin_Reserve seulement si la Pre l'exige (= 2e fonction publique : le signaler au parent).
+- A-K3-6 (humain) : A2-a : invariant des stores séparés retiré de Type_Invariant, aucun contrat de remplacement en K3 ;
+  consigne K4 écrite (côté legacy : Pre Identity (Root.all) = NO_IDENTITY sur les insertions legacy, ou contrainte
+  documentée jusqu'en K8) ; le trou est démontré par aclida_root_lifecycle_tests.adb:557 (racine Initialize passée à
+  l'API legacy). O-3 est remplacé.
+- S6 (option retenue) : Opus 5.5 neuf, lancé 2027-01-01.
 - Leçon (parent, 2027-01-01) : K4+ : flow et prove-unit à froid des unités touchées dans le GATE de chaque sous-lot
   SPARK, et un remote-gate limité (prove-diff-cli, flow, coverage, pot) avant tout closing complet.
 
@@ -395,4 +409,4 @@ root_command.ads:140, DIC sur type tagué). Q-S5-1 SUSPENDUE par le parent : l'h
 vision 1.0 (notation préfixée, API cible K4-K8, lot 2b, ADR-0047) ; deux analyses lecture seule lancées par le parent
 (Opus baa54f7a, Astra cbc30379 ; sorties /tmp/k3-q-s5-1/). Ne rien lancer sur Q-S5-1 avant la réponse du parent.
 Ensuite : codeur (Opus) de l'option retenue → revue Astra → remote-gate limité (prove-diff-cli, flow, coverage, pot)
-→ closing 2 complet VPS + fast VPS → report.md + READY-TO-MERGE. Aucun agent vivant de l'orchestrateur.
+→ closing 2 complet VPS + fast VPS → report.md + READY-TO-MERGE. Q-S5-1 répondue (A-K3-3..6) ; S6 lancé.
