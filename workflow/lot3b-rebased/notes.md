@@ -238,6 +238,11 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
 - O-5 (consensus codeur + Terra c5ee06be + orchestrateur) : F1 (diagnostic sur exception à l'installation/bind) reste
   sans test : aucun point d'injection sans nouvelle seam publique (= API non prévue → humain) ; risque couverture
   (gestionnaire non exercé) à traiter au closing (check-coverage), jamais par exemption sans humain.
+- O-6 (consensus orch + Astra 5058062a) : Add_Shortcut refuse lui-même le token nouveau à capacité pleine AVANT Add
+  (diagnostic du built-in préservé, .70), testé sur l'API à saturation (0 Add) ; pas de Pre de capacité publique.
+- O-7 (consensus) : statut `approved` transitoire sur branche (engine/workflow/tasks/llr.md:47, D-3b-4) ; .20/.22/.23/.97
+  passent à `implemented` (carte régénérée) dans le dernier commit avant le closing ; backlog KI-050 reste approved.
+- O-8 (consensus) : nouveau format des collisions à l'enregistrement conservé (D-3b-2, spec § 8.3).
 - A-3b-1 (humain 2027-01-01, réponse Q1) : `Try_Add` = helper interne au corps de Root_Command, aucune API publique ; appliqué en R3.
 
 ## § Tâches en vol
@@ -259,6 +264,10 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
   Shortcut_Count = Max_Shortcut_Entries AVANT Add, même message que le built-in (.70) ; s'appuyer sur la conversion
   d'une violation de Pre'Class en échec = masquage, non AoRTE. Q-b : statut implemented → approved douteux si le code
   est livré (à vérifier contre requirements/README.md). Q-c : changement de message acceptable seulement s'il est exigé.
+  Revue Astra 5058062a : DO NOT SHIP (refus R3 n° 1). F1 P1 provider plein → Add_Shortcut viole Pre'Class de Add ;
+  F2 P2 assertion exacte du message de collision d'enregistrement perdue (test l.1665, covers none → .23) ; F3 P2 test
+  de remplacement revendique .84 sans l'exercer (l.2933) ; F4 P2 sorties d'erreur sans oracle (adb 10881, 11041, 11046,
+  token/expansion vides) ; P3 doc § 8.3 formats distincts.
 
 ## § Pièges
 - Run state modifié non commité pendant qu'un codeur travaille → pre-review TREE rouge : commiter notes/plan AVANT de
