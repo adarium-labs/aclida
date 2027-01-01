@@ -549,9 +549,9 @@ description:
       The framework shall provide `Static_Shortcut_Provider` as a concrete
       `Shortcut_Provider` backed by in-memory storage, suitable for shortcuts
       defined at application start-up, exposing `Add (Provider; Token;
-      Expansion : UTF_8_String)` which registers a shortcut mapping `Token` to
-      the whitespace-delimited token sequence in `Expansion` (replacing any
-      previous expansion); `Add` is the storage primitive and performs no
+      Expansion : Token_Vector)` which registers a shortcut mapping `Token` to
+      the ordered words of `Expansion`, already split by the caller (replacing any
+      previous expansion of `Token`); `Add` is the storage primitive and performs no
       collision check: the collision walk of `Register_Shortcut_Provider`
       (llr_20_shell.19) checks the seeded tokens, and
       `Root_Command.Add_Shortcut` (llr_20_shell.97) checks later additions.
@@ -561,9 +561,7 @@ description:
       mappings unconditionally.
     parent_req:
       - hlr_7_cli_shell.2
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.CLI.Shortcuts.Static_Shortcut_Provider
     meta:
@@ -571,7 +569,7 @@ description:
       legacy_parent: [llr_20_shell.16]
       priority: should
       status: implemented
-      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018. human, lot 3b Q1 (a), 2026-12-01 (A1): Provider.Add stays the storage primitive used to seed a provider before registration; the collision refusal moves out of Add, to Register_Shortcut_Provider (seeds) and to Root_Command.Add_Shortcut (llr_20_shell.97, ported from llr_20_shell.62 on branch lot3b-ki-049-050-shortcuts @bc718530). implemented by lot 3b rebased, 2027-01-01."
+      decision: "amended (human decision 2026-12-01, utf8-string-type D2): text crosses the API as Aclida.UTF_8.UTF_8_String (String with a UTF-8 validity predicate); storage is private; ADR-0045 supersedes ADR-0018. human, lot 3b Q1 (a), 2026-12-01 (A1): Provider.Add stays the storage primitive used to seed a provider before registration; the collision refusal moves out of Add, to Register_Shortcut_Provider (seeds) and to Root_Command.Add_Shortcut (llr_20_shell.97, ported from llr_20_shell.62 on branch lot3b-ki-049-050-shortcuts @bc718530). implemented by lot 3b rebased, 2027-01-01. R4 review (2027-01-01, finding F1): the text is aligned on the API of main, where Add takes a Token_Vector of words already split by the caller, not a UTF_8_String split at spaces; the refusal of a subcommand name that main stated for Add was never in its body, and the collision refusal stays in Register_Shortcut_Provider and Root_Command.Add_Shortcut. Verification moves from review (TEST-GAP) to test: Test_Static_Lookup_Empty_Absent, Test_Static_Add_Replaces_Duplicate, Test_Add_Empty_Token_Failure, Test_Add_Empty_Expansion_Failure, Test_Remove_Unknown_Token_Failure, Test_Static_Add_No_Collision_Check, Test_Static_Clear_Removes_All."
 
   21:
     text: |-
@@ -650,7 +648,7 @@ description:
         options there, and Test_Builtin_Add_Expansion_After_Separator covers it.
         The synopsis of the generated help still reads [ARGUMENTS]..., see KI-050.
         O-10 (2027-01-01, orchestrator, consensus with a Codex opinion): the
-        built-in declares one usage example through Add_Example, `shortcut add ci
+        built-in declares one usage example by appending to the root command's example vector (`Command_Example_Vectors.Append`, the store that `Root_Command.Add_Example` fills and `Root_Command.Example_At` reads), `shortcut add ci
         -- commit --amend -x`, which the help of both paths shows
         (Test_Builtin_Add_Help_Flag_Shows_Example, Test_Builtin_Help_Builtin_Shows_Example);
         no requirement prescribes the generated synopsis.
