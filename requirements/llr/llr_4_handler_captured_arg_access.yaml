@@ -189,7 +189,6 @@ description:
       - hlr_1_cli_commands.10
     verification:
       - method: test
-      - method: proof
     implemented_by:
       - Aclida.CLI.Generic_Identities.Issue
       - Aclida.CLI.Commands.Root_Command.Initialize
@@ -209,6 +208,10 @@ description:
         Aclida.CLI.Identities is no CODE node of the inventory).
         verification stays 'test' and 'proof'; no Post states the exhaustion (it is the Pre of Issue and of Initialize),
         so no PROOF tag exists yet: the proof is carried to the SPARK lot K8 (PLAN) or withdrawn, a human decision.
+        verification is 'test' only until the libs/cli proof lot (K8, workflow/ki-051-root-ownership/PLAN.md)
+        by human decision A-K3-2 (2027-01-01): exhaustion is stated only as a precondition
+        (Generic_Identities.Issue, Argument_Arena.Open, Root_Command.Initialize), and the PROOF layer reads
+        Post aspects only (requirements/trace_chain.yaml:41-50).
   10:
     text: |-
       When a root is destroyed or initialized again, the framework shall make
