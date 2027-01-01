@@ -282,12 +282,15 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   le registre des commandes) sont avancés en K3, parce qu'Initialize (ADR § 1.2) a `Main : out Command_Handle` et
   `Post => Owns (Root, Main)`. Ils sont prévus par ADR-0044 § 4, donc ce n'est pas une API non prévue.
   Initialize prend `Name : UTF_8_String` (ADR-0045).
+- O-9 (planification) : fix S1 r1 (F1-F4) fusionné dans S2 (même code : Destroy) ; le leak protocol passe de S3 en S2
+  (oracle de la complétude de Destroy) ; S3 = suite callbacks legacy + nouvelle racine et chiffres de fuite dans
+  known-issues. Revue r2 = delta S1 + S2.
 - O-8 : le paquet de mesure `spikes/ki-051-ownership/measure` cité par le plan a été supprimé (68d80725) ; le leak
   protocol est un test AUnit ou un programme de test (binding mallinfo2 côté tests, modèle
   spikes/ki-051-k1-measure).
 
 ## § Tâches en vol
-- S1 : agent 8855bf80 (Sonnet 5.5, archivé) → commit 5fe1f6f1 ; gate codeur : builds lib/tests/examples RC 0, tests 3531/3531, pre-review RC 0. Revue r1 : agent ea5df076 (Astra high). Refus 0.
+- S1 : agent 8855bf80 (Sonnet 5.5, archivé) → commit 5fe1f6f1 ; gate codeur : builds lib/tests/examples RC 0, tests 3531/3531, pre-review RC 0. Revue r1 : agent ea5df076 (Astra high, archivé) DO NOT SHIP : F1 P2 en-tête mono-tâche (llr_1_cmd_backlog.3), F2 P2 doc Is_Reclaimed « suffit pour Initialize » faux à MAX_IDENTITY, F3 P2 Destroy modifie une racine fraîche (styles), F4 P1 traducteur actif I18n et Current_Root survivent à Destroy. **Refus S1 : 1.**
 
 ## § Verdicts / refus
 
