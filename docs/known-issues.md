@@ -28,7 +28,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-048 | Coverage / ratchet | `gmake check-coverage` fails on main: the baseline predates the Track 3 lots | closed 2026-11-27 (P7c, P7d, P7e; baseline ratcheted `6d2ea86b`, 87.34 %) |
 | KI-049 | Shortcuts / collision | `shortcut add` accepts a token that is a real command name (`install`) | closed 2027-01-01 (lot 3b: real commands win at expansion, `9925b6dd`; `Root_Command.Add_Shortcut` refuses a sub-command name or another provider's token, `fb48dbf1`, capacity first `7fa1cace`; `llr_20_shell.97`) |
 | KI-050 | Shortcuts / expansion tokens | `shortcut add <token> <expansion…>` reads an option-like word of the expansion as its own option | closed 2027-01-01 (lot 3b T3: `shortcut add <token> [--] <expansion…>`; the words after `--` are the expansion; tests and how-to updated; see the KI-050 section) |
-| KI-051 | Runtime / `vss` memory | The `vss` suite exhausts the heap: each `Command_Registry` reserves 256 command slots and no registry is released | open: K1a and K1b done (registry and command vectors grow on demand); K0 and K2–K8 pending |
+| KI-051 | Runtime / `vss` memory | The `vss` suite exhausts the heap: each `Command_Registry` reserves 256 command slots and no registry is released | open: K1a and K1b done (registry and command vectors grow on demand); K0 and K2 done (K2 on main); K3 in merge on `feat/ki-051-k3-limited-root`; K4–K8 pending |
 | KI-052 | SPARK / proof scope | 72 `libs/cli` units (79 under `libs/*/src`) have no explicit `SPARK_Mode`: GNATprove analyses them partly or not at all, so the proof baseline understates the work left for 1.0.0 | open: plan by families decided 2026-12-27 (ratchet, U5e/U6 touched units, Track 3 after U7) |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
@@ -1237,7 +1237,8 @@ second opinion, before choosing.
 
 **Status:** open. K1a and K1b done (2026-11-28): the registry and the inner vectors of
 `Command` grow on demand. K0 done (2026-11-29): the design is frozen in ADR-0044 and the
-amendments of ADR-0011, ADR-0015, ADR-0042 and ADR-0043. Sub-lots K2–K8 are pending.
+amendments of ADR-0011, ADR-0015, ADR-0042 and ADR-0043. K2 is on main. K3 (limited root, legacy store)
+is in merge on `feat/ki-051-k3-limited-root`. Sub-lots K4–K8 are pending.
 The ownership spikes `spikes/ki-051-ownership` and `spikes/ki-051-ownership-2` were removed in U7 (lot
 `utf8-u7`); they were last present at commit `6aeac540`.
 
@@ -1335,6 +1336,43 @@ K2 identities and arena; K3 limited root with a separate legacy store; K4 handle
 generics, `Bind` and the run; K4c the pull overload of `Run` (human decision 2026-11-29,
 one-file quick start); K5 owned rule trees; K6 tests in 16 batches; K7 examples, guide
 and README; K8 removal of the legacy path, after which KI-051 is closed.
+
+**K3 (in merge on `feat/ki-051-k3-limited-root`, sub-lots S1–S3).** `Root_Command` is a `limited private`
+type ([ADR-0044](adr/0044-root-ownership-argument-arena-opaque-handles.md) § 1). A declared root is not live and
+is reclaimed. `Initialize` makes it live under a new identity and creates its main command. `Destroy` reclaims
+it: the command registry, the execution engine, the argument arena and the built-in flags and sub-commands of
+the run are released; the objects the caller registered stay valid; the process-wide state that refers to the
+root (current root, translation seam, data of the last run) is detached. A root made by `New_Root_Command` is
+live at creation and is not reclaimed: the caller frees the object after `Destroy`. A reclaimed root can be
+initialized again and never accepts a handle of its previous life. The legacy store and the argument arena are
+never both occupied.
+
+Tests: `Aclida_Root_Lifecycle_Tests` (life cycle, leak protocol, built-in arguments) and
+`Aclida_Root_Callbacks_Tests` (hooks, handlers and exit codes on a legacy root and on a new root). The callbacks
+suite covers hooks and handlers only: a root command has no middleware registration (middleware is registered on
+the execution engine, which a root does not expose), so middleware is not exercised on a root in K3.
+
+*Leak protocol* (`Test_Leak_Protocol`). One root is reused for 500 cycles of: `Initialize`, a main command with
+two sub-commands (one with the alias `start` and descriptions), a translator, `Generate_Help` (which installs the
+translation seam), `Destroy`. No `Run`. Measured on Linux/glibc by `mallinfo2().uordblks` (run of 2027-01-01):
+cycle 10 = 533942048 bytes, cycle 500 = 533942048 bytes. The argument arena stays empty in K3: no declaration
+enters it before K4.
+
+*Built-in arguments* (`Test_Builtin_Arguments_Freed`). Each life registers a shortcut provider and runs
+`--version`, which installs the built-in flags and sub-commands and the captured arguments of `shortcut add` and
+`shortcut remove`. Measured: life 50 = 533943680 bytes, life 350 = 533943680 bytes, a difference of 0 bytes.
+Tolerance 4096 bytes. With one of the eight objects that `Destroy` frees left unfreed, the test-comment
+measurement gives about 900 bytes per life.
+
+*Known facts (not resolved in K3).*
+- A `Run` grows the heap by 2 to 8 KB, in steps, over a few hundred calls, then stays flat. The cause is not
+  identified. The exact protocol therefore runs without `Run`. Figure from the test comments (throw-away program,
+  not re-run in this lot).
+- Registering a shortcut provider steps the heap up by 960 bytes in total, reached by cycle 50 (+320, then +640),
+  then flat up to cycle 499. Figure from the test comments (not re-run in this lot).
+- On a platform without glibc 2.33 or later, both leak tests print `NOT MEASURED` and check nothing. The path
+  is not verified on macOS (the shim returns 0 there).
+- The leak protocol must be redone in K4 with arguments, bindings and `Run`.
 
 ## KI-052 — Units without an explicit `SPARK_Mode` are outside the proof scope
 
