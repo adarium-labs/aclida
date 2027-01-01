@@ -82,7 +82,7 @@ A complete program is in `libs/cli/examples/command-shortcuts`; the showcase
 - **Failed saves roll back.** With a `File_Shortcut_Provider`, a failing `Save`
   undoes the in-memory change and the error reaches the caller.
 - **Built-in management.** `app shortcut list` prints the mappings,
-  `app shortcut add <word> <expansion…>` registers or replaces one,
+  `app shortcut add <word> [--] <expansion…>` registers or replaces one,
   `app shortcut remove <word>` deletes it.
 
 ## Limits to know
@@ -98,7 +98,16 @@ A complete program is in `libs/cli/examples/command-shortcuts`; the showcase
   process only. Use a `File_Shortcut_Provider` to keep the mappings.
 - A shortcut expands to a whole command line, not to one value: a word that
   looks like an option after `shortcut add <word>` is read as an option of
-  `shortcut add`, not as part of the expansion.
+  `shortcut add`, not as part of the expansion. To keep such words, put `--`
+  after the word, then the expansion:
+
+  ```sh
+  app shortcut add ci -- commit --amend -x
+  ```
+
+  The shortcut then expands `app ci` to `app commit --amend -x`. The `--` is
+  not stored. Without it, `app shortcut add ci commit --amend` fails with an
+  unknown option.
 
 ## See also
 

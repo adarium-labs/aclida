@@ -380,8 +380,10 @@ procedure Register_Builtin_Shortcut_Command
 
 Wires the built-in `shortcut` subcommand tree onto `Root` (FUNC-SHELL-011-F):
 
-- `shortcut add <token> <expansion…>` — variadic positional; the handler
-  builds a `Token_Vector` from the positional arguments and calls
+- `shortcut add <token> [--] <expansion…>` — variadic positional; an optional
+  `--` after the token ends the options (KI-050), so the words of the expansion
+  that look like options are kept; the handler builds a `Token_Vector` from the
+  positional arguments after the token and calls
   `Root_Command.Add_Shortcut` (§4.4) with `Target`.
 - `shortcut remove <token>` — calls `Target.Remove`.
 - `shortcut list` — enumerates every registered provider on `Root` via

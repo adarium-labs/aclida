@@ -108,6 +108,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refuses, before any mutation or save, a token that equals a sub-command name or alias of the root, or a token of
   another provider registered on it, with a failure that names the colliding token. The built-in `shortcut add` goes
   through it. A provider's `Add` remains the storage primitive used to seed a provider before registration.
+- The built-in `shortcut add <token> [--] <expansion…>` accepts an optional `--` after the token: the words after it
+  form the expansion, option-like words included, and the `--` is not stored (`shortcut add ci -- commit --amend -x`).
+  A line without an expansion fails with a diagnostic that gives this form (KI-050).
 - The former option API keeps the raw value of each value: `Get_Raw_Value (Opt)` and `Get_Raw_Value_At (Opt, Index)`
   on `Extended_Option` (the octets received, ADR-0045 §4; the UTF-8 of the default when no value is stored),
   `Get_Raw_Value (Result)` on the `Option_Result` of the execution context (the octets of the recorded occurrence).
