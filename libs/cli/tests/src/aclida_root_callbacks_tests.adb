@@ -219,7 +219,11 @@ package body Aclida_Root_Callbacks_Tests is
       pragma Unreferenced (T);
       Main          : RC.Command_Handle;
       Length_Before : Natural;
+      Empty         : Aclida.CLI.Native_Vectors.Vector;
+      Serve         : Aclida.CLI.Native_Vectors.Vector;
+      Code          : RC.Exit_Code;
    begin
+      Aclida.CLI.Native_Vectors.Append (Serve, "serve");
       Ensure_Reclaimed;
       RC.Initialize (Callback_Root, "life-one", Main);
       Exercise_Root (Callback_Root'Access);
@@ -235,6 +239,23 @@ package body Aclida_Root_Callbacks_Tests is
       RC.Initialize (Callback_Root, "life-two", Main);
       Assert (RC.Total_Hook_Count (Callback_Root'Access) = 0, "the new life starts with no hook");
       Assert (Log_Length = Length_Before, "Initialize calls no hook of the previous life");
+
+      --  Before any registration, the reinitialized root runs the main command and the sub-command "serve" of
+      --  the first life: no hook and no handler of the previous life is called, so the log stays empty.
+      Reset_Log;
+      Code := Run_With (Callback_Root'Access, Empty);
+      Assert (Log_Length = 0, "a run of the new life before registration calls no hook and no handler");
+      Assert (Observed_Exit = 0, "no finalizer of the previous life observes the main command run");
+      Assert
+        (Code = RC.Exit_Success, "the new life, with no handler, exits with 0 on the main command, got" & Code'Image);
+
+      Reset_Log;
+      Code := Run_With (Callback_Root'Access, Serve);
+      Assert (Log_Length = 0, "a sub-command run of the new life before registration calls no hook and no handler");
+      Assert (Observed_Exit = 0, "no finalizer of the previous life observes the sub-command run");
+      Assert
+        (Code = RC.Exit_Usage_Error,
+         "the new life, with no sub-command named serve, exits with the usage error code 2, got" & Code'Image);
 
       Exercise_Root (Callback_Root'Access);
       RC.Destroy (Callback_Root);
