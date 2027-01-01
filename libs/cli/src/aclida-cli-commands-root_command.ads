@@ -77,7 +77,9 @@
 --    Exit_Code := Run (Root);
 --
 --  External Effects: Reads Ada.Command_Line, writes to stdout/stderr
---  Thread Safety: Not thread-safe (single main entry point expected)
+--  Thread Safety: Single task. A root is declared and run in one task (ADR-0044 § 1.5): the framework keeps
+--                 process-wide run state (the current root, the translation seam), a documented constraint and
+--                 not a run-time check. Not thread-safe (single main entry point expected).
 
 with Ada.Assertions;
 with SPARK.Containers.Formal.Unbounded_Vectors;
@@ -204,10 +206,11 @@ package Aclida.CLI.Commands.Root_Command is
    --  @return True between Initialize (or New_Root_Command) and Destroy
    function Is_Live (Root : Root_Command) return Boolean;
 
-   --  The root holds nothing: declared and not initialized, or destroyed. The opposite of Is_Live.
+   --  The root holds nothing: declared and not initialized, or destroyed. The opposite of Is_Live. Initialize
+   --  also requires an identity available from the issuer (see its precondition).
    --
    --  @param Root The root queried
-   --  @return True when Initialize may be called
+   --  @return True when the root is not live
    function Is_Reclaimed (Root : Root_Command) return Boolean;
 
    --  The identity Initialize issued to the root for its current life (NO_IDENTITY for a root that is not
@@ -248,9 +251,17 @@ package Aclida.CLI.Commands.Root_Command is
      Pre  => Is_Reclaimed (Root) and then Aclida.CLI.Identities.Last_Issued < Aclida.CLI.Identities.MAX_IDENTITY,
      Post => Is_Live (Root) and then Identity (Root) = Aclida.CLI.Identities.Last_Issued and then Owns (Root, Main);
 
-   --  Reclaims a root. Total: no precondition, and a root that is not live (declared, or already destroyed) is
-   --  left as it is. The root never frees the providers, translators and shell backends the caller registered.
-   --  A reclaimed root can be initialized again; it never accepts a handle of its previous life.
+   --  Reclaims a root. Total: no precondition. A live root (initialized by Initialize, or created by
+   --  New_Root_Command) is emptied and becomes not live and reclaimed: the command registry, the execution engine
+   --  and the argument arena with its objects are released, and so are the built-in flags and the captured
+   --  arguments of the built-in sub-commands the root allocated. The root never frees what the caller registered
+   --  and owns (arguments of the legacy store, value and shortcut providers, translators, shell backends,
+   --  constraint trees and handlers): it forgets them, and they stay valid. The process-wide state that
+   --  references the root is detached: the current root, the translation seam the root installed (the seam of
+   --  another root is kept) and the data of the root's last run. A root that is not live (declared, or already
+   --  destroyed) is left as it is. A root created by New_Root_Command keeps the object the allocator gave it:
+   --  the caller frees it. A reclaimed root can be initialized again; it never accepts a handle of its previous
+   --  life.
    --
    --  @param Root The root destroyed
    procedure Destroy (Root : in out Root_Command)
@@ -3005,6 +3016,18 @@ private
       Index    : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
    end record;
 
+   --  The two stores of a root are separate (ADR-0044 § 8): the legacy store (Custom_Args, whose objects the
+   --  application allocated) and the arena (whose objects the root owns) are never both occupied. The way a root
+   --  is built fixes which one takes entries: New_Root_Command gives the legacy store, Initialize the arena. In
+   --  K3 no public operation inserts into the arena (KI-051 K4), so the arena stays empty. Not public: no
+   --  counter or predicate of the stores is exposed.
+   --
+   --  @param Legacy The legacy store
+   --  @param Store The arena
+   --  @return True when at most one of the two holds entries
+   function Stores_Are_Separate (Legacy : Custom_Args_Record; Store : Aclida.CLI.Argument_Arena.Arena) return Boolean
+   is (Legacy.Count = 0 or else Aclida.CLI.Argument_Arena.Count (Store) = 0);
+
    type Root_Command is tagged limited record
       --  True between Initialize (or New_Root_Command) and Destroy (Is_Live).
       Live : Boolean := False;
@@ -3149,7 +3172,8 @@ private
       --  (LC_ALL > LC_MESSAGES > LANG, normalized, lazily cached)
       --  @relation(FUNC-I18N-002)
       Locale_Override : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored ("");
-   end record;
+   end record
+   with Type_Invariant => Stores_Are_Separate (Root_Command.Custom_Args, Root_Command.Arena);
 
    ---------------------------------------------------------------------------
    --  Internal Helpers

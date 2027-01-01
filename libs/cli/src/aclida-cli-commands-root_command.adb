@@ -27,6 +27,8 @@ with Ada.Directories;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Streams.Stream_IO;
+with Ada.Unchecked_Deallocation;
+with System;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Stored_String_Vectors;
 with Aclida.CLI.Code_Point_Slice;
@@ -1395,6 +1397,17 @@ package body Aclida.CLI.Commands.Root_Command is
    Current_Path_Ids          : Cmd.Command_Path (Cmd.Max_Path_Depth);
    Current_Command_Words     : Natural := 0;
 
+   --  The root whose Run or Generate_Help installed the active translation seam (I18n.Activate), by address;
+   --  Null_Address when none did. Destroy detaches the seam only when the destroyed root is its installer, so
+   --  destroying one root never removes the seam another root installed (ADR-0044 § 1.3, § 1.4).
+   use type System.Address;
+
+   Seam_Owner : System.Address := System.Null_Address;
+
+   --  Forgets the data of the last run (its parse tree, command path, argv, locations and provider names), all
+   --  of it derived from the root that ran. Called by Destroy when the destroyed root is Current_Root.
+   procedure Forget_Run_State;
+
    --  Built-in surface of the running root, read by the built-in handlers
    --  (only called while a root runs: Current_Root is set by Run_Core).
    function Running_Builtins return Builtin_Surface
@@ -1787,13 +1800,53 @@ package body Aclida.CLI.Commands.Root_Command is
       Main := (Identity => Identity (Root), Index => Cmd.Command_Id_Extended (Root.Root_Id));
    end Initialize;
 
-   --  Gives every component but the arena its default (a root is limited, so the defaults of a fresh root are
-   --  copied component by component). What the caller owns (providers, translators, shell backends) is dropped,
-   --  never freed (ADR-0044 § 1.4). The argument objects the root allocated (built-in flags and their captured
-   --  handles) are not yet freed: the complete Destroy is sub-lot S2.
+   --  Deallocation of an argument object the root allocated itself (ADR-0044 § 1.3). Only the built-in arguments
+   --  of the root go through these: the objects of the application are never freed (§ 1.4).
+   procedure Free_Argument_Object is new
+     Ada.Unchecked_Deallocation (Args.Abstract_Argument'Class, Args.Nullable_Argument_Access);
+
+   procedure Free_Flag_Object is new Ada.Unchecked_Deallocation (Args.Flag, Args.Flag_Access);
+
+   --  Reclaims a live root (ADR-0044 § 1.3, § 1.4). Frees what the root allocated: the two built-in flags and the
+   --  captured arguments of the built-in sub-commands (help, completion, __complete, shortcut add / remove), and
+   --  gives every component but the arena its default, which releases the registry, the execution engine, the
+   --  containers and the stored text (a root is limited, so the defaults of a fresh root are copied component by
+   --  component). What the caller owns is detached, never freed: the arguments, providers, translators, shell
+   --  backends and constraint trees it registered, and the handlers. The argument arena is cleared (it frees its
+   --  own table and objects). The process-wide state that references the root (the current root, the translation
+   --  seam it installed, the data of its last run) is detached too. A root that is not live is left as it is.
    procedure Destroy (Root : in out Root_Command) is
       Fresh : Root_Command;
    begin
+      if not Root.Live then
+         return;
+      end if;
+
+      --  Process-wide state first, while the root is still whole.
+      if Seam_Owner = Root'Address then
+         Aclida.CLI.I18n.Deactivate;
+         Seam_Owner := System.Null_Address;
+      end if;
+      if Current_Root /= null and then Current_Root.all'Address = Root'Address then
+         Current_Root := null;
+         Forget_Run_State;
+      end if;
+
+      --  What the root allocated. Each built-in argument is registered in Custom_Args as well: those entries are
+      --  dropped below, the object is freed once, here.
+      if Root.Help_Flag /= null then
+         Free_Flag_Object (Root.Help_Flag);
+      end if;
+      if Root.Version_Flag /= null then
+         Free_Flag_Object (Root.Version_Flag);
+      end if;
+      Free_Argument_Object (Root.Builtins.Help_Command_Path_Arg);
+      Free_Argument_Object (Root.Builtins.Completion_Shell_Arg);
+      Free_Argument_Object (Root.Builtins.Completion_Install_Flag);
+      Free_Argument_Object (Root.Builtins.Complete_Words_Arg);
+      Free_Argument_Object (Root.Builtins.Shortcut_Add_Args_Arg);
+      Free_Argument_Object (Root.Builtins.Shortcut_Remove_Token_Arg);
+
       Aclida.CLI.Argument_Arena.Clear (Root.Arena);
       Root.Registry := Fresh.Registry;
       Root.Engine := Fresh.Engine;
@@ -1833,7 +1886,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Root.Section_Renderers := Fresh.Section_Renderers;
       Root.Opt_Format_Config := Fresh.Opt_Format_Config;
       Root.Help_Layout_Setting := Fresh.Help_Layout_Setting;
-      Root.Help_Style_Palette := Aclida.CLI.Help.Default_Help_Styles;
+      Root.Help_Style_Palette := Fresh.Help_Style_Palette;
       Root.Suggestion_Settings := Fresh.Suggestion_Settings;
       Root.Completion_Enabled := Fresh.Completion_Enabled;
       Root.Shortcut_Providers := Fresh.Shortcut_Providers;
@@ -3682,6 +3735,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  byte-identical (FUNC-I18N-003).
       --  @relation(FUNC-I18N-003) @relation(llr_19_config.5) @relation(llr_16_i18n.4)
       Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
+      Seam_Owner := Root_Cmd.all'Address;
       begin
          Aclida.CLI.Help.Builder.Build_Help_Document
            (Root_Cmd   => Root_Cmd,
@@ -4466,6 +4520,24 @@ package body Aclida.CLI.Commands.Root_Command is
    --  as the conversion-failure note does (llr_20_shell.15).  Reset by
    --  Run_With_Argv.
    Run_Provider_Name : array (1 .. Max_Custom_Args) of Aclida.UTF_8_Storage.Stored_String;
+
+   procedure Forget_Run_State is
+   begin
+      Current_Parse_Tree := AST.Empty_Tree;
+      Current_Parse_Error_Token := 0;
+      Cmd.Path_Vectors.Clear (Current_Path_Ids);
+      Current_Command_Words := 0;
+      Current_Run.Argv.Clear;
+      Current_Run.Path.Clear;
+      Current_Run.Last_Error := Aclida.UTF_8_Storage.To_Stored ("");
+      for J in Run_Locations'Range loop
+         Run_Locations (J).Clear;
+      end loop;
+      Run_Conversion_Failed := [others => False];
+      for J in Run_Provider_Name'Range loop
+         Run_Provider_Name (J) := Aclida.UTF_8_Storage.To_Stored ("");
+      end loop;
+   end Forget_Run_State;
 
    --  A86/A89/A91/A92/llr_15_diagnostics.14: mark every value token of every
    --  effectively sensitive argument of the current run so the renderer
@@ -8071,6 +8143,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  metadata only — never passed to the callback (FUNC-I18N-002).
       --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-002)
       Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
+      Seam_Owner := Root_Cmd.all'Address;
 
       --  Steps 0 to 0.2 install the built-in surface.  The completion and the
       --  hidden dump install once per root (KI-009); the help/version

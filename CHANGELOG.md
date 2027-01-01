@@ -108,8 +108,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Identity`, the private type `Command_Handle` with `Owns (Root, Handle)`, `Initialize (Root, Name, Main, Description)`
   and the total `Destroy`. `Initialize` issues one identity per life, strictly greater than any earlier one, so a root
   never accepts a handle of its previous life or of another root. A root from `New_Root_Command` is live and not
-  reclaimed, and can be destroyed and initialized again. `Destroy` resets the root's state; freeing every object the
-  root allocated comes with the next sub-lot.
+  reclaimed, and can be destroyed and initialized again. `Destroy` frees what the root allocated (its registry, its
+  execution engine, its argument arena, the built-in flags and the captured arguments of the built-in sub-commands) and
+  forgets what the application registered: the arguments, value and shortcut providers, translators, shell backends and
+  constraint trees stay valid and are never freed. It also detaches the process-wide state that references the root (the
+  current root, the translation seam the root installed, the data of its last run); destroying a root keeps the seam of
+  another root. Destroy of a root that is not live changes nothing.
 - `Root_Command.Add_Shortcut` (and its access-based overload): adds or replaces a shortcut on a shortcut provider. It
   refuses, before any mutation or save, a token that equals a sub-command name or alias of the root, or a token of
   another provider registered on it, with a failure that names the colliding token. The built-in `shortcut add` goes
