@@ -282,6 +282,14 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
   Try_Refuse_Full ; 3513/0 ; gates 0 ; suite non relancée après format, pre-review FORMAT PASS). Revue r3 Astra
   a8226cfd : SHIPS, N1/N2 FIXED, 0 finding ; table des dispatchs tous protégés. R3 clos (refus 2, escalade Sonnet).
 
+- R4 : codeur Haiku d028c73b → 4c4b5f8f..d01b6657 (7 commits ; 3516/0 ; validate-reqs 0 ; trace-check-code 0 ;
+  pre-review 0 ; e2e non lancé, aucun golden concerné). `--` déjà géré par le parseur (adb:8283) ; diagnostic d'usage
+  donne `[--]` ; .22 énonce `--` ; KI-049/KI-050 fermés. QUESTION codeur : synopsis `--help` de `shortcut add` reste
+  `[ARGUMENTS]...` (généré des arguments déclarés). Statuts O-7 pas encore passés.
+  Position orchestrateur AVANT avis : option A (Add_Example existant `shortcut add ci -- commit --amend -x`, synopsis
+  inchangé, goldens/dumps docgen régénérés par l'outil du projet) ; B (positionnels token + expansion) change l'arbre
+  du built-in et le parsing, hors portée d'un lot de portage ; C (cas spécial moteur d'aide) = dette.
+
 ## § Pièges
 - Run state modifié non commité pendant qu'un codeur travaille → pre-review TREE rouge : commiter notes/plan AVANT de
   lancer un codeur.
