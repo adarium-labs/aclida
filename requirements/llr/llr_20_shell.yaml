@@ -2242,7 +2242,9 @@ description:
       with an access-based overload, that adds or replaces a shortcut mapping on
       a given `Shortcut_Provider`, checking the token against the root command
       before any mutation of that provider and before any save of a file-backed
-      provider. The token is refused, the provider is left unchanged and its
+      provider. A provider holding Max_Shortcut_Entries pairs refuses a token it
+      does not hold with the failure "the shortcut provider is full", and its
+      `Add` is not called. The token is refused, the provider is left unchanged and its
       `Add` is not called, when the token equals the name or an alias of a
       sub-command of the root command (hidden sub-commands included), or when it
       is a token listed by another provider registered on the root command. The
@@ -2277,3 +2279,6 @@ description:
         provider need not be registered on the root. Ported from
         llr_20_shell.62 on branch lot3b-ki-049-050-shortcuts @bc718530 (the
         number 62 is taken on main by __complete, so the new id is 97).
+        O-6, 2027-01-01 (orchestrator, review finding F1): the full-provider
+        refusal is checked by Add_Shortcut before any call of Add, with the
+        diagnostic of the built-in shortcut add, which now relies on it.
