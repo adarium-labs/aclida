@@ -2530,6 +2530,42 @@ package body Aclida_Shortcuts_Tests is
          "the words after -- are the expansion, without the separator: [" & Expansion_Text (P, "ci") & "]");
    end Test_Builtin_Add_Expansion_After_Separator;
 
+   --  The usage example of shortcut add, in the help rendered by its --help flag and by the help built-in.
+   procedure Check_Add_Example_In_Help (Argv : Aclida.CLI.Native_Vectors.Vector; Label : String) is
+      R        : constant Root.Root_Command_Access := Root.New_Root_Command (Name => "app", Description => "");
+      P        : aliased Minimal_Provider;
+      Out_Text : Text_Holders.Holder;
+      Err_Text : Text_Holders.Holder;
+      Code     : Root.Exit_Code;
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Builtin_Shortcut_Command (R, P'Unchecked_Access);
+      Run_Capture (R, Argv, Out_Text, Err_Text, Code);
+      Assert (Code = Root.Exit_Success, Label & ": the help exits 0");
+      Assert
+        (Ada.Strings.Fixed.Index (Out_Text.Element, "app shortcut add ci -- commit --amend -x") > 0,
+         Label & ": the example is rendered with the program's name: [" & Out_Text.Element & "]");
+      Assert
+        (Ada.Strings.Fixed.Index
+           (Out_Text.Element,
+            "the words that start with '-'") > 0,
+         Label & ": the example says what -- does: [" & Out_Text.Element & "]");
+   end Check_Add_Example_In_Help;
+
+   procedure Test_Builtin_Add_Help_Flag_Shows_Example (T : in out Shortcuts_Test) is
+      --@covers llr_12_help.18, llr_20_shell.22
+      pragma Unreferenced (T);
+   begin
+      Check_Add_Example_In_Help (Line ("shortcut", "add", "--help"), "shortcut add --help");
+   end Test_Builtin_Add_Help_Flag_Shows_Example;
+
+   procedure Test_Builtin_Help_Builtin_Shows_Example (T : in out Shortcuts_Test) is
+      --@covers llr_12_help.18, llr_20_shell.22
+      pragma Unreferenced (T);
+   begin
+      Check_Add_Example_In_Help (Line ("help", "shortcut", "add"), "help shortcut add");
+   end Test_Builtin_Help_Builtin_Shows_Example;
+
    --  KI-050: a separator before the token leaves no expansion; the diagnostic names the form of section 8.3.
    procedure Test_Builtin_Add_Separator_Before_Token_Is_Usage_Error (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22, llr_20_shell.97
@@ -3607,6 +3643,11 @@ package body Aclida_Shortcuts_Tests is
         (Caller.Create
            ("Test_Builtin_Add_Separator_Before_Token_Is_Usage_Error",
             Test_Builtin_Add_Separator_Before_Token_Is_Usage_Error'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Builtin_Add_Help_Flag_Shows_Example", Test_Builtin_Add_Help_Flag_Shows_Example'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Builtin_Help_Builtin_Shows_Example", Test_Builtin_Help_Builtin_Shows_Example'Access));
 
       return S;
    end Suite;
