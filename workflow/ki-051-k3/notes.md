@@ -257,6 +257,34 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
 
 - O-1 : PLAN.md § K3 mentionne des backends (vss, wide_wide_string, colonne bk) : obsolète depuis ADR-0045, un seul
   modèle UTF-8, aucune matrice.
+- Avis Codex aveugle : agent 9d83a5f0 (codex/gpt-6.2-astra high, 2027-01-01, archivé). Accord sur le fond.
+- O-2 (consensus, confirmation humaine demandée Q-K3-1) : le store de bindings (classe fermée Abstract_Binding,
+  store, corps Invoke Off) est différé en K4 avec son premier utilisateur Bind. Raison : store toujours vide en K3,
+  donc invérifiable et non couvert ; l'entrée B-CB-1 de boundaries.md est amendée en K4. L'architecture de l'ADR-0044
+  § 6 reste inchangée.
+- O-3 (consensus) : l'invariant des stores séparés est privé. Une fonction d'expression privée sur la représentation
+  (`Custom_Args.Count` et `Argument_Arena.Count (Root.Arena)`) est portée par un contrat privé (Type_Invariant ou
+  Post des mutateurs internes). Pas de compteur public. Le mode de construction (legacy par New_Root_Command, owned
+  par Initialize) fixe quel store peut recevoir la première entrée.
+- O-4 (consensus) : la nouvelle racine de la suite de callbacks est `aliased` au niveau bibliothèque dans un paquet
+  de test, et passe aux API existantes par 'Access. La vue reste `tagged limited private`. Le leak protocol réutilise
+  la même racine sur 500 cycles (Initialize, même main + mêmes sous-commandes, Destroy) avec mesure juste après
+  Destroy, et documente que l'arène reste vide (Open n'alloue rien avant Insert) ; à refaire en K4 avec arguments et
+  bindings.
+- O-5 (consensus, confirmation humaine demandée Q-K3-2) : Destroy est total (ADR § 1.3) et s'applique aussi à une
+  racine legacy. Une racine legacy active (New_Root_Command) a Is_Live=True et Is_Reclaimed=False ; Destroy libère
+  ce que la racine possède, détache sans libérer les objets de l'appelant (§ 1.4) et laisse False/True. L'objet
+  alloué par `new` reste alloué. Cela lit la phrase du plan « Destroy seulement pour les nouvelles racines » comme
+  « seules les nouvelles racines sont récupérées en pratique ».
+- O-6 (Codex, position P5 révisée) : llr_1_cmd_backlog.5 (Destroy) reste au backlog. Il exige la libération des
+  arbres de règles (K5) et sera promu quand toute sa portée sera vérifiée.
+- O-7 (Codex) : Command_Handle (privé) et Owns (Root, Command_Handle) (public, exécutable : identité et présence dans
+  le registre des commandes) sont avancés en K3, parce qu'Initialize (ADR § 1.2) a `Main : out Command_Handle` et
+  `Post => Owns (Root, Main)`. Ils sont prévus par ADR-0044 § 4, donc ce n'est pas une API non prévue.
+  Initialize prend `Name : UTF_8_String` (ADR-0045).
+- O-8 : le paquet de mesure `spikes/ki-051-ownership/measure` cité par le plan a été supprimé (68d80725) ; le leak
+  protocol est un test AUnit ou un programme de test (binding mallinfo2 côté tests, modèle
+  spikes/ki-051-k1-measure).
 
 ## § Tâches en vol
 
