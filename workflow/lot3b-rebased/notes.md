@@ -296,6 +296,13 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
   inchangé, goldens/dumps docgen régénérés par l'outil du projet) ; B (positionnels token + expansion) change l'arbre
   du built-in et le parsing, hors portée d'un lot de portage ; C (cas spécial moteur d'aide) = dette.
 
+- R4 suite (O-10) : même codeur → 81e14d85..17325595 (exemple built-in, goldens docgen par regen_fixtures.sh, O-7
+  statuts implemented ; 3518/0, docgen 316/0, e2e 0, pre-review 0). Revue Astra 8e099bdc : DO NOT SHIP (refus R4 n° 1) :
+  P1 llr_20_shell.20 (texte porté du source) promet Static_Shortcut_Provider.Add avec expansion UTF_8_String découpée
+  aux espaces, alors que l'API de main prend un Token_Vector → statut implemented faux ; P2 test `--` ne vérifie pas
+  les frontières des mots ; P2 covers .97/.22 trop larges (tests l.2554-2569) ; P3 KI-050 sans hash + présent
+  historique ; P3 .22 dit Add_Example alors que le code fait Command_Example_Vectors.Append.
+
 ## § Pièges
 - Run state modifié non commité pendant qu'un codeur travaille → pre-review TREE rouge : commiter notes/plan AVANT de
   lancer un codeur.
