@@ -3026,18 +3026,6 @@ private
       Index    : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
    end record;
 
-   --  The two stores of a root are separate (ADR-0044 § 8): the legacy store (Custom_Args, whose objects the
-   --  application allocated) and the arena (whose objects the root owns) are never both occupied. The way a root
-   --  is built fixes which one takes entries: New_Root_Command gives the legacy store, Initialize the arena. In
-   --  K3 no public operation inserts into the arena (KI-051 K4), so the arena stays empty. Not public: no
-   --  counter or predicate of the stores is exposed.
-   --
-   --  @param Legacy The legacy store
-   --  @param Store The arena
-   --  @return True when at most one of the two holds entries
-   function Stores_Are_Separate (Legacy : Custom_Args_Record; Store : Aclida.CLI.Argument_Arena.Arena) return Boolean
-   is (Legacy.Count = 0 or else Aclida.CLI.Argument_Arena.Count (Store) = 0);
-
    type Root_Command is tagged limited record
       --  True between Initialize (or New_Root_Command) and Destroy (Is_Live).
       Live : Boolean := False;
@@ -3183,7 +3171,15 @@ private
       --  @relation(FUNC-I18N-002)
       Locale_Override : Aclida.UTF_8_Storage.Stored_String := Aclida.UTF_8_Storage.To_Stored ("");
    end record
-   with Type_Invariant => Stores_Are_Separate (Root_Command.Custom_Args, Root_Command.Arena);
+   with
+     Type_Invariant =>
+       --  The two stores of a root are separate (ADR-0044 § 8): the legacy store (Custom_Args, whose objects the
+       --  application allocated) and the arena (whose objects the root owns) are never both occupied. The way a
+       --  root is built fixes which one takes entries: New_Root_Command gives the legacy store, Initialize the
+       --  arena. In K3 no public operation inserts into the arena (KI-051 K4), so the arena stays empty. Not
+       --  public: no counter or predicate of the stores is exposed (O-3). Stated in the aspect, as the other
+       --  invariants of the library are, not in a function of its own.
+       Root_Command.Custom_Args.Count = 0 or else Aclida.CLI.Argument_Arena.Count (Root_Command.Arena) = 0;
 
    ---------------------------------------------------------------------------
    --  Internal Helpers
