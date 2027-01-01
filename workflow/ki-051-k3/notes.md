@@ -301,6 +301,12 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   RC 0, tests 3539/3539 (rc 0), pre-review RC 0 ; F1-F4 CONFIRMED ; uordblks cycle 10 = cycle 500 = 533937600
   (Test_Leak_Protocol : Initialize, main, 2 sous-commandes avec alias et descriptions, traducteur, Generate_Help,
   Destroy) ; Test_Builtin_Arguments_Freed (avec Run) 533939648 après les vies 50 et 350, tolérance 32 Ko.
+- Revue r2 (S1 fix + S2) : agent 1b614894 (Astra high, archivé). Les 4 findings de S1 sont FIXED → **S1 close
+  (refus 1)**. Nouveaux findings S2 : F1 P1 diagnostics du dernier Run (Point_At sur un flag libéré) non vidés par
+  Destroy ; F2 P1 I18n.Activate public direct après Generate_Help(A) : Destroy(A) désactive le traducteur de
+  l'application (Seam_Owner) ; F3 P1 import mallinfo2 inconditionnel dans le binaire AUnit → pas de link macOS ;
+  F4 P2 doc Get_Help_Flag/Get_Version_Flag « never freed » ; F5 P3 test builtins n'exerce pas les 2 args shortcut.
+  **Refus S2 : 1.**
 
 ## § Verdicts / refus
 
