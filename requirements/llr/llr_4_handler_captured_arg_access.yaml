@@ -24,8 +24,8 @@ description:
       priority: must
       status: implemented
       status_note: >-
-        KI-051 (ADR-0044): replaced at K4 by llr_4_handler_captured_arg_access_backlog.5 (out handle, opaque
-        value) and .8 (Bind); holds for legacy roots until K8
+        KI-051 (ADR-0044): replaced at K4 by llr_4_handler_captured_arg_access_backlog.7 (out handle, opaque
+        value) and llr_4_handler_captured_arg_access_backlog.8 (Bind); holds for legacy roots until K8
   2:
     text: |-
       When a command handler reads a captured positional argument or option, the
@@ -41,7 +41,7 @@ description:
       priority: must
       status: implemented
       status_note: >-
-        KI-051 (ADR-0044): replaced at K4 by llr_4_handler_captured_arg_access_backlog.4 (typed reads through
+        KI-051 (ADR-0044): replaced at K4 by llr_4_handler_captured_arg_access_backlog.6 (typed reads through
         Values); holds for legacy roots until K8
   3:
     text: |-
@@ -58,7 +58,7 @@ description:
       priority: must
       status: implemented
       status_note: >-
-        KI-051 (ADR-0044): replaced at K4 by llr_4_handler_captured_arg_access_backlog.4 (flag reads through
+        KI-051 (ADR-0044): replaced at K4 by llr_4_handler_captured_arg_access_backlog.6 (flag reads through
         Values); holds for legacy roots until K8
   4:
     text: |-
@@ -76,7 +76,7 @@ description:
       priority: must
       status: implemented
       status_note: >-
-        KI-051 (ADR-0044): replaced at K4 by llr_4_handler_captured_arg_access_backlog.1 and .4 (ownership of
+        KI-051 (ADR-0044): replaced at K4 by llr_4_handler_captured_arg_access_backlog.3 and llr_4_handler_captured_arg_access_backlog.4 (ownership of
         the handle by the root); holds for legacy roots until K8
   5:
     text: |-
@@ -96,7 +96,7 @@ description:
       priority: must
       status: implemented
       status_note: >-
-        KI-051 (ADR-0044): reworded at K4 for opaque handles (llr_4_handler_captured_arg_access_backlog.4);
+        KI-051 (ADR-0044): reworded at K4 for opaque handles (llr_4_handler_captured_arg_access_backlog.6);
         the no-lookup rule itself is unchanged
   6:
     text: |-
@@ -120,7 +120,7 @@ description:
       priority: must
       status: implemented
       status_note: >-
-        KI-051 (ADR-0044): State is read through Values at K4 (llr_4_handler_captured_arg_access_backlog.4,
+        KI-051 (ADR-0044): State is read through Values at K4 (llr_4_handler_captured_arg_access_backlog.6,
         ADR-0043 amendment 2026-11-29); semantics unchanged
       decision: "synthesized: ADR-0043 D1, D9, D15 (per-occurrence state of the handle; no legacy UID)"
   7:
@@ -142,7 +142,7 @@ description:
       status: implemented
       status_note: >-
         KI-051 (ADR-0044): the flag source is read through Values at K4
-        (llr_4_handler_captured_arg_access_backlog.4); semantics unchanged
+        (llr_4_handler_captured_arg_access_backlog.6); semantics unchanged
       decision: "synthesized: ADR-0043 D17 (an absent flag takes the Default source; a flag always has a declared default, so no flag stays Unset by absence alone; the interpretation of 'declared default' is recorded in the study)"
 
   8:
@@ -157,7 +157,9 @@ description:
         handles of its earlier life.
     parent_req:
       - hlr_1_cli_commands.10
-    verification: test
+    verification:
+      - method: test
+      - method: proof
     implemented_by:
       - Aclida.CLI.Generic_Identities.Issue
     meta:
@@ -173,8 +175,8 @@ description:
         Trace corrections at promotion (KI-051 K3):
         implemented_by names the generic package Aclida.CLI.Generic_Identities (its instance
         Aclida.CLI.Identities is no CODE node of the inventory).
-        verification 'proof' dropped at promotion: libs/cli is not proved yet (KI-039), no PROOF evidence
-        exists; it returns with the SPARK lot K7 (PLAN).
+        verification stays 'test' and 'proof'; the PROOF evidence is the Post of Generic_Identities.Issue (tag
+        --@covers llr_4_handler_captured_arg_access.8), proved per instance in K2.
   9:
     text: |-
       If the identity space is exhausted, then the framework shall reject the
@@ -185,7 +187,9 @@ description:
         ``Aclida.CLI.Identities``.
     parent_req:
       - hlr_1_cli_commands.10
-    verification: test
+    verification:
+      - method: test
+      - method: proof
     implemented_by:
       - Aclida.CLI.Generic_Identities.Issue
       - Aclida.CLI.Commands.Root_Command.Initialize
@@ -203,8 +207,8 @@ description:
         Trace corrections at promotion (KI-051 K3):
         implemented_by names the generic package Aclida.CLI.Generic_Identities (its instance
         Aclida.CLI.Identities is no CODE node of the inventory).
-        verification 'proof' dropped at promotion: libs/cli is not proved yet (KI-039), no PROOF evidence
-        exists; it returns with the SPARK lot K7 (PLAN).
+        verification stays 'test' and 'proof'; no Post states the exhaustion (it is the Pre of Issue and of Initialize),
+        so no PROOF tag exists yet: the proof is carried to the SPARK lot K8 (PLAN) or withdrawn, a human decision.
   10:
     text: |-
       When a root is destroyed or initialized again, the framework shall make
@@ -215,13 +219,17 @@ description:
         (llr_4_handler_captured_arg_access.8), so an earlier handle
         carries an identity the root no longer has.
       * The Ada object of the root is not destroyed: it stays a reclaimed
-        root that can be initialized again (llr_1_cmd_backlog.3).
+        root that can be initialized again (llr_1_cmd_backlog.5).
     parent_req:
       - hlr_1_cli_commands.10
-    verification: test
+    verification:
+      - method: test
+      - method: proof
     implemented_by:
       - Aclida.CLI.Commands.Root_Command.Initialize
       - Aclida.CLI.Commands.Root_Command.Destroy
+      - Aclida.CLI.Argument_Arena.Open
+      - Aclida.CLI.Argument_Arena.Clear
     meta:
       origin: synthesized
       priority: must
@@ -232,6 +240,7 @@ description:
         synthesized: human decision 2026-11-29, KI-051 K0 Q-B (CONOPS 1.4:
         handles obtained before a destruction or a re-initialization fail
         Owns); ADR-0044 § 2, § 4. Planned K3.
-        Trace corrections at promotion (KI-051 K3):
-        verification 'proof' dropped at promotion: libs/cli is not proved yet (KI-039), no PROOF evidence
-        exists; it returns with the SPARK lot K7 (PLAN).
+        Trace corrections at promotion (KI-051 K3): verification stays 'test' and 'proof'; the PROOF evidence is the
+        Post of Argument_Arena.Open (a fresh identity and an empty view) and of Argument_Arena.Clear (no identity left),
+        tagged --@covers llr_4_handler_captured_arg_access.10, both proved in K2; implemented_by adds them. The Post of
+        Root_Command.Initialize is not proved yet (KI-039): its proof is the SPARK lot K8 (PLAN).

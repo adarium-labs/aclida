@@ -1,7 +1,3 @@
-#
-# KI-051 K3 (2027-01-01): the former statements 1 (identity never reused), 2 (exhaustion) and 9 (handles of an
-# earlier life) moved to llr_4_handler_captured_arg_access.8, .9 and .10; the statements that stay (former 3 to 8)
-# are renumbered 1 to 6.
 context: |-
   Approved remainder of the captured-handle document for KI-051 (ADR-0044):
   opaque handles tied to a root identity, membership by descriptor, the
@@ -15,6 +11,49 @@ meta:
 
 description:
   1:
+    text: |-
+      The framework shall never issue the same root identity twice in one
+      process.
+
+      * ``Aclida.CLI.Identities.Issue`` returns identities strictly
+        increasing from 1 (``Root_Identity is range 0 .. 2 ** 63 - 1``,
+        ``Post => Last_Issued = Last_Issued'Old + 1``); an identity never
+        wraps and is never reused, so a re-initialized root never owns the
+        handles of its earlier life.
+    parent_req:
+      - hlr_1_cli_commands_backlog.1
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Identities.Issue
+    meta:
+      origin: synthesized
+      priority: must
+      status: retired
+      decision: "moved to llr_4_handler_captured_arg_access.8 in K3 (2027-01-01)"
+  2:
+    text: |-
+      If the identity space is exhausted, then the framework shall reject the
+      initialization of a root as a precondition failure.
+
+      * ``Issue`` and ``Initialize`` require ``Last_Issued < MAX_IDENTITY``;
+        a SPARK main discharges it from the ``Initial_Condition`` of
+        ``Aclida.CLI.Identities``.
+    parent_req:
+      - hlr_1_cli_commands_backlog.1
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Identities.Issue
+      - Aclida.CLI.Commands.Root_Command.Initialize
+    meta:
+      origin: synthesized
+      priority: must
+      status: retired
+      decision: "moved to llr_4_handler_captured_arg_access.9 in K3 (2027-01-01)"
+  3:
     text: |-
       While a root is live, the framework shall keep every handle the root
       issued owned by the root across every later declaration and every run.
@@ -37,7 +76,7 @@ description:
       decision: >-
         synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 2
         membership and frames); ADR-0044 § 3, § 4. Planned K2, K4.
-  2:
+  4:
     text: |-
       If an operation receives a handle that the root's declaration view does
       not own, then the framework shall reject the call as a precondition
@@ -67,13 +106,13 @@ description:
         synthesized: human decision 2026-11-28, KI-051 study § 13 Q6 (b)
         (precondition, documented semantics without assertions); ADR-0044
         § 4. Planned K2 (membership), K4 (every handle operation).
-  3:
+  5:
     text: |-
       The framework shall offer ``Owns`` as a public, non-ghost function that
       a caller can evaluate on a handle and a root or value view.
 
       * The same function is the precondition of every handle operation
-        (llr_4_handler_captured_arg_access_backlog.2), so a non-SPARK caller
+        (llr_4_handler_captured_arg_access_backlog.4), so a non-SPARK caller
         can test a handle before using it.
     parent_req:
       - hlr_1_cli_commands.6
@@ -89,7 +128,7 @@ description:
         synthesized: human decision 2026-11-28, KI-051 study § 13 Q6 (b)
         (public non-ghost Owns next to the precondition); ADR-0044 § 4.
         Planned K2, K4.
-  4:
+  6:
     text: |-
       When a bound handler reads a captured flag, option or argument, the
       framework shall provide its occurrence state, its value source and its
@@ -120,7 +159,7 @@ description:
         synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 1.2,
         § 3.2: values in the slot, read through Values); ADR-0044 § 3, § 4;
         ADR-0043 amendment 2026-11-29. Planned K2 (value state), K4 (reads).
-  5:
+  7:
     text: |-
       When the embedder declares a flag, an option or an argument on a command
       of a live root, the framework shall deliver its handle as an ``out``
@@ -152,7 +191,7 @@ description:
         synthesized: human decision 2026-11-28, KI-051 study § 13 Q5 (both
         forms, commander.js style: a reusable specification value plus Add,
         and in-place shortcuts; prototype first); ADR-0044 § 5. Planned K4.
-  6:
+  8:
     text: |-
       When the embedder binds a handler to a command, the framework shall
       store the handler with its captured handles by value and require that
@@ -180,3 +219,27 @@ description:
         synthesized: human decision 2026-11-28, KI-051 study § 13 Q3 (a) (Bind
         with Env by value and the Pre of the access-to-subprogram, review C2);
         ADR-0044 § 6. Planned K4.
+  9:
+    text: |-
+      When a root is destroyed or initialized again, the framework shall make
+      every handle obtained from the root before that call fail the root's
+      membership test ``Owns``.
+
+      * ``Destroy`` leaves no live view; ``Initialize`` issues a new identity
+        (llr_4_handler_captured_arg_access_backlog.1), so an earlier handle
+        carries an identity the root no longer has.
+      * The Ada object of the root is not destroyed: it stays a reclaimed
+        root that can be initialized again (llr_1_cmd_backlog.5).
+    parent_req:
+      - hlr_1_cli_commands_backlog.1
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Initialize
+      - Aclida.CLI.Commands.Root_Command.Destroy
+    meta:
+      origin: synthesized
+      priority: must
+      status: retired
+      decision: "moved to llr_4_handler_captured_arg_access.10 in K3 (2027-01-01)"
