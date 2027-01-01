@@ -10,8 +10,9 @@
 --  Mutation semantics: Static.Add replaces an existing entry for the same
 --  Token; File.Add / File.Remove snapshot the Cache before mutation,
 --  invoke Save, and roll back the Cache to the snapshot on Save failure.
---  Cross-provider collision detection is performed by
---  Aclida.CLI.Commands.Root_Command.Register_Shortcut_Provider, not here.
+--  No collision is checked here: seeds are checked by
+--  Aclida.CLI.Commands.Root_Command.Register_Shortcut_Provider, later additions
+--  by Aclida.CLI.Commands.Root_Command.Add_Shortcut.
 
 with Aclida.CLI.Text_Seam;
 with Aclida.CLI.I18n.Call_Sites;

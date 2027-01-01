@@ -3277,7 +3277,9 @@ package body Aclida.CLI.Commands.Root_Command is
                   Shr.Append
                     (Exp, Aclida.CLI.Text_Seam.Message_Text_Of (Aclida.Containers.String_Vectors.Element (Values, I)));
                end loop;
-               Provider.all.Add (Tok, Exp, R);
+               --  The root-aware operation refuses a collision with a sub-command or
+               --  another provider's token before Add (KI-049, llr_20_shell.97).
+               Add_Shortcut (Current_Root.all, Provider, Tok, Exp, R);
                if Shr.Is_Failure (R) then
                   --  The provider's (already seam-translated) message travels
                   --  AS-IS as the parameter (single consultation per layer).
@@ -10812,6 +10814,38 @@ package body Aclida.CLI.Commands.Root_Command is
    function Shortcut_Provider_Count (Root : Root_Command_Access) return Natural
    is (Shortcut_Provider_Count (Root.all));
 
+   --  The sub-command of Self that owns Token as its name or as one of its
+   --  aliases, hidden sub-commands included (llr_20_shell.23), or Cmd.No_Command
+   --  when no sub-command claims Token.
+   function Owning_Subcommand (Self : Root_Command; Token : Aclida.UTF_8.UTF_8_String) return Cmd.Command_Id_Extended is
+      Root_Cmd_Val : constant Cmd.Command := Cmd.Get_Command (Self.Registry, Self.Root_Id);
+      Sub_Count    : constant Natural := Cmd.Subcommand_Count (Root_Cmd_Val);
+   begin
+      for S in 1 .. Sub_Count loop
+         declare
+            Sub_Id      : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (Root_Cmd_Val, S);
+            Sub_Cmd_Val : constant Cmd.Command := Cmd.Get_Command (Self.Registry, Sub_Id);
+         begin
+            if Cmd.Get_Name (Sub_Cmd_Val) = Token then
+               return Sub_Id;
+            end if;
+            for A in 1 .. Cmd.Alias_Count (Sub_Cmd_Val) loop
+               if Cmd.Get_Alias (Sub_Cmd_Val, A) = Token then
+                  return Sub_Id;
+               end if;
+            end loop;
+         end;
+      end loop;
+      return Cmd.No_Command;
+   end Owning_Subcommand;
+
+   --  The name or alias collision message of tech spec command-shortcuts.md
+   --  section 8.3.
+   function Shadow_Message
+     (Token : Aclida.UTF_8.UTF_8_String; Owner : Aclida.UTF_8.UTF_8_String; Provider_Name : Aclida.UTF_8.UTF_8_String)
+      return Aclida.UTF_8.UTF_8_String
+   is ("shortcut '" & Token & "' shadows existing subcommand '" & Owner & "' (provider '" & Provider_Name & "')");
+
    procedure Register_Shortcut_Provider
      (Self     : in out Root_Command;
       Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
@@ -10838,10 +10872,20 @@ package body Aclida.CLI.Commands.Root_Command is
          Outcome := CO.Raised_Outcome (SPC.Value (Exception_Name), SPC.Value (Exception_Message));
       end Refuse;
 
-      Root_Cmd_Val : constant Cmd.Command := Cmd.Get_Command (Self.Registry, Self.Root_Id);
-      Sub_Count    : constant Natural := Cmd.Subcommand_Count (Root_Cmd_Val);
-
       Prov_Count : constant Natural := Natural (Shortcut_Provider_Vectors.Length (Self.Shortcut_Providers));
+
+      --  The name of Provider is read only when a name or alias collision needs it.
+      procedure Refuse_Shadow (Tok : Aclida.UTF_8.UTF_8_String; Owner : Aclida.UTF_8.UTF_8_String) is
+         Name_Of_Provider : SPC.Callback_Text;
+      begin
+         SPC.Try_Name (SPH.To_Handle (Provider), Name_Of_Provider, Call_Raised, Call_Name, Call_Message);
+         if Call_Raised then
+            Refuse (Call_Name, Call_Message);
+         else
+            Result :=
+              Shr.Make_Failure (Aclida.Errors.Make_Error (Shadow_Message (Tok, Owner, SPC.Value (Name_Of_Provider))));
+         end if;
+      end Refuse_Shadow;
    begin
       Outcome := CO.Success;
 
@@ -10857,48 +10901,14 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-SHELL-011-C)
       for I in 1 .. Shr.Length (Incoming) loop
          declare
-            Tok : constant Aclida.UTF_8.UTF_8_String := Shr.Token (Incoming, I);
+            Tok      : constant Aclida.UTF_8.UTF_8_String := Shr.Token (Incoming, I);
+            Owner_Id : constant Cmd.Command_Id_Extended := Owning_Subcommand (Self, Tok);
          begin
             --  (a) direct subcommand names + (b) subcommand aliases
-            for S in 1 .. Sub_Count loop
-               declare
-                  Sub_Id      : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (Root_Cmd_Val, S);
-                  Sub_Cmd_Val : constant Cmd.Command := Cmd.Get_Command (Self.Registry, Sub_Id);
-                  Sub_Name    : constant Aclida.UTF_8.UTF_8_String := Cmd.Get_Name (Sub_Cmd_Val);
-                  Alias_Cnt   : constant Natural := Cmd.Alias_Count (Sub_Cmd_Val);
-               begin
-                  if Sub_Name = Tok then
-                     Result :=
-                       Shr.Make_Failure
-                         (Aclida.Errors.Make_Error
-                            ("Register_Shortcut_Provider: shortcut token '"
-                             & Tok
-                             & "' collides with subcommand '"
-                             & Sub_Name
-                             & "' on root"));
-                     return;
-                  end if;
-                  for A in 1 .. Alias_Cnt loop
-                     declare
-                        Alias : constant Aclida.UTF_8.UTF_8_String := Cmd.Get_Alias (Sub_Cmd_Val, A);
-                     begin
-                        if Alias = Tok then
-                           Result :=
-                             Shr.Make_Failure
-                               (Aclida.Errors.Make_Error
-                                  ("Register_Shortcut_Provider: shortcut token '"
-                                   & Tok
-                                   & "' collides with alias '"
-                                   & Alias
-                                   & "' of subcommand '"
-                                   & Sub_Name
-                                   & "'"));
-                           return;
-                        end if;
-                     end;
-                  end loop;
-               end;
-            end loop;
+            if Owner_Id /= Cmd.No_Command then
+               Refuse_Shadow (Tok, Cmd.Get_Name (Cmd.Get_Command (Self.Registry, Cmd.Command_Id (Owner_Id))));
+               return;
+            end if;
 
             --  (c) tokens already registered by earlier providers
             for P in 1 .. Prov_Count loop
@@ -10950,6 +10960,127 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       Register_Shortcut_Provider (Root.all, Provider, Result, Outcome);
    end Register_Shortcut_Provider;
+
+   --  Provider.Add with the exception policy of the shortcut providers (ADR-0042
+   --  layer 7, llr_20_shell.55): an exception the provider raises is a failure
+   --  Result naming the raise, and no exception leaves the procedure.  A local
+   --  helper of this body; the dispatch stays inside the provider boundary.
+   procedure Try_Add
+     (Provider  : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : Aclida.CLI.Shortcuts.Token_Vector;
+      Result    : out Aclida.CLI.Shortcuts.Result_Type)
+   is
+      package Shr renames Aclida.CLI.Shortcuts;
+   begin
+      Provider.all.Add (Token, Expansion, Result);
+   exception
+      when Error : others =>
+         Result :=
+           Shr.Make_Failure
+             (Aclida.Errors.Make_Error
+                (Shortcut_Provider_Raised_Message
+                   (Aclida.CLI.Text_Seam.Message_Text_Of (Ada.Exceptions.Exception_Name (Error)),
+                    Aclida.CLI.Text_Seam.Message_Text_Of (Ada.Exceptions.Exception_Message (Error)))));
+   end Try_Add;
+
+   procedure Add_Shortcut
+     (Self      : in out Root_Command;
+      Provider  : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : Aclida.CLI.Shortcuts.Token_Vector;
+      Result    : out Aclida.CLI.Shortcuts.Result_Type)
+   is
+      package Shr renames Aclida.CLI.Shortcuts;
+
+      Owner_Id     : Cmd.Command_Id_Extended := Cmd.No_Command;
+      Target_Name  : SPC.Callback_Text;
+      Call_Raised  : Boolean := False;
+      Call_Name    : SPC.Callback_Text;
+      Call_Message : SPC.Callback_Text;
+
+      Prov_Count : constant Natural := Natural (Shortcut_Provider_Vectors.Length (Self.Shortcut_Providers));
+
+      --  A provider call that raised refuses the Add, which is not called.
+      procedure Refuse_Raised is
+      begin
+         Result :=
+           Shr.Make_Failure
+             (Aclida.Errors.Make_Error
+                (Shortcut_Provider_Raised_Message (SPC.Value (Call_Name), SPC.Value (Call_Message))));
+      end Refuse_Raised;
+   begin
+      SPC.Try_Name (SPH.To_Handle (Provider), Target_Name, Call_Raised, Call_Name, Call_Message);
+      if Call_Raised then
+         Refuse_Raised;
+         return;
+      end if;
+
+      --  (a) sub-command names and aliases, hidden ones included
+      Owner_Id := Owning_Subcommand (Self, Token);
+      if Owner_Id /= Cmd.No_Command then
+         Result :=
+           Shr.Make_Failure
+             (Aclida.Errors.Make_Error
+                (Shadow_Message
+                   (Token,
+                    Cmd.Get_Name (Cmd.Get_Command (Self.Registry, Cmd.Command_Id (Owner_Id))),
+                    SPC.Value (Target_Name))));
+         return;
+      end if;
+
+      --  (b) tokens listed by the other providers registered on Self
+      for P in 1 .. Prov_Count loop
+         declare
+            Existing_Handle  : constant Shortcut_Provider_Handle :=
+              Shortcut_Provider_Vectors.Element (Self.Shortcut_Providers, P);
+            Existing_Name    : SPC.Callback_Text;
+            Existing_Entries : Shr.Entries := Shr.Empty_Entries;
+         begin
+            if SPH.Target (Existing_Handle.Ptr) /= SPH.Target (SPH.To_Handle (Provider)) then
+               SPC.Try_Name (Existing_Handle.Ptr, Existing_Name, Call_Raised, Call_Name, Call_Message);
+               if Call_Raised then
+                  Refuse_Raised;
+                  return;
+               end if;
+               SPC.Try_List (Existing_Handle.Ptr, Existing_Entries, Call_Raised, Call_Name, Call_Message);
+               if Call_Raised then
+                  Refuse_Raised;
+                  return;
+               end if;
+               for J in 1 .. Shr.Length (Existing_Entries) loop
+                  if Shr.Token (Existing_Entries, J) = Token then
+                     Result :=
+                       Shr.Make_Failure
+                         (Aclida.Errors.Make_Error
+                            ("shortcut token '"
+                             & Token
+                             & "' already registered by provider '"
+                             & SPC.Value (Existing_Name)
+                             & "' (adding to provider '"
+                             & SPC.Value (Target_Name)
+                             & "')"));
+                     return;
+                  end if;
+               end loop;
+            end if;
+         end;
+      end loop;
+
+      --  Accepted: the target provider stores the entry and reports the result
+      --  (a replacement of its own entry included).
+      Try_Add (Provider, Token, Expansion, Result);
+   end Add_Shortcut;
+
+   procedure Add_Shortcut
+     (Root      : not null Root_Command_Access;
+      Provider  : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : Aclida.CLI.Shortcuts.Token_Vector;
+      Result    : out Aclida.CLI.Shortcuts.Result_Type) is
+   begin
+      Add_Shortcut (Root.all, Provider, Token, Expansion, Result);
+   end Add_Shortcut;
 
    --  Installs the built-in 'shortcut' tree, once per root (llr_20_shell.22).
    --  Two built-in slots, claimed once (llr_8_parse.43, KI-048 P7e-15a).

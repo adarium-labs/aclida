@@ -17,6 +17,16 @@
 --  when disabled.  Expansion is single-pass: a result token that itself
 --  matches a registered shortcut is never re-expanded.
 --
+--  Name collisions (llr_20_shell.23) are refused by two operations, split by
+--  design.  Register_Shortcut_Provider checks the tokens a provider holds when
+--  it is registered (its seeds).  Root_Command.Add_Shortcut checks every later
+--  addition, before any mutation.  The Add primitives of the providers in this
+--  package are storage only: they check no collision, and the real command
+--  always takes precedence at expansion.
+--
+--  Refused collisions are: a token equal to a sub-command name or alias of the
+--  root command, or to a token of another provider registered on that root.
+--
 --  Key types:
 --    Token_Vector             - ordered argv token sequence
 --    Entries                  - ordered (token, expansion) pair collection
@@ -247,9 +257,9 @@ package Aclida.CLI.Shortcuts is
 
    --  Register or replace a shortcut mapping.  Empty Token or empty
    --  Expansion returns Failure.  Duplicate policy: existing entry for
-   --  the same Token is replaced by the Expansion given.  Cross-provider
-   --  collision detection is performed at Register_Shortcut_Provider
-   --  time, not here.
+   --  the same Token is replaced by the Expansion given.  No collision is
+   --  checked here: seeds are checked by Register_Shortcut_Provider, later
+   --  additions by Root_Command.Add_Shortcut.
    overriding
    procedure Add
      (Self      : in out Static_Shortcut_Provider;

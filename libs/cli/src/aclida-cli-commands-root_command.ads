@@ -636,6 +636,49 @@ package Aclida.CLI.Commands.Root_Command is
      (Root : Root_Command_Access; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
    with Pre => Root /= null and then Has_Shortcut_Command_Capacity (Root);
 
+   --  Add or replace a shortcut mapping on Provider, checking Token first
+   --  against this root command and the providers registered on it
+   --  (llr_20_shell.97, llr_20_shell.23).  The checks run before any mutation
+   --  of Provider and before any save of a file-backed provider.
+   --
+   --  Refused (Result is a failure; Provider is unchanged; Provider.Add is not
+   --  called):
+   --    * Token equals the name or an alias of a sub-command of Self, hidden
+   --      sub-commands included.  The failure message has the shape of tech
+   --      spec command-shortcuts.md section 8.3:
+   --      "shortcut '<token>' shadows existing subcommand '<subcommand>'
+   --      (provider '<provider name>')".  For an alias, <subcommand> is the
+   --      sub-command that owns the alias.
+   --    * Token is listed by another provider registered on Self (Provider
+   --      itself is not counted).  The failure message has the provider-token
+   --      shape of section 8.3 (no sub-command is involved):
+   --      "shortcut token '<token>' already registered by provider
+   --      '<Holder.Name>' (adding to provider '<Provider.Name>')".
+   --
+   --  Accepted: Result is the result of Provider.Add, a replacement of an entry
+   --  of Provider included.  An empty Token or an empty Expansion is refused by
+   --  Provider.Add.  An exception raised by Provider.Add is a failure Result
+   --  carrying the raise (ADR-0042 layer 7, llr_20_shell.55); nothing leaves
+   --  the procedure.
+   --
+   --  Register_Shortcut_Provider checks the seeds of a provider; this operation
+   --  checks every later addition.  Provider.Add itself performs no collision
+   --  check.
+   procedure Add_Shortcut
+     (Self      : in out Root_Command;
+      Provider  : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : Aclida.CLI.Shortcuts.Token_Vector;
+      Result    : out Aclida.CLI.Shortcuts.Result_Type);
+
+   --  Access-based overload of Add_Shortcut.  See above.
+   procedure Add_Shortcut
+     (Root      : not null Root_Command_Access;
+      Provider  : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
+      Token     : Aclida.UTF_8.UTF_8_String;
+      Expansion : Aclida.CLI.Shortcuts.Token_Vector;
+      Result    : out Aclida.CLI.Shortcuts.Result_Type);
+
    --  What Bind_Shortcuts returns: the argv and what the expansion recorded.
    type Shortcut_Binding (Capacity : Aclida.Containers.String_Vectors.Capacity_Range) is private;
 
