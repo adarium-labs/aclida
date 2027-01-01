@@ -235,16 +235,21 @@ même traitement ; P1 `Try_Add` public = décision humaine, repli interne.
   avant bind + tests first-run, adaptés à Shortcut_Binding) ; R3 Add_Shortcut (spec+corps+routage `shortcut add`+
   exigences+tests en commit(s) compilables ; garder llr_20_shell.70 refus à capacité max avant Add, .84 remplacement
   même provider) ; R4 T3/KI-050 (test `--`, aide, exemple, guide, entrées KI) ; closing.
+- O-5 (consensus codeur + Terra c5ee06be + orchestrateur) : F1 (diagnostic sur exception à l'installation/bind) reste
+  sans test : aucun point d'injection sans nouvelle seam publique (= API non prévue → humain) ; risque couverture
+  (gestionnaire non exercé) à traiter au closing (check-coverage), jamais par exemption sans humain.
 - A-3b-1 (humain 2027-01-01, réponse Q1) : `Try_Add` = helper interne au corps de Root_Command, aucune API publique ; appliqué en R3.
 
 ## § Tâches en vol
-- R2 revue : Astra high (agent en vol, lecture seule) sur 76ce0b62..f158b35f.
 
 ## § Verdicts / refus
 - R1 : codeur Haiku a6056bce → 758d15bb (3482 tests 0 échec, trace-check-code 0, pre-review TREE rouge à cause du run
   state non commité de l'orchestrateur, autres PASS). Revue Terra 6.1 34a9af8c : SHIPS, 0 finding. Refus 0.
 - R2 : codeur Haiku 0d27250e → 9925b6dd + f158b35f (3490 tests 0 échec lancés depuis libs/cli/tests ; validate-reqs 0,
   trace-check-code 0, pre-review 0). Aucun changement d'exigence (.23 sur main couvre déjà précédence + ordre).
+  Revue Astra 3f64ad28 : SHIPS, F1 P2 (diagnostic internal-error perdu si exception pendant installation/bind),
+  F2 P2 (tests __complete/completion acceptaient une erreur), F3 P3 (covers .23 trop large). Fix Haiku 5ceccbed →
+  8a2e4f2b + d227bdfb (3490/0, pre-review 0). Revue delta Terra 6.1 c5ee06be : SHIPS, F1-F3 FIXED. Refus 0.
 
 ## § Pièges
 - Run state modifié non commité pendant qu'un codeur travaille → pre-review TREE rouge : commiter notes/plan AVANT de
