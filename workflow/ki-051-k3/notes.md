@@ -412,7 +412,10 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   Assertion_Error ; pas de cas négatif des surcharges par accès) : note. **S6 close (refus 1).**
 - Gate limité (leçon parent) : runner 5b2d6e50 (Haiku, archivé), VPS, HEAD fca6ed71 : run 0dd55304… prove 0 (2624 s),
   prove-diff-cli 0, flow 0, pot 0, coverage lost (Terminated pendant des timeouts SSH) ; relance coverage seul run
-  075e24f3… state=ok gate_rc=0 (3515 s). → les 5 verts ; closing 2 en attente de l'approbation du texte ADR (A-K3-4).
+  075e24f3… state=ok gate_rc=0 (3515 s). → les 5 verts.
+- A-K3-4 (humain) : texte exact de l'amendement ADR-0044 (1.1 bis + § 8) approuvé, lignes coupées à 120 colonnes (mots
+  identiques au texte soumis, vérifié par comparaison mot à mot) → commit orchestrateur. O-14 signalé à l'humain, non
+  contesté. Closing 2 lancé.
 - Leçon (parent, 2027-01-01) : K4+ : flow et prove-unit à froid des unités touchées dans le GATE de chaque sous-lot
   SPARK, et un remote-gate limité (prove-diff-cli, flow, coverage, pot) avant tout closing complet.
 
