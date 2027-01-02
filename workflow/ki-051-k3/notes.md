@@ -416,6 +416,10 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
 - A-K3-4 (humain) : texte exact de l'amendement ADR-0044 (1.1 bis + § 8) approuvé, lignes coupées à 120 colonnes (mots
   identiques au texte soumis, vérifié par comparaison mot à mot) → commit orchestrateur. O-14 signalé à l'humain, non
   contesté. Closing 2 lancé.
+- STATUS.md corrigé (d9fea4ae : racine non taguée, pas de contrat de séparation en K3).
+- Closing 2 (runner 1793d123, Haiku, archivé) sur d9fea4ae, VPS (tour ssh 255) : run a90cb2aa… state=ok gate_rc=0,
+  26/26 RC 0 ; fast run efdb675e… state=ok (ci-local-fast 0, coverage 0). Disque VPS 57 %.
+  → READY-TO-MERGE (report.md).
 - Leçon (parent, 2027-01-01) : K4+ : flow et prove-unit à froid des unités touchées dans le GATE de chaque sous-lot
   SPARK, et un remote-gate limité (prove-diff-cli, flow, coverage, pot) avant tout closing complet.
 
@@ -433,4 +437,4 @@ root_command.ads:140, DIC sur type tagué). Q-S5-1 SUSPENDUE par le parent : l'h
 vision 1.0 (notation préfixée, API cible K4-K8, lot 2b, ADR-0047) ; deux analyses lecture seule lancées par le parent
 (Opus baa54f7a, Astra cbc30379 ; sorties /tmp/k3-q-s5-1/). Ne rien lancer sur Q-S5-1 avant la réponse du parent.
 Ensuite : codeur (Opus) de l'option retenue → revue Astra → remote-gate limité (prove-diff-cli, flow, coverage, pot)
-→ closing 2 complet VPS + fast VPS → report.md + READY-TO-MERGE. Q-S5-1 répondue (A-K3-3..6) ; S6 lancé.
+→ closing 2 complet VPS + fast VPS → report.md + READY-TO-MERGE. Q-S5-1 répondue (A-K3-3..6) ; S6 SHIPS ; closing 2 vert ; READY-TO-MERGE envoyé au parent ; aucun agent vivant.
