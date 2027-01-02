@@ -405,6 +405,12 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
 - O-14 (orchestrateur, règle SPARK way du projet : Pre plutôt que garde) : F1 corrigé par `Pre => Is_Live (Root)` sur
   la forme objet de Has_Shortcut_Command_Capacity (la surcharge par accès : `Root /= null and then Is_Live (Root.all)`)
   et Is_Live en tête de la Pre de Register_Builtin_Shortcut_Command, pas par un court-circuit False.
+- Fix S6 r1 : agent b48c4a5e (Sonnet, archivé) → c8981f71, 9f5b1cea, 4899dfa9, b0876855 ; preuve à froid root_command
+  flow + prove 0 ; tests 3545/3545 (avant le commit de format) ; check-coverage partiel (crate cli seul) 195 vs 190 :
+  à trancher au gate limité ; ADR réécrit avec le texte d'Astra, non commité, soumis à l'humain (A-K3-4).
+- Revue S6 r2 : agent 67ceb2ef (Astra, archivé) **SHIPS** ; old F1-F3 FIXED ; N1 P3 (le test accepte toute
+  Assertion_Error ; pas de cas négatif des surcharges par accès) : note. **S6 close (refus 1).**
+- Gate limité (leçon parent) : runner Haiku, steps prove prove-diff-cli flow coverage pot, VPS.
 - Leçon (parent, 2027-01-01) : K4+ : flow et prove-unit à froid des unités touchées dans le GATE de chaque sous-lot
   SPARK, et un remote-gate limité (prove-diff-cli, flow, coverage, pot) avant tout closing complet.
 
