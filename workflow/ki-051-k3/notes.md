@@ -391,7 +391,20 @@ P7. Estimation : 2,5-3 j ; gates ≈ 3 `gmake test` locaux (~1 h chacun) + closi
   consigne K4 écrite (côté legacy : Pre Identity (Root.all) = NO_IDENTITY sur les insertions legacy, ou contrainte
   documentée jusqu'en K8) ; le trou est démontré par aclida_root_lifecycle_tests.adb:557 (racine Initialize passée à
   l'API legacy). O-3 est remplacé.
-- S6 (option retenue) : Opus 5.5 neuf, lancé 2027-01-01.
+- S6 : agent 982a3667 (Opus 5.5 high, archivé) → 25306931, 347025c5, c269b042, 4863be96 (Argument_Arena.Is_Valid :
+  test de slot écrit en ligne au lieu de Slot_Fits, rejet GNATprove d'un DIC client ; sens inchangé, preuve arène à
+  froid 0), 7e0c73b7 (pot), 2d843bdc (format). Preuve à froid root_command / seam_installer / argument_arena flow +
+  prove 0 ; flow cli complet + prove-diff : aucun NEW ; check-coverage : aucune violation nouvelle (root_command.adb
+  186 vs 190) ; tests 3544/3544 (Test_Stores_Are_Separate retiré avec l'invariant). Pas de 2e fonction publique.
+  ADR 1.1 bis non commité.
+- Revue S6 r1 : agent be937344 (Astra, archivé) DO NOT SHIP : F1 P1 Has_Shortcut_Command_Capacity (objet) lit Root_Id
+  sur une racine déclarée/détruite (Pre de Get_Command violée) ; F2 P2 raison ADR 1.1 bis inexacte (le Type_Invariant
+  posait problème combiné au DIC sur le type non tagué) ; F3 P2 « cannot be derived » (CHANGELOG:11, ads:136, ADR)
+  faux en Ada : dérivation non supportée par l'API, pas d'extension ni de vue de classe. Texte ADR proposé par Astra
+  (1.1 bis + § 8) retenu : /tmp/k3-s6/adr-text.md. **Refus S6 : 1.**
+- O-14 (orchestrateur, règle SPARK way du projet : Pre plutôt que garde) : F1 corrigé par `Pre => Is_Live (Root)` sur
+  la forme objet de Has_Shortcut_Command_Capacity (la surcharge par accès : `Root /= null and then Is_Live (Root.all)`)
+  et Is_Live en tête de la Pre de Register_Builtin_Shortcut_Command, pas par un court-circuit False.
 - Leçon (parent, 2027-01-01) : K4+ : flow et prove-unit à froid des unités touchées dans le GATE de chaque sous-lot
   SPARK, et un remote-gate limité (prove-diff-cli, flow, coverage, pot) avant tout closing complet.
 
