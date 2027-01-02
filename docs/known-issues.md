@@ -1346,7 +1346,8 @@ it: the command registry, the execution engine, the argument arena and the built
 the run are released; the objects the caller registered stay valid; the process-wide state that refers to the
 root (current root, translation seam, data of the last run) is detached. A root made by `New_Root_Command` is
 live at creation and is not reclaimed: the caller frees the object after `Destroy`. A reclaimed root can be
-initialized again and never accepts a handle of its previous life. `Root_Command` is not tagged (ADR-0044 § 1):
+initialized again and never accepts a handle of its previous life. `Root_Command` is not tagged (ADR-0044 § 1; no class-wide view, no extension with new components, and deriving from
+it is outside the supported API):
 GNATprove supports neither a Default_Initial_Condition that calls primitives of a tagged type nor, on the untagged
 type, a Type_Invariant together with that condition. The legacy store and the argument arena are separate
 (ADR-0044 § 8) with no contract in K3: no public operation inserts into the arena yet; K4 handles the legacy side,

@@ -35,7 +35,8 @@ function New_Root_Command
 ```
 
 `Root_Command` is not tagged: call its operations qualified by the package,
-`Root.Run (App, ...)`, not in prefixed notation (ADR-0044 § 1).
+`Root.Run (App, ...)`, not in prefixed notation (ADR-0044 § 1). It has no class-wide view and cannot be extended
+with new components; deriving from `Root_Command` is outside the supported API.
 
 `New_Root_Command` creates the root and registers the four built-in
 completion shell backends (Bash, Zsh, Fish, PowerShell). The first `Run`
