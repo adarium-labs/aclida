@@ -610,6 +610,9 @@ the rough Q1-C figure becomes 7–10 d, because C also needs the pilot. § 1, §
 | A-PP-3 | Q5 reserved namespace | **A**: client units named `Aclida.*` are reserved / unsupported, with a gate probe showing the residual bypass |
 | A-PP-4 | ADR-0047 (PP-0) | accepted as written (commit 426b9aef kept, status Proposed unchanged; the two P2 wording points of the r3 review not applied) |
 
-Still open: Q3 (test access), Q4 (1.0 distribution), Q6 (docgen's internal import). Deadlines: Q6 before the end of
-lot 2b; Q3 and Q4 before the PP-2 pilot. The parent re-asks them at those points. Merge of the study approved by the
+| A-PP-5 | Q3 test access (2027-01-02) | A: scenario variable per crate, `closed` by default, `open` in the white-box test roots only |
+| A-PP-6 | Q4 1.0 distribution (2027-01-02) | A: Alire only; the "not in the interface set" producer warning becomes a build error |
+| A-PP-7 | Q6 docgen's internal import (2027-01-02) | A (narrow public diagnostic operation, designed in lot 2b), else B (unsupported family unit in cli's interface) |
+
+All questions of § 8 are answered; ADR-0047 § Resolved Questions records A-PP-5 to A-PP-7. Merge of the study approved by the
 human (fast-forward + push, done by the parent after the KI-051 K3 merge).

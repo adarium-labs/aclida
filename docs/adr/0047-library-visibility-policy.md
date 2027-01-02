@@ -58,7 +58,7 @@ Chosen option: **Q1-A, the combination** (A-PP-1), with these rules.
    crates in PP-4 after a go. Until then, no producer has a list. A consumer outside `Aclida.*` cannot name a
    private child of `Aclida`, and listing it does not change that; a new unit with such a consumer stays public and
    its header states the reason (rule 5). docgen's existing import, from `Aclida_Docgen.*` units, is governed by
-   the open question Q6.
+   question Q6 (resolved: A, else B; see Resolved Questions).
 3. **`*.Internal` only where a unit must be a public child for language reasons**, on the shape of
    `Aclida.CLI.Commands.Root_Command.Internal`. No mass rename.
 4. **Reserved namespace** (A-PP-3). A client unit named `Aclida.*` is unsupported, as Java reserves `java.*`. A gate
@@ -90,7 +90,8 @@ Chosen option: **Q1-A, the combination** (A-PP-1), with these rules.
 * **Traceability and proof keys are unchanged** where nothing is renamed. Moves change the keys of
   `tools/proof_baseline/*.txt`; old and new findings are compared before any baseline update.
 * **Test seams** follow the P4 pattern: test-owned children of the public parent expose private entry points
-  (`aclida-cli-parsing-lexer-test_seam.ads`). How white-box test roots reach hidden units is open (Q3).
+  (`aclida-cli-parsing-lexer-test_seam.ads`). White-box test roots reach hidden units through the `open`
+  scenario value (Q3-A, Resolved Questions).
 * **The family boundary is a name subtree.** A user unit `Aclida.X` reaches the shared private children. Only rule 4
   closes this, and it is a policy.
 * The mechanism needs a pilot before it is applied to every crate (PP-2, go/no-go).
@@ -127,7 +128,7 @@ Chosen option: **Q1-A, the combination** (A-PP-1), with these rules.
 |--|--|--|
 | PP-0 | this ADR, the style-guide rule, the reviewer checklist line; documents only | now |
 | PP-1 | fresh inventory and per-unit audit; pilot interface list of `libs/cli` | after lot 2b phase 1 |
-| PP-2 | pilot of the closed `libs/cli` library, one oracle per question, each in its own configuration: producer builds, closed consumers, proof, flow and the client-proof verdict in `closed`; white-box test and coverage roots with the test access Q3 decides; go/no-go | after PP-1, after Q3 and Q4 |
+| PP-2 | pilot of the closed `libs/cli` library, one oracle per question, each in its own configuration: producer builds, closed consumers, proof, flow and the client-proof verdict in `closed`; white-box test and coverage roots with the test access Q3 decides; go/no-go | after PP-1 (Q3-A, Q4-A decided) |
 | PP-3 | `private` on the audited candidates, `private with` conversions, leak redesign | after PP-2; may overlap the KI-045 study |
 | PP-4 | `Library_Interface` on the other library crates, probes extended to them | after PP-2, with PP-3 |
 | PP-5 | lexer and parser exposure once the KI-045 types are final | with KI-045, before T3-6a2 |
@@ -146,18 +147,22 @@ Rollout conditions:
 
 Total planning estimate: 11.5 to 17.5 days.
 
-## Open Questions
+## Resolved Questions
 
-No answer is implied here. Each is re-asked at its deadline.
+Answered by the human on 2027-01-02 (SYNTHESIS § 10, A-PP-5 to A-PP-7); they were open when this ADR was proposed.
 
-* **Q3, test access.** How the white-box test roots reach unlisted units (SYNTHESIS offers a scenario variable
-  `closed`/`open` per crate, a test project that `extends` the library, or tests that recompile the sources).
-  Deadline: before the PP-2 pilot.
-* **Q4, 1.0 distribution.** Alire only, or also a `gprinstall` installation. If both, an installed-prefix client
-  gate becomes a condition of the pilot's go. Deadline: before the PP-2 pilot.
-* **Q6, docgen's import of `Aclida.CLI.Diagnostics.Rendering`.** The one non-API unit docgen imports
-  (`libs/docgen/src/aclida_docgen-options.adb:47,612,618`). Deadline: before the end of lot 2b. Without an answer,
-  the pilot lists the unit as an unsupported family unit so docgen builds.
+* **Q3, test access: A.** One scenario variable per library crate, `closed` by default, `open` only in the manifests
+  of the white-box test roots (for cli: `libs/cli/tests`, `env_read_failure`, `validation_truncation`), the
+  equivalent of Java's `--add-exports`. `open` lifts the GPR rule only; the Ada rule and the test seams stay.
+  Examples, `check-client`, docgen, the probes and the client-proof fixture build `closed`.
+* **Q4, 1.0 distribution: A.** Alire only (build from sources). The producer warning "not in the interface set but
+  it is needed by" is turned into a build error. A `gprinstall` distribution can be added after 1.0: adding units
+  to a list breaks no client.
+* **Q6, docgen's import of `Aclida.CLI.Diagnostics.Rendering`: A, else B.** A narrow public operation ("emit a
+  diagnostic on standard error") added to the promised-API ledger, designed during lot 2b, which already reworks
+  the presentation API; `Diagnostics.Rendering` can then close if PP-1 finds no other importer outside its
+  hierarchy. If lot 2b shows A is not possible, fall back to B: list the unit in cli's interface as an unsupported
+  family unit (`libs/docgen/src/aclida_docgen-options.adb:47,612,618`).
 
 ## Links
 
