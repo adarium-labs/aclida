@@ -69,6 +69,19 @@ flowchart TB
 1. `Aclida.CLI.Commands.Root_Command.Root_Command` is `limited private`, with
    `Default_Initial_Condition => not Is_Live (Root) and then Is_Reclaimed (Root)`. `Root_Command_Access`,
    `New_Root_Command` and the access factories are removed in K8; until then they form the legacy store (§ 8).
+
+   **1.1 bis** (amendment, human decision A-K3-4, 2027-01-01). `Root_Command` is an untagged limited private type. It
+   has no class-wide view and does not support record extension or object-prefixed calls. Call root operations through
+   the package, for example `Root.Run (App, …)`. Deriving from `Root_Command` is outside the supported API. Applications
+   extend behavior through hooks, bindings and providers.
+
+   GNATprove 16.1 rejected the root's `Default_Initial_Condition` on the tagged type because it calls the primitive
+   queries `Is_Live` and `Is_Reclaimed`. On the untagged type, GNATprove accepted the same condition alone and rejected
+   it in combination with the store-separation `Type_Invariant`. K3 retains the `Default_Initial_Condition` unchanged.
+
+   In the public 1.0 API, every operation on a root takes `Root` as its first parameter, of type `Root_Command` and mode
+   `in` or `in out`. The root parameter is neither `aliased` nor access-valued. Every root query used in a precondition
+   has an object form. Section 8 specifies store separation during migration.
 2. `Initialize (Root : in out Root_Command; Name : String_Type; Main : out Command_Handle; …)` with
    `Pre => Is_Reclaimed (Root) and then Last_Issued < MAX_IDENTITY` and
    `Post => Is_Live (Root) and then Identity (Root) = Last_Issued and then Owns (Root, Main)`. The other parameters
@@ -205,9 +218,11 @@ start needs three files (a handle and handler package, its body, the main).
 
 ### 8. Migration
 
-* K3 keeps the legacy path **separate**: a root uses either the legacy access store or the arena, never both
-  (invariant `Legacy_Count = 0 or else Arena_Count = 0`); legacy roots keep today's API and leak as today until K8.
-  No application-allocated object ever enters an owned store (review F-002).
+* A root uses at most one argument store at a time (`Legacy_Count = 0 or else Arena_Count = 0`). K3 has no contract for
+  this property. It holds in K3 because no public operation inserts into the arena. When K4 introduces arena insertions,
+  `Owns` excludes legacy roots on the arena side because they have `NO_IDENTITY`. K4 addresses the converse case of
+  legacy insertion on an initialized root through a precondition or a documented constraint until K8.
+  Application-allocated objects stay in the legacy store (review F-002). K8 removes that store and its access-based API.
 * The sub-lots K2–K8 and their gates are in `workflow/ki-051-root-ownership/PLAN.md`.
 
 ### Positive Consequences
