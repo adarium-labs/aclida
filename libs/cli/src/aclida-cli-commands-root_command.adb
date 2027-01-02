@@ -1994,7 +1994,8 @@ package body Aclida.CLI.Commands.Root_Command is
        or else (Cmd.Command_Count (Root.Registry) + Shortcut_Tree_Command_Count + Builtin_Reserve_Of (Root)
                 <= Cmd.Max_Commands
                 and then Cmd.Subcommand_Count (Cmd.Get_Command (Root.Registry, Root.Root_Id))
-                         + Shortcut_Tree_Root_Children + Builtin_Reserve_Of (Root)
+                         + Shortcut_Tree_Root_Children
+                         + Builtin_Reserve_Of (Root)
                          <= Cmd.Max_Subcommands
                 and then Exec.Handler_Count (Root.Engine) + Shortcut_Tree_Handler_Count + Builtin_Reserve_Of (Root)
                          <= Exec.Max_Handlers));

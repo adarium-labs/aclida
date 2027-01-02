@@ -721,6 +721,9 @@ private
        else Item.Item = null and then Item.Slot_Descriptor = NO_DESCRIPTOR)
    with Ghost;
 
+   --  Every used slot holds Slot_Fits, written out here rather than through Slot_Fits: a client of this package
+   --  that proves a contract of an arena (the Default_Initial_Condition of a record holding one) unfolds Is_Valid,
+   --  and GNATprove 16.1 rejects the access Argument_Ptr when a helper function reads it there (KI-051 K3).
    function Is_Valid (Values : Arena) return Boolean
    is (if Values.Table = null
        then Values.Count = 0
@@ -728,9 +731,6 @@ private
          Values.Table'First = 1
          and then Values.Table'Last >= 1
          and then Values.Count <= Values.Table'Last
-         --  Slot_Fits of every slot, written out: a client of this package that proves a contract of an arena
-         --  (the Default_Initial_Condition of a record holding one) unfolds Is_Valid, and GNATprove 16.1 rejects
-         --  the access Argument_Ptr when a helper function reads it there (KI-051 K3).
          and then (for all I in Values.Table'Range =>
                      (if I <= Values.Count
                       then
