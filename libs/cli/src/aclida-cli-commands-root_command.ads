@@ -133,8 +133,9 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  A root command. Limited: no copy of a root exists. A declared root is not live and is reclaimed; Initialize
-   --  makes it live, Destroy reclaims it (ADR-0044 § 1). Not tagged: no derivation, no class-wide view, no prefixed
-   --  call; every operation is called qualified, Root.Operation (App, ...).
+   --  makes it live, Destroy reclaims it (ADR-0044 § 1). Not tagged: no class-wide view, no extension with new
+   --  components, no prefixed call; deriving from it is outside the supported API. Every operation is called
+   --  qualified, Root.Operation (App, ...).
    type Root_Command is limited private
    with Default_Initial_Condition => not Is_Live (Root_Command) and then Is_Reclaimed (Root_Command);
 
@@ -412,11 +413,18 @@ package Aclida.CLI.Commands.Root_Command is
    --  Run: the tree is already installed (a new call only replaces the provider), or the registry, the direct
    --  children of the root and the handlers hold room for the four commands, the one child and the three
    --  handlers on top of Remaining_Builtin_Reserve.
-   function Has_Shortcut_Command_Capacity (Root : Root_Command) return Boolean;
+   --
+   --  **Preconditions:**
+   --  * Root is live (Is_Live): a declared or destroyed root holds no registry to count.
+   function Has_Shortcut_Command_Capacity (Root : Root_Command) return Boolean
+   with Pre => Is_Live (Root);
 
    --  Access-based overload of Has_Shortcut_Command_Capacity: the same answer for Root.all.
+   --
+   --  **Preconditions:**
+   --  * Root is not null and designates a live root.
    function Has_Shortcut_Command_Capacity (Root : Root_Command_Access) return Boolean
-   with Pre => Root /= null;
+   with Pre => Root /= null and then Is_Live (Root.all);
 
    --  Compile-time check of the configuration: the built-ins need at least these minima (the help definition
    --  and --install of completion take two option definitions of a command; completion declares five examples).
@@ -719,18 +727,24 @@ package Aclida.CLI.Commands.Root_Command is
    --  Provider is the write destination for "shortcut add" and
    --  "shortcut remove"; "shortcut list" reads all registered providers.
    --  Applications must call this explicitly — no auto-registration.
+   --
+   --  **Preconditions:**
+   --  * Root is live (Is_Live) and has the capacity (Has_Shortcut_Command_Capacity).
    --  @relation(FUNC-SHELL-011-F)
    procedure Register_Builtin_Shortcut_Command
      (Root : in out Root_Command; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
-   with Pre => Has_Shortcut_Command_Capacity (Root);
+   with Pre => Is_Live (Root) and then Has_Shortcut_Command_Capacity (Root);
 
    --  Access-based overload of Register_Builtin_Shortcut_Command.  The tree needs room besides the places
    --  reserved for Run (Has_Shortcut_Command_Capacity); a new call on a root that already holds the tree only
    --  replaces the provider.
+   --
+   --  **Preconditions:**
+   --  * Root is not null, designates a live root (Is_Live) and has the capacity (Has_Shortcut_Command_Capacity).
    --  @relation(FUNC-SHELL-011-F)
    procedure Register_Builtin_Shortcut_Command
      (Root : Root_Command_Access; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
-   with Pre => Root /= null and then Has_Shortcut_Command_Capacity (Root);
+   with Pre => Root /= null and then Is_Live (Root.all) and then Has_Shortcut_Command_Capacity (Root);
 
    --  Add or replace a shortcut mapping on Provider, checking Token first
    --  against this root command and the providers registered on it

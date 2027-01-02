@@ -2252,6 +2252,50 @@ package body Aclida_Shortcuts_Tests is
       Assert (Root.Command_Count (Full) = Before, "A refused registration in the in-out form changes nothing");
    end Test_Register_Builtin_At_Capacity;
 
+   procedure Test_Capacity_Query_Needs_Live_Root (T : in out Shortcuts_Test) is
+      --@covers none: Pre Is_Live of the capacity query and of the registration (K3 review S6 F1, O-14), in no LLR
+      --  The declared and the destroyed root hold no registry: the queries refuse them by their precondition.
+      pragma Unreferenced (T);
+      App      : Root.Root_Command;
+      Main     : Root.Command_Handle;
+      Provider : aliased SC.Static_Shortcut_Provider := SC.Make ("app.live");
+
+      --  True when the query on App violates its precondition.
+      function Query_Rejected return Boolean is
+         Ignored : Boolean;
+      begin
+         Ignored := Root.Has_Shortcut_Command_Capacity (App);
+         return False;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            return True;
+      end Query_Rejected;
+
+      --  True when the registration on App violates its precondition.
+      function Register_Rejected return Boolean is
+      begin
+         Root.Register_Builtin_Shortcut_Command (App, Provider'Unchecked_Access);
+         return False;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            return True;
+      end Register_Rejected;
+   begin
+      Assert (Query_Rejected, "The query on a declared root violates its precondition");
+      Assert (Register_Rejected, "The registration on a declared root violates its precondition");
+
+      Root.Initialize (App, "app", Main);
+      Assert (Root.Owns (App, Main), "Initialize made the root live");
+      Assert (not Query_Rejected, "The query on a live root is accepted");
+      Assert (Root.Has_Shortcut_Command_Capacity (App), "A fresh live root has the capacity");
+      Assert (not Register_Rejected, "The registration on a live root is accepted");
+      Assert (Root.Has_Shortcut_Command_Capacity (App), "A root holding the tree keeps the capacity");
+
+      Root.Destroy (App);
+      Assert (Query_Rejected, "The query on a destroyed root violates its precondition");
+      Assert (Register_Rejected, "The registration on a destroyed root violates its precondition");
+   end Test_Capacity_Query_Needs_Live_Root;
+
    procedure Test_Shortcut_Capacity_Per_Counter (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.80
       --  The handlers cannot be the only counter to miss a place: every handler belongs to a command, and
@@ -3771,6 +3815,8 @@ package body Aclida_Shortcuts_Tests is
       S.Add_Test
         (Caller.Create ("Test_Static_Provider_Entries_Capacity", Test_Static_Provider_Entries_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Register_Builtin_At_Capacity", Test_Register_Builtin_At_Capacity'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Capacity_Query_Needs_Live_Root", Test_Capacity_Query_Needs_Live_Root'Access));
       S.Add_Test (Caller.Create ("Test_Shortcut_Capacity_Per_Counter", Test_Shortcut_Capacity_Per_Counter'Access));
       S.Add_Test
         (Caller.Create ("Test_File_Remove_Drops_Loaded_Duplicates", Test_File_Remove_Drops_Loaded_Duplicates'Access));
