@@ -3815,8 +3815,7 @@ package body Aclida_Shortcuts_Tests is
       S.Add_Test
         (Caller.Create ("Test_Static_Provider_Entries_Capacity", Test_Static_Provider_Entries_Capacity'Access));
       S.Add_Test (Caller.Create ("Test_Register_Builtin_At_Capacity", Test_Register_Builtin_At_Capacity'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Capacity_Query_Needs_Live_Root", Test_Capacity_Query_Needs_Live_Root'Access));
+      S.Add_Test (Caller.Create ("Test_Capacity_Query_Needs_Live_Root", Test_Capacity_Query_Needs_Live_Root'Access));
       S.Add_Test (Caller.Create ("Test_Shortcut_Capacity_Per_Counter", Test_Shortcut_Capacity_Per_Counter'Access));
       S.Add_Test
         (Caller.Create ("Test_File_Remove_Drops_Loaded_Duplicates", Test_File_Remove_Drops_Loaded_Duplicates'Access));
