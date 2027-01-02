@@ -11,12 +11,14 @@
 ## KI-051 K3 ready to merge (2027-01-01)
 
 - **KI-051 K3** (limited root, ADR-0044 § 1, § 2, § 4; branch `feat/ki-051-k3-limited-root`, base `9e089926`):
-  `Root_Command` is `tagged limited private` with `Is_Live`, `Is_Reclaimed`, `Identity`, `Command_Handle`,
-  `Owns`, `Initialize` and a total `Destroy`. Destroy frees what the root allocates, detaches the process-wide
-  run state, the reported diagnostics and the translation seam it installed (private unit
-  `Aclida.CLI.Seam_Installer`), and never frees the caller's objects. The legacy and arena stores are separate
-  (private invariant). Leak protocol (500 cycles, glibc `uordblks` cycle 10 = cycle 500) and the callbacks suite
-  on legacy and new roots: `docs/known-issues.md` § KI-051.
+  `Root_Command` is an untagged `limited private` type (ADR-0044 § 1.1 bis, human decisions A-K3-3 and A-K3-4:
+  GNATprove 16.1 rejects the DIC on a tagged type) with `Is_Live`, `Is_Reclaimed`, `Identity`, `Command_Handle`,
+  `Owns`, `Initialize` and a total `Destroy`, and the object query `Has_Shortcut_Command_Capacity (Root)` (A-K3-5).
+  Destroy frees what the root allocates, detaches the process-wide run state, the reported diagnostics and the
+  translation seam it installed (private unit `Aclida.CLI.Seam_Installer`), and never frees the caller's objects.
+  The store separation has no contract in K3 (no public arena insertion; K4 handles the legacy side, A-K3-6). Leak
+  protocol (500 cycles, glibc `uordblks` cycle 10 = cycle 500) and the callbacks suite on legacy and new roots:
+  `docs/known-issues.md` § KI-051.
 - Deferred by consensus to K4: the bindings store (`Abstract_Binding`, `Invoke`) with `Bind`, and middleware on a
   root (no root API registers middleware). `Destroy` applies to legacy roots too.
 - Requirements: `hlr_1_cli_commands.10`, `llr_1_cmd.80`, `.81`, `llr_4_handler_captured_arg_access.8`–`.10`
