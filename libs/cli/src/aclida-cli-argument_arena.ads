@@ -728,7 +728,16 @@ private
          Values.Table'First = 1
          and then Values.Table'Last >= 1
          and then Values.Count <= Values.Table'Last
-         and then (for all I in Values.Table'Range => Slot_Fits (Values.Table (I), I <= Values.Count)));
+         --  Slot_Fits of every slot, written out: a client of this package that proves a contract of an arena
+         --  (the Default_Initial_Condition of a record holding one) unfolds Is_Valid, and GNATprove 16.1 rejects
+         --  the access Argument_Ptr when a helper function reads it there (KI-051 K3).
+         and then (for all I in Values.Table'Range =>
+                     (if I <= Values.Count
+                      then
+                        Values.Table (I).Item /= null
+                        and then Is_Valid_Descriptor (Values.Table (I).Slot_Descriptor)
+                        and then Value_Fits (Values.Table (I).Value, Values.Table (I).Slot_Descriptor)
+                      else Values.Table (I).Item = null and then Values.Table (I).Slot_Descriptor = NO_DESCRIPTOR)));
 
    function Is_Reclaimed (Values : Arena) return Boolean
    is (Values.Table = null);
